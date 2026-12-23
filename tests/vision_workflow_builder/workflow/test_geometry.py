@@ -29,6 +29,7 @@ from vision_workflow_builder.workflow.geometry import (
     tile_starts,
     vflip_step,
 )
+from vision_workflow_builder.workflow.hashing import hash_json
 
 # --- rounding and matrices ----------------------------------------------------------------------
 
@@ -350,3 +351,28 @@ def test_tile_grid_refuses_too_many_tiles() -> None:
     """A tile far too small for the image is refused instead of producing millions of boxes."""
     with pytest.raises(GeometryError, match="tiles exceed"):
         tile_grid(1000, 1000, 1, 1, 0.0)
+
+
+def test_zero_is_always_positive_zero_so_equal_chains_hash_alike() -> None:
+    """``-0.0`` and ints are coerced, so equal geometry serialises to the same JSON."""
+    assert hash_json(TransformChain((crop_step(0, 0),)).to_json()) == hash_json(
+        TransformChain((pad_step(0, 0),)).to_json()
+    )
+    assert math.copysign(1.0, crop_step(0, 0).c) == 1.0
+    assert hash_json(Affine(1, 0, 0, 0, 1, 0).as_tuple()) == hash_json(IDENTITY.as_tuple())
+    assert hash_json(Box(0, 0, 4, 2).as_tuple()) == hash_json(Box(-0.0, 0.0, 4.0, 2.0).as_tuple())
+    assert all(
+        isinstance(value, float)
+        for value in (*Affine(1, 0, 0, 0, 1, 0).as_tuple(), *Box(0, 0, 1, 1).as_tuple())
+    )
+
+
+def test_heavy_downscale_chain_inverts_but_singular_matrices_do_not() -> None:
+    """The determinant limit is relative to the matrix size, not absolute."""
+    chain = TransformChain((resize_step(10**6, 10**6, 1, 1), resize_step(10, 10, 1, 1)))
+    assert chain.forward().determinant == pytest.approx(1e-14)
+    assert chain.point_to_original((0.5, 0.5)) == pytest.approx((5e6, 5e6))
+    for singular in (Affine(1e-9, 2e-9, 0, 2e-9, 4e-9, 0), Affine(a=1.0, e=0.0), Affine(a=0.0, e=0.0)):
+        with pytest.raises(GeometryError) as caught:
+            singular.inverse()
+        assert caught.value.code is WorkflowErrorCode.DEGENERATE_TRANSFORM

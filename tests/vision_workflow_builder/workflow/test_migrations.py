@@ -174,3 +174,30 @@ def test_duplicate_schema_step() -> None:
     with pytest.raises(WorkflowError) as caught:
         schema.register(1, add_label)
     assert caught.value.code is WorkflowErrorCode.DUPLICATE_MIGRATOR
+
+
+def edit_nested(params: Params) -> Params:
+    """Edit a nested value in place, as a careless migrator would.
+
+    Args:
+        params: Parameters to edit.
+
+    Returns:
+        The same parameters.
+    """
+    params["box"]["size"].append(3)  # type: ignore[index, union-attr]
+    return params
+
+
+def test_migrators_never_change_nested_values_of_the_caller() -> None:
+    """Nested edits by a step reach a deep copy, for parameters and for documents."""
+    registry = ParamsMigrators()
+    registry.register("slice", 1, edit_nested)
+    saved: Params = {"box": {"size": [1, 2]}}
+    assert registry.upgrade(BlockRef("slice", 1), saved, 2) == {"box": {"size": [1, 2, 3]}}
+    assert saved == {"box": {"size": [1, 2]}}
+    schema = SchemaMigrations(current_version=2)
+    schema.register(1, lambda document: edit_nested(document))
+    document = {"schema_version": 1, "box": {"size": [1, 2]}}
+    assert schema.migrate(document)["box"] == {"size": [1, 2, 3]}
+    assert document == {"schema_version": 1, "box": {"size": [1, 2]}}

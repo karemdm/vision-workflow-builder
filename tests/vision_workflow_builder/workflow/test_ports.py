@@ -171,3 +171,47 @@ def test_huge_masks_are_refused() -> None:
     """A mask over the pixel limit is refused before any run is decoded."""
     with pytest.raises(ValidationError, match="exceeds"):
         RleMask(width=10**9, height=10**9, counts=(10**18,))
+
+
+def test_scalars_and_report_rows_are_frozen_deep_copies() -> None:
+    """Their contents cannot change after the value was hashed or cached."""
+    numbers = {"count": 2.0}
+    row: dict[str, object] = {"box": [1, 2], "meta": {"k": "v"}}
+    scalars = ScalarsValue(values=numbers)
+    report = ReportValue(rows=(row,))
+    digests = (scalars.content_hash(), report.content_hash())
+    numbers["count"] = 5.0
+    row["box"].append(3)  # type: ignore[attr-defined]
+    with pytest.raises(TypeError):
+        scalars.values["count"] = 1.0  # type: ignore[index]
+    with pytest.raises(TypeError):
+        report.rows[0]["box"] = []  # type: ignore[index]
+    with pytest.raises(TypeError):
+        report.rows[0]["meta"]["k"] = "w"  # type: ignore[index]
+    assert (scalars.content_hash(), report.content_hash()) == digests
+    assert report.model_dump(mode="json")["rows"] == [{"box": [1, 2], "meta": {"k": "v"}}]
+    assert parse_port_value(report.model_dump(mode="json")) == report
+    assert parse_port_value(scalars.model_dump(mode="json")) == scalars
+    with pytest.raises(ValidationError):
+        ScalarsValue(values={"count": float("nan")})
+
+
+@pytest.mark.parametrize(
+    ("counts", "canonical"),
+    [
+        ((0, 3, 0, 2, 1), (0, 5, 1)),
+        ((2, 0, 2, 0), (4,)),
+        ((0, 0, 4), (4,)),
+        ((0, 4, 0), (0, 4)),
+        ((0, 0), ()),
+        ((0, 2, 3, 1), (0, 2, 3, 1)),
+    ],
+)
+def test_rle_zero_length_runs_are_merged_to_the_canonical_form(
+    counts: tuple[int, ...], canonical: tuple[int, ...]
+) -> None:
+    """Equal masks hash equally however their zero-length runs were written."""
+    total = sum(counts)
+    mask = RleMask(width=total, height=1 if total else 0, counts=counts)
+    assert mask.counts == canonical
+    assert mask.model_dump(mode="json")["counts"] == list(canonical)

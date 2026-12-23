@@ -206,6 +206,29 @@ def run_block(
     return checked_outputs(planned.node_id, block, produced)
 
 
+def run_cache_key(planned: PlannedNode, values: Mapping[str, PortValueBase]) -> str:
+    """Return the key under which a node's outputs are cached in this run.
+
+    The planned key is built from the workflow structure alone. Which gate skipped an input is known
+    only at run time, and a ``run``-policy block may record it in its outputs, so the gates (the
+    ``skipped_by`` of every input, the gate signal included) are folded into the key. Without any
+    skipped input the planned key is returned unchanged.
+
+    Args:
+        planned: The planned node.
+        values: Its gate value (under the gate port) and data input values.
+
+    Returns:
+        The planned key, or a hash of it with the ``skipped_by`` of the inputs.
+    """
+    skipped = {
+        port: value.skipped_by for port, value in sorted(values.items()) if value.skipped_by is not None
+    }
+    if not skipped:
+        return planned.cache_key
+    return hash_json({"key": planned.cache_key, "skipped_by": skipped})
+
+
 def execute_node(
     planned: PlannedNode,
     block: BlockType[Any],
@@ -223,9 +246,10 @@ def execute_node(
     Returns:
         The outputs, how they were obtained and the gate that skipped the node (if any).
     """
-    if cache is not None and planned.cache_key in cache:
-        return dict(cache[planned.cache_key]), NodeStatus.CACHED, None
     values = gather_inputs(planned, block, outputs)
+    key = run_cache_key(planned, values)
+    if cache is not None and key in cache:
+        return dict(cache[key]), NodeStatus.CACHED, None
     skipped_by = skip_reason(planned, block, values)
     if skipped_by is not None:
         empties = {port.name: empty_value(port.kind, skipped_by) for port in block.spec.outputs}
@@ -233,7 +257,7 @@ def execute_node(
     data_inputs = {item.port: values[item.port] for item in planned.inputs}
     produced = run_block(planned, block, data_inputs)
     if cache is not None:
-        cache[planned.cache_key] = dict(produced)
+        cache[key] = dict(produced)
     return produced, NodeStatus.RAN, None
 
 
