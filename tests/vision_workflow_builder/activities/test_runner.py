@@ -1,0 +1,489 @@
+"""Tests for vision_workflow_builder.activities.runner."""
+
+import os
+import threading
+import time
+from collections.abc import Callable
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+from vision_workflow_builder.activities.errors import ActivityError, ActivityErrorCode
+from vision_workflow_builder.activities.kinds import DEBUG_SLEEP_KIND, KindRegistry, WorkerKind
+from vision_workflow_builder.activities.launcher import KillReason, WorkerExit
+from vision_workflow_builder.activities.models import ActivityStatus
+from vision_workflow_builder.activities.protocol import PROTOCOL_VERSION, MessageType, WorkerMessage
+from vision_workflow_builder.activities.queues import ActivityNeeds
+from vision_workflow_builder.activities.runner import (
+    CANCELLED,
+    CREATED,
+    DONE,
+    EVENT_TYPES,
+    FAILED,
+    INTERRUPTED,
+    LOG,
+    MOVED,
+    PROGRESS,
+    QUEUED,
+    STARTED,
+    WORKER_CRASHED,
+    WORKER_ERROR,
+    WORKER_LAUNCH_FAILED,
+    WORKER_OUT_OF_MEMORY,
+    WORKER_UNRESPONSIVE,
+    ActivityRunner,
+    RunnerOptions,
+    crash_error,
+    reported_error,
+)
+from vision_workflow_builder.activities.scheduler import Scheduler
+from vision_workflow_builder.activities.settings import STDERR_FILE_NAME, LauncherSettings
+from vision_workflow_builder.activities.store import InMemoryActivityStore
+
+REPO_ROOT = Path(__file__).resolve().parents[3]
+WAIT_SECONDS = 30.0
+FAKE_TOKEN = "hf_" + "Zz9Yy8Xx7Ww6Vv5U"
+
+
+class Sink:
+    """Collects published and recorded events."""
+
+    def __init__(self) -> None:
+        """Start empty."""
+        self.events: list[tuple[str, dict[str, Any], str | None]] = []
+        self.recorded: list[str] = []
+        self.changed = threading.Condition()
+
+    def publish(self, event_type: str, data: dict[str, Any], activity_id: str | None = None) -> None:
+        """Record a live event.
+
+        Args:
+            event_type: Event type.
+            data: Payload.
+            activity_id: Activity.
+        """
+        with self.changed:
+            self.events.append((event_type, data, activity_id))
+            self.changed.notify_all()
+
+    def append(
+        self, kind: str, payload: dict[str, Any], activity_id: str | None, project_id: str | None
+    ) -> None:
+        """Record a durable event.
+
+        Args:
+            kind: Event type.
+            payload: Payload.
+            activity_id: Activity.
+            project_id: Project.
+        """
+        self.recorded.append(kind)
+
+    def types(self, activity_id: str | None = None) -> list[str]:
+        """List event types, optionally for one activity.
+
+        Args:
+            activity_id: Activity filter.
+
+        Returns:
+            The types in order.
+        """
+        with self.changed:
+            return [kind for kind, _, owner in self.events if activity_id is None or owner == activity_id]
+
+    def wait_for(self, event_type: str, activity_id: str) -> dict[str, Any]:
+        """Wait until an event of an activity arrives.
+
+        Args:
+            event_type: Expected type.
+            activity_id: Activity.
+
+        Returns:
+            Its payload.
+        """
+        with self.changed:
+            found = self.changed.wait_for(
+                lambda: any(kind == event_type and owner == activity_id for kind, _, owner in self.events),
+                WAIT_SECONDS,
+            )
+            assert found, f"{event_type} for {activity_id} never came: {self.events}"
+            return next(
+                data for kind, data, owner in self.events if kind == event_type and owner == activity_id
+            )
+
+
+class FakeWorker:
+    """Worker double driven by the test."""
+
+    def __init__(self, arguments: dict[str, Any]) -> None:
+        """Keep the launch arguments.
+
+        Args:
+            arguments: Keyword arguments given to the launch function.
+        """
+        self.arguments = arguments
+        self.cancel_requested = False
+        self.killed: KillReason | None = None
+
+    def request_cancel(self) -> None:
+        """Remember the cancel request."""
+        self.cancel_requested = True
+
+    def kill(self, reason: KillReason = KillReason.REQUESTED) -> None:
+        """Remember the kill.
+
+        Args:
+            reason: Why.
+        """
+        self.killed = reason
+
+    def wait(self, timeout: float | None = None) -> WorkerExit | None:
+        """Return at once.
+
+        Args:
+            timeout: Ignored.
+
+        Returns:
+            ``None``.
+        """
+        return None
+
+    def send(self, message_type: MessageType, **payload: Any) -> None:
+        """Deliver a message as the reader thread would.
+
+        Args:
+            message_type: Kind of message.
+            **payload: Its fields.
+        """
+        activity_id = self.arguments["activity_id"]
+        self.arguments["on_message"](WorkerMessage(PROTOCOL_VERSION, message_type, 0.0, activity_id, payload))
+
+    def exit(self, returncode: int = 0, killed: KillReason | None = None) -> None:
+        """End the worker as the reader thread would.
+
+        Args:
+            returncode: Exit code.
+            killed: Kill reason.
+        """
+        self.arguments["on_exit"](WorkerExit(returncode, self.cancel_requested, killed))
+
+
+class FakeLauncher:
+    """Launch function double that keeps the fake workers."""
+
+    def __init__(self, failure: Exception | None = None) -> None:
+        """Prepare the launcher.
+
+        Args:
+            failure: Exception raised instead of launching, if any.
+        """
+        self.workers: dict[str, FakeWorker] = {}
+        self.failure = failure
+
+    def __call__(
+        self, activity_id: str, activity_dir: Path, spec: dict[str, Any], entry: list[str], **options: Any
+    ) -> FakeWorker:
+        """Start a fake worker.
+
+        Args:
+            activity_id: Activity.
+            activity_dir: Folder.
+            spec: Worker spec.
+            entry: Entry arguments.
+            **options: Callbacks and settings.
+
+        Returns:
+            The fake worker.
+
+        Raises:
+            Exception: The configured failure.
+        """
+        if self.failure is not None:
+            raise self.failure
+        worker = FakeWorker(
+            {"activity_id": activity_id, "activity_dir": activity_dir, "spec": spec, **options}
+        )
+        self.workers[activity_id] = worker
+        return worker
+
+
+def make_runner(tmp_path: Path, launcher: Callable[..., Any] | None = None) -> tuple[ActivityRunner, Sink]:
+    """Build a runner on an in-memory store with a fake launcher.
+
+    Args:
+        tmp_path: Temporary folder.
+        launcher: Launch function; a ``FakeLauncher`` when ``None``.
+
+    Returns:
+        The runner (not started) and its event sink.
+    """
+    sink = Sink()
+    kinds = KindRegistry()
+    kinds.register(WorkerKind("light", ("-m", "x"), ActivityNeeds.LIGHT))
+    runner = ActivityRunner(
+        Scheduler(InMemoryActivityStore()),
+        kinds,
+        sink,
+        tmp_path,
+        recorder=sink,
+        options=RunnerOptions(wake_interval=0.05),
+        launch=launcher or FakeLauncher(),
+    )
+    return runner, sink
+
+
+def test_event_types_are_the_documented_ones() -> None:
+    """The runner publishes exactly the documented activity event types."""
+    assert {kind.removeprefix("activity.") for kind in EVENT_TYPES} == {
+        "created",
+        "queued",
+        "started",
+        "progress",
+        "log",
+        "done",
+        "failed",
+        "cancelled",
+        "interrupted",
+        "moved",
+    }
+
+
+def test_submit_start_progress_and_done(tmp_path: Path) -> None:
+    """A submitted activity starts, reports progress and logs, and ends done with its result."""
+    launcher = FakeLauncher()
+    runner, sink = make_runner(tmp_path, launcher)
+    activity = runner.submit("light", {"n": 1}, project_id="p")
+    assert runner.start_runnable()[0].id == activity.id
+    worker = launcher.workers[activity.id]
+    assert worker.arguments["spec"] == {"kind": "light", "params": {"n": 1}}
+    assert runner.running_ids == [activity.id]
+    worker.send(MessageType.PROGRESS, progress=0.5, message=f"half {FAKE_TOKEN}")
+    worker.send(MessageType.LOG, message="hello")
+    worker.send(MessageType.WARNING, message="careful")
+    worker.send(MessageType.EPOCH, epoch=2, loss=0.1)
+    worker.send(MessageType.HEARTBEAT)
+    worker.send(MessageType.RESULT, result={"ok": True})
+    worker.send(MessageType.DONE)
+    stored = runner.get(activity.id)
+    assert stored.progress == 0.5 and FAKE_TOKEN not in stored.message
+    worker.exit(0)
+    done = runner.get(activity.id)
+    assert done.status is ActivityStatus.DONE and done.result == {"ok": True}
+    assert sink.types(activity.id) == [CREATED, QUEUED, STARTED, PROGRESS, LOG, LOG, LOG, DONE]
+    logs = [data for kind, data, _ in sink.events if kind == LOG]
+    assert [log["level"] for log in logs] == ["log", "warning", "epoch"] and logs[2]["metrics"] == {
+        "loss": 0.1
+    }
+    assert PROGRESS not in sink.recorded and DONE in sink.recorded
+    assert runner.running_ids == []
+
+
+def test_progress_after_the_end_is_ignored(tmp_path: Path) -> None:
+    """A late progress line for a finished activity does not change it."""
+    launcher = FakeLauncher()
+    runner, sink = make_runner(tmp_path, launcher)
+    activity = runner.submit("light")
+    runner.start_runnable()
+    worker = launcher.workers[activity.id]
+    worker.send(MessageType.DONE)
+    worker.exit(0)
+    worker.send(MessageType.PROGRESS, progress=0.2)
+    assert runner.get(activity.id).progress == 1.0
+    worker.exit(0)
+    assert sink.types(activity.id).count(DONE) == 1
+
+
+@pytest.mark.parametrize(
+    ("messages", "returncode", "killed", "code"),
+    [
+        ([(MessageType.ERROR, {"message": f"bad {FAKE_TOKEN}"})], 1, None, WORKER_ERROR),
+        ([(MessageType.ERROR, {"message": "CUDA out of memory"})], 1, None, WORKER_OUT_OF_MEMORY),
+        ([], 3, None, WORKER_CRASHED),
+        ([], -9, KillReason.WATCHDOG, WORKER_UNRESPONSIVE),
+    ],
+)
+def test_failures_are_explained(
+    tmp_path: Path,
+    messages: list[tuple[MessageType, dict[str, Any]]],
+    returncode: int,
+    killed: KillReason | None,
+    code: str,
+) -> None:
+    """Reported errors, crashes and watchdog kills fail the activity with a code; secrets are masked."""
+    launcher = FakeLauncher()
+    runner, sink = make_runner(tmp_path, launcher)
+    activity = runner.submit("light")
+    runner.start_runnable()
+    worker = launcher.workers[activity.id]
+    for message_type, payload in messages:
+        worker.send(message_type, **payload)
+    worker.exit(returncode, killed)
+    failed = runner.get(activity.id)
+    assert failed.status is ActivityStatus.FAILED and failed.error is not None
+    assert failed.error["code"] == code and FAKE_TOKEN not in str(failed.error)
+    assert sink.types(activity.id)[-1] == FAILED
+
+
+def test_crash_error_reads_memory_errors_from_the_log() -> None:
+    """A crash whose log mentions memory is reported as out of memory; codes in errors are kept."""
+    assert crash_error(WorkerExit(1, False, None), "MemoryError")["code"] == WORKER_OUT_OF_MEMORY
+    assert reported_error({"message": "x", "code": "custom"})["code"] == "custom"
+
+
+def test_cancel_running_waiting_and_cascade(tmp_path: Path) -> None:
+    """Cancelling a running activity asks the worker; its dependents are cancelled when it ends."""
+    launcher = FakeLauncher()
+    runner, sink = make_runner(tmp_path, launcher)
+    running = runner.submit("light")
+    dependent = runner.submit("light", after=running.id)
+    runner.start_runnable()
+    waiting = runner.submit(DEBUG_SLEEP_KIND)
+    flagged = runner.cancel(running.id)
+    assert flagged.status is ActivityStatus.RUNNING and flagged.cancel_requested
+    worker = launcher.workers[running.id]
+    assert worker.cancel_requested
+    worker.exit(0)
+    assert runner.get(running.id).status is ActivityStatus.CANCELLED
+    assert sink.types(dependent.id)[-1] == CANCELLED
+    assert runner.cancel(waiting.id).status is ActivityStatus.CANCELLED
+    with pytest.raises(ActivityError) as raised:
+        runner.cancel(waiting.id)
+    assert raised.value.code is ActivityErrorCode.INVALID_TRANSITION
+
+
+def test_cancel_during_launch_reaches_the_worker(tmp_path: Path) -> None:
+    """A cancel recorded before the worker is registered is passed on right after launch."""
+    runner, _ = make_runner(tmp_path)
+    holder: dict[str, FakeWorker] = {}
+
+    def launch(activity_id: str, *arguments: Any, **options: Any) -> FakeWorker:
+        runner.scheduler.cancel(activity_id)
+        holder["worker"] = FakeWorker({"activity_id": activity_id, **options})
+        return holder["worker"]
+
+    runner._launch = launch
+    runner.submit("light")
+    runner.start_runnable()
+    assert holder["worker"].cancel_requested
+
+
+def test_worker_that_ends_during_launch_is_finished_once(tmp_path: Path) -> None:
+    """A worker that exits before the launch function returns is finished and not kept."""
+    runner, _sink = make_runner(tmp_path)
+
+    def launch(activity_id: str, *arguments: Any, **options: Any) -> FakeWorker:
+        worker = FakeWorker({"activity_id": activity_id, **options})
+        worker.send(MessageType.DONE)
+        worker.exit(0)
+        return worker
+
+    runner._launch = launch
+    activity = runner.submit("light")
+    runner.start_runnable()
+    assert runner.get(activity.id).status is ActivityStatus.DONE and runner.running_ids == []
+
+
+def test_launch_failure_and_unknown_kind_fail_the_activity(tmp_path: Path) -> None:
+    """A worker that cannot start, or a kind no longer registered, fails the activity."""
+    runner, _ = make_runner(tmp_path, FakeLauncher(OSError(f"no python {FAKE_TOKEN}")))
+    activity = runner.submit("light")
+    assert runner.start_runnable() == []
+    failed = runner.get(activity.id)
+    assert failed.error is not None and failed.error["code"] == WORKER_LAUNCH_FAILED
+    assert FAKE_TOKEN not in failed.error["message"]
+    orphan = runner.scheduler.submit("vanished", ActivityNeeds.LIGHT)
+    runner.start_runnable()
+    error = runner.get(orphan.id).error
+    assert error is not None and error["code"] == "activity_unknown_kind"
+
+
+def test_move_resume_discard_and_restart(tmp_path: Path) -> None:
+    """Moves publish ``moved``; start interrupts left-over running activities; resume and discard work."""
+    launcher = FakeLauncher()
+    runner, sink = make_runner(tmp_path, launcher)
+    first, second = runner.submit(DEBUG_SLEEP_KIND), runner.submit(DEBUG_SLEEP_KIND)
+    assert runner.move(second.id, 0).position == 0
+    assert sink.types(second.id)[-1] == MOVED
+    runner.scheduler.start(second.id)
+    runner.scheduler.start(first.id)
+    runner.scheduler.cancel(first.id)
+    restarted = ActivityRunner(runner.scheduler, runner.kinds, sink, tmp_path, launch=launcher)
+    assert [item.id for item in restarted.start()] == [second.id]
+    restarted.stop()
+    assert runner.get(first.id).status is ActivityStatus.CANCELLED
+    assert sink.types(second.id)[-1] == INTERRUPTED
+    resumed = restarted.resume(second.id)
+    assert resumed.status is ActivityStatus.WAITING and sink.types(second.id)[-1] == QUEUED
+    restarted.scheduler.start(second.id)
+    restarted.scheduler.recover_after_restart()
+    assert restarted.discard(second.id).status is ActivityStatus.CANCELLED
+    with pytest.raises(ActivityError):
+        restarted.discard(second.id)
+
+
+def test_loop_starts_activities_and_stop_interrupts_them(tmp_path: Path) -> None:
+    """The background thread starts what is submitted; stopping kills workers and interrupts them."""
+    launcher = FakeLauncher()
+    runner, sink = make_runner(tmp_path, launcher)
+    runner.start()
+    activity = runner.submit("light")
+    sink.wait_for(STARTED, activity.id)
+    worker = launcher.workers[activity.id]
+    assert [item.id for item in runner.stop()] == [activity.id]
+    assert worker.killed is KillReason.REQUESTED
+    worker.exit(-9, KillReason.REQUESTED)
+    assert runner.get(activity.id).status is ActivityStatus.INTERRUPTED
+
+
+def test_loop_survives_errors(tmp_path: Path, caplog: pytest.LogCaptureFixture) -> None:
+    """An unexpected error while starting activities is logged and the loop keeps going."""
+    runner, _ = make_runner(tmp_path)
+    calls: list[int] = []
+
+    def broken() -> list[Any]:
+        calls.append(1)
+        raise RuntimeError("boom")
+
+    runner.start_runnable = broken  # type: ignore[method-assign]
+    runner.start()
+    deadline = time.monotonic() + WAIT_SECONDS
+    while len(calls) < 2 and time.monotonic() < deadline:
+        runner.wake()
+        time.sleep(0.01)
+    runner.stop()
+    assert len(calls) >= 2 and "could not start runnable activities" in caplog.text
+
+
+@pytest.fixture
+def no_subprocess_coverage(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Keep pytest-cov out of real workers (workers are excluded from coverage).
+
+    Args:
+        monkeypatch: Pytest helper to change the environment.
+    """
+    for name in list(os.environ):
+        if name.startswith("COV_CORE_"):
+            monkeypatch.delenv(name)
+
+
+@pytest.mark.usefixtures("no_subprocess_coverage")
+def test_real_debug_worker_runs_to_done(tmp_path: Path) -> None:
+    """The built-in debug worker runs as a real subprocess and finishes."""
+    sink = Sink()
+    options = RunnerOptions(
+        launcher_settings=LauncherSettings(heartbeat_timeout=60, cancel_grace=5, monitor_interval=0.05),
+        worker_env={"PYTHONPATH": str(REPO_ROOT / "src")},
+        wake_interval=0.05,
+    )
+    runner = ActivityRunner(
+        Scheduler(InMemoryActivityStore()), KindRegistry(), sink, tmp_path, options=options
+    )
+    runner.start()
+    try:
+        activity = runner.submit(DEBUG_SLEEP_KIND, {"steps": 3, "delay": 0.01})
+        sink.wait_for(DONE, activity.id)
+    finally:
+        runner.stop()
+    assert runner.get(activity.id).result == {"steps": 3}
+    assert (tmp_path / activity.id / STDERR_FILE_NAME).exists()

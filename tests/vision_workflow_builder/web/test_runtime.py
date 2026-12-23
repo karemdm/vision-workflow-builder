@@ -1,0 +1,105 @@
+"""Tests for vision_workflow_builder.web.runtime."""
+
+import os
+from pathlib import Path
+
+import pytest
+
+from vision_workflow_builder.activities.models import ActivityStatus
+from vision_workflow_builder.activities.queues import ActivityNeeds
+from vision_workflow_builder.activities.runner import RunnerOptions
+from vision_workflow_builder.activities.scheduler import Scheduler
+from vision_workflow_builder.activities.sql_store import SqlActivityStore
+from vision_workflow_builder.core.config import Settings
+from vision_workflow_builder.storage import migrate
+from vision_workflow_builder.storage.engine import create_session_factory, create_workspace_engine, sqlite_url
+from vision_workflow_builder.storage.writer import WriterQueue
+from vision_workflow_builder.web import runtime as runtime_module
+from vision_workflow_builder.web.broker import EventBroker
+from vision_workflow_builder.web.runtime import (
+    ACTIVITIES_DIR_NAME,
+    DATABASE_FILE_NAME,
+    WorkspaceRuntime,
+    detected_gpu_indices,
+    package_parent,
+    worker_environment,
+)
+
+
+def test_package_parent_contains_the_package() -> None:
+    """Workers find the package under the folder put on their path."""
+    assert (package_parent() / "vision_workflow_builder" / "workers" / "emit.py").exists()
+
+
+def test_worker_environment_prepends_the_package_folder() -> None:
+    """The package folder comes first; an existing path is kept after it."""
+    assert worker_environment({}) == {"PYTHONPATH": str(package_parent())}
+    combined = worker_environment({"PYTHONPATH": "elsewhere"})["PYTHONPATH"]
+    assert combined.split(os.pathsep) == [str(package_parent()), "elsewhere"]
+    assert worker_environment()["PYTHONPATH"].startswith(str(package_parent()))
+
+
+def test_detected_gpu_indices_reads_the_device_report(monkeypatch: pytest.MonkeyPatch) -> None:
+    """GPU indices come from the cached device report.
+
+    Args:
+        monkeypatch: Pytest helper.
+    """
+
+    class Gpu:
+        index = 3
+
+    class Report:
+        cuda_gpus = (Gpu(),)
+
+    monkeypatch.setattr(runtime_module, "get_devices", lambda: Report())
+    assert detected_gpu_indices() == (3,)
+
+
+def leave_running_activity(workspace: Path) -> str:
+    """Simulate a crashed server: an activity stays ``running`` in the database.
+
+    Args:
+        workspace: Workspace folder.
+
+    Returns:
+        The activity identifier.
+    """
+    db_path = workspace / DATABASE_FILE_NAME
+    migrate.upgrade(sqlite_url(db_path))
+    engine = create_workspace_engine(db_path)
+    writer = WriterQueue(create_session_factory(engine))
+    writer.start()
+    scheduler = Scheduler(SqlActivityStore(create_session_factory(engine), writer))
+    activity = scheduler.submit("debug.sleep", ActivityNeeds.LIGHT)
+    scheduler.start(activity.id)
+    writer.shutdown()
+    engine.dispose()
+    return activity.id
+
+
+def test_start_recovers_and_stop_closes_the_workspace(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Start migrates the database and interrupts left-over running activities; stop releases everything.
+
+    Args:
+        tmp_path: Temporary folder.
+        monkeypatch: Pytest helper.
+    """
+    monkeypatch.setattr(runtime_module, "detected_gpu_indices", lambda: ())
+    activity_id = leave_running_activity(tmp_path)
+    broker = EventBroker()
+    runtime = WorkspaceRuntime(Settings(workspace_dir=tmp_path), broker, options=RunnerOptions())
+    assert runtime.database_path == tmp_path / DATABASE_FILE_NAME
+    assert runtime.activities_dir == tmp_path / ACTIVITIES_DIR_NAME
+    runtime.start()
+    try:
+        assert runtime.store is not None and runtime.runner is not None
+        assert runtime.store.get(activity_id).status is ActivityStatus.INTERRUPTED
+        events, _ = broker.events_after(0)
+        assert [event.type for event in events] == ["activity.interrupted"]
+    finally:
+        runtime.stop()
+    runtime.stop()
+    assert runtime.runner is None and runtime.store is not None

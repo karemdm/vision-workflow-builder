@@ -2,8 +2,14 @@
 
 from fastapi import Request
 
+from vision_workflow_builder.activities.runner import ActivityRunner
+from vision_workflow_builder.activities.sql_store import SqlActivityStore
 from vision_workflow_builder.core.config import Settings
+from vision_workflow_builder.core.errors import AppError
 from vision_workflow_builder.web.broker import EventBroker
+from vision_workflow_builder.web.runtime import WorkspaceRuntime
+
+SERVICE_UNAVAILABLE = "service_unavailable"
 
 
 def get_settings(request: Request) -> Settings:
@@ -30,3 +36,57 @@ def get_broker(request: Request) -> EventBroker:
     """
     broker: EventBroker = request.app.state.events
     return broker
+
+
+def get_runtime(request: Request) -> WorkspaceRuntime:
+    """Return the started workspace runtime.
+
+    Args:
+        request: Current request.
+
+    Returns:
+        The runtime.
+
+    Raises:
+        AppError: With ``service_unavailable`` when the app runs without activities.
+    """
+    runtime: WorkspaceRuntime | None = getattr(request.app.state, "runtime", None)
+    if runtime is None or runtime.runner is None or runtime.store is None:
+        raise AppError(SERVICE_UNAVAILABLE, {"service": "activities"}, "Activities are not running")
+    return runtime
+
+
+def get_activity_runner(request: Request) -> ActivityRunner:
+    """Return the activity runner.
+
+    Args:
+        request: Current request.
+
+    Returns:
+        The runner.
+
+    Raises:
+        AppError: With ``service_unavailable`` when the app runs without activities.
+    """
+    runner = get_runtime(request).runner
+    if runner is None:  # pragma: no cover - get_runtime checked it
+        raise AppError(SERVICE_UNAVAILABLE)
+    return runner
+
+
+def get_activity_store(request: Request) -> SqlActivityStore:
+    """Return the activity store.
+
+    Args:
+        request: Current request.
+
+    Returns:
+        The store.
+
+    Raises:
+        AppError: With ``service_unavailable`` when the app runs without activities.
+    """
+    store = get_runtime(request).store
+    if store is None:  # pragma: no cover - get_runtime checked it
+        raise AppError(SERVICE_UNAVAILABLE)
+    return store

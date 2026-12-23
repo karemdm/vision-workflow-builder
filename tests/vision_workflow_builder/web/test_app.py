@@ -2,13 +2,15 @@
 
 import logging
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 from fastapi import APIRouter
 from fastapi.testclient import TestClient
 
+from vision_workflow_builder.activities.errors import ActivityErrorCode
 from vision_workflow_builder.core.config import Settings
-from vision_workflow_builder.core.errors import AppError
+from vision_workflow_builder.core.errors import ERROR_STATUS, AppError
 from vision_workflow_builder.web.app import create_app
 from vision_workflow_builder.web.schemas import StrictModel
 
@@ -135,3 +137,19 @@ def test_lifespan_closes_broker() -> None:
     with TestClient(app, base_url="http://localhost"):
         assert app.state.events.closed is False
     assert app.state.events.closed is True
+
+
+def test_every_activity_error_code_has_a_status() -> None:
+    """Each activity error code is in the status table, so none answers a bare 500 by accident."""
+    unmapped = [code for code in ActivityErrorCode if code not in ERROR_STATUS]
+    assert unmapped == []
+
+
+def test_lifespan_starts_and_stops_the_runtime() -> None:
+    """A runtime given to the app starts with the server and stops before the broker closes."""
+    calls: list[str] = []
+    runtime = SimpleNamespace(start=lambda: calls.append("start"), stop=lambda: calls.append("stop"))
+    app = create_app(Settings(), runtime=runtime)  # type: ignore[arg-type]
+    with TestClient(app, base_url="http://localhost"):
+        assert calls == ["start"]
+    assert calls == ["start", "stop"] and app.state.events.closed
