@@ -26,17 +26,24 @@ def utc_now() -> datetime:
     return datetime.now(UTC)
 
 
-def created_at_or_now(context: DefaultExecutionContext) -> datetime:
-    """Default ``updated_at`` to the row's ``created_at`` so a new row never looks edited before creation.
+def insert_timestamp(context: DefaultExecutionContext) -> datetime:
+    """Give ``created_at`` and ``updated_at`` the same value when a row is inserted.
+
+    Whichever column is computed first takes the current time; the other reuses it, so a new row
+    never looks edited before it was created.
 
     Args:
         context: SQLAlchemy execution context of the INSERT.
 
     Returns:
-        The ``created_at`` value of the row, or the current UTC time when it is not known.
+        The timestamp already chosen for this row, or the current UTC time.
     """
-    created = (context.current_parameters or {}).get("created_at")
-    return created if isinstance(created, datetime) else utc_now()
+    parameters = context.current_parameters or {}
+    for name in ("created_at", "updated_at"):
+        value = parameters.get(name)
+        if isinstance(value, datetime):
+            return value
+    return utc_now()
 
 
 class Base(DeclarativeBase):
@@ -90,12 +97,12 @@ class UtcDateTime(TypeDecorator[datetime]):
 class CreatedAtMixin:
     """Adds a ``created_at`` UTC column."""
 
-    created_at: Mapped[datetime] = mapped_column(UtcDateTime(), default=utc_now, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(UtcDateTime(), default=insert_timestamp, nullable=False)
 
 
 class TimestampMixin(CreatedAtMixin):
     """Adds ``created_at`` and ``updated_at`` UTC columns."""
 
     updated_at: Mapped[datetime] = mapped_column(
-        UtcDateTime(), default=created_at_or_now, onupdate=utc_now, nullable=False
+        UtcDateTime(), default=insert_timestamp, onupdate=utc_now, nullable=False
     )
