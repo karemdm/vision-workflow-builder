@@ -1,5 +1,6 @@
 """Tests for vision_workflow_builder.activities.launcher, including runs of tiny fake workers."""
 
+import contextlib
 import json
 import logging
 import os
@@ -225,7 +226,9 @@ def test_ignored_cancel_kills_whole_tree(tmp_path: Path) -> None:
     assert (tmp_path / "cancel").exists()
     outcome = finish(worker)
     assert outcome.cancel_requested and outcome.killed is KillReason.CANCEL
-    assert not psutil.pid_exists(child) or psutil.Process(child).status() == psutil.STATUS_ZOMBIE
+    # Killing is asynchronous on Windows and a busy machine can delay it: wait for the child to go.
+    with contextlib.suppress(psutil.NoSuchProcess):
+        psutil.Process(child).wait(timeout=WAIT_SECONDS)
 
 
 def test_silent_worker_is_killed_by_watchdog(tmp_path: Path) -> None:
