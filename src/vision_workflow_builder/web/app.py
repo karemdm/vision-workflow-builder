@@ -188,7 +188,9 @@ def create_app(
     app.state.events = EventBroker()
     app.state.runtime = WorkspaceRuntime(active, app.state.events) if runtime is True else runtime or None
     app.state.static_dir = static_dir or static.DEFAULT_STATIC_DIR
-    app.add_middleware(HostOriginGuard, allowed_hosts=active.effective_allowed_hosts)
+    app.add_middleware(
+        HostOriginGuard, allowed_hosts=active.effective_allowed_hosts, allowed_origins=active.allowed_origins
+    )
     app.add_exception_handler(AppError, handle_app_error)
     app.add_exception_handler(ActivityError, handle_activity_error)
     app.add_exception_handler(InvalidCursorError, handle_page_error)
