@@ -3,12 +3,32 @@
 from datetime import datetime
 from typing import Any
 
-from sqlalchemy import JSON, Float, ForeignKey, Index, Integer, String, Text, text
+from sqlalchemy import JSON, CheckConstraint, Float, ForeignKey, Index, Integer, String, Text, text
 from sqlalchemy.orm import Mapped, mapped_column
 
 from vision_workflow_builder.storage.base import Base, TimestampMixin, UtcDateTime
 
 CASCADE = "CASCADE"
+
+
+SOURCE_KINDS = ("folder", "upload", "video")
+ITEM_KINDS = ("image", "frame")
+JOB_STAGES = ("annotation", "validation", "accepted")
+JOB_STATES = ("new", "in_progress", "completed", "rejected")
+
+
+def one_of(column: str, values: tuple[str, ...]) -> str:
+    """Build a CHECK expression that limits a column to fixed values.
+
+    Args:
+        column: Column name.
+        values: Allowed values (they mirror the enums of the domain packages).
+
+    Returns:
+        SQL text such as ``kind IN ('image', 'frame')``.
+    """
+    quoted = ", ".join(f"'{value}'" for value in values)
+    return f"{column} IN ({quoted})"
 
 
 class Project(TimestampMixin, Base):
@@ -62,6 +82,8 @@ class Task(TimestampMixin, Base):
     __table_args__ = (
         Index("ix_tasks_project_id_created_at_id", "project_id", "created_at", "id"),
         Index("ix_tasks_project_id_name_id", "project_id", "name", "id"),
+        CheckConstraint(one_of("source_kind", SOURCE_KINDS), name="source_kind"),
+        CheckConstraint("job_size > 0 AND item_count >= 0", name="counts"),
     )
 
     id: Mapped[str] = mapped_column(String(64), primary_key=True)
@@ -76,7 +98,10 @@ class Video(TimestampMixin, Base):
     """A source video whose frames are items of a task."""
 
     __tablename__ = "videos"
-    __table_args__ = (Index("ix_videos_task_id_id", "task_id", "id"),)
+    __table_args__ = (
+        Index("ix_videos_task_id_id", "task_id", "id"),
+        CheckConstraint("size_bytes >= 0", name="size_bytes"),
+    )
 
     id: Mapped[str] = mapped_column(String(64), primary_key=True)
     task_id: Mapped[str] = mapped_column(ForeignKey("tasks.id", ondelete=CASCADE), nullable=False)
@@ -95,6 +120,10 @@ class Job(TimestampMixin, Base):
         Index("ix_jobs_task_id_updated_at_id", "task_id", "updated_at", "id"),
         Index("ix_jobs_task_id_stage_state", "task_id", "stage", "state"),
         Index("ix_jobs_task_id_assignee", "task_id", "assignee"),
+        Index("uq_jobs_task_id_sequence", "task_id", "sequence", unique=True),
+        CheckConstraint(one_of("stage", JOB_STAGES), name="stage"),
+        CheckConstraint(one_of("state", JOB_STATES), name="state"),
+        CheckConstraint("sequence >= 0 AND start_position >= 0 AND item_count > 0", name="range"),
     )
 
     id: Mapped[str] = mapped_column(String(64), primary_key=True)
@@ -116,6 +145,8 @@ class Item(TimestampMixin, Base):
         Index("uq_items_task_id_position", "task_id", "position", unique=True),
         Index("ix_items_blob_hash", "blob_hash"),
         Index("ix_items_video_id_frame_index", "video_id", "frame_index"),
+        CheckConstraint(one_of("kind", ITEM_KINDS), name="kind"),
+        CheckConstraint("position >= 0 AND size_bytes >= 0", name="counts"),
     )
 
     id: Mapped[str] = mapped_column(String(64), primary_key=True)

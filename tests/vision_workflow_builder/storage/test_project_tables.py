@@ -12,6 +12,7 @@ from sqlalchemy.orm import Session
 from sqlalchemy.pool import NullPool
 from tests.vision_workflow_builder.conftest import FakeClock
 
+from vision_workflow_builder.storage import project_tables
 from vision_workflow_builder.storage.base import NAMING_CONVENTION, Base
 from vision_workflow_builder.storage.engine import sqlite_url
 from vision_workflow_builder.storage.migrate import build_config, current_revision, upgrade
@@ -27,14 +28,9 @@ from vision_workflow_builder.storage.project_tables import (
 )
 
 NEW_TABLES = {
-    "projects",
-    "project_classes",
-    "tasks",
-    "videos",
-    "jobs",
-    "items",
-    "item_groups",
-    "item_group_members",
+    model.__table__.name
+    for model in vars(project_tables).values()
+    if isinstance(model, type) and issubclass(model, Base) and model is not Base
 }
 HASH = "a" * 64
 
@@ -212,3 +208,65 @@ def test_foreign_keys_are_enforced(session: Session) -> None:
     session.add(Task(id="t", project_id="missing", name="T", source_kind="folder", job_size=50, item_count=0))
     with pytest.raises(IntegrityError):
         session.flush()
+
+
+def test_new_tables_are_all_found() -> None:
+    """The drift check covers every table of the module, so a new one cannot be missed."""
+    assert {
+        "projects",
+        "project_classes",
+        "tasks",
+        "videos",
+        "jobs",
+        "items",
+        "item_groups",
+        "item_group_members",
+    } == NEW_TABLES
+
+
+@pytest.mark.parametrize(
+    "statement",
+    [
+        "UPDATE jobs SET stage = 'done'",
+        "UPDATE jobs SET state = 'paused'",
+        "UPDATE jobs SET item_count = 0",
+        "UPDATE jobs SET sequence = (SELECT MAX(sequence) FROM jobs) WHERE sequence = 0",
+        "UPDATE items SET kind = 'audio'",
+        "UPDATE items SET position = -1 WHERE position = 0",
+        "UPDATE tasks SET source_kind = 'ftp'",
+        "UPDATE tasks SET job_size = 0",
+    ],
+)
+def test_database_rejects_invalid_rows(tmp_path: Path, statement: str) -> None:
+    """CHECK constraints and the unique job sequence hold even when Python validation is bypassed."""
+    url = sqlite_url(tmp_path / "db.sqlite")
+    upgrade(url)
+    engine = create_engine(url, poolclass=NullPool)
+    with engine.begin() as connection:
+        connection.execute(
+            text("INSERT INTO projects (id, name, created_at, updated_at) VALUES ('p', 'P', 0, 0)")
+        )
+        connection.execute(
+            text(
+                "INSERT INTO tasks (id, project_id, name, source_kind, job_size, item_count, created_at,"
+                " updated_at) VALUES ('t', 'p', 'T', 'folder', 50, 2, 0, 0)"
+            )
+        )
+        for number in range(2):
+            connection.execute(
+                text(
+                    "INSERT INTO jobs (id, task_id, sequence, start_position, item_count, stage, state,"
+                    " comments, created_at, updated_at)"
+                    f" VALUES ('j{number}', 't', {number}, {number}, 1, 'annotation', 'new', '[]', 0, 0)"
+                )
+            )
+            connection.execute(
+                text(
+                    "INSERT INTO items (id, task_id, kind, position, blob_hash, size_bytes, source_name,"
+                    " created_at, updated_at)"
+                    f" VALUES ('i{number}', 't', 'image', {number}, 'h', 1, 'x', 0, 0)"
+                )
+            )
+    with pytest.raises(IntegrityError), engine.begin() as connection:
+        connection.execute(text(statement))
+    engine.dispose()
