@@ -74,7 +74,7 @@ def layer_violations(owner: str, imports: list[str]) -> list[str]:
     problems: list[str] = []
     for name in imports:
         target = subpackage_of(name)
-        if owner == WORKERS and target is not None:
+        if owner == WORKERS and target not in (None, WORKERS):
             problems.append(f"workers import {name}")
         elif owner != WORKERS and name.split(".")[0] in HEAVY_ML_MODULES:
             problems.append(f"server code imports {name}")
@@ -105,6 +105,12 @@ def test_every_subpackage_has_a_layer() -> None:
     }
     undeclared = sorted(subpackages - set(LAYERS) - {WORKERS, "locales"})
     assert undeclared == []
+
+
+def test_workers_may_import_only_workers() -> None:
+    """Workers may share helpers inside ``workers/`` but import no other project code."""
+    assert layer_violations(WORKERS, [f"{PACKAGE_NAME}.workers.emit"]) == []
+    assert layer_violations(WORKERS, [f"{PACKAGE_NAME}.core.paths"]) != []
 
 
 def test_upward_import_is_reported() -> None:

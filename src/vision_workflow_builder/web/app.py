@@ -1,5 +1,6 @@
 """FastAPI application factory and exception handlers."""
 
+import asyncio
 import logging
 from collections.abc import AsyncIterator, Sequence
 from contextlib import asynccontextmanager
@@ -11,13 +12,16 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
+from vision_workflow_builder.activities.errors import ActivityError
 from vision_workflow_builder.core.config import Settings, load_settings
 from vision_workflow_builder.core.errors import INTERNAL_ERROR, AppError, status_for
 from vision_workflow_builder.core.version import resolve_version
+from vision_workflow_builder.storage.pagination import InvalidCursorError, InvalidPageRequestError
 from vision_workflow_builder.web import events, static
-from vision_workflow_builder.web.api import system
+from vision_workflow_builder.web.api import activities, system
 from vision_workflow_builder.web.broker import EventBroker
 from vision_workflow_builder.web.guard import HostOriginGuard
+from vision_workflow_builder.web.runtime import WorkspaceRuntime
 
 LOGGER = logging.getLogger(__name__)
 HTTP_STATUS_CODES: dict[int, str] = {
@@ -56,6 +60,37 @@ async def handle_app_error(request: Request, exc: Exception) -> JSONResponse:
     """
     error = exc if isinstance(exc, AppError) else AppError(INTERNAL_ERROR)
     return error_response(error.code, error.detail, error.params)
+
+
+async def handle_activity_error(request: Request, exc: Exception) -> JSONResponse:
+    """Convert a refused activity operation into the error envelope.
+
+    Args:
+        request: Current request.
+        exc: The raised ``ActivityError``.
+
+    Returns:
+        The error response; the status comes from the code table.
+    """
+    if not isinstance(exc, ActivityError):  # pragma: no cover - registered for ActivityError only
+        return error_response(INTERNAL_ERROR, "Unexpected server error")
+    activity_id = request.path_params.get("activity_id")
+    params = {"activity_id": activity_id} if activity_id else {}
+    return error_response(str(exc.code), exc.message, params)
+
+
+async def handle_page_error(request: Request, exc: Exception) -> JSONResponse:
+    """Convert a bad cursor or sort request into the error envelope.
+
+    Args:
+        request: Current request.
+        exc: ``InvalidCursorError`` or ``InvalidPageRequestError``.
+
+    Returns:
+        A 400 response.
+    """
+    code = "invalid_cursor" if isinstance(exc, InvalidCursorError) else "bad_request"
+    return error_response(code, str(exc))
 
 
 async def handle_validation_error(request: Request, exc: Exception) -> JSONResponse:
@@ -108,7 +143,7 @@ async def handle_unexpected_error(request: Request, exc: Exception) -> JSONRespo
 
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
-    """Close the event broker on shutdown so open streams end.
+    """Start the workspace runtime when there is one, then stop it and close the event broker.
 
     Args:
         app: The application.
@@ -116,14 +151,23 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     Yields:
         Control to the running application.
     """
-    yield
-    app.state.events.close()
+    runtime: WorkspaceRuntime | None = app.state.runtime
+    if runtime is not None:
+        await asyncio.to_thread(runtime.start)
+    try:
+        yield
+    finally:
+        if runtime is not None:
+            await asyncio.to_thread(runtime.stop)
+        app.state.events.close()
 
 
 def create_app(
     settings: Settings | None = None,
     static_dir: Path | None = None,
     extra_routers: Sequence[APIRouter] = (),
+    *,
+    runtime: bool | WorkspaceRuntime = False,
 ) -> FastAPI:
     """Create the application.
 
@@ -131,6 +175,9 @@ def create_app(
         settings: Settings; ``None`` loads them from the environment.
         static_dir: Folder with the built frontend; ``None`` uses ``web/static/app``.
         extra_routers: Routers added before the frontend catch-all (used by domain layers and tests).
+        runtime: ``True`` opens the workspace database and runs activities during the lifespan; a
+            ``WorkspaceRuntime`` is used as given (tests); ``False`` serves without them (the
+            activity endpoints answer ``service_unavailable``).
 
     Returns:
         The configured FastAPI application.
@@ -139,14 +186,19 @@ def create_app(
     app = FastAPI(title="Vision Workflow Builder", version=resolve_version(), lifespan=lifespan)
     app.state.settings = active
     app.state.events = EventBroker()
+    app.state.runtime = WorkspaceRuntime(active, app.state.events) if runtime is True else runtime or None
     app.state.static_dir = static_dir or static.DEFAULT_STATIC_DIR
     app.add_middleware(HostOriginGuard, allowed_hosts=active.effective_allowed_hosts)
     app.add_exception_handler(AppError, handle_app_error)
+    app.add_exception_handler(ActivityError, handle_activity_error)
+    app.add_exception_handler(InvalidCursorError, handle_page_error)
+    app.add_exception_handler(InvalidPageRequestError, handle_page_error)
     app.add_exception_handler(RequestValidationError, handle_validation_error)
     app.add_exception_handler(StarletteHTTPException, handle_http_exception)
     app.add_exception_handler(Exception, handle_unexpected_error)
     app.include_router(system.router)
     app.include_router(events.router)
+    app.include_router(activities.router)
     for extra in extra_routers:
         app.include_router(extra)
     app.include_router(static.router)

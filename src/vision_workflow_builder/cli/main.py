@@ -55,7 +55,7 @@ def run_serve(arguments: argparse.Namespace) -> int:
         return 2
     setup_logging(settings.log_level, json_lines=settings.log_json)
     uvicorn.run(
-        create_app(settings),
+        create_app(settings, runtime=True),
         host=settings.host,
         port=settings.port,
         log_level=settings.log_level.lower(),

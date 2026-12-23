@@ -275,3 +275,27 @@ def test_discard_interrupted_cancels_it() -> None:
     scheduler.start(activity.id)
     scheduler.recover_after_restart()
     assert scheduler.cancel(activity.id).status is ActivityStatus.CANCELLED
+
+
+def test_submit_keeps_params_and_lists_activities() -> None:
+    """Worker parameters are stored; listing filters like the store."""
+    scheduler = make_scheduler()
+    activity = scheduler.submit("thumbs", ActivityNeeds.LIGHT, params={"size": 3})
+    other = scheduler.submit("train", COMPUTE)
+    assert scheduler.get(activity.id).params == {"size": 3} and other.params == {}
+    assert ids(scheduler.list_activities(queue="light")) == [activity.id]
+    assert ids(scheduler.list_activities(statuses=(ActivityStatus.WAITING,))) == [activity.id, other.id]
+
+
+def test_discard_only_accepts_interrupted() -> None:
+    """Discard cancels an interrupted activity and its dependents, and refuses any other state."""
+    scheduler = make_scheduler()
+    activity = scheduler.submit("train", COMPUTE)
+    dependent = scheduler.submit("export", COMPUTE, after=activity.id)
+    with pytest.raises(ActivityError) as raised:
+        scheduler.discard(activity.id)
+    expect_code(ActivityErrorCode.INVALID_TRANSITION, raised)
+    scheduler.start(activity.id)
+    scheduler.recover_after_restart()
+    assert scheduler.discard(activity.id).status is ActivityStatus.CANCELLED
+    assert scheduler.get(dependent.id).status is ActivityStatus.CANCELLED

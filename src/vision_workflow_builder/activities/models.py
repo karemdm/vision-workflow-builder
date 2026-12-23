@@ -1,7 +1,7 @@
 """Activity record and the enumerations that describe its state."""
 
 import uuid
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass, field
 from datetime import UTC, datetime
 from enum import StrEnum
 from typing import Any
@@ -92,6 +92,7 @@ class Activity:
         cancel_requested: Whether a cancel was requested while the activity was running.
         result: Result payload of a finished activity.
         error: Error payload of a failed activity.
+        params: Parameters passed to the worker in ``spec.json``.
     """
 
     id: str
@@ -110,6 +111,7 @@ class Activity:
     cancel_requested: bool = False
     result: dict[str, Any] | None = None
     error: dict[str, Any] | None = None
+    params: dict[str, Any] = field(default_factory=dict)
 
     @property
     def is_terminal(self) -> bool:
@@ -119,3 +121,21 @@ class Activity:
             ``True`` for done, failed and cancelled activities.
         """
         return self.status in TERMINAL_STATUSES
+
+
+def activity_to_dict(activity: Activity) -> dict[str, Any]:
+    """Convert an activity to JSON-safe values (events and API responses).
+
+    Args:
+        activity: Activity to convert.
+
+    Returns:
+        Every field, with enumerations as text and times in ISO 8601.
+    """
+    values = asdict(activity)
+    values["priority"] = str(activity.priority)
+    values["status"] = str(activity.status)
+    values["resumable"] = str(activity.resumable)
+    values["created_at"] = activity.created_at.isoformat()
+    values["updated_at"] = activity.updated_at.isoformat()
+    return values

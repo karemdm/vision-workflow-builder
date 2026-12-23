@@ -24,8 +24,23 @@ ERROR_STATUS: dict[str, int] = {
     "class_name_taken": 409,
     "job_invalid_transition": 409,
     "validation_error": 422,
+    "invalid_cursor": 400,
     INTERNAL_ERROR: 500,
     "frontend_not_built": 503,
+    "service_unavailable": 503,
+    "activity_not_found": 404,
+    "activity_duplicate_id": 409,
+    "activity_invalid_transition": 409,
+    "activity_not_waiting": 409,
+    "activity_cross_queue_move": 409,
+    "activity_dependency_order": 409,
+    "activity_dependency_failed": 409,
+    "activity_unknown_dependency": 422,
+    "activity_unknown_queue": 422,
+    "activity_unknown_kind": 422,
+    "activity_invalid_value": 422,
+    "worker_protocol_error": 500,
+    "worker_launch_failed": 500,
 }
 
 

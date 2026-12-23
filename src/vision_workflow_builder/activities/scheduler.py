@@ -118,6 +118,20 @@ class Scheduler:
         """
         return self._store.get(activity_id)
 
+    def list_activities(
+        self, *, queue: str | None = None, statuses: Collection[ActivityStatus] | None = None
+    ) -> list[Activity]:
+        """List activities, optionally filtered.
+
+        Args:
+            queue: Only activities of this queue when given.
+            statuses: Only activities in one of these states when given.
+
+        Returns:
+            The matching activities, oldest first.
+        """
+        return self._store.list_activities(queue=queue, statuses=statuses)
+
     def submit(
         self,
         kind: str,
@@ -128,6 +142,7 @@ class Scheduler:
         supports_gpu: bool = False,
         after: str | None = None,
         resumable: ResumeLevel = ResumeLevel.NO,
+        params: dict[str, Any] | None = None,
     ) -> Activity:
         """Queue a new activity; its queue is chosen now and never changes while waiting.
 
@@ -139,6 +154,7 @@ class Scheduler:
             supports_gpu: Whether it can run on a GPU.
             after: Identifier of an activity that must finish first.
             resumable: How much progress survives an interruption.
+            params: Parameters passed to the worker.
 
         Returns:
             The new waiting activity.
@@ -165,6 +181,7 @@ class Scheduler:
                 updated_at=now,
                 after=after,
                 resumable=resumable,
+                params=dict(params or {}),
             )
             self._store.add(activity)
             return activity
@@ -389,6 +406,23 @@ class Scheduler:
             activity.status = ActivityStatus.WAITING
             activity.message = ""
             return self._save(activity)
+
+    def discard(self, activity_id: str) -> Activity:
+        """Give up an interrupted activity: it becomes cancelled, with the activities that wait for it.
+
+        Args:
+            activity_id: Identifier of the activity.
+
+        Returns:
+            The cancelled activity.
+
+        Raises:
+            ActivityError: With ``INVALID_TRANSITION`` when the activity is not interrupted.
+        """
+        with self._lock:
+            activity = self._store.get(activity_id)
+            self._require(activity, (ActivityStatus.INTERRUPTED,), "discard")
+            return self.cancel(activity_id)
 
     def _end_running(
         self, activity_id: str, status: ActivityStatus, error: dict[str, Any] | None

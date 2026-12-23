@@ -15,6 +15,7 @@ class ActivityErrorCode(StrEnum):
     UNKNOWN_DEPENDENCY = "activity_unknown_dependency"
     DEPENDENCY_FAILED = "activity_dependency_failed"
     UNKNOWN_QUEUE = "activity_unknown_queue"
+    UNKNOWN_KIND = "activity_unknown_kind"
     INVALID_VALUE = "activity_invalid_value"
     PROTOCOL = "worker_protocol_error"
     LAUNCH_FAILED = "worker_launch_failed"
