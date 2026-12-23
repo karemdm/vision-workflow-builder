@@ -1,7 +1,13 @@
 """Tests for vision_workflow_builder.workflow.planning."""
 
 import pytest
-from tests.fixtures.workflow.blocks import cascade_workflow, gated_workflow, make_catalog, make_registry
+from tests.fixtures.workflow.blocks import (
+    cascade_workflow,
+    gated_workflow,
+    make_catalog,
+    make_registry,
+    model_versions,
+)
 
 from vision_workflow_builder.workflow.errors import WorkflowError, WorkflowErrorCode, WorkflowValidationError
 from vision_workflow_builder.workflow.graph import Node, Workflow
@@ -25,13 +31,17 @@ def plan(
     Args:
         workflow: Workflow to plan.
         sources: Content hash per input node.
-        models: Model version per slot node.
+        models: Model version per slot node, over version ``model-v1`` for every slot.
 
     Returns:
         The plan.
     """
     return plan_workflow(
-        workflow, make_registry(), make_catalog(), SOURCES if sources is None else sources, models
+        workflow,
+        make_registry(),
+        make_catalog(),
+        SOURCES if sources is None else sources,
+        {**model_versions(workflow), **(models or {})},
     )
 
 
@@ -155,3 +165,18 @@ def test_invalid_workflow_is_not_planned() -> None:
     workflow = Workflow(nodes=(Node.model_validate({"id": "a", "block": "ghost@1"}),))
     with pytest.raises(WorkflowValidationError):
         plan(workflow)
+
+
+def test_class_order_enters_the_key() -> None:
+    """Class indices follow the saved order, so reordering a class set changes the slot's key."""
+    before = plan(cascade_workflow())
+    reordered = plan(with_node(cascade_workflow(), "cls", class_set=("truck", "car", "bus")))
+    assert changed_keys(before, reordered) == {"cls", "out"}
+
+
+def test_model_slot_needs_a_model_version() -> None:
+    """Planning refuses a model slot without a model version."""
+    with pytest.raises(WorkflowError) as caught:
+        plan_workflow(cascade_workflow(), make_registry(), make_catalog(), SOURCES, {"det": "model-v1"})
+    assert caught.value.code is WorkflowErrorCode.MISSING_MODEL_VERSION
+    assert caught.value.node_id == "cls"

@@ -227,3 +227,9 @@ def test_ensure_valid_raises_with_every_issue() -> None:
         ensure_valid(workflow, make_registry(), make_catalog())
     assert len(caught.value.issues) == 2
     assert caught.value.node_id == "a"
+
+
+def test_input_blocks_cannot_be_gated() -> None:
+    """A gate edge into an input block is refused: input blocks always run."""
+    workflow = changed(gated_workflow(), edges=(edge("x", "cond.signal", "in.when"),))
+    assert summary(issues_of(workflow)) == [("workflow_block_rule", "in", "x", "when")]

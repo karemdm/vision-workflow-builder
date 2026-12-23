@@ -129,7 +129,7 @@ def compute_cache_key(
         inputs: ``(input port, upstream cache key, upstream output port)`` per connected input.
         content_hash: Content hash of the item, for input blocks.
         model_version: Version of the model a model slot runs, if any.
-        class_set: Class ids of a model slot's class set.
+        class_set: Class ids of a model slot's class set, in index order (the order is part of the key).
 
     Returns:
         The SHA-256 key.
@@ -142,7 +142,7 @@ def compute_cache_key(
             "inputs": sorted([list(item) for item in inputs]),
             "content": content_hash,
             "model": model_version,
-            "classes": sorted(set(class_set)),
+            "classes": list(class_set),
         }
     )
 
@@ -185,13 +185,14 @@ def plan_from_analysis(
         workflow: The workflow.
         analysis: Its successful analysis.
         source_hashes: Content hash of the item per input node id.
-        model_versions: Model version per model-slot node id, if known.
+        model_versions: Model version per model-slot node id; every model slot needs one.
 
     Returns:
         The plan.
 
     Raises:
-        WorkflowError: If source hashes do not match the input blocks.
+        WorkflowError: If source hashes do not match the input blocks, or ``MISSING_MODEL_VERSION``
+            when a model slot has no model version (its cache key would ignore model updates).
     """
     check_source_hashes(analysis, source_hashes)
     versions = model_versions or {}
@@ -209,6 +210,12 @@ def plan_from_analysis(
             key=lambda item: item.port,
         )
         params = analysis.params[node_id].model_dump(mode="json")
+        if block.spec.class_slot and node_id not in versions:
+            raise WorkflowError(
+                WorkflowErrorCode.MISSING_MODEL_VERSION,
+                f"no model version given for model slot {node_id}",
+                node_id=node_id,
+            )
         keys[node_id] = compute_cache_key(
             node.block,
             params,
@@ -246,7 +253,7 @@ def plan_workflow(
         registry: Known block types.
         catalog: Project class catalog.
         source_hashes: Content hash of the item per input node id.
-        model_versions: Model version per model-slot node id, if known.
+        model_versions: Model version per model-slot node id; every model slot needs one.
 
     Returns:
         The plan.

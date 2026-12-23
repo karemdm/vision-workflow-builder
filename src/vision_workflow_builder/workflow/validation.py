@@ -21,7 +21,7 @@ from vision_workflow_builder.workflow.errors import (
 from vision_workflow_builder.workflow.graph import Edge, Node, Workflow, cycle_edges, topological_order
 from vision_workflow_builder.workflow.ports import CLASS_KINDS, can_connect
 from vision_workflow_builder.workflow.registry import BlockRegistry
-from vision_workflow_builder.workflow.spec import BlockContext, BlockType
+from vision_workflow_builder.workflow.spec import GATE_PORT, BlockContext, BlockType
 
 Code = WorkflowErrorCode
 
@@ -173,6 +173,14 @@ def edge_issue(edge: Edge, nodes: dict[str, Node], analysis: WorkflowAnalysis) -
         return ValidationIssue(
             Code.UNKNOWN_PORT,
             f"{target_block.spec.ref} has no input {edge.target.port!r}",
+            node_id=edge.target.node,
+            edge_id=edge.id,
+            port=edge.target.port,
+        )
+    if target_block.spec.is_source and edge.target.port == GATE_PORT:
+        return ValidationIssue(
+            Code.BLOCK_RULE,
+            f"input block {edge.target.node} cannot be gated",
             node_id=edge.target.node,
             edge_id=edge.id,
             port=edge.target.port,

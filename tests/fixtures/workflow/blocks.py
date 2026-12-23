@@ -456,6 +456,19 @@ def image_source(
     return {"image": ImageValue(image=ImageRef(content_hash=content_hash, width=width, height=height))}
 
 
+def model_versions(workflow: Workflow, version: str = "model-v1") -> dict[str, str]:
+    """Give every model slot of a workflow (the nodes with a class set) the same model version.
+
+    Args:
+        workflow: The workflow.
+        version: Version to give.
+
+    Returns:
+        Model version per model-slot node id.
+    """
+    return {node.id: version for node in workflow.nodes if node.class_set}
+
+
 def cascade_workflow() -> Workflow:
     """Template 4 with slicing: Slice -> Detect -> Stitch -> Filter -> Crop -> Classify -> Report."""
     return Workflow(
