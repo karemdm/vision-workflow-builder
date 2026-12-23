@@ -1,5 +1,7 @@
 """Read the basic properties of image and video files without decoding them fully."""
 
+import math
+import struct
 from dataclasses import dataclass
 from fractions import Fraction
 from pathlib import Path
@@ -11,6 +13,7 @@ from vision_workflow_builder.media.errors import MediaError, MediaErrorCode
 
 EXIF_ORIENTATION_TAG = 0x0112
 TRANSPOSED_ORIENTATIONS = frozenset({5, 6, 7, 8})
+DISPLAY_MATRIX_FORMAT = "<9i"
 
 
 @dataclass(frozen=True)
@@ -35,14 +38,16 @@ class VideoInfo:
     """Properties of a video file.
 
     Attributes:
-        width: Frame width in pixels.
-        height: Frame height in pixels.
+        width: Displayed width in pixels, after applying the rotation.
+        height: Displayed height in pixels, after applying the rotation.
         fps: Average frames per second, ``0.0`` when unknown.
         frame_count: Number of frames, exact or estimated.
         frame_count_exact: ``True`` when the container reports the frame count.
         duration_s: Duration in seconds, ``0.0`` when unknown.
         codec: Codec name, for example ``h264``.
         byte_size: File size in bytes.
+        rotation: Counter-clockwise rotation in degrees (0, 90, 180 or 270) that the container asks
+            players to apply to the stored frames.
     """
 
     width: int
@@ -53,6 +58,7 @@ class VideoInfo:
     duration_s: float
     codec: str
     byte_size: int
+    rotation: int = 0
 
 
 def require_file(path: Path) -> int:
@@ -125,18 +131,57 @@ def probe_video(path: Path | str) -> VideoInfo:
             duration_s = duration_seconds(stream, container)
             exact = stream.frames > 0
             frame_count = stream.frames if exact else round(duration_s * fps)
+            rotation = display_rotation(context.coded_side_data.get("display_matrix"))
+            swapped = rotation in (90, 270)
             return VideoInfo(
-                width=context.width,
-                height=context.height,
+                width=context.height if swapped else context.width,
+                height=context.width if swapped else context.height,
                 fps=fps,
                 frame_count=frame_count,
                 frame_count_exact=exact,
                 duration_s=duration_s,
                 codec=context.name,
                 byte_size=byte_size,
+                rotation=rotation,
             )
     except av.FFmpegError as error:
         raise MediaError(MediaErrorCode.CORRUPT, f"Cannot read video {source}: {error}", source) from error
+
+
+def display_rotation(raw: bytes | None) -> int:
+    """Read the rotation from a stream's display matrix.
+
+    PyAV 19 exposes the matrix as the raw 36 bytes (nine little-endian 16.16 fixed-point integers,
+    the ``AV_PKT_DATA_DISPLAYMATRIX`` layout) under ``codec_context.coded_side_data["display_matrix"]``.
+    The angle is the counter-clockwise rotation FFmpeg's ``av_display_rotation_get`` returns; flips
+    are ignored and angles that are not a multiple of 90 are rounded to the nearest quarter turn.
+
+    Args:
+        raw: The ``display_matrix`` side data, or ``None`` when the stream has none.
+
+    Returns:
+        The counter-clockwise rotation in degrees: 0, 90, 180 or 270.
+    """
+    if raw is None or len(raw) != struct.calcsize(DISPLAY_MATRIX_FORMAT):
+        return 0
+    matrix = struct.unpack(DISPLAY_MATRIX_FORMAT, raw)
+    scale = math.hypot(matrix[0], matrix[3]), math.hypot(matrix[1], matrix[4])
+    if not all(scale):
+        return 0
+    angle = -math.degrees(math.atan2(matrix[1] / scale[1], matrix[0] / scale[0]))
+    return normalize_rotation(angle)
+
+
+def normalize_rotation(degrees: float) -> int:
+    """Round an angle to the nearest quarter turn in ``[0, 360)``.
+
+    Args:
+        degrees: Angle in degrees, positive counter-clockwise.
+
+    Returns:
+        0, 90, 180 or 270.
+    """
+    return round(degrees / 90) % 4 * 90
 
 
 def duration_seconds(stream: av.video.stream.VideoStream, container: av.container.InputContainer) -> float:

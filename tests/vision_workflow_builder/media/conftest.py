@@ -35,6 +35,7 @@ def write_video(
     codec: str = "libx264",
     still: bool = False,
     start_frame: int = 0,
+    rotation: int = 0,
 ) -> Path:
     """Encode a short synthetic video.
 
@@ -46,6 +47,8 @@ def write_video(
         still: When true every frame is identical.
         start_frame: Presentation time of the first frame, in frames (simulates a stream that
             does not start at zero).
+        rotation: Counter-clockwise display rotation in degrees stored as a display matrix; the
+            frames themselves stay ``VIDEO_SIZE``.
 
     Returns:
         The written path.
@@ -54,6 +57,8 @@ def write_video(
         stream = container.add_stream(codec, rate=Fraction(fps))
         stream.codec_context.width, stream.codec_context.height = VIDEO_SIZE
         stream.codec_context.pix_fmt = "yuv420p"
+        if rotation:
+            stream.set_display_rotation(rotation)
         for index in range(frame_count):
             frame = av.VideoFrame.from_image(frame_image(0 if still else index))
             frame.pts = start_frame + index

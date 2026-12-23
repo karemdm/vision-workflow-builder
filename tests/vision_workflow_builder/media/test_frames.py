@@ -4,7 +4,7 @@ from collections.abc import Callable
 from pathlib import Path
 
 import pytest
-from PIL import Image
+from PIL import Image, ImageStat
 
 from vision_workflow_builder.media.errors import MediaError, MediaErrorCode
 from vision_workflow_builder.media.frames import FrameFormat, SamplingPolicy, iter_frames, save_frame
@@ -161,3 +161,37 @@ def test_save_jpeg_rejects_bad_quality(tmp_path: Path, quality: int) -> None:
     """JPEG quality must be between 1 and 95."""
     with pytest.raises(MediaError):
         save_frame(Image.new("RGB", (8, 8)), tmp_path, 0, FrameFormat.JPEG, quality=quality)
+
+
+def edge_means(image: Image.Image) -> dict[str, float]:
+    """Measure the brightness of the four borders of an image.
+
+    Args:
+        image: Frame to measure.
+
+    Returns:
+        Mean luma of the left, right, top and bottom quarter strips.
+    """
+    gray = image.convert("L")
+    width, height = gray.size
+    strips = {
+        "left": (0, 0, width // 4, height),
+        "right": (width - width // 4, 0, width, height),
+        "top": (0, 0, width, height // 4),
+        "bottom": (0, height - height // 4, width, height),
+    }
+    return {name: ImageStat.Stat(gray.crop(box)).mean[0] for name, box in strips.items()}
+
+
+@pytest.mark.parametrize(
+    ("rotation", "size", "bright_edge"),
+    [(0, (64, 48), "left"), (90, (48, 64), "bottom"), (180, (64, 48), "right"), (270, (48, 64), "top")],
+)
+def test_frames_are_upright(
+    make_video: Callable[..., Path], rotation: int, size: tuple[int, int], bright_edge: str
+) -> None:
+    """The stored bright strip on the left ends up where the counter-clockwise rotation puts it."""
+    _, _, image = next(iter_frames(make_video(frame_count=1, rotation=rotation)))
+    assert image.size == size
+    means = edge_means(image)
+    assert max(means, key=lambda name: means[name]) == bright_edge
