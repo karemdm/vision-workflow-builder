@@ -11,6 +11,7 @@ from vision_workflow_builder.core.paths import safe_join
 DEFAULT_STATIC_DIR = Path(__file__).resolve().parent / "static" / "app"
 INDEX_FILE = "index.html"
 API_PREFIX = "api"
+ASSET_PREFIX = "assets"
 
 router = APIRouter()
 
@@ -27,7 +28,7 @@ def resolve_static_file(root: Path, request_path: str) -> Path:
 
     Raises:
         AppError: ``frontend_not_built`` when there is no ``index.html``; ``not_found`` for an
-            API path or a missing file that has an extension (a missing asset).
+            API path or a missing file under the build's asset folder.
     """
     first = request_path.split("/", 1)[0]
     if first == API_PREFIX:
@@ -44,7 +45,7 @@ def resolve_static_file(root: Path, request_path: str) -> Path:
         return index
     if candidate.is_file():
         return candidate
-    if Path(request_path).suffix:
+    if first == ASSET_PREFIX:
         raise AppError("not_found", {"path": request_path}, "File not found")
     return index
 

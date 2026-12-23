@@ -2,10 +2,11 @@
 
 import pytest
 from fastapi.testclient import TestClient
+from starlette.websockets import WebSocketDisconnect
 
 from vision_workflow_builder.core.config import Settings
 from vision_workflow_builder.web.app import create_app
-from vision_workflow_builder.web.guard import hostname_of_host_header, hostname_of_origin
+from vision_workflow_builder.web.guard import hostname_of_host_header, normalise_origin
 
 
 @pytest.mark.parametrize(
@@ -23,11 +24,23 @@ def test_hostname_of_host_header(value: str, expected: str) -> None:
     assert hostname_of_host_header(value) == expected
 
 
-def test_hostname_of_origin() -> None:
-    """Origins give their host name; opaque or malformed ones give empty text."""
-    assert hostname_of_origin("http://localhost:5173") == "localhost"
-    assert hostname_of_origin("null") == ""
-    assert hostname_of_origin("http://[bad") == ""
+@pytest.mark.parametrize(
+    ("value", "expected"),
+    [
+        ("http://LocalHost:5173", "http://localhost:5173"),
+        ("http://localhost", "http://localhost:80"),
+        ("https://example.com", "https://example.com:443"),
+        ("http://[::1]:8765", "http://[::1]:8765"),
+        ("null", ""),
+        ("file://", ""),
+        ("ftp://localhost:21", ""),
+        ("http://[bad", ""),
+        ("http://localhost:99999", ""),
+    ],
+)
+def test_normalise_origin(value: str, expected: str) -> None:
+    """Origins get an explicit port; opaque, malformed and non-web ones give empty text."""
+    assert normalise_origin(value) == expected
 
 
 def test_local_request_passes() -> None:
@@ -52,6 +65,33 @@ def test_foreign_origin_is_refused() -> None:
         response = client.post("/api/v1/health", headers={"Origin": origin})
         assert response.status_code == 403
         assert response.json()["code"] == "origin_not_allowed"
+
+
+@pytest.mark.parametrize("origin", ["http://localhost:3000", "http://localhost:80", "https://localhost:5173"])
+def test_other_local_origin_is_refused(origin: str) -> None:
+    """Another port or scheme on a local host is not an allowed origin."""
+    client = TestClient(create_app(Settings()), base_url="http://localhost:8765")
+    response = client.post("/api/v1/health", headers={"Origin": origin})
+    assert response.status_code == 403
+    assert response.json()["code"] == "origin_not_allowed"
+
+
+@pytest.mark.parametrize("origin", ["http://localhost:8765", "http://[::1]:8765", "http://localhost:5173"])
+def test_own_and_dev_origins_pass(origin: str) -> None:
+    """The app's own origin and the Vite dev origin are accepted."""
+    client = TestClient(create_app(Settings()), base_url="http://localhost:8765")
+    assert client.get("/api/v1/health", headers={"Origin": origin}).status_code == 200
+
+
+def test_websocket_refusal_closes_with_policy_violation() -> None:
+    """A websocket scope with a bad Origin or Host is closed with code 1008, not answered with HTTP."""
+    client = TestClient(create_app(Settings()), base_url="http://localhost:8765")
+    with (
+        pytest.raises(WebSocketDisconnect) as excinfo,
+        client.websocket_connect("/ws", headers={"Origin": "http://localhost:3000"}),
+    ):
+        pass
+    assert excinfo.value.code == 1008
 
 
 def test_bind_host_is_allowed() -> None:

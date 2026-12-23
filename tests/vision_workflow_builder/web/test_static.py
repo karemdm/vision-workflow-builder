@@ -48,6 +48,11 @@ def test_serves_index_assets_and_spa_fallback(built: Path) -> None:
     assert "app" in client.get("/..%2f..%2fsecret").text
 
 
+def test_dotted_spa_route_falls_back_to_index(built: Path) -> None:
+    """A client-side route whose last segment has a dot is not a missing file."""
+    assert "app" in make_client(built).get("/p/x/v1.2").text
+
+
 def test_missing_asset_and_unknown_api_are_404(built: Path) -> None:
     """A missing file with an extension and an unknown API path give the error envelope."""
     client = make_client(built)

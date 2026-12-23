@@ -5,6 +5,26 @@ import os
 import tempfile
 from pathlib import Path
 
+PLAIN_FILE_MODE = 0o666
+
+
+def read_umask() -> int:
+    """Read the process umask.
+
+    ``os.umask`` can only be read by setting it, so the value is restored at once. A file created
+    by another thread in that window would get a wrong mode, so this runs once, at import time,
+    while start-up is still single-threaded; it is never called per write.
+
+    Returns:
+        The umask.
+    """
+    mask = os.umask(0)
+    os.umask(mask)
+    return mask
+
+
+PROCESS_UMASK = read_umask()
+
 
 def atomic_write_bytes(path: Path, data: bytes) -> None:
     """Write bytes to a file atomically.
@@ -23,6 +43,7 @@ def atomic_write_bytes(path: Path, data: bytes) -> None:
             handle.write(data)
             handle.flush()
             os.fsync(handle.fileno())
+        os.chmod(temporary_name, PLAIN_FILE_MODE & ~PROCESS_UMASK)
         os.replace(temporary_name, path)
     except BaseException:
         with contextlib.suppress(OSError):

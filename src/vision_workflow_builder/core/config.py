@@ -13,6 +13,7 @@ ENV_PREFIX = "VWB_"
 DEFAULT_HOST = "127.0.0.1"
 DEFAULT_PORT = 8765
 LOCAL_HOSTS: tuple[str, ...] = ("localhost", "127.0.0.1", "::1")
+DEV_ORIGINS: frozenset[str] = frozenset({"http://localhost:5173", "http://127.0.0.1:5173"})
 WILDCARD_BIND_HOSTS = frozenset({"0.0.0.0", "::", ""})  # noqa: S104
 
 CLOUD_FOLDER_MARKERS: tuple[tuple[str, str], ...] = (
@@ -102,6 +103,19 @@ class Settings(BaseModel):
         if bind not in WILDCARD_BIND_HOSTS:
             hosts.add(bind)
         return frozenset(hosts)
+
+    @property
+    def allowed_origins(self) -> frozenset[str]:
+        """Origins accepted by the guard: the app's own origin plus the Vite dev origin.
+
+        Returns:
+            Normalised ``scheme://host:port`` origins (lower case, IPv6 hosts in brackets).
+        """
+        own = {
+            f"http://[{host}]:{self.port}" if ":" in host else f"http://{host}:{self.port}"
+            for host in self.effective_allowed_hosts
+        }
+        return frozenset(own | DEV_ORIGINS)
 
     def cloud_sync_provider(self, environ: Mapping[str, str] | None = None) -> str | None:
         """Tell whether the workspace is inside a cloud-synced folder.
