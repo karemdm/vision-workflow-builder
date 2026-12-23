@@ -1,0 +1,339 @@
+{
+  "app": {
+    "name": "Vision Workflow Builder",
+    "skipToContent": "Skip to content"
+  },
+  "common": {
+    "cancel": "Cancel",
+    "close": "Close",
+    "dismiss": "Dismiss",
+    "later": "This arrives in a later phase.",
+    "notifications": "Notifications",
+    "sections": "Sections",
+    "views": "Views"
+  },
+  "languages": {
+    "en": "English",
+    "pt": "Português"
+  },
+  "nav": {
+    "stages": "Project stages",
+    "bottom": "Main sections",
+    "collapse": "Collapse sidebar",
+    "expand": "Expand sidebar",
+    "more": "More",
+    "overview": "Overview",
+    "workflow": "Workflow",
+    "data": "Data",
+    "label": "Label",
+    "train": "Train",
+    "results": "Results",
+    "models": "Models",
+    "deploy": "Deploy",
+    "settings": "Project settings"
+  },
+  "topbar": {
+    "switchProject": "Switch project",
+    "allProjects": "All projects",
+    "search": "Search",
+    "searchPlaceholder": "Search items, runs and models"
+  },
+  "menu": {
+    "open": "App menu",
+    "theme": "Theme",
+    "themes": {
+      "system": "System",
+      "light": "Light",
+      "dark": "Dark"
+    },
+    "highContrast": "High contrast",
+    "language": "Language",
+    "help": "Help",
+    "appSettings": "App settings",
+    "systemHealth": "System health"
+  },
+  "activity": {
+    "title": "Activity",
+    "purpose": "Jobs of every project: running, waiting, done and interrupted.",
+    "pagePurpose": "Follow, cancel and reorder jobs, and see the history of finished ones.",
+    "openPage": "Open the full Activity page",
+    "badge": "{count, plural, =0 {no jobs need attention} one {# job needs attention} other {# jobs need attention}}",
+    "count": "({count, number})",
+    "sections": {
+      "running": {
+        "title": "Running",
+        "empty": "Nothing is running. Jobs you start appear here with their progress."
+      },
+      "waiting": {
+        "title": "Waiting",
+        "empty": "No job is waiting in the GPU queue or the CPU queue."
+      },
+      "done": {
+        "title": "Done",
+        "empty": "No finished jobs yet. Each one will link to its result."
+      },
+      "interrupted": {
+        "title": "Interrupted",
+        "empty": "No interrupted jobs. A job stopped by a crash or reboot can be resumed from here."
+      }
+    }
+  },
+  "errors": {
+    "goToProjects": "Go to projects",
+    "notFound": {
+      "title": "Page not found",
+      "purpose": "This address does not match any screen.",
+      "empty": "Check the address, or start again from your projects."
+    },
+    "projectNotFound": {
+      "title": "Project not found",
+      "purpose": "This project does not exist or has been archived.",
+      "empty": "The project may have been archived or the link may be wrong.",
+      "newProject": "Create a new project"
+    },
+    "unexpected": {
+      "title": "Something went wrong",
+      "purpose": "This screen could not be shown.",
+      "empty": "Try again in a moment. If it keeps happening, check the system health."
+    }
+  },
+  "pages": {
+    "projects": {
+      "title": "Projects",
+      "purpose": "Every computer vision project on this computer.",
+      "empty": "No projects yet. Start from a template or open the sample project.",
+      "action": "New project",
+      "link": "Open the sample project"
+    },
+    "setup": {
+      "title": "Welcome",
+      "purpose": "Choose the language, the theme and the storage folder, and check the devices of this computer.",
+      "empty": "Setup is almost ready: the first-launch steps arrive in a later phase.",
+      "action": "Start",
+      "link": "Check system health"
+    },
+    "wizard": {
+      "title": "New project",
+      "purpose": "Name the project, pick a workflow template and list the classes of each model block.",
+      "empty": "The steps of the new-project wizard arrive in a later phase.",
+      "action": "Create project",
+      "link": "Back to projects",
+      "tabs": {
+        "basics": "Basics",
+        "template": "Template",
+        "classes": "Classes",
+        "review": "Review"
+      }
+    },
+    "appSettings": {
+      "title": "App settings",
+      "purpose": "Storage folder, devices, downloads and defaults for every project.",
+      "tab": "App settings",
+      "empty": "No settings to change yet.",
+      "action": "Save",
+      "link": "Check system health"
+    },
+    "systemHealth": {
+      "title": "System health",
+      "purpose": "Devices, model downloads, disk space and versions of this installation.",
+      "tab": "System health",
+      "empty": "The health checks arrive in a later phase.",
+      "action": "Check again",
+      "link": "Open app settings"
+    },
+    "overview": {
+      "title": "Overview",
+      "purpose": "Where this project stands and what to do next.",
+      "empty": "Nothing has started yet. Begin by reviewing the workflow of this project.",
+      "action": "Next step",
+      "link": "Import images and videos"
+    },
+    "workflowEditor": {
+      "title": "Workflow",
+      "purpose": "Draw the blocks of the pipeline and connect their ports.",
+      "tab": "Editor",
+      "empty": "The block editor arrives in a later phase.",
+      "action": "Save version",
+      "link": "See the versions"
+    },
+    "workflowVersions": {
+      "title": "Workflow versions",
+      "purpose": "Every saved version of the workflow and what changed between them.",
+      "tab": "Versions",
+      "empty": "No saved versions yet. Save the workflow to create the first one.",
+      "action": "Open the editor",
+      "link": "Test on a sample"
+    },
+    "workflowTest": {
+      "title": "Test on a sample",
+      "purpose": "Run the workflow on a few items and look at the output of each block.",
+      "tab": "Test on a sample",
+      "empty": "Pick a few items to run the workflow on.",
+      "action": "Run test",
+      "link": "Back to the editor"
+    },
+    "dataItems": {
+      "title": "Data",
+      "purpose": "Every image and video frame of the project, with filters by status, class, split and source.",
+      "tab": "Items",
+      "empty": "No images or videos yet. Import them to start.",
+      "action": "Import",
+      "link": "Check data quality"
+    },
+    "dataImport": {
+      "title": "Import",
+      "purpose": "Add images and videos; similar frames of a video are grouped so they never leak across splits.",
+      "tab": "Import",
+      "empty": "Choose a folder or files of images and videos.",
+      "action": "Import",
+      "link": "Back to items",
+      "tabs": {
+        "source": "Source",
+        "settings": "Settings",
+        "confirm": "Confirm"
+      }
+    },
+    "dataQuality": {
+      "title": "Data quality",
+      "purpose": "Duplicates, near-duplicate frames, label checks and the embedding similarity map.",
+      "tab": "Data quality",
+      "empty": "Import data to check its quality.",
+      "action": "Check quality",
+      "link": "Back to items"
+    },
+    "dataItem": {
+      "title": "Item",
+      "purpose": "The labels of this item in each block and their history.",
+      "empty": "This item has no labels yet.",
+      "action": "Annotate",
+      "link": "Back to items"
+    },
+    "dataVideo": {
+      "title": "Video",
+      "purpose": "The timeline of kept and dropped frames of this video.",
+      "empty": "The frame timeline arrives in a later phase.",
+      "action": "Restore frames",
+      "link": "Back to items"
+    },
+    "labelAnnotate": {
+      "title": "Label",
+      "purpose": "Draw boxes, polygons and masks, with SAM clicks to speed up.",
+      "tab": "Annotate",
+      "empty": "Pick an item to annotate, or start with the items the model is least sure about.",
+      "action": "Open next to label",
+      "link": "Review suggestions"
+    },
+    "labelAnnotateItem": {
+      "title": "Annotate",
+      "purpose": "Label this item; Esc returns to the list you came from.",
+      "empty": "The annotator arrives in a later phase.",
+      "action": "Save and next",
+      "link": "Back to items"
+    },
+    "labelReview": {
+      "title": "Review suggestions",
+      "purpose": "Accept, fix or reject what a model suggested; a suggestion is never a label until a person accepts it.",
+      "tab": "Review suggestions",
+      "empty": "No suggestions to review. Pre-annotate items to get some.",
+      "action": "Pre-annotate",
+      "link": "Annotate by hand"
+    },
+    "labelNext": {
+      "title": "Next to label",
+      "purpose": "The batch chosen by active learning: the items that teach the model the most.",
+      "tab": "Next to label",
+      "empty": "No batch yet. Train a first model to rank the unlabelled items.",
+      "action": "Start labelling",
+      "link": "Review suggestions"
+    },
+    "trainRuns": {
+      "title": "Train",
+      "purpose": "Training runs of each model block, with live curves.",
+      "tab": "Runs",
+      "empty": "No training runs yet.",
+      "action": "Start training",
+      "link": "See dataset versions"
+    },
+    "trainRun": {
+      "title": "Training run",
+      "purpose": "Live loss and metric curves, checkpoints and the settings of this run.",
+      "empty": "The run details arrive in a later phase.",
+      "action": "Start training",
+      "link": "Back to runs"
+    },
+    "trainDatasets": {
+      "title": "Dataset versions",
+      "purpose": "Frozen train, val and test splits, grouped so similar frames never leak across splits.",
+      "tab": "Dataset versions",
+      "empty": "No dataset versions yet. Label some items first.",
+      "action": "New dataset version",
+      "link": "Back to runs"
+    },
+    "trainDataset": {
+      "title": "Dataset version",
+      "purpose": "The splits of this version and its leak report.",
+      "empty": "The split details arrive in a later phase.",
+      "action": "Start training",
+      "link": "Back to dataset versions"
+    },
+    "results": {
+      "title": "Results",
+      "purpose": "How well each model works, in plain words first, with n and an interval.",
+      "empty": "No results yet. Evaluate a trained model to see its precision, recall and mAP.",
+      "action": "Evaluate",
+      "link": "See the models",
+      "tabs": {
+        "metrics": "Metrics",
+        "errors": "Errors",
+        "compare": "Compare"
+      }
+    },
+    "models": {
+      "title": "Models",
+      "purpose": "Model versions of each block; the current one is used by predictions.",
+      "empty": "No models yet. Train one or import weights.",
+      "action": "Start training",
+      "link": "Import weights",
+      "tabs": {
+        "versions": "Versions",
+        "import": "Import weights"
+      }
+    },
+    "modelVersion": {
+      "title": "Model version",
+      "purpose": "Backbone, metrics, lineage and export status of this version.",
+      "empty": "The model details arrive in a later phase.",
+      "action": "Make current",
+      "link": "Back to models"
+    },
+    "deployPredict": {
+      "title": "Deploy",
+      "purpose": "Run the workflow on a batch of images and get a result per image and per region.",
+      "tab": "Predict (batch)",
+      "empty": "Choose images or a folder to predict on.",
+      "action": "Predict",
+      "link": "Export"
+    },
+    "deployExport": {
+      "title": "Export",
+      "purpose": "Export a dataset, a model (ONNX with a parity check), the workflow or the whole project.",
+      "tab": "Export",
+      "empty": "Pick what to export; the screen says what will be lost in each format.",
+      "action": "Export",
+      "link": "Predict (batch)",
+      "tabs": {
+        "dataset": "Dataset",
+        "model": "Model",
+        "workflow": "Workflow",
+        "archive": "Archive"
+      }
+    },
+    "projectSettings": {
+      "title": "Project settings",
+      "purpose": "Classes, metadata, archive and the danger zone.",
+      "empty": "No settings to change yet.",
+      "action": "Save",
+      "link": "Back to overview"
+    }
+  }
+}
