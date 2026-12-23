@@ -9,6 +9,7 @@ LAYERS: dict[str, int] = {
     "storage": 1,
     "activities": 2,
     "projects": 3,
+    "tasks": 3,
     "media": 3,
     "labels": 3,
     "workflow": 3,
