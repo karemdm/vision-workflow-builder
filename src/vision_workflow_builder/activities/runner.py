@@ -9,7 +9,11 @@ event (``activity.created``, ``queued``, ``started``, ``progress``, ``log``, ``d
 reach events or the database.
 
 On start, activities left running by a previous process become interrupted and are never resumed
-automatically; on stop, running workers are killed and their activities become interrupted too.
+automatically; on stop, running workers are killed and their activities become interrupted too. A
+worker whose launch finishes after ``stop`` began is killed as soon as it exists.
+
+Progress is stored and published at most twice per second per activity (``ProgressCoalescer``): the
+latest value wins and the last one is written when the worker ends.
 
 The masking of worker text, the stderr tail of crashed workers and the out-of-memory diagnosis are
 adapted from karemdm/continuous-learning (Apache-2.0).
@@ -20,6 +24,7 @@ import sys
 import threading
 from collections.abc import Callable, Collection, Mapping
 from dataclasses import dataclass, field
+from functools import partial
 from pathlib import Path
 from typing import Any, Protocol
 
@@ -36,6 +41,7 @@ from vision_workflow_builder.activities.models import (
     ActivityStatus,
     activity_to_dict,
 )
+from vision_workflow_builder.activities.progress import DEFAULT_PROGRESS_INTERVAL_SECONDS, ProgressCoalescer
 from vision_workflow_builder.activities.protocol import MessageType, WorkerMessage
 from vision_workflow_builder.activities.redact import log_tail, mask_secrets, mask_value, out_of_memory
 from vision_workflow_builder.activities.scheduler import CANCELLABLE_IDLE_STATUSES, Scheduler
@@ -134,6 +140,7 @@ class RunState:
     Attributes:
         activity_id: Identifier of the activity.
         activity_dir: Folder of the run.
+        progress: Coalesces the progress writes of the run.
         worker: The worker, once started.
         result: Payload of the ``result`` message, if any.
         done: Whether the worker said ``done``.
@@ -142,6 +149,7 @@ class RunState:
 
     activity_id: str
     activity_dir: Path
+    progress: ProgressCoalescer
     worker: RunningWorker | None = None
     result: dict[str, Any] | None = None
     done: bool = False
@@ -158,6 +166,7 @@ class RunnerOptions:
         worker_env: Extra environment variables of the workers.
         wake_interval: Seconds between two checks for runnable activities when nothing happens.
         stop_wait: Seconds to wait for killed workers when the runner stops.
+        progress_interval: Minimum seconds between two stored progress reports of one activity.
     """
 
     launcher_settings: LauncherSettings = field(default_factory=LauncherSettings)
@@ -165,6 +174,7 @@ class RunnerOptions:
     worker_env: Mapping[str, str] = field(default_factory=dict)
     wake_interval: float = DEFAULT_WAKE_INTERVAL_SECONDS
     stop_wait: float = DEFAULT_STOP_WAIT_SECONDS
+    progress_interval: float = DEFAULT_PROGRESS_INTERVAL_SECONDS
 
 
 def crash_error(outcome: WorkerExit, stderr_tail: str) -> dict[str, Any]:
@@ -240,6 +250,7 @@ class ActivityRunner:
         self._runs: dict[str, RunState] = {}
         self._finishing: set[str] = set()
         self._submit_lock = threading.Lock()
+        self._cascade_lock = threading.Lock()  # one snapshot-change-diff of the idle activities at a time
         self._wake = threading.Event()
         self._stopping = threading.Event()
         self._thread: threading.Thread | None = None
@@ -278,8 +289,11 @@ class ActivityRunner:
             self._thread.join(self._options.stop_wait)
             self._thread = None
         with self._lock:
-            workers = [run.worker for run in self._runs.values() if run.worker is not None]
+            runs = list(self._runs.values())
             self._runs.clear()
+        workers = [run.worker for run in runs if run.worker is not None]
+        for run in runs:
+            run.progress.discard()
         for worker in workers:
             worker.kill(KillReason.REQUESTED)
         for worker in workers:
@@ -373,8 +387,12 @@ class ActivityRunner:
         Returns:
             The updated activity.
         """
-        idle = self._idle_ids()
-        activity = self.scheduler.cancel(activity_id)
+        with self._cascade_lock:
+            idle = self._idle_ids()
+            activity = self.scheduler.cancel(activity_id)
+            if activity.status is not ActivityStatus.RUNNING:
+                self._publish(CANCELLED, activity)
+                self._publish_cascade(idle - {activity_id})
         if activity.status is ActivityStatus.RUNNING:
             with self._lock:
                 run = self._runs.get(activity_id)
@@ -382,8 +400,6 @@ class ActivityRunner:
             if worker is not None:
                 worker.request_cancel()
             return activity
-        self._publish(CANCELLED, activity)
-        self._publish_cascade(idle - {activity_id})
         self.wake()
         return activity
 
@@ -426,10 +442,11 @@ class ActivityRunner:
         Returns:
             The cancelled activity.
         """
-        idle = self._idle_ids()
-        activity = self.scheduler.discard(activity_id)
-        self._publish(CANCELLED, activity)
-        self._publish_cascade(idle - {activity_id})
+        with self._cascade_lock:
+            idle = self._idle_ids()
+            activity = self.scheduler.discard(activity_id)
+            self._publish(CANCELLED, activity)
+            self._publish_cascade(idle - {activity_id})
         self.wake()
         return activity
 
@@ -521,7 +538,10 @@ class ActivityRunner:
             else:
                 LOGGER.debug("activity %s not started: %s", waiting.id, error.message)
             return None
-        run = RunState(activity.id, self._activities_dir / activity.id)
+        progress = ProgressCoalescer(
+            partial(self._write_progress, activity.id), self._options.progress_interval
+        )
+        run = RunState(activity.id, self._activities_dir / activity.id, progress)
         with self._lock:
             self._runs[activity.id] = run
         try:
@@ -541,6 +561,7 @@ class ActivityRunner:
             LOGGER.exception("could not launch the worker of activity %s", activity.id)
             with self._lock:
                 self._runs.pop(activity.id, None)
+            run.progress.discard()
             message = mask_secrets(f"Could not start the worker: {error}")
             self._finish(
                 activity.id, ActivityStatus.FAILED, {"code": WORKER_LAUNCH_FAILED, "message": message}
@@ -549,6 +570,11 @@ class ActivityRunner:
         with self._lock:
             if self._runs.get(activity.id) is run:
                 run.worker = worker
+            stopping = self._stopping.is_set()
+        if stopping:
+            LOGGER.warning("the runner is stopping: killing the worker of activity %s", activity.id)
+            worker.kill(KillReason.REQUESTED)
+            return None
         if self.scheduler.get(activity.id).cancel_requested:
             worker.request_cancel()
         return activity
@@ -572,9 +598,7 @@ class ActivityRunner:
         """
         payload = message.payload
         if message.type is MessageType.PROGRESS:
-            self._record_progress(
-                run, float(payload["progress"]), mask_secrets(str(payload.get("message", "")))
-            )
+            run.progress.offer(float(payload["progress"]), mask_secrets(str(payload.get("message", ""))))
         elif message.type in (MessageType.LOG, MessageType.WARNING):
             text = mask_secrets(str(payload["message"]))
             self._publish_log(run.activity_id, {"level": str(message.type), "message": text})
@@ -592,18 +616,18 @@ class ActivityRunner:
         elif message.type is MessageType.ERROR:
             run.error = reported_error(payload)
 
-    def _record_progress(self, run: RunState, progress: float, message: str) -> None:
-        """Store and publish the progress of a running activity.
+    def _write_progress(self, activity_id: str, progress: float, message: str) -> None:
+        """Store and publish the progress of a running activity (called by the coalescer).
 
         Args:
-            run: State of the run.
+            activity_id: Identifier of the activity.
             progress: Fraction done.
             message: Status text; empty keeps the current one.
         """
         try:
-            activity = self.scheduler.report_progress(run.activity_id, progress, message or None)
+            activity = self.scheduler.report_progress(activity_id, progress, message or None)
         except ActivityError as error:
-            LOGGER.debug("progress of activity %s ignored: %s", run.activity_id, error.message)
+            LOGGER.debug("progress of activity %s ignored: %s", activity_id, error.message)
             return
         data = {"progress": activity.progress, "message": activity.message, "queue": activity.queue}
         self._events.publish(PROGRESS, data, activity.id)
@@ -617,9 +641,11 @@ class ActivityRunner:
         """
         with self._lock:
             if self._runs.get(run.activity_id) is not run or self._stopping.is_set():
+                run.progress.discard()
                 return
             del self._runs[run.activity_id]
             self._finishing.add(run.activity_id)
+        run.progress.close()
         if run.done:
             self._finish(run.activity_id, ActivityStatus.DONE, run.result)
         elif outcome.cancel_requested:
@@ -655,22 +681,23 @@ class ActivityRunner:
             status: ``DONE``, ``FAILED`` or ``CANCELLED``.
             payload: Result for ``DONE``, error for ``FAILED``.
         """
-        idle = self._idle_ids()
-        try:
-            if status is ActivityStatus.DONE:
-                activity = self.scheduler.complete(activity_id, payload)
-                event_type = DONE
-            elif status is ActivityStatus.CANCELLED:
-                activity = self.scheduler.confirm_cancelled(activity_id)
-                event_type = CANCELLED
-            else:
-                activity = self.scheduler.fail(activity_id, payload or {})
-                event_type = FAILED
-        except ActivityError as error:
-            LOGGER.warning("could not finish activity %s: %s", activity_id, error.message)
-            return
-        self._publish(event_type, activity)
-        self._publish_cascade(idle)
+        with self._cascade_lock:
+            idle = self._idle_ids()
+            try:
+                if status is ActivityStatus.DONE:
+                    activity = self.scheduler.complete(activity_id, payload)
+                    event_type = DONE
+                elif status is ActivityStatus.CANCELLED:
+                    activity = self.scheduler.confirm_cancelled(activity_id)
+                    event_type = CANCELLED
+                else:
+                    activity = self.scheduler.fail(activity_id, payload or {})
+                    event_type = FAILED
+            except ActivityError as error:
+                LOGGER.warning("could not finish activity %s: %s", activity_id, error.message)
+                return
+            self._publish(event_type, activity)
+            self._publish_cascade(idle)
         self.wake()
 
     def _idle_ids(self) -> set[str]:

@@ -1,8 +1,8 @@
 """Tests for vision_workflow_builder.activities.runner."""
 
+import contextlib
 import os
 import threading
-import time
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
@@ -209,12 +209,74 @@ class FakeLauncher:
         return worker
 
 
-def make_runner(tmp_path: Path, launcher: Callable[..., Any] | None = None) -> tuple[ActivityRunner, Sink]:
+class BlockingLauncher(FakeLauncher):
+    """Launcher that waits inside the launch call until the test lets it go."""
+
+    def __init__(self) -> None:
+        """Prepare the gates."""
+        super().__init__()
+        self.entered = threading.Event()
+        self.release = threading.Event()
+
+    def __call__(
+        self, activity_id: str, activity_dir: Path, spec: dict[str, Any], entry: list[str], **options: Any
+    ) -> FakeWorker:
+        """Announce the launch, wait for the release, then start a fake worker.
+
+        Args:
+            activity_id: Activity.
+            activity_dir: Folder.
+            spec: Worker spec.
+            entry: Entry arguments.
+            **options: Callbacks and settings.
+
+        Returns:
+            The fake worker.
+        """
+        self.entered.set()
+        assert self.release.wait(WAIT_SECONDS)
+        return super().__call__(activity_id, activity_dir, spec, entry, **options)
+
+
+class SnapshotRendezvous:
+    """Makes two threads take their first idle-activity snapshot at the same moment."""
+
+    def __init__(self, scheduler: Scheduler) -> None:
+        """Wrap the scheduler listing.
+
+        Args:
+            scheduler: Scheduler whose ``list_activities`` is wrapped.
+        """
+        self._list = scheduler.list_activities
+        self._barrier = threading.Barrier(2, timeout=0.3)
+        self._seen = threading.local()
+
+    def __call__(self, *, statuses: Any = None, **options: Any) -> Any:
+        """List activities, meeting the other thread first on the thread's first idle listing.
+
+        Args:
+            statuses: Status filter.
+            **options: Other filters.
+
+        Returns:
+            The listed activities.
+        """
+        if statuses is not None and ActivityStatus.WAITING in statuses and not hasattr(self._seen, "met"):
+            self._seen.met = True
+            with contextlib.suppress(threading.BrokenBarrierError):
+                self._barrier.wait()
+        return self._list(statuses=statuses, **options)
+
+
+def make_runner(
+    tmp_path: Path, launcher: Callable[..., Any] | None = None, progress_interval: float = 0.0
+) -> tuple[ActivityRunner, Sink]:
     """Build a runner on an in-memory store with a fake launcher.
 
     Args:
         tmp_path: Temporary folder.
         launcher: Launch function; a ``FakeLauncher`` when ``None``.
+        progress_interval: Minimum seconds between two stored progress reports (0: every report).
 
     Returns:
         The runner (not started) and its event sink.
@@ -228,7 +290,7 @@ def make_runner(tmp_path: Path, launcher: Callable[..., Any] | None = None) -> t
         sink,
         tmp_path,
         recorder=sink,
-        options=RunnerOptions(wake_interval=0.05),
+        options=RunnerOptions(wake_interval=0.05, progress_interval=progress_interval),
         launch=launcher or FakeLauncher(),
     )
     return runner, sink
@@ -441,19 +503,19 @@ def test_loop_survives_errors(tmp_path: Path, caplog: pytest.LogCaptureFixture) 
     """An unexpected error while starting activities is logged and the loop keeps going."""
     runner, _ = make_runner(tmp_path)
     calls: list[int] = []
+    enough = threading.Event()
 
     def broken() -> list[Any]:
         calls.append(1)
+        if len(calls) >= 2:
+            enough.set()
         raise RuntimeError("boom")
 
     runner.start_runnable = broken  # type: ignore[method-assign]
     runner.start()
-    deadline = time.monotonic() + WAIT_SECONDS
-    while len(calls) < 2 and time.monotonic() < deadline:
-        runner.wake()
-        time.sleep(0.01)
+    assert enough.wait(WAIT_SECONDS)
     runner.stop()
-    assert len(calls) >= 2 and "could not start runnable activities" in caplog.text
+    assert "could not start runnable activities" in caplog.text
 
 
 @pytest.fixture
@@ -532,3 +594,76 @@ def broken_complete(activity_id: str, result: dict[str, Any] | None = None) -> A
         OSError: Always.
     """
     raise OSError("database is locked")
+
+
+def test_concurrent_finishes_publish_each_cascaded_cancel_once(tmp_path: Path) -> None:
+    """Two activities failing at once cancel their shared dependent once, not twice."""
+    launcher = FakeLauncher()
+    runner, sink = make_runner(tmp_path, launcher)
+    first, second = runner.submit("light"), runner.submit("light")
+    dependent = runner.submit("light", after=first.id)
+    runner.start_runnable()
+    runner.scheduler.list_activities = SnapshotRendezvous(runner.scheduler)  # type: ignore[method-assign]
+    threads = [
+        threading.Thread(target=launcher.workers[activity.id].exit, args=(1,)) for activity in (first, second)
+    ]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join(WAIT_SECONDS)
+    assert sink.types(dependent.id).count(CANCELLED) == 1
+
+
+def test_worker_launched_while_stopping_is_killed(tmp_path: Path) -> None:
+    """A worker whose launch ends after ``stop`` began is killed, not left running."""
+    launcher = BlockingLauncher()
+    runner, _ = make_runner(tmp_path, launcher)
+    activity = runner.submit("light")
+    later = runner.submit("light")
+    starter = threading.Thread(target=runner.start_runnable)
+    starter.start()
+    assert launcher.entered.wait(WAIT_SECONDS)
+    runner.stop()
+    launcher.release.set()
+    starter.join(WAIT_SECONDS)
+    assert launcher.workers[activity.id].killed is KillReason.REQUESTED
+    assert runner.running_ids == [] and later.id not in launcher.workers
+
+
+def test_progress_is_coalesced_and_the_last_value_is_written_on_exit(tmp_path: Path) -> None:
+    """Within one interval only the first report is stored; the latest one is stored when the worker ends."""
+    launcher = FakeLauncher()
+    runner, sink = make_runner(tmp_path, launcher, progress_interval=3600)
+    activity = runner.submit("light")
+    runner.start_runnable()
+    worker = launcher.workers[activity.id]
+    worker.send(MessageType.PROGRESS, progress=0.1, message="first")
+    worker.send(MessageType.PROGRESS, progress=0.5, message="half")
+    worker.send(MessageType.PROGRESS, progress=0.9)
+    assert runner.get(activity.id).progress == 0.1
+    worker.send(MessageType.DONE)
+    worker.exit(0)
+    stored = [data["progress"] for kind, data, _ in sink.events if kind == PROGRESS]
+    assert stored == [0.1, 0.9]
+    assert sink.events[-2][1]["message"] == "half"
+
+
+def test_activity_ended_elsewhere_is_not_started_and_late_writes_are_ignored(tmp_path: Path) -> None:
+    """A stale runnable is skipped; late progress and final state of an ended activity are ignored."""
+    launcher = FakeLauncher()
+    runner, sink = make_runner(tmp_path, launcher, progress_interval=3600)
+    stale = runner.submit("light")
+    runner.scheduler.cancel(stale.id)
+    runner.scheduler.next_runnable = lambda: [stale]  # type: ignore[method-assign]
+    assert runner.start_runnable() == []
+    activity = runner.submit("light")
+    runner.scheduler.next_runnable = lambda: [runner.get(activity.id)]  # type: ignore[method-assign]
+    runner.start_runnable()
+    worker = launcher.workers[activity.id]
+    worker.send(MessageType.PROGRESS, progress=0.1)
+    worker.send(MessageType.PROGRESS, progress=0.2)
+    runner.scheduler.fail(activity.id, {})
+    worker.send(MessageType.DONE)
+    worker.exit(0)
+    assert runner.get(activity.id).status is ActivityStatus.FAILED
+    assert DONE not in sink.types(activity.id) and runner.running_ids == []

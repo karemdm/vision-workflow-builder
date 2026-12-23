@@ -14,6 +14,8 @@ from pathlib import Path
 from types import TracebackType
 from typing import Any, Self, TextIO
 
+from vision_workflow_builder.workers import parent_watch
+
 PROTOCOL_VERSION = 1
 CANCEL_FILE_NAME = "cancel"
 SPEC_FILE_NAME = "spec.json"
@@ -202,7 +204,8 @@ class Heartbeat:
         self._thread = threading.Thread(target=self._run, name="worker-heartbeat", daemon=True)
 
     def start(self) -> None:
-        """Start sending heartbeats."""
+        """Start sending heartbeats and watching the server that started the worker."""
+        parent_watch.start()
         self._thread.start()
 
     def stop(self) -> None:

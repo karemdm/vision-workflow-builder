@@ -4,6 +4,7 @@ import contextlib
 import json
 import logging
 import os
+import subprocess
 import sys
 import threading
 from pathlib import Path
@@ -30,6 +31,30 @@ WORKER_ENV = {"PYTHONPATH": str(REPO_ROOT / "src")}
 RELAXED = LauncherSettings(heartbeat_timeout=60, cancel_grace=0.5, monitor_interval=0.05)
 STRICT = LauncherSettings(heartbeat_timeout=1.0, cancel_grace=0.5, monitor_interval=0.05)
 WAIT_SECONDS = 30.0
+STAND_IN_SERVER = """
+import sys
+import threading
+from pathlib import Path
+from vision_workflow_builder.activities.launcher import launch_worker
+from vision_workflow_builder.activities.protocol import MessageType
+
+hello = threading.Event()
+info = {}
+
+
+def on_message(message):
+    if message.type is MessageType.HELLO:
+        info.update(message.payload)
+        hello.set()
+
+
+worker = launch_worker(
+    "act-1", Path(sys.argv[1]), {}, [sys.argv[2]], on_message=on_message, env={"PYTHONPATH": sys.argv[3]}
+)
+hello.wait(30)
+print(worker.pid, info["child"], flush=True)
+threading.Event().wait()
+"""
 
 
 @pytest.fixture(autouse=True)
@@ -256,6 +281,44 @@ def test_failing_callback_is_logged(tmp_path: Path, caplog: pytest.LogCaptureFix
     assert recorder.exits and "callback failed" in caplog.text
 
 
+def test_unwritable_cancel_file_is_logged_and_the_watchdog_still_kills(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    """An unwritable cancel file is logged, and the grace period still ends in a kill."""
+    recorder = Recorder()
+    worker = run_fixture("ignores_cancel", tmp_path, recorder, RELAXED)
+    assert recorder.hello.wait(WAIT_SECONDS)
+    monkeypatch.setattr(Path, "touch", refuse_touch)
+    with caplog.at_level(logging.ERROR):
+        worker.request_cancel()
+    outcome = finish(worker)
+    assert outcome.cancel_requested and outcome.killed is KillReason.CANCEL
+    assert "could not create the cancel file" in caplog.text and not (tmp_path / "cancel").exists()
+
+
+def test_workers_die_when_the_server_is_killed(tmp_path: Path) -> None:
+    """A hard kill of the server takes its worker and the worker's child with it."""
+    command = [
+        sys.executable,
+        "-c",
+        STAND_IN_SERVER,
+        str(tmp_path),
+        str(FIXTURES / "ignores_cancel.py"),
+        WORKER_ENV["PYTHONPATH"],
+    ]
+    environment = {**os.environ, **WORKER_ENV}
+    with subprocess.Popen(command, env=environment, stdout=subprocess.PIPE, text=True) as server:
+        try:
+            assert server.stdout is not None
+            worker_pid, child_pid = (int(value) for value in server.stdout.readline().split())
+            victims = [psutil.Process(worker_pid), psutil.Process(child_pid)]
+            server.kill()
+            _, alive = psutil.wait_procs(victims, timeout=WAIT_SECONDS)
+            assert alive == []
+        finally:
+            server.kill()
+
+
 class RelaxedCancel:
     """Settings with a long grace period, so a cooperative worker has time to stop."""
 
@@ -276,3 +339,17 @@ class FailingCallback:
             RuntimeError: Always.
         """
         raise RuntimeError("callback bug")
+
+
+def refuse_touch(self: Path, *arguments: object, **options: object) -> None:
+    """Stand-in for ``Path.touch`` on a folder that cannot be written.
+
+    Args:
+        self: The path.
+        *arguments: Ignored.
+        **options: Ignored.
+
+    Raises:
+        PermissionError: Always.
+    """
+    raise PermissionError(f"read-only folder: {self}")
