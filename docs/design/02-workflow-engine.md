@@ -91,7 +91,7 @@ flowchart LR
 
 - **Validation** (on every edit, server-side authoritative): DAG, kinds, required inputs, model slot
   task vs block task, classes referenced exist, device availability, block versions known.
-- **Runner process**: one long-lived **worker session per job** loads the models the job needs once
+- **Runner process**: one long-lived **worker session per activity** loads the models the activity needs once
   and keeps them resident; the DAG is orchestrated **inside that runner**, item by item (CPU logic
   between GPU models is cheap there). The server never runs blocks.
 - **Batching**: tiles/crops of one item (and of several items for the same model block) are batched
@@ -103,9 +103,9 @@ flowchart LR
   `skipped`). Blocks receiving empty inputs run their documented merge rule: Stitch/Attach labels
   pass the other inputs through; model blocks output empty; Output records "skipped by <gate>" in
   the report. Never an error.
-- **Test on a sample** (editor): interactive-priority job on one item; each block shows a thumbnail
+- **Test on a sample** (editor): interactive-priority activity on one item; each block shows a thumbnail
   of its output and its timing.
-- **Predict** (batch): queued job over a selection, a dataset version or a folder; partial results
+- **Predict** (batch): queued activity over a selection, a dataset version or a folder; partial results
   visible; cancellable; resumable because results are written idempotently per `(run id, item)`.
 - **Pre-annotation** uses the same engine and writes *suggestions* (never labels) per model slot.
 - Every run stores a **trace** per item (block timings, counts, skips) for debugging and the report.

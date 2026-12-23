@@ -8,7 +8,7 @@ flowchart TB
     UI[React app: routes, TanStack Query cache, React Flow, Konva]
   end
   subgraph Server["Server process (FastAPI, never imports torch) — the only DB writer"]
-    API[api routers: validate → call domain / submit job]
+    API[api routers: validate → call domain / submit activity]
     DOM[domain: projects, media, labels, workflow, datasets, models]
     WQ[write queue: short transactions]
     SCH[scheduler: queues, priorities, positions]
@@ -17,7 +17,7 @@ flowchart TB
     BLOB[(blob store on disk)]
   end
   subgraph Workers["Worker processes (ML envs)"]
-    RUN[job runner: loads models once, runs DAG per item]
+    RUN[activity runner: loads models once, runs DAG per item]
     SAM[resident SAM service]
   end
   UI -- REST /api/v1 --> API
@@ -37,7 +37,7 @@ flowchart TB
 |---|---|---|
 | core | `core/` | Config, paths (long-path safe), errors, atomic writes, logging, device detection, process-tree kill (Windows job objects) |
 | storage | `storage/` | SQLAlchemy models, write queue, migrations, repositories, cursor pagination, blob store |
-| jobs | `jobs/` | Job model, scheduler, queues, persistence, worker launcher (resolves the interpreter of the job's ML env), event log |
+| activities | `activities/` | Activity model (processing queue), scheduler, queues, persistence, worker launcher (resolves the interpreter of the activity's ML env), event log |
 | domain | `projects/`, `media/`, `labels/`, `workflow/`, `curation/`, `datasets/`, `training/`, `models/`, `exchange/` | Business rules |
 | workers | `workers/` | Entry scripts run in subprocesses; import only stdlib, numpy and ML libs, never the server; **never open the DB** |
 | web | `web/` | FastAPI app, routers (no logic), SSE, static frontend, localhost guard |
@@ -66,7 +66,11 @@ erDiagram
   WORKFLOW_VERSION ||--o{ BLOCK : "pins type@version"
   PROJECT ||--o{ CLASS : catalog
   BLOCK ||--o{ CLASS_SET_MEMBER : "slot classes"
-  PROJECT ||--o{ ITEM : contains
+  PROJECT ||--o{ TASK : contains
+  TASK ||--o{ ITEM : contains
+  TASK ||--o{ JOB : "split into"
+  JOB ||--o{ ITEM : "covers (range)"
+  TASK ||--o| VIDEO : "source"
   VIDEO ||--o{ ITEM : frames
   GROUP ||--o{ ITEM : groups
   ITEM ||--o{ REGION : has
@@ -79,9 +83,12 @@ erDiagram
   DATASET_VERSION ||--o{ TRAINING_RUN : trains
   TRAINING_RUN ||--o| MODEL_VERSION : produces
   BLOCK ||--o{ MODEL_VERSION : "slot of"
-  JOB ||--o{ EVENT : emits
+  ACTIVITY ||--o{ EVENT : emits
 ```
 
+- **TASK**: project, name, source (folder / upload / video), job size, created_at.
+- **JOB** (annotation job): task, ordered item range, stage (annotation / validation / accepted),
+  state (new / in progress / completed / rejected), assignee (optional text), comments, updated_at.
 - **REGION**: stable id, item, block, optional `parent_region_id`, geometry (box / polygon with
   holes / RLE mask), revision, provenance, attributes, flags (occluded, difficult), track id.
 - **LABEL**: class for an item (image-level) or a region; provenance (human, accepted, corrected,
@@ -104,31 +111,31 @@ label revisions, so a frozen dataset never changes.
 - **Keyset/cursor** pagination on every list endpoint: `?limit=&cursor=&sort=&filter=`; response
   `{items, next_cursor, total, total_is_estimate}`.
 - Sortable keys are a **whitelist** per endpoint, each backed by a composite index `(key, id)`.
-  Score-based orders (uncertainty, similarity) read from materialised tables written by the job that
+  Score-based orders (uncertainty, similarity) read from materialised tables written by the activity that
   computed them (e.g. an active-learning round), never from live computation.
 - Frontend: TanStack Query infinite queries + TanStack Virtual; cursor in the URL.
 - Huge images: tile pyramid served on demand; the annotator renders only visible tiles.
 - Many objects per image: canvas layers with culling; label lists virtualized.
 
-## 5. Jobs, queue and workers (requirements 26, 38, 39)
+## 5. Activities (processing queue) and workers (requirements 26, 38, 39)
 
 - **Queues**: `light` (2 concurrent), `io` (import/decode, 1), `net` (downloads, 1), `cpu` (1 heavy),
-  `gpu:N` (1 heavy per GPU). The queue is **chosen at submit time** (GPU if available and the job
-  supports it, otherwise CPU) and shown on the job; it does not change while waiting.
+  `gpu:N` (1 heavy per GPU). The queue is **chosen at submit time** (GPU if available and the activity
+  supports it, otherwise CPU) and shown on the activity; it does not change while waiting.
 - **Order**: priority (interactive > normal > background), then **position** within the queue;
-  `PATCH /jobs/{id}/position` reorders waiting jobs. Dependencies (`after: job_id`) are respected.
+  `PATCH /activities/{id}/position` reorders waiting activities. Dependencies (`after: activity_id`) are respected.
 - **Resident SAM service**: a small long-lived worker outside the queue, with a GPU memory budget.
-  When a training job holds the GPU and the budget does not fit, SAM falls back to CPU (MobileSAM)
+  When a training activity holds the GPU and the budget does not fit, SAM falls back to CPU (MobileSAM)
   and the annotator says so.
-- **Persistence**: jobs table. On restart waiting jobs stay queued; running jobs become
+- **Persistence**: activities table. On restart waiting activities stay queued; running ones become
   `interrupted` with Resume / Discard.
 - **Resume levels** per model family manifest: `exact` (optimizer, scheduler, RNG, epoch), `epoch`
   (restart the interrupted epoch), `no`. The UI states the level. Batch predict resumes per item.
-- **Cancel**: `cancel` file in the job folder, polled between items/batches/steps; if the worker
+- **Cancel**: `cancel` file in the activity folder, polled between items/batches/steps; if the worker
   does not stop within a grace period, the process tree is killed. Heartbeat comes from a separate
   thread (so long dataset loading is not mistaken for a hang); watchdog kills after 120 s without
   heartbeat.
-- **Worker protocol**: stdout JSON lines `{v, type, ts, job, ...}` — `hello, log, warning,
+- **Worker protocol**: stdout JSON lines `{v, type, ts, activity, ...}` — `hello, log, warning,
   progress (≤2/s), heartbeat, epoch, result, done, error`.
 - **ML environments**: each model family manifest declares its environment (`base-cpu`,
   `base-cuda`, or a family env when its pins conflict, e.g. a specific Ultralytics or SAM 2 build).
@@ -137,9 +144,9 @@ label revisions, so a frozen dataset never changes.
 
 ## 6. Events (SSE)
 
-- Every state change (job progress, data changed) appends to an **event log** with a monotonic id;
+- Every state change (activity progress, data changed) appends to an **event log** with a monotonic id;
   `/api/v1/events` streams them and supports `Last-Event-ID` replay after reconnect.
-- Progress events are coalesced (≤2/s per job).
+- Progress events are coalesced (≤2/s per activity).
 - One SSE connection per browser: one tab is leader and shares events with others through
   `BroadcastChannel` (avoids the per-origin connection limit).
 - The UI invalidates TanStack Query caches on events.
@@ -147,7 +154,7 @@ label revisions, so a frozen dataset never changes.
 ## 7. Devices (requirement 19)
 
 - Detection at startup and on demand: CUDA (count, memory, capability), Apple MPS, CPU cores.
-- `device=auto|cpu|cuda:N|mps`; `auto` explains its choice in the job.
+- `device=auto|cpu|cuda:N|mps`; `auto` explains its choice in the activity.
 - Every feature has a CPU path with smaller defaults (MobileSAM, small detectors). GPU-only extras
   are documented in the GPU issue with self-contained instructions.
 
@@ -156,7 +163,7 @@ label revisions, so a frozen dataset never changes.
 - REST `/api/v1`, OpenAPI generated; the TypeScript client and types are generated from it.
 - Request bodies reject unknown fields; errors `{code, detail, params}`; one table maps codes to
   HTTP status.
-- Writing routes take the project's in-process write lock; long work is always a job (`202`).
+- Writing routes take the project's in-process write lock; long work is always an activity (`202`).
 
 ## 9. Migrations
 

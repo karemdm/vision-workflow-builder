@@ -4,7 +4,7 @@
 
 ```
 src/vision_workflow_builder/
-  core/  storage/  jobs/  projects/  media/  labels/  workflow/{engine,blocks/<category>}/
+  core/  storage/  activities/  projects/  tasks/  media/  labels/  workflow/{engine,blocks/<category>}/
   curation/  datasets/  training/  models/  exchange/{importers,exporters,converters}/
   workers/  web/{api,events}/  cli/  locales/
 frontend/
@@ -40,7 +40,7 @@ Each subpackage holds one concern (requirement 34); the layer rule test forbids 
   (2 themes × 2 languages × 4 viewports) runs nightly, not on every PR.
 - Golden geometry tests (02 §6) and migration tests from fixtures of every release (03 §9).
 - ML workers: tiny fixture models/datasets on CPU in the nightly job; GPU tests marked `gpu`.
-- Abuse tests: invalid inputs, huge files, concurrent edits, cancel mid-job, kill server mid-job,
+- Abuse tests: invalid inputs, huge files, concurrent edits, cancel mid-activity, kill server mid-activity,
   back/refresh on every route, double clicks.
 
 ## 4. CI/CD (decision D6)
@@ -107,7 +107,7 @@ parallel agents editing the same files.
 | Phase | Content | Release |
 |---|---|---|
 | 0 | This design, approved | — |
-| 1 | Skeleton: packaging, CI, rule tests, core, storage, jobs/queue + Activity drawer, frontend shell (routes, theme, i18n, tokens) | v0.1.0 |
+| 1 | Skeleton: packaging, CI, rule tests, core, storage, activities queue + Activity drawer, frontend shell (routes, theme, i18n, tokens) | v0.1.0 |
 | 2 | Projects + wizard (steps 1–2), data import (images, video frames), Data grid with pagination | v0.2.0 |
 | 3 | Workflow editor + engine (bold blocks), test on a sample, Predict with full-image report — using foundation and imported models (no trained models exist yet) | v0.3.0 |
 | — | **Expert round 1** (navigable skeleton) → issues → fixes | v0.3.x / v0.4.0 |

@@ -18,8 +18,8 @@ second-level entries are tabs inside the page, not more sidebar rows.
 |---|---|---|
 | Overview | — | Overview |
 | Workflow | Editor · Versions · Test on a sample | Workflow |
-| Data | Items · Import · Data quality | Data, Curation |
-| Label | Annotate · Review suggestions · Next to label | Annotate, Review, active learning |
+| Data | Tasks · Items · Import · Data quality | Data, Curation |
+| Label | Jobs · Review suggestions · Next to label | Annotate, Review, active learning |
 | Train | Runs · Dataset versions | Train, Datasets |
 | Results | Metrics · Errors · Compare | Evaluate |
 | Models | Versions · Import weights | Models |
@@ -48,7 +48,7 @@ reviews:
    workflow, with "Open editor" for those who want to customise now. A full editor inside a wizard is
    too heavy (tablet) and scares newcomers. The editor is always available under *Workflow*.
 2. Editing a workflow that already has labels creates a **new workflow version** after an **impact
-   preview** (section 3.3). Nothing is deleted silently.
+   preview** (section 3.4). Nothing is deleted silently.
 
 ## 3. Screens and routes
 
@@ -63,12 +63,15 @@ matter (import, new dataset version, save workflow version) have their own route
 | `/projects/new?step=basics\|template\|classes\|review` | Wizard | Create project |
 | `/p/:pid` | Overview: stage stepper (not started / in progress / done / stale), next-step card, 3 stats | Next step |
 | `/p/:pid/workflow[/versions\|/test]` | Workflow editor, versions (graph diff), test on a sample | Save version |
-| `/p/:pid/data` | Items: virtualized grid/table, filters (status, class, split, tag, block, source video) | Import |
+| `/p/:pid/data` | Tasks: paginated list (name, source, items, jobs done / total, stage) | Import |
+| `/p/:pid/data/tasks/:taskId` | Task detail: items and its jobs (stage, state, assignee, progress) | Open job |
+| `/p/:pid/data/items` | Items: virtualized grid/table, filters (task, job, status, class, split, tag, block, source video) | Import |
 | `/p/:pid/data/import?step=source\|settings\|confirm` | Import with live preview (frames kept/dropped, 6 samples, time and disk estimate) | Import |
 | `/p/:pid/data/items/:itemId` | Item detail (labels per block, history) | Annotate |
 | `/p/:pid/data/videos/:videoId` | Video detail: timeline of kept/dropped frames, restore | — |
 | `/p/:pid/data/quality` | Duplicates, label checks, similarity map | — |
-| `/p/:pid/label/annotate/:itemId?block=&from=` | Annotator; Esc/Back returns to `from` (list with same filters and page) | Save & next |
+| `/p/:pid/label/jobs?stage=&state=&assignee=` | Jobs queue (mine / all), paginated | Open next job |
+| `/p/:pid/label/jobs/:jobId?item=&block=&from=` | Annotator inside a job: previous/next item, job progress; Esc/Back returns to `from` | Save & next |
 | `/p/:pid/label/review?block=&cursor=` | Review suggestions; "Fix and accept" returns to the same cursor | Accept |
 | `/p/:pid/label/next?block=` | Next to label (active learning batch) | Start labelling |
 | `/p/:pid/train[/runs/:runId\|/datasets[/:dsId]]` | Runs, live curves, dataset versions and leak report | Start training |
@@ -92,30 +95,45 @@ this later"). The draft is kept in local storage; leaving asks to keep or discar
 
 "Pre-annotate" button on **Data** and **Label › Review suggestions** opens a dialog: block, model
 (trained / foundation / few-shot), scope (selection, filter, all unlabelled), threshold. It warns
-when a model must be downloaded (size, licence). Review shows a progress strip while the job runs and
+when a model must be downloaded (size, licence). Review shows a progress strip while the activity runs and
 which model produced each suggestion.
 
-### 3.3 Saving a new workflow version (impact preview)
+### 3.3 Tasks and jobs (CVAT-style)
+
+- **Task** = one batch of data brought in by one import (a folder, an upload, one video). It has a
+  name, source, creation date and its items.
+- **Job** = a slice of a task for annotation and review: **50 images**, or **50 frames** of a video
+  (after frame extraction), editable when the task is created. Stage **annotation → validation →
+  accepted**; state **new · in progress · completed · rejected**; optional **assignee** (a name, no
+  login in this version).
+- Finishing a job sends it to validation; the reviewer accepts it or rejects it with a comment (it
+  returns to annotation). Pre-annotation suggestions are reviewed inside the job.
+- Dataset versions are built from tasks/jobs — by default only **accepted** jobs.
+- 50 is the default because short jobs give frequent review, quick feedback and easy split among
+  people; frames are counted after extraction (1 frame per second by default, so 50 frames ≈ 50 s
+  of video).
+
+### 3.4 Saving a new workflow version (impact preview)
 
 The dialog lists: blocks unchanged (labels kept), blocks changed (derived crops recomputed on demand,
 dependent labels marked **stale**, not deleted), blocks removed or classes renamed/removed (explicit
 choice: migrate to another class · archive · discard), models and dataset versions that become
 **stale**. A graph diff highlights changes. The workflow draft autosaves ("Draft saved 10:42").
 
-## 4. Activity (queue) — requirements 26 and 39
+## 4. Activities (processing queue) — requirements 26 and 39
 
 - Drawer from every screen; full page at `/activity`. Sections **Running**, **Waiting**, **Done**
   (paginated) and **Interrupted**.
-- Each job: name in plain words, project, block, queue shown as "GPU queue" / "CPU queue", progress,
-  ETA, Cancel. Finished jobs link to the result; failed jobs show **Retry** and **Copy details**.
-- **Drag-and-drop reorder of waiting jobs** within their queue; keyboard/menu alternative
-  ("Move up / down / to top"). Jobs that depend on another job are shown locked after it. Dragging
+- Each activity: name in plain words, project, block, queue shown as "GPU queue" / "CPU queue", progress,
+  ETA, Cancel. Finished activities link to the result; failed ones show **Retry** and **Copy details**.
+- **Drag-and-drop reorder of waiting activities** within their queue; keyboard/menu alternative
+  ("Move up / down / to top"). Activities that depend on another one are shown locked after it. Dragging
   across queues is refused with an explanation.
-- Cancel asks for confirmation only for long jobs (training, batch predict) and says what happens to
+- Cancel asks for confirmation only for long activities (training, batch predict) and says what happens to
   partial results (kept and resumable for batch predict; last checkpoint kept for training).
 - **Interrupted** (crash, reboot): on next launch a banner and an Activity row "Interrupted at epoch
   37 — Resume · Discard". Never auto-resume. If the last checkpoint is corrupt, offer the previous one.
-- Notifications: toast when a job ends; optional system notification.
+- Notifications: toast when an activity ends; optional system notification.
 
 ## 5. Global states
 
@@ -125,7 +143,7 @@ choice: migrate to another class · archive · discard), models and dataset vers
 | Model download needed | Size, licence, progress in Activity, offline message, retry |
 | Server disconnected | Persistent top banner, read-only mode, retry every 5 s, reads resume automatically |
 | Out of memory | Translated: "Not enough memory — reduce batch size or image size" with a one-click retry |
-| Low disk | Warning before jobs that need space; Clear cache action |
+| Low disk | Warning before activities that need space; Clear cache action |
 | Archive from a newer/older version | Explained refusal or migration offer |
 | Empty / loading / error | One pattern each (icon + sentence + one action), skeletons for loading |
 
@@ -158,7 +176,7 @@ choice: migrate to another class · archive · discard), models and dataset vers
 | SAM: left click positive, right click negative, re-run per click, mask→polygon with point budget | CVAT |
 | Review: Accept · Fix and accept · Reject; bulk accept | Label Studio |
 | Active-learning queue, least confident first (free here; Enterprise-only there) | Label Studio |
-| Chunk preloading for big video/image jobs | CVAT |
+| Chunk preloading for big video/image tasks | CVAT |
 | Attributes, occluded/difficult flags, lock/hide object, copy previous frame | CVAT |
 
 Pain points to avoid: slow UI with many objects per image, slow video auto-annotation, unpaginated
