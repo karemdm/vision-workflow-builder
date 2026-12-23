@@ -34,6 +34,7 @@ def write_video(
     fps: int = 10,
     codec: str = "libx264",
     still: bool = False,
+    start_frame: int = 0,
 ) -> Path:
     """Encode a short synthetic video.
 
@@ -43,6 +44,8 @@ def write_video(
         fps: Frames per second.
         codec: Encoder name.
         still: When true every frame is identical.
+        start_frame: Presentation time of the first frame, in frames (simulates a stream that
+            does not start at zero).
 
     Returns:
         The written path.
@@ -53,6 +56,8 @@ def write_video(
         stream.codec_context.pix_fmt = "yuv420p"
         for index in range(frame_count):
             frame = av.VideoFrame.from_image(frame_image(0 if still else index))
+            frame.pts = start_frame + index
+            frame.time_base = Fraction(1, fps)
             for packet in stream.encode(frame):
                 container.mux(packet)
         for packet in stream.encode():
