@@ -1,0 +1,62 @@
+import { Navigate, type RouteObject } from "react-router";
+import { AppLayout } from "../layout/AppLayout";
+import { AppShell } from "../layout/AppShell";
+import { ProjectLayout } from "../layout/ProjectLayout";
+import { PAGE_IDS, getPage, type PageId } from "../navigation/pages";
+import { ActivityPage } from "../pages/ActivityPage";
+import { NotFoundPage } from "../pages/NotFoundPage";
+import { PlaceholderPage } from "../pages/PlaceholderPage";
+import { RouteErrorPage } from "../pages/RouteErrorPage";
+import { projectLoader } from "./projectLoader";
+
+/**
+ * Builds the route of one catalog page.
+ * @param id - The page id.
+ * @returns The route object (an index route when the path is empty).
+ */
+export function pageRoute(id: PageId): RouteObject {
+  const { path } = getPage(id);
+  const element = <PlaceholderPage key={id} pageId={id} />;
+  return path === "" ? { index: true, element } : { path, element };
+}
+
+/**
+ * Lists the routes of the catalog pages of one scope.
+ * @param scope - "app" or "project".
+ * @returns The routes, in catalog order.
+ */
+function scopeRoutes(scope: "app" | "project"): RouteObject[] {
+  return PAGE_IDS.filter((id) => getPage(id).scope === scope).map(pageRoute);
+}
+
+/**
+ * Builds every route of 01-product §3. Stage entries with tabs redirect to their first tab when needed.
+ * @returns The route tree for a data router.
+ */
+export function createRoutes(): RouteObject[] {
+  return [
+    {
+      path: "/",
+      element: <AppShell />,
+      errorElement: <RouteErrorPage />,
+      children: [
+        {
+          element: <AppLayout />,
+          children: [...scopeRoutes("app"), { path: "activity", element: <ActivityPage /> }, { path: "*", element: <NotFoundPage /> }],
+        },
+        {
+          path: "p/:pid",
+          loader: projectLoader,
+          element: <ProjectLayout />,
+          errorElement: <RouteErrorPage />,
+          children: [
+            ...scopeRoutes("project"),
+            { path: "label", element: <Navigate to="annotate" replace /> },
+            { path: "deploy", element: <Navigate to="predict" replace /> },
+            { path: "*", element: <NotFoundPage /> },
+          ],
+        },
+      ],
+    },
+  ];
+}

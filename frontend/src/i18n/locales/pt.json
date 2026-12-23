@@ -1,0 +1,339 @@
+{
+  "app": {
+    "name": "Vision Workflow Builder",
+    "skipToContent": "Ir para o conteúdo"
+  },
+  "common": {
+    "cancel": "Cancelar",
+    "close": "Fechar",
+    "dismiss": "Dispensar",
+    "later": "Isto chega em uma fase posterior.",
+    "notifications": "Notificações",
+    "sections": "Seções",
+    "views": "Visões"
+  },
+  "languages": {
+    "en": "English",
+    "pt": "Português"
+  },
+  "nav": {
+    "stages": "Etapas do projeto",
+    "bottom": "Seções principais",
+    "collapse": "Recolher barra lateral",
+    "expand": "Expandir barra lateral",
+    "more": "Mais",
+    "overview": "Visão geral",
+    "workflow": "Workflow",
+    "data": "Dados",
+    "label": "Rotular",
+    "train": "Treinar",
+    "results": "Resultados",
+    "models": "Modelos",
+    "deploy": "Implantar",
+    "settings": "Configurações do projeto"
+  },
+  "topbar": {
+    "switchProject": "Trocar de projeto",
+    "allProjects": "Todos os projetos",
+    "search": "Buscar",
+    "searchPlaceholder": "Buscar itens, execuções e modelos"
+  },
+  "menu": {
+    "open": "Menu do aplicativo",
+    "theme": "Tema",
+    "themes": {
+      "system": "Sistema",
+      "light": "Claro",
+      "dark": "Escuro"
+    },
+    "highContrast": "Alto contraste",
+    "language": "Idioma",
+    "help": "Ajuda",
+    "appSettings": "Configurações do aplicativo",
+    "systemHealth": "Saúde do sistema"
+  },
+  "activity": {
+    "title": "Atividade",
+    "purpose": "Tarefas de todos os projetos: em execução, aguardando, concluídas e interrompidas.",
+    "pagePurpose": "Acompanhe, cancele e reordene tarefas, e veja o histórico das concluídas.",
+    "openPage": "Abrir a página completa de Atividade",
+    "badge": "{count, plural, =0 {nenhuma tarefa precisa de atenção} one {# tarefa precisa de atenção} other {# tarefas precisam de atenção}}",
+    "count": "({count, number})",
+    "sections": {
+      "running": {
+        "title": "Em execução",
+        "empty": "Nada em execução. As tarefas iniciadas aparecem aqui com o progresso."
+      },
+      "waiting": {
+        "title": "Aguardando",
+        "empty": "Nenhuma tarefa aguardando na fila de GPU ou na fila de CPU."
+      },
+      "done": {
+        "title": "Concluídas",
+        "empty": "Nenhuma tarefa concluída ainda. Cada uma terá um link para o resultado."
+      },
+      "interrupted": {
+        "title": "Interrompidas",
+        "empty": "Nenhuma tarefa interrompida. Uma tarefa parada por falha ou reinício pode ser retomada aqui."
+      }
+    }
+  },
+  "errors": {
+    "goToProjects": "Ir para os projetos",
+    "notFound": {
+      "title": "Página não encontrada",
+      "purpose": "Este endereço não corresponde a nenhuma tela.",
+      "empty": "Confira o endereço ou recomece pelos seus projetos."
+    },
+    "projectNotFound": {
+      "title": "Projeto não encontrado",
+      "purpose": "Este projeto não existe ou foi arquivado.",
+      "empty": "O projeto pode ter sido arquivado ou o link pode estar errado.",
+      "newProject": "Criar um novo projeto"
+    },
+    "unexpected": {
+      "title": "Algo deu errado",
+      "purpose": "Não foi possível mostrar esta tela.",
+      "empty": "Tente de novo em instantes. Se continuar, confira a saúde do sistema."
+    }
+  },
+  "pages": {
+    "projects": {
+      "title": "Projetos",
+      "purpose": "Todos os projetos de visão computacional deste computador.",
+      "empty": "Nenhum projeto ainda. Comece por um modelo ou abra o projeto de exemplo.",
+      "action": "Novo projeto",
+      "link": "Abrir o projeto de exemplo"
+    },
+    "setup": {
+      "title": "Boas-vindas",
+      "purpose": "Escolha o idioma, o tema e a pasta de armazenamento, e verifique os dispositivos deste computador.",
+      "empty": "A configuração está quase pronta: os passos do primeiro uso chegam em uma fase posterior.",
+      "action": "Começar",
+      "link": "Verificar a saúde do sistema"
+    },
+    "wizard": {
+      "title": "Novo projeto",
+      "purpose": "Dê um nome ao projeto, escolha um modelo de workflow e liste as classes de cada bloco de modelo.",
+      "empty": "Os passos do assistente de novo projeto chegam em uma fase posterior.",
+      "action": "Criar projeto",
+      "link": "Voltar aos projetos",
+      "tabs": {
+        "basics": "Básico",
+        "template": "Modelo",
+        "classes": "Classes",
+        "review": "Revisão"
+      }
+    },
+    "appSettings": {
+      "title": "Configurações do aplicativo",
+      "purpose": "Pasta de armazenamento, dispositivos, downloads e padrões de todos os projetos.",
+      "tab": "Configurações do aplicativo",
+      "empty": "Nenhuma configuração para alterar ainda.",
+      "action": "Salvar",
+      "link": "Verificar a saúde do sistema"
+    },
+    "systemHealth": {
+      "title": "Saúde do sistema",
+      "purpose": "Dispositivos, downloads de modelos, espaço em disco e versões desta instalação.",
+      "tab": "Saúde do sistema",
+      "empty": "As verificações de saúde chegam em uma fase posterior.",
+      "action": "Verificar de novo",
+      "link": "Abrir as configurações do aplicativo"
+    },
+    "overview": {
+      "title": "Visão geral",
+      "purpose": "Em que ponto o projeto está e qual é o próximo passo.",
+      "empty": "Nada começou ainda. Comece revisando o workflow deste projeto.",
+      "action": "Próximo passo",
+      "link": "Importar imagens e vídeos"
+    },
+    "workflowEditor": {
+      "title": "Workflow",
+      "purpose": "Desenhe os blocos do pipeline e conecte suas portas.",
+      "tab": "Editor",
+      "empty": "O editor de blocos chega em uma fase posterior.",
+      "action": "Salvar versão",
+      "link": "Ver as versões"
+    },
+    "workflowVersions": {
+      "title": "Versões do workflow",
+      "purpose": "Todas as versões salvas do workflow e o que mudou entre elas.",
+      "tab": "Versões",
+      "empty": "Nenhuma versão salva ainda. Salve o workflow para criar a primeira.",
+      "action": "Abrir o editor",
+      "link": "Testar em uma amostra"
+    },
+    "workflowTest": {
+      "title": "Testar em uma amostra",
+      "purpose": "Execute o workflow em alguns itens e veja a saída de cada bloco.",
+      "tab": "Testar em uma amostra",
+      "empty": "Escolha alguns itens para executar o workflow.",
+      "action": "Executar teste",
+      "link": "Voltar ao editor"
+    },
+    "dataItems": {
+      "title": "Dados",
+      "purpose": "Todas as imagens e frames de vídeo do projeto, com filtros por status, classe, split e origem.",
+      "tab": "Itens",
+      "empty": "Nenhuma imagem ou vídeo ainda. Importe para começar.",
+      "action": "Importar",
+      "link": "Verificar a qualidade dos dados"
+    },
+    "dataImport": {
+      "title": "Importar",
+      "purpose": "Adicione imagens e vídeos; frames parecidos de um vídeo são agrupados para nunca vazarem entre splits.",
+      "tab": "Importar",
+      "empty": "Escolha uma pasta ou arquivos de imagens e vídeos.",
+      "action": "Importar",
+      "link": "Voltar aos itens",
+      "tabs": {
+        "source": "Origem",
+        "settings": "Opções",
+        "confirm": "Confirmar"
+      }
+    },
+    "dataQuality": {
+      "title": "Qualidade dos dados",
+      "purpose": "Duplicatas, frames quase iguais, verificações de rótulos e o mapa de similaridade por embedding.",
+      "tab": "Qualidade dos dados",
+      "empty": "Importe dados para verificar a qualidade.",
+      "action": "Verificar qualidade",
+      "link": "Voltar aos itens"
+    },
+    "dataItem": {
+      "title": "Item",
+      "purpose": "Os rótulos deste item em cada bloco e o histórico deles.",
+      "empty": "Este item ainda não tem rótulos.",
+      "action": "Anotar",
+      "link": "Voltar aos itens"
+    },
+    "dataVideo": {
+      "title": "Vídeo",
+      "purpose": "A linha do tempo dos frames mantidos e descartados deste vídeo.",
+      "empty": "A linha do tempo de frames chega em uma fase posterior.",
+      "action": "Restaurar frames",
+      "link": "Voltar aos itens"
+    },
+    "labelAnnotate": {
+      "title": "Rotular",
+      "purpose": "Desenhe caixas, polígonos e máscaras, com cliques do SAM para agilizar.",
+      "tab": "Anotar",
+      "empty": "Escolha um item para anotar ou comece pelos itens em que o modelo tem menos certeza.",
+      "action": "Abrir próximos a rotular",
+      "link": "Revisar sugestões"
+    },
+    "labelAnnotateItem": {
+      "title": "Anotar",
+      "purpose": "Rotule este item; Esc volta à lista de onde você veio.",
+      "empty": "O anotador chega em uma fase posterior.",
+      "action": "Salvar e próximo",
+      "link": "Voltar aos itens"
+    },
+    "labelReview": {
+      "title": "Revisar sugestões",
+      "purpose": "Aceite, corrija ou rejeite o que um modelo sugeriu; uma sugestão só vira rótulo quando uma pessoa a aceita.",
+      "tab": "Revisar sugestões",
+      "empty": "Nenhuma sugestão para revisar. Pré-anote itens para obter sugestões.",
+      "action": "Pré-anotar",
+      "link": "Anotar manualmente"
+    },
+    "labelNext": {
+      "title": "Próximos a rotular",
+      "purpose": "O lote escolhido por active learning: os itens que mais ensinam o modelo.",
+      "tab": "Próximos a rotular",
+      "empty": "Nenhum lote ainda. Treine um primeiro modelo para ordenar os itens sem rótulo.",
+      "action": "Começar a rotular",
+      "link": "Revisar sugestões"
+    },
+    "trainRuns": {
+      "title": "Treinar",
+      "purpose": "Execuções de treino de cada bloco de modelo, com curvas ao vivo.",
+      "tab": "Execuções",
+      "empty": "Nenhuma execução de treino ainda.",
+      "action": "Iniciar treino",
+      "link": "Ver versões do dataset"
+    },
+    "trainRun": {
+      "title": "Execução de treino",
+      "purpose": "Curvas de loss e de métricas ao vivo, checkpoints e as opções desta execução.",
+      "empty": "Os detalhes da execução chegam em uma fase posterior.",
+      "action": "Iniciar treino",
+      "link": "Voltar às execuções"
+    },
+    "trainDatasets": {
+      "title": "Versões do dataset",
+      "purpose": "Splits de treino, validação e teste congelados, agrupados para que frames parecidos nunca vazem entre splits.",
+      "tab": "Versões do dataset",
+      "empty": "Nenhuma versão do dataset ainda. Rotule alguns itens primeiro.",
+      "action": "Nova versão do dataset",
+      "link": "Voltar às execuções"
+    },
+    "trainDataset": {
+      "title": "Versão do dataset",
+      "purpose": "Os splits desta versão e o relatório de vazamento.",
+      "empty": "Os detalhes dos splits chegam em uma fase posterior.",
+      "action": "Iniciar treino",
+      "link": "Voltar às versões do dataset"
+    },
+    "results": {
+      "title": "Resultados",
+      "purpose": "Quão bem cada modelo funciona, primeiro em palavras simples, com n e um intervalo.",
+      "empty": "Nenhum resultado ainda. Avalie um modelo treinado para ver precision, recall e mAP.",
+      "action": "Avaliar",
+      "link": "Ver os modelos",
+      "tabs": {
+        "metrics": "Métricas",
+        "errors": "Erros",
+        "compare": "Comparar"
+      }
+    },
+    "models": {
+      "title": "Modelos",
+      "purpose": "Versões de modelo de cada bloco; a atual é usada nas predições.",
+      "empty": "Nenhum modelo ainda. Treine um ou importe pesos.",
+      "action": "Iniciar treino",
+      "link": "Importar pesos",
+      "tabs": {
+        "versions": "Versões",
+        "import": "Importar pesos"
+      }
+    },
+    "modelVersion": {
+      "title": "Versão do modelo",
+      "purpose": "Backbone, métricas, linhagem e estado de exportação desta versão.",
+      "empty": "Os detalhes do modelo chegam em uma fase posterior.",
+      "action": "Tornar atual",
+      "link": "Voltar aos modelos"
+    },
+    "deployPredict": {
+      "title": "Implantar",
+      "purpose": "Execute o workflow em um lote de imagens e obtenha um resultado por imagem e por região.",
+      "tab": "Predizer (lote)",
+      "empty": "Escolha imagens ou uma pasta para a predição.",
+      "action": "Predizer",
+      "link": "Exportar"
+    },
+    "deployExport": {
+      "title": "Exportar",
+      "purpose": "Exporte um dataset, um modelo (ONNX com verificação de paridade), o workflow ou o projeto inteiro.",
+      "tab": "Exportar",
+      "empty": "Escolha o que exportar; a tela diz o que se perde em cada formato.",
+      "action": "Exportar",
+      "link": "Predizer (lote)",
+      "tabs": {
+        "dataset": "Dataset",
+        "model": "Modelo",
+        "workflow": "Workflow",
+        "archive": "Arquivo"
+      }
+    },
+    "projectSettings": {
+      "title": "Configurações do projeto",
+      "purpose": "Classes, metadados, arquivamento e a zona de perigo.",
+      "empty": "Nenhuma configuração para alterar ainda.",
+      "action": "Salvar",
+      "link": "Voltar à visão geral"
+    }
+  }
+}

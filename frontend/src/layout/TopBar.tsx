@@ -1,0 +1,55 @@
+import { useId, type ReactNode, type SyntheticEvent } from "react";
+import { useTranslation } from "react-i18next";
+import { Link } from "react-router";
+import { ChevronsUpDown, ScanEye, Search } from "lucide-react";
+import { useToast } from "../components/ToastContext";
+import { useProjectId } from "../navigation/useProjectId";
+import { ActivityButton } from "./ActivityButton";
+import { AppMenu } from "./AppMenu";
+
+/** Props of {@link TopBar}. */
+export interface TopBarProps {
+  activeJobs: number;
+  onOpenActivity: () => void;
+}
+
+/**
+ * The top bar: brand, project switcher (placeholder), search, Activity with its badge and the app menu.
+ * @param props - The active job count and the handler that opens the Activity drawer.
+ * @returns The banner.
+ */
+export function TopBar({ activeJobs, onOpenActivity }: TopBarProps): ReactNode {
+  const { t } = useTranslation();
+  const { showToast } = useToast();
+  const projectId = useProjectId();
+  const searchId = useId();
+  const onSearch = (event: SyntheticEvent<HTMLFormElement>): void => {
+    event.preventDefault();
+    showToast(t("common.later"));
+  };
+  return (
+    <header className="topbar">
+      <Link to="/" className="topbar__brand">
+        <ScanEye aria-hidden="true" className="topbar__logo" />
+        <span className="topbar__name">{t("app.name")}</span>
+      </Link>
+      <Link to="/" className="topbar__project" aria-label={t("topbar.switchProject")}>
+        <span className="topbar__project-name">
+          {projectId === undefined ? t("topbar.allProjects") : projectId}
+        </span>
+        <ChevronsUpDown aria-hidden="true" className="topbar__chevron" />
+      </Link>
+      <form role="search" className="topbar__search" onSubmit={onSearch}>
+        <label htmlFor={searchId} className="visually-hidden">
+          {t("topbar.search")}
+        </label>
+        <Search aria-hidden="true" className="topbar__search-icon" />
+        <input id={searchId} type="search" className="input topbar__search-input" placeholder={t("topbar.searchPlaceholder")} />
+      </form>
+      <div className="topbar__actions">
+        <ActivityButton count={activeJobs} onOpen={onOpenActivity} />
+        <AppMenu />
+      </div>
+    </header>
+  );
+}

@@ -1,0 +1,36 @@
+import { StrictMode } from "react";
+import { createRoot } from "react-dom/client";
+import { RouterProvider, createBrowserRouter } from "react-router";
+import { AppProviders } from "./app/AppProviders";
+import { createQueryClient } from "./app/queryClient";
+import { createRoutes } from "./app/routes";
+import { createI18n } from "./i18n/i18n";
+import { applyPreferences, loadPreferences } from "./preferences/preferences";
+import "./styles/tokens.css";
+import "./styles/base.css";
+import "./styles/components.css";
+import "./styles/layout.css";
+
+/**
+ * Starts the app in an element: loads preferences, creates the translations and the router, and renders.
+ * @param container - The element to render into.
+ * @returns Nothing.
+ */
+export function startApp(container: HTMLElement): void {
+  const storage = window.localStorage;
+  const preferences = loadPreferences(storage, navigator.language);
+  applyPreferences(document.documentElement, preferences);
+  const router = createBrowserRouter(createRoutes());
+  createRoot(container).render(
+    <StrictMode>
+      <AppProviders i18n={createI18n(preferences.language)} queryClient={createQueryClient()} preferences={preferences} storage={storage}>
+        <RouterProvider router={router} />
+      </AppProviders>
+    </StrictMode>,
+  );
+}
+
+const root = document.getElementById("root");
+if (root !== null) {
+  startApp(root);
+}

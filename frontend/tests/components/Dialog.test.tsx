@@ -1,0 +1,80 @@
+import { useState, type ReactNode } from "react";
+import { fireEvent, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { describe, expect, it, vi } from "vitest";
+import { Dialog, type DialogProps } from "../../src/components/Dialog";
+import { renderWithProviders } from "../helpers/render";
+
+/** Opens a dialog from a button, as the app does. */
+function Harness(props: Partial<DialogProps>): ReactNode {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button type="button" onClick={() => setOpen(true)}>
+        open
+      </button>
+      <Dialog open={open} onClose={() => setOpen(false)} title="Save version" {...props}>
+        <input aria-label="name" />
+      </Dialog>
+    </>
+  );
+}
+
+describe("Dialog", () => {
+  it("renders nothing when closed", () => {
+    renderWithProviders(<Dialog open={false} onClose={vi.fn()} title="T" />);
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("is a labelled modal with Cancel first and the primary last", async () => {
+    const onPrimary = vi.fn();
+    renderWithProviders(<Harness description="Pick a name." primaryAction={{ label: "Save", onClick: onPrimary }} />);
+    await userEvent.click(screen.getByRole("button", { name: "open" }));
+    const dialog = screen.getByRole("dialog", { name: "Save version" });
+    expect(dialog).toHaveAttribute("aria-modal", "true");
+    expect(dialog).toHaveAccessibleDescription("Pick a name.");
+    const footerButtons = Array.from(dialog.querySelectorAll(".dialog__footer button")).map((b) => b.textContent);
+    expect(footerButtons).toEqual(["Cancel", "Save"]);
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+    expect(onPrimary).toHaveBeenCalledOnce();
+  });
+
+  it("focuses inside, closes on Esc and returns focus", async () => {
+    renderWithProviders(<Harness />);
+    const opener = screen.getByRole("button", { name: "open" });
+    await userEvent.click(opener);
+    expect(screen.getByRole("button", { name: "Close" })).toHaveFocus();
+    await userEvent.keyboard("{Escape}");
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(opener).toHaveFocus();
+  });
+
+  it("keeps Tab inside", async () => {
+    renderWithProviders(<Harness />);
+    await userEvent.click(screen.getByRole("button", { name: "open" }));
+    await userEvent.tab();
+    expect(screen.getByRole("textbox", { name: "name" })).toHaveFocus();
+    await userEvent.tab();
+    expect(screen.getByRole("button", { name: "Close" })).toHaveFocus();
+  });
+
+  it("closes on Cancel and on the backdrop, not on a click inside", async () => {
+    renderWithProviders(<Harness primaryAction={{ label: "Go", onClick: vi.fn(), variant: "danger" }} variant="drawer" />);
+    await userEvent.click(screen.getByRole("button", { name: "open" }));
+    expect(screen.getByRole("button", { name: "Go" })).toHaveClass("btn--danger");
+    await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "open" }));
+    const dialog = screen.getByRole("dialog");
+    fireEvent.click(dialog);
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    fireEvent.click(dialog.parentElement as HTMLElement);
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("shows a footer without actions", () => {
+    renderWithProviders(<Dialog open onClose={vi.fn()} title="T" footer={<span>extra</span>} variant="sheet" />);
+    expect(screen.getByText("extra")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Cancel" })).toBeNull();
+  });
+});

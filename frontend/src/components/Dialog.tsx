@@ -1,0 +1,126 @@
+import { useEffect, useId, useRef, type KeyboardEvent, type MouseEvent, type ReactNode, type RefObject } from "react";
+import { useTranslation } from "react-i18next";
+import { X } from "lucide-react";
+import { Button } from "./Button";
+import { IconButton } from "./IconButton";
+import { getFocusable, trapTab } from "./focus";
+
+/** The primary action of a dialog, always placed last. */
+export interface DialogAction {
+  label: string;
+  onClick: () => void;
+  variant?: "primary" | "danger";
+}
+
+/** Props of {@link Dialog}. */
+export interface DialogProps {
+  open: boolean;
+  onClose: () => void;
+  title: string;
+  description?: string;
+  children?: ReactNode;
+  /** The one primary action; Cancel comes first, the primary last. */
+  primaryAction?: DialogAction;
+  /** Extra footer content shown before the buttons, such as a link. */
+  footer?: ReactNode;
+  /** "center" for a modal dialog, "drawer" for a side panel, "sheet" for a bottom sheet. */
+  variant?: "center" | "drawer" | "sheet";
+}
+
+/**
+ * Restores focus to the element that had it when the dialog opened.
+ * @param open - Whether the dialog is open.
+ * @param panel - The dialog panel, focused (or its first control) on open.
+ * @returns Nothing.
+ */
+function useFocusReturn(open: boolean, panel: RefObject<HTMLDivElement | null>): void {
+  useEffect(() => {
+    if (!open) {
+      return undefined;
+    }
+    const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const element = panel.current;
+    if (element !== null) {
+      (getFocusable(element)[0] ?? element).focus();
+    }
+    return () => previous?.focus();
+  }, [open, panel]);
+}
+
+/**
+ * A modal dialog: Esc and the backdrop close it, Tab stays inside, focus returns on close.
+ * The footer puts Cancel first and the primary action last.
+ * @param props - Open state, close handler, title, content and actions.
+ * @returns The dialog, or nothing when closed.
+ */
+export function Dialog({
+  open,
+  onClose,
+  title,
+  description,
+  children,
+  primaryAction,
+  footer,
+  variant = "center",
+}: DialogProps): ReactNode {
+  const { t } = useTranslation();
+  const titleId = useId();
+  const descriptionId = useId();
+  const panel = useRef<HTMLDivElement>(null);
+  useFocusReturn(open, panel);
+  if (!open) {
+    return null;
+  }
+  const onKeyDown = (event: KeyboardEvent<HTMLDivElement>): void => {
+    if (event.key === "Escape") {
+      event.stopPropagation();
+      onClose();
+    } else if (panel.current !== null) {
+      trapTab(event, panel.current);
+    }
+  };
+  const onBackdrop = (event: MouseEvent<HTMLDivElement>): void => {
+    if (event.target === event.currentTarget) {
+      onClose();
+    }
+  };
+  return (
+    <div className={`dialog-backdrop dialog-backdrop--${variant}`} role="presentation" onClick={onBackdrop} onKeyDown={onKeyDown}>
+      <div
+        ref={panel}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        aria-describedby={description === undefined ? undefined : descriptionId}
+        className={`dialog dialog--${variant}`}
+        tabIndex={-1}
+      >
+        <header className="dialog__header">
+          <h2 id={titleId} className="dialog__title">
+            {title}
+          </h2>
+          <IconButton label={t("common.close")} icon={X} onClick={onClose} showTooltip={false} />
+        </header>
+        {description !== undefined && (
+          <p id={descriptionId} className="dialog__description">
+            {description}
+          </p>
+        )}
+        <div className="dialog__body">{children}</div>
+        {(primaryAction !== undefined || footer !== undefined) && (
+          <footer className="dialog__footer">
+            {footer}
+            {primaryAction !== undefined && (
+              <>
+                <Button onClick={onClose}>{t("common.cancel")}</Button>
+                <Button variant={primaryAction.variant ?? "primary"} onClick={primaryAction.onClick}>
+                  {primaryAction.label}
+                </Button>
+              </>
+            )}
+          </footer>
+        )}
+      </div>
+    </div>
+  );
+}
