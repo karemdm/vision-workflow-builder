@@ -29,6 +29,7 @@ from vision_workflow_builder.activities.runner import (
     STARTED,
     WORKER_CRASHED,
     WORKER_ERROR,
+    WORKER_INTERNAL,
     WORKER_LAUNCH_FAILED,
     WORKER_OUT_OF_MEMORY,
     WORKER_UNRESPONSIVE,
@@ -487,3 +488,47 @@ def test_real_debug_worker_runs_to_done(tmp_path: Path) -> None:
         runner.stop()
     assert runner.get(activity.id).result == {"steps": 3}
     assert (tmp_path / activity.id / STDERR_FILE_NAME).exists()
+
+
+def test_activity_left_running_by_a_finish_error_is_failed_by_reconcile(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    """An unexpected error while finishing leaves the activity running; reconcile then fails it."""
+    launcher = FakeLauncher()
+    runner, sink = make_runner(tmp_path, launcher)
+    activity = runner.submit("light")
+    runner.start_runnable()
+    worker = launcher.workers[activity.id]
+    with monkeypatch.context() as patch:
+        patch.setattr(runner.scheduler, "complete", broken_complete)
+        worker.send(MessageType.DONE)
+        worker.exit(0)
+    assert runner.get(activity.id).status is ActivityStatus.RUNNING
+    assert "could not finish activity" in caplog.text
+    assert runner.reconcile() == [activity.id]
+    failed = runner.get(activity.id)
+    assert failed.status is ActivityStatus.FAILED and failed.error["code"] == WORKER_INTERNAL
+    assert sink.types(activity.id)[-1] == FAILED
+    assert runner.reconcile() == []
+
+
+def test_reconcile_leaves_followed_activities_alone(tmp_path: Path) -> None:
+    """An activity whose worker is still followed is not touched."""
+    runner, _ = make_runner(tmp_path)
+    activity = runner.submit("light")
+    runner.start_runnable()
+    assert runner.reconcile() == []
+    assert runner.get(activity.id).status is ActivityStatus.RUNNING
+
+
+def broken_complete(activity_id: str, result: dict[str, Any] | None = None) -> Any:
+    """Stand-in for ``Scheduler.complete`` that fails like a locked database.
+
+    Args:
+        activity_id: Activity.
+        result: Result.
+
+    Raises:
+        OSError: Always.
+    """
+    raise OSError("database is locked")

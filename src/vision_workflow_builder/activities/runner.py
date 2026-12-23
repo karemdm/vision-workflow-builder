@@ -24,7 +24,7 @@ from pathlib import Path
 from typing import Any, Protocol
 
 from vision_workflow_builder.activities.errors import ActivityError, ActivityErrorCode
-from vision_workflow_builder.activities.kinds import KindRegistry
+from vision_workflow_builder.activities.kinds import KindRegistry, WorkerKind
 from vision_workflow_builder.activities.launcher import (
     KillReason,
     WorkerExit,
@@ -60,6 +60,7 @@ WORKER_CRASHED = "worker_crashed"
 WORKER_OUT_OF_MEMORY = "worker_out_of_memory"
 WORKER_ERROR = "worker_error"
 WORKER_LAUNCH_FAILED = "worker_launch_failed"
+WORKER_INTERNAL = "worker_internal"
 
 
 class EventSink(Protocol):
@@ -237,6 +238,8 @@ class ActivityRunner:
         self._launch = launch
         self._lock = threading.Lock()
         self._runs: dict[str, RunState] = {}
+        self._finishing: set[str] = set()
+        self._submit_lock = threading.Lock()
         self._wake = threading.Event()
         self._stopping = threading.Event()
         self._thread: threading.Thread | None = None
@@ -309,6 +312,33 @@ class ActivityRunner:
             The waiting activity.
         """
         definition = self.kinds.get(kind)
+        with self._submit_lock:  # the runner cannot start it before "created" is published
+            activity = self._submit_and_publish(kind, definition, params, project_id, priority, after)
+        self.wake()
+        return activity
+
+    def _submit_and_publish(
+        self,
+        kind: str,
+        definition: WorkerKind,
+        params: dict[str, Any] | None,
+        project_id: str | None,
+        priority: ActivityPriority,
+        after: str | None,
+    ) -> Activity:
+        """Persist a new activity and publish ``created`` and ``queued`` (caller holds the submit lock).
+
+        Args:
+            kind: Registered kind name.
+            definition: Worker definition of the kind.
+            params: Parameters passed to the worker.
+            project_id: Project it belongs to, if any.
+            priority: Scheduling priority.
+            after: Identifier of an activity that must finish first.
+
+        Returns:
+            The waiting activity.
+        """
         activity = self.scheduler.submit(
             kind,
             definition.needs,
@@ -321,7 +351,6 @@ class ActivityRunner:
         )
         self._publish(CREATED, activity)
         self._publish(QUEUED, activity)
-        self.wake()
         return activity
 
     def get(self, activity_id: str) -> Activity:
@@ -411,7 +440,9 @@ class ActivityRunner:
             The activities whose worker was started.
         """
         started: list[Activity] = []
-        for activity in self.scheduler.next_runnable():
+        with self._submit_lock:
+            runnable = self.scheduler.next_runnable()
+        for activity in runnable:
             if self._stopping.is_set():
                 break
             launched = self._launch_one(activity)
@@ -441,10 +472,36 @@ class ActivityRunner:
         while not self._stopping.is_set():
             self._wake.clear()
             try:
+                self.reconcile()
                 self.start_runnable()
             except Exception:
                 LOGGER.exception("could not start runnable activities")
             self._wake.wait(self._options.wake_interval)
+
+    def reconcile(self) -> list[str]:
+        """Fail activities marked running that no worker of this runner follows any more.
+
+        This happens when finishing an activity failed for an unexpected reason (database error,
+        disk full); without it the activity would hold its queue slot until the next restart.
+
+        Returns:
+            Identifiers of the activities failed.
+        """
+        with self._lock:
+            followed = set(self._runs) | self._finishing
+        stranded = [
+            activity.id
+            for activity in self.scheduler.list_activities(statuses=(ActivityStatus.RUNNING,))
+            if activity.id not in followed
+        ]
+        for activity_id in stranded:
+            LOGGER.warning("activity %s was running without a worker; marking it failed", activity_id)
+            self._finish(
+                activity_id,
+                ActivityStatus.FAILED,
+                {"code": WORKER_INTERNAL, "message": "The activity lost its worker."},
+            )
+        return stranded
 
     def _launch_one(self, waiting: Activity) -> Activity | None:
         """Mark one activity running and start its worker.
@@ -467,8 +524,8 @@ class ActivityRunner:
         run = RunState(activity.id, self._activities_dir / activity.id)
         with self._lock:
             self._runs[activity.id] = run
-        self._publish(STARTED, activity)
         try:
+            self._publish(STARTED, activity)
             worker = self._launch(
                 activity.id,
                 run.activity_dir,
@@ -562,6 +619,7 @@ class ActivityRunner:
             if self._runs.get(run.activity_id) is not run or self._stopping.is_set():
                 return
             del self._runs[run.activity_id]
+            self._finishing.add(run.activity_id)
         if run.done:
             self._finish(run.activity_id, ActivityStatus.DONE, run.result)
         elif outcome.cancel_requested:
@@ -574,6 +632,23 @@ class ActivityRunner:
 
     def _finish(self, activity_id: str, status: ActivityStatus, payload: dict[str, Any] | None) -> None:
         """Move a running activity to its final state, publish it and wake the scheduler.
+
+        Args:
+            activity_id: Identifier of the activity.
+            status: ``DONE``, ``FAILED`` or ``CANCELLED``.
+            payload: Result for ``DONE``, error for ``FAILED``.
+        """
+        try:
+            self._finish_now(activity_id, status, payload)
+        except Exception:
+            # Left running: ``reconcile`` fails it on the next scheduling pass.
+            LOGGER.exception("could not finish activity %s", activity_id)
+        finally:
+            with self._lock:
+                self._finishing.discard(activity_id)
+
+    def _finish_now(self, activity_id: str, status: ActivityStatus, payload: dict[str, Any] | None) -> None:
+        """Apply the final state of an activity; unexpected errors reach the caller.
 
         Args:
             activity_id: Identifier of the activity.
