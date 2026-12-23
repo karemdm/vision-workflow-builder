@@ -52,3 +52,17 @@ def test_naive_datetime_is_rejected() -> None:
     assert column.process_result_value(None, None) is None  # type: ignore[arg-type]
     aware = datetime(2026, 1, 1, tzinfo=UTC)
     assert column.process_result_value(aware, None) == aware  # type: ignore[arg-type]
+
+
+def test_insert_uses_one_timestamp_for_both_columns(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A new row gets equal created_at and updated_at even when the clock moves between columns."""
+    ticks = iter(datetime(2026, 1, 1, 0, 0, second, tzinfo=UTC) for second in range(10))
+    monkeypatch.setattr("vision_workflow_builder.storage.base.utc_now", lambda: next(ticks))
+    engine = create_engine("sqlite://")
+    Base.metadata.create_all(engine)
+    with Session(engine) as session:
+        session.add(Sample(id=7))
+        session.commit()
+        row = session.get(Sample, 7)
+        assert row is not None
+        assert row.created_at == row.updated_at
