@@ -54,29 +54,51 @@
   },
   "activity": {
     "title": "Activity",
-    "purpose": "Jobs of every project: running, waiting, done and interrupted.",
-    "pagePurpose": "Follow, cancel and reorder jobs, and see the history of finished ones.",
+    "purpose": "Activities of every project: running, waiting, done and interrupted.",
+    "pagePurpose": "Follow, cancel and reorder activities, and see the history of finished ones.",
     "openPage": "Open the full Activity page",
-    "badge": "{count, plural, =0 {no jobs need attention} one {# job needs attention} other {# jobs need attention}}",
+    "badge": "{count, plural, =0 {no activities need attention} one {# activity needs attention} other {# activities need attention}}",
     "count": "({count, number})",
     "sections": {
       "running": {
         "title": "Running",
-        "empty": "Nothing is running. Jobs you start appear here with their progress."
+        "empty": "Nothing is running. Activities you start appear here with their progress."
       },
       "waiting": {
         "title": "Waiting",
-        "empty": "No job is waiting in the GPU queue or the CPU queue."
+        "empty": "No activity is waiting in the GPU queue or the CPU queue."
       },
       "done": {
         "title": "Done",
-        "empty": "No finished jobs yet. Each one will link to its result."
+        "empty": "No finished activities yet. Each one will link to its result."
       },
       "interrupted": {
         "title": "Interrupted",
-        "empty": "No interrupted jobs. A job stopped by a crash or reboot can be resumed from here."
+        "empty": "No interrupted activities. An activity stopped by a crash or reboot can be resumed from here."
       }
-    }
+    },
+    "status": {
+      "waiting": "Waiting",
+      "running": "Running",
+      "done": "Done",
+      "failed": "Failed",
+      "cancelled": "Cancelled",
+      "interrupted": "Interrupted"
+    },
+    "actions": {
+      "cancel": "Cancel",
+      "cancelling": "Cancelling…",
+      "resume": "Resume",
+      "discard": "Discard",
+      "moveUp": "Move up in the queue",
+      "moveDown": "Move down in the queue"
+    },
+    "queue": "Queue: {queue}",
+    "progress": "Progress: {value, number, percent}",
+    "loadMore": "Load more",
+    "loadError": "Could not load these activities.",
+    "retry": "Try again",
+    "actionFailed": "The activity could not be changed. The list was refreshed."
   },
   "errors": {
     "goToProjects": "Go to projects",

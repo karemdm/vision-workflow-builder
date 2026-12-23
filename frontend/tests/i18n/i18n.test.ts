@@ -18,11 +18,11 @@ describe("i18n", () => {
 
   it("formats ICU plurals in both languages", () => {
     const en = createI18n("en");
-    expect(en.t("activity.badge", { count: 0 })).toBe("no jobs need attention");
-    expect(en.t("activity.badge", { count: 1 })).toBe("1 job needs attention");
-    expect(en.t("activity.badge", { count: 3 })).toBe("3 jobs need attention");
+    expect(en.t("activity.badge", { count: 0 })).toBe("no activities need attention");
+    expect(en.t("activity.badge", { count: 1 })).toBe("1 activity needs attention");
+    expect(en.t("activity.badge", { count: 3 })).toBe("3 activities need attention");
     const pt = createI18n("pt");
-    expect(pt.t("activity.badge", { count: 2 })).toBe("2 tarefas precisam de atenção");
+    expect(pt.t("activity.badge", { count: 2 })).toBe("2 atividades precisam de atenção");
   });
 
   it("reports missing keys", () => {

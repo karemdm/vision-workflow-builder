@@ -1,0 +1,1 @@
+The Activities drawer and page now show live activities from the API: running, waiting, finished and interrupted sections with pagination, progress, cancel, resume and discard actions, reorder of waiting activities by drag or by keyboard buttons, and live updates through server-sent events.

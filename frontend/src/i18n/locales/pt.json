@@ -53,30 +53,52 @@
     "systemHealth": "Saúde do sistema"
   },
   "activity": {
-    "title": "Atividade",
-    "purpose": "Tarefas de todos os projetos: em execução, aguardando, concluídas e interrompidas.",
-    "pagePurpose": "Acompanhe, cancele e reordene tarefas, e veja o histórico das concluídas.",
-    "openPage": "Abrir a página completa de Atividade",
-    "badge": "{count, plural, =0 {nenhuma tarefa precisa de atenção} one {# tarefa precisa de atenção} other {# tarefas precisam de atenção}}",
+    "title": "Atividades",
+    "purpose": "Atividades de todos os projetos: em execução, aguardando, concluídas e interrompidas.",
+    "pagePurpose": "Acompanhe, cancele e reordene atividades, e veja o histórico das concluídas.",
+    "openPage": "Abrir a página completa de Atividades",
+    "badge": "{count, plural, =0 {nenhuma atividade precisa de atenção} one {# atividade precisa de atenção} other {# atividades precisam de atenção}}",
     "count": "({count, number})",
     "sections": {
       "running": {
         "title": "Em execução",
-        "empty": "Nada em execução. As tarefas iniciadas aparecem aqui com o progresso."
+        "empty": "Nada em execução. As atividades iniciadas aparecem aqui com o progresso."
       },
       "waiting": {
         "title": "Aguardando",
-        "empty": "Nenhuma tarefa aguardando na fila de GPU ou na fila de CPU."
+        "empty": "Nenhuma atividade aguardando na fila de GPU ou na fila de CPU."
       },
       "done": {
         "title": "Concluídas",
-        "empty": "Nenhuma tarefa concluída ainda. Cada uma terá um link para o resultado."
+        "empty": "Nenhuma atividade concluída ainda. Cada uma terá um link para o resultado."
       },
       "interrupted": {
         "title": "Interrompidas",
-        "empty": "Nenhuma tarefa interrompida. Uma tarefa parada por falha ou reinício pode ser retomada aqui."
+        "empty": "Nenhuma atividade interrompida. Uma atividade parada por falha ou reinício pode ser retomada aqui."
       }
-    }
+    },
+    "status": {
+      "waiting": "Aguardando",
+      "running": "Em execução",
+      "done": "Concluída",
+      "failed": "Falhou",
+      "cancelled": "Cancelada",
+      "interrupted": "Interrompida"
+    },
+    "actions": {
+      "cancel": "Cancelar",
+      "cancelling": "Cancelando…",
+      "resume": "Retomar",
+      "discard": "Descartar",
+      "moveUp": "Subir na fila",
+      "moveDown": "Descer na fila"
+    },
+    "queue": "Fila: {queue}",
+    "progress": "Progresso: {value, number, percent}",
+    "loadMore": "Carregar mais",
+    "loadError": "Não foi possível carregar estas atividades.",
+    "retry": "Tentar de novo",
+    "actionFailed": "Não foi possível alterar a atividade. A lista foi atualizada."
   },
   "errors": {
     "goToProjects": "Ir para os projetos",

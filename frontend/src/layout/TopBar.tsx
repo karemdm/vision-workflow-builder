@@ -9,16 +9,16 @@ import { AppMenu } from "./AppMenu";
 
 /** Props of {@link TopBar}. */
 export interface TopBarProps {
-  activeJobs: number;
+  activeCount: number;
   onOpenActivity: () => void;
 }
 
 /**
  * The top bar: brand, project switcher (placeholder), search, Activity with its badge and the app menu.
- * @param props - The active job count and the handler that opens the Activity drawer.
+ * @param props - The count of activities needing attention and the handler that opens the Activity drawer.
  * @returns The banner.
  */
-export function TopBar({ activeJobs, onOpenActivity }: TopBarProps): ReactNode {
+export function TopBar({ activeCount, onOpenActivity }: TopBarProps): ReactNode {
   const { t } = useTranslation();
   const { showToast } = useToast();
   const projectId = useProjectId();
@@ -47,7 +47,7 @@ export function TopBar({ activeJobs, onOpenActivity }: TopBarProps): ReactNode {
         <input id={searchId} type="search" className="input topbar__search-input" placeholder={t("topbar.searchPlaceholder")} />
       </form>
       <div className="topbar__actions">
-        <ActivityButton count={activeJobs} onOpen={onOpenActivity} />
+        <ActivityButton count={activeCount} onOpen={onOpenActivity} />
         <AppMenu />
       </div>
     </header>
