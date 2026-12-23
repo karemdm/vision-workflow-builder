@@ -52,7 +52,7 @@ Each subpackage holds one concern (requirement 34); the layer rule test forbids 
 | `release.yml` | tag `v*` | Build wheel (with built frontend), GitHub Release with changelog | — |
 
 Merge policy: **rebase merge only**, auto-merge when the fast CI is green, branch protection on
-`main`. Actions pinned by SHA; Dependabot weekly.
+`main`. Actions pinned by SHA. No Dependabot: dependency bounds and action pins are updated by hand after review; the nightly `pip-audit` reports known vulnerabilities.
 
 ## 5. Releases (requirement 23)
 
