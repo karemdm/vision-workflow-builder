@@ -1,0 +1,70 @@
+# Vision Workflow Builder — Design (v1, draft)
+
+> Status: **draft for review**. Prepared with AI assistance; every decision here needs human review
+> before it becomes binding. Facts taken from other products cite their source in
+> [01-product.md](01-product.md#sources).
+
+## 1. What it is
+
+A local-first research platform for computer vision where a project is **a workflow of blocks**
+(slice → detect → filter → crop → classify → merge…) drawn on a canvas, and every model block in that
+workflow can be **annotated, pre-annotated, trained, evaluated, versioned and exported** inside the
+same tool.
+
+It merges two existing projects by the same author (both Apache-2.0):
+
+| Source | What we take |
+|---|---|
+| `karemdm/activelabel` | Training catalog and runner with resume, active-learning selection, dataset versions with group split and leak report, video frames, COCO/YOLO import/export, rule tests |
+| `karemdm/continuous-learning` | Job scheduler with lanes and priorities, subprocess worker protocol, model-family manifests, SAM family, foundation models (OWLv2, DINOv2, SigLIP…), few-shot/continual learning, ONNX export, honest metrics |
+
+What is new: the **block workflow editor and engine**, SAHI-style slicing, crop-and-cascade with
+re-projection to the full image, an **in-house annotator with SAM** (no CVAT/FiftyOne dependency),
+a **database** for pagination at scale, a **reorderable activity queue**, and a React frontend.
+
+## 2. Documents
+
+| File | Content |
+|---|---|
+| [01-product.md](01-product.md) | Users, principles, navigation, every screen and route, UX rules |
+| [02-workflow-engine.md](02-workflow-engine.md) | Block model, typed ports, block catalog, execution, re-projection, extension |
+| [03-architecture.md](03-architecture.md) | Layers, storage and data model, pagination, jobs/queue, workers, devices, API, security |
+| [04-ml.md](04-ml.md) | Annotation with SAM, pre-annotation, review, active and continual learning, training, evaluation, versioning, video, export/convert |
+| [05-engineering.md](05-engineering.md) | Repository layout, code rules, tests, CI/CD, releases, dependencies, team and phases |
+| [06-requirements.md](06-requirements.md) | The original requirements and where each one is answered |
+
+## 3. Design principles
+
+1. **The workflow is the project.** Every screen after creation works on the blocks of that workflow.
+2. **Clean screens.** One primary action per screen, progressive disclosure, details in side panels.
+3. **Nothing is lost by mistake.** Exclusions are reversible; deletion asks; every job can be cancelled
+   and long jobs resume.
+4. **A model never overwrites a person.** Suggestions are never labels until a person accepts them.
+5. **Honest numbers.** Metrics always show `n` and an interval.
+6. **Scale from day one.** Cursor pagination, virtualized grids, tiles for huge images, chunked video.
+7. **CPU always works; GPU when present.** Device is detected, never assumed.
+8. **Extensible by adding files.** A new block, model family, format or screen is a new module plus a
+   manifest and a mirror test — never an edit to a central switch.
+
+## 4. Decision log
+
+| # | Decision | Alternatives considered | Why |
+|---|---|---|---|
+| D1 | Python 3.12–3.13, FastAPI backend | Keep both legacy apps | Same stack as both sources; maximum reuse |
+| D2 | SQLite (WAL) via SQLAlchemy 2 + Alembic, server as the only writer; blobs on disk | JSON files (sources); PostgreSQL in v1 | Pagination, filters and counts over millions of rows; one DB keeps the test matrix small |
+| D3 | React 19 + TypeScript + Vite; React Router, TanStack Query, React Flow, Konva | Vanilla JS (sources) | Graph editor and annotator state are too complex for vanilla JS |
+| D4 | Heavy compute in subprocess workers; server never imports torch | In-process | Cancel, crash isolation, CPU/GPU lanes (proven in both sources) |
+| D5 | Workflow stays editable after creation, with versions | Fixed at creation | Pipelines evolve; annotations stay tied to the version they were made on |
+| D6 | Fast required PR CI + slow nightly CI; auto-merge with rebase | Merge red | Agents don't wait; `main` stays green |
+| D7 | Real vertical slices, not a mocked app; mocks only in frontend tests | Full mock first | A mock UI would be rebuilt; slices validate the whole stack early |
+| D8 | Expert test rounds start once the skeleton is navigable (end of phase 3) | From day one | Avoid reviewing screens that will change |
+| D9 | Sidebar by work stages (Overview, Workflow, Data, Label, Train, Results, Models, Deploy) | 14 items in 4 groups | UX review: near-synonyms confused newcomers |
+| D10 | First-class REGION and GROUP entities; cascade labels attach to parent regions; edits mark children stale | Labels keyed by block only | Technical review: cascades and group split need stable anchors |
+| D11 | One long-lived runner per job orchestrates the DAG; Merkle cache keys; typed empty values for skipped gates | Per-call grouping by device | Technical review: data-dependent gates break per-call grouping |
+| D12 | Family manifests declare ML env, licence and resume level; permissive defaults; copyleft/non-commercial by opt-in | One env for everything | Conflicting pins; public repo must show licence terms |
+
+## 5. Reviews
+
+Draft v0 was reviewed by two panels (architecture/CV/ML/MLOps/security; UX/UI/QA with newcomer and
+expert personas). Their findings were applied in this version; decisions D9–D12 come from them.
+Requirement traceability: [06-requirements.md](06-requirements.md).
