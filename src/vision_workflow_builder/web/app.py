@@ -17,6 +17,7 @@ from vision_workflow_builder.core.config import Settings, load_settings
 from vision_workflow_builder.core.errors import INTERNAL_ERROR, AppError, status_for
 from vision_workflow_builder.core.version import resolve_version
 from vision_workflow_builder.storage.pagination import InvalidCursorError, InvalidPageRequestError
+from vision_workflow_builder.storage.writer import WriterClosedError
 from vision_workflow_builder.web import events, static
 from vision_workflow_builder.web.api import activities, system
 from vision_workflow_builder.web.broker import EventBroker
@@ -77,6 +78,19 @@ async def handle_activity_error(request: Request, exc: Exception) -> JSONRespons
     activity_id = request.path_params.get("activity_id")
     params = {"activity_id": activity_id} if activity_id else {}
     return error_response(str(exc.code), exc.message, params)
+
+
+async def handle_writer_closed(request: Request, exc: Exception) -> JSONResponse:
+    """Answer 503 when a request reaches the database writer while the server shuts down.
+
+    Args:
+        request: Current request.
+        exc: The ``WriterClosedError``.
+
+    Returns:
+        A 503 response with code ``service_unavailable``.
+    """
+    return error_response("service_unavailable", "The workspace is shutting down; try again shortly")
 
 
 async def handle_page_error(request: Request, exc: Exception) -> JSONResponse:
@@ -193,6 +207,7 @@ def create_app(
     )
     app.add_exception_handler(AppError, handle_app_error)
     app.add_exception_handler(ActivityError, handle_activity_error)
+    app.add_exception_handler(WriterClosedError, handle_writer_closed)
     app.add_exception_handler(InvalidCursorError, handle_page_error)
     app.add_exception_handler(InvalidPageRequestError, handle_page_error)
     app.add_exception_handler(RequestValidationError, handle_validation_error)

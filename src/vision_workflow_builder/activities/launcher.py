@@ -3,6 +3,10 @@
 Each run gets an activity folder holding ``spec.json``. Cancelling creates a ``cancel`` file in
 that folder; a worker that does not exit within the grace period is killed with its whole process
 tree. A watchdog kills workers that stay silent longer than the heartbeat timeout.
+
+Workers must not outlive a server that crashed: on Windows each worker is bound to a kill-on-close
+Job Object (``jobobject``); on POSIX each one gets the server's process id in ``VWB_PARENT_PID`` and
+its own session, and ``workers.parent_watch`` ends it when the server is gone.
 """
 
 import json
@@ -21,6 +25,7 @@ from typing import IO, Any
 import psutil
 
 from vision_workflow_builder.activities.errors import ActivityError, ActivityErrorCode, ProtocolError
+from vision_workflow_builder.activities.jobobject import bind_to_server
 from vision_workflow_builder.activities.protocol import WorkerMessage, parse_line
 from vision_workflow_builder.activities.settings import (
     CANCEL_FILE_NAME,
@@ -31,6 +36,7 @@ from vision_workflow_builder.activities.settings import (
 
 LOGGER = logging.getLogger(__name__)
 WORKER_ENVIRONMENT = {"PYTHONUNBUFFERED": "1", "PYTHONIOENCODING": "utf-8"}
+PARENT_PID_VARIABLE = "VWB_PARENT_PID"  # read by ``workers.parent_watch``
 
 
 class KillReason(StrEnum):
@@ -148,7 +154,12 @@ class WorkerProcess:
         self._on_message = on_message
         self._on_invalid_line = on_invalid_line
         self._on_exit = on_exit
-        self._env = {**os.environ, **WORKER_ENVIRONMENT, **(env or {})}
+        self._env = {
+            **os.environ,
+            **WORKER_ENVIRONMENT,
+            PARENT_PID_VARIABLE: str(os.getpid()),
+            **(env or {}),
+        }
         self._lock = threading.Lock()
         self._finished = threading.Event()
         self._process: subprocess.Popen[str] | None = None
@@ -201,6 +212,7 @@ class WorkerProcess:
         except OSError as error:
             self._stderr.close()
             raise ActivityError(ActivityErrorCode.LAUNCH_FAILED, f"cannot start worker: {error}") from error
+        bind_to_server(self._process.pid)
         self._last_seen = time.monotonic()
         threading.Thread(
             target=self._read_output, name=f"worker-reader-{self.activity_id}", daemon=True
@@ -208,11 +220,18 @@ class WorkerProcess:
         threading.Thread(target=self._monitor, name=f"worker-monitor-{self.activity_id}", daemon=True).start()
 
     def request_cancel(self) -> None:
-        """Ask the worker to stop: create the cancel file and start the grace period."""
-        (self.activity_dir / CANCEL_FILE_NAME).touch()
+        """Ask the worker to stop: start the grace period, then create the cancel file.
+
+        The grace period starts first and a failure to create the file is only logged, so the
+        watchdog still kills a worker that never gets to see the request.
+        """
         with self._lock:
             if self._cancel_deadline is None:
                 self._cancel_deadline = time.monotonic() + self.settings.cancel_grace
+        try:
+            (self.activity_dir / CANCEL_FILE_NAME).touch()
+        except OSError:
+            LOGGER.exception("could not create the cancel file of activity %s", self.activity_id)
 
     def kill(self, reason: KillReason = KillReason.REQUESTED) -> None:
         """Kill the worker and its whole process tree.

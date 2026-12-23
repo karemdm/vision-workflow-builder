@@ -1,6 +1,10 @@
 """Tests for vision_workflow_builder.web.runtime."""
 
 import os
+import shutil
+import subprocess
+import sys
+from collections.abc import Mapping
 from pathlib import Path
 
 import pytest
@@ -37,6 +41,47 @@ def test_worker_environment_prepends_the_package_folder() -> None:
     combined = worker_environment({"PYTHONPATH": "elsewhere"})["PYTHONPATH"]
     assert combined.split(os.pathsep) == [str(package_parent()), "elsewhere"]
     assert worker_environment()["PYTHONPATH"].startswith(str(package_parent()))
+
+
+def without_coverage(environ: Mapping[str, str]) -> dict[str, str]:
+    """Copy an environment without the variables that start pytest-cov in subprocesses.
+
+    Args:
+        environ: Environment to copy.
+
+    Returns:
+        The copy.
+    """
+    return {name: value for name, value in environ.items() if not name.startswith("COV_CORE_")}
+
+
+def test_workers_import_the_installed_copy_of_the_package(tmp_path: Path) -> None:
+    """In a non-editable install the workers get the folder of the installed package, not the source tree."""
+    installed = tmp_path / "site-packages"
+    source = Path(runtime_module.__file__).resolve().parents[1]
+    shutil.copytree(
+        source, installed / "vision_workflow_builder", ignore=shutil.ignore_patterns("__pycache__")
+    )
+    code = (
+        "import os, subprocess, sys\n"
+        "from vision_workflow_builder.web.runtime import worker_environment\n"
+        "probe = 'import vision_workflow_builder.workers.debug_sleep as m; print(m.__file__)'\n"
+        "env = {**os.environ, **worker_environment({})}\n"
+        "child = subprocess.run([sys.executable, '-c', probe], env=env, cwd=sys.argv[1],\n"
+        "                       capture_output=True, text=True, check=True)\n"
+        "print(child.stdout.strip())\n"
+    )
+    elsewhere = tmp_path / "elsewhere"
+    elsewhere.mkdir()
+    server = subprocess.run(
+        [sys.executable, "-c", code, str(elsewhere)],
+        env={**without_coverage(os.environ), "PYTHONPATH": str(installed)},
+        cwd=elsewhere,
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    assert Path(server.stdout.strip()).resolve().is_relative_to(installed.resolve())
 
 
 def test_detected_gpu_indices_reads_the_device_report(monkeypatch: pytest.MonkeyPatch) -> None:

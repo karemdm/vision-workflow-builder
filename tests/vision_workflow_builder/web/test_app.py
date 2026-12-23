@@ -11,6 +11,7 @@ from fastapi.testclient import TestClient
 from vision_workflow_builder.activities.errors import ActivityErrorCode
 from vision_workflow_builder.core.config import Settings
 from vision_workflow_builder.core.errors import ERROR_STATUS, AppError
+from vision_workflow_builder.storage.writer import WriterClosedError
 from vision_workflow_builder.web.app import create_app
 from vision_workflow_builder.web.schemas import StrictModel
 
@@ -51,6 +52,16 @@ async def crash() -> None:
         RuntimeError: Always.
     """
     raise RuntimeError("secret internals")
+
+
+@probe.get("/probe/writer-closed")
+async def raise_writer_closed() -> None:
+    """Raise the error of a writer that is shut down.
+
+    Raises:
+        WriterClosedError: Always.
+    """
+    raise WriterClosedError("the writer is not running")
 
 
 @probe.post("/probe/body")
@@ -96,6 +107,14 @@ def test_unknown_code_is_500(client: TestClient) -> None:
     response = client.get("/probe/unknown-code")
     assert response.status_code == 500
     assert response.json()["code"] == "brand_new"
+
+
+def test_closed_writer_is_503_with_the_envelope(client: TestClient) -> None:
+    """A request that reaches the writer during shutdown answers 503 service_unavailable."""
+    response = client.get("/probe/writer-closed")
+    assert response.status_code == 503
+    body = response.json()
+    assert body["code"] == "service_unavailable" and body["params"] == {} and body["detail"]
 
 
 def test_unexpected_error_hides_internals(client: TestClient) -> None:

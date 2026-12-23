@@ -1,6 +1,7 @@
 """Tests for vision_workflow_builder.activities.sql_store."""
 
-from collections.abc import Iterator
+import logging
+from collections.abc import Callable, Iterator
 from concurrent.futures import Future
 from datetime import timedelta
 from pathlib import Path
@@ -191,6 +192,7 @@ def test_event_log_appends_rows(database: tuple[sessionmaker[Session], WriterQue
     ]
     writer.shutdown()
     log.append("activity.done", {}, None, None)
+    assert log.pending == 0
 
 
 def test_failed_event_write_is_logged(caplog: pytest.LogCaptureFixture) -> None:
@@ -202,3 +204,44 @@ def test_failed_event_write_is_logged(caplog: pytest.LogCaptureFixture) -> None:
     ok: Future[None] = Future()
     ok.set_result(None)
     log_write_failure(ok)
+
+
+class StalledWriter:
+    """Writer double whose writes finish only when the test says so."""
+
+    def __init__(self) -> None:
+        """Start with nothing queued."""
+        self.futures: list[Future[None]] = []
+
+    def submit(self, function: Callable[[Session], None]) -> Future[None]:
+        """Queue a write that stays unfinished.
+
+        Args:
+            function: Ignored write callable.
+
+        Returns:
+            The unfinished future.
+        """
+        future: Future[None] = Future()
+        self.futures.append(future)
+        return future
+
+    def finish_all(self) -> None:
+        """Finish every queued write."""
+        for future in self.futures:
+            future.set_result(None)
+
+
+def test_event_log_drops_entries_when_the_writer_is_far_behind(caplog: pytest.LogCaptureFixture) -> None:
+    """A full backlog drops new entries without blocking, then accepts entries again once it caught up."""
+    writer = StalledWriter()
+    log = SqlEventLog(writer, max_pending=2)  # type: ignore[arg-type]
+    with caplog.at_level(logging.WARNING):
+        for number in range(5):
+            log.append("activity.log", {"n": number}, "a1", None)
+        assert log.pending == 2 and len(writer.futures) == 2
+        assert caplog.text.count("dropping new entries") == 1
+        writer.finish_all()
+    assert log.pending == 0 and "3 entries were dropped" in caplog.text
+    log.append("activity.log", {}, "a1", None)
+    assert log.pending == 1 and len(writer.futures) == 3

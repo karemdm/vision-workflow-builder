@@ -9,6 +9,7 @@ boolean ``resumable`` column tells whether the resume level is anything but ``no
 """
 
 import logging
+import threading
 from collections.abc import Collection
 from concurrent.futures import Future
 from typing import Any, cast
@@ -29,6 +30,7 @@ from vision_workflow_builder.storage.tables import ActivityRecord, Event
 from vision_workflow_builder.storage.writer import WriterClosedError, WriterQueue
 
 LOGGER = logging.getLogger(__name__)
+DEFAULT_MAX_PENDING_EVENTS = 10_000
 PRIORITIES_BY_RANK: dict[int, ActivityPriority] = {
     rank: priority for priority, rank in PRIORITY_RANKS.items()
 }
@@ -266,20 +268,42 @@ def log_write_failure(future: Future[None]) -> None:
 
 
 class SqlEventLog:
-    """Appends entries to the ``events`` table without waiting for the commit."""
+    """Appends entries to the ``events`` table without waiting for the commit.
 
-    def __init__(self, writer: WriterQueue) -> None:
+    At most ``max_pending`` entries wait for the writer at any time. When the writer falls that far
+    behind, new entries are dropped and counted instead of queued, so a stuck database can neither
+    grow memory without limit nor block the worker reader threads that call ``append``. The first drop
+    of a burst is logged as a warning, and the number dropped is logged when entries flow again. The
+    activity table stays the authority; a dropped entry only loses a line of the replay history.
+    """
+
+    def __init__(self, writer: WriterQueue, max_pending: int = DEFAULT_MAX_PENDING_EVENTS) -> None:
         """Create the log.
 
         Args:
             writer: The single writer of the database.
+            max_pending: Most entries waiting for the writer; at least 1.
         """
         self._writer = writer
+        self._max_pending = max(1, max_pending)
+        self._lock = threading.Lock()
+        self._pending = 0
+        self._dropped = 0
+
+    @property
+    def pending(self) -> int:
+        """Return how many entries wait for the writer.
+
+        Returns:
+            The number of queued entries.
+        """
+        with self._lock:
+            return self._pending
 
     def append(
         self, kind: str, payload: dict[str, Any], activity_id: str | None, project_id: str | None
     ) -> None:
-        """Queue one event for writing.
+        """Queue one event for writing, or drop it when too many entries are waiting.
 
         Args:
             kind: Event type, e.g. ``activity.done``.
@@ -288,9 +312,35 @@ class SqlEventLog:
             project_id: Project it belongs to, if any.
         """
         event = Event(kind=kind, payload=payload, activity_id=activity_id, project_id=project_id)
+        with self._lock:
+            if self._pending >= self._max_pending:
+                self._dropped += 1
+                if self._dropped == 1:
+                    LOGGER.warning("event log is %d entries behind; dropping new entries", self._pending)
+                return
+            self._pending += 1
         try:
             future = self._writer.submit(lambda session: session.add(event))
         except WriterClosedError:
             LOGGER.debug("writer closed, event %s not recorded", kind)
+            self._release()
             return
-        future.add_done_callback(log_write_failure)
+        future.add_done_callback(self._written)
+
+    def _written(self, future: Future[None]) -> None:
+        """Release the slot of a finished write and log its failure, if any.
+
+        Args:
+            future: Finished write.
+        """
+        log_write_failure(future)
+        self._release()
+
+    def _release(self) -> None:
+        """Free one slot and report entries dropped meanwhile once the backlog is gone."""
+        with self._lock:
+            self._pending -= 1
+            dropped = self._dropped if self._pending == 0 else 0
+            self._dropped -= dropped
+        if dropped:
+            LOGGER.warning("event log caught up; %d entries were dropped while it was behind", dropped)

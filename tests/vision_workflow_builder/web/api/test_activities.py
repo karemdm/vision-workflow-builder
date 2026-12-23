@@ -2,7 +2,7 @@
 
 import json
 import os
-import time
+import threading
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
@@ -15,6 +15,7 @@ from vision_workflow_builder.activities.kinds import DEBUG_SLEEP_KIND
 from vision_workflow_builder.activities.runner import ActivityRunner
 from vision_workflow_builder.core.config import Settings
 from vision_workflow_builder.web.app import create_app
+from vision_workflow_builder.web.broker import Event, EventBroker
 
 WAIT_SECONDS = 30.0
 BASE = "/api/v1/activities"
@@ -33,6 +34,36 @@ def no_subprocess_coverage(monkeypatch: pytest.MonkeyPatch) -> None:
             monkeypatch.delenv(name)
 
 
+class Changes:
+    """Wakes the tests whenever the app publishes an event (every state change is published)."""
+
+    def __init__(self, broker: EventBroker) -> None:
+        """Wrap the publishing of a broker.
+
+        Args:
+            broker: Broker whose ``publish`` is wrapped.
+        """
+        self.condition = threading.Condition()
+        self._publish = broker.publish
+        broker.publish = self.publish  # type: ignore[method-assign]
+
+    def publish(self, event_type: str, data: dict[str, Any], activity_id: str | None = None) -> Event | None:
+        """Publish through the broker, then wake the waiters.
+
+        Args:
+            event_type: Event type.
+            data: Payload.
+            activity_id: Activity.
+
+        Returns:
+            What the broker returns.
+        """
+        event = self._publish(event_type, data, activity_id)
+        with self.condition:
+            self.condition.notify_all()
+        return event
+
+
 def make_app(workspace: Path) -> FastAPI:
     """Create an app that runs activities in a workspace.
 
@@ -42,7 +73,9 @@ def make_app(workspace: Path) -> FastAPI:
     Returns:
         The app (its runtime starts with the client).
     """
-    return create_app(Settings(workspace_dir=workspace), runtime=True)
+    app = create_app(Settings(workspace_dir=workspace), runtime=True)
+    app.state.changes = Changes(app.state.events)
+    return app
 
 
 def runner_of(app: FastAPI) -> ActivityRunner:
@@ -61,23 +94,27 @@ def runner_of(app: FastAPI) -> ActivityRunner:
 def wait_until(
     client: TestClient, activity_id: str, check: Callable[[dict[str, Any]], bool]
 ) -> dict[str, Any]:
-    """Poll an activity until a condition holds.
+    """Wait for published events until an activity satisfies a condition.
 
     Args:
-        client: Test client.
+        client: Test client of an app made by ``make_app``.
         activity_id: Activity.
         check: Condition on the response body.
 
     Returns:
         The body that satisfied it.
     """
-    deadline = time.monotonic() + WAIT_SECONDS
-    while True:
+    changes: Changes = client.app.state.changes  # type: ignore[attr-defined]
+
+    def current() -> dict[str, Any]:
         body: dict[str, Any] = client.get(f"{BASE}/{activity_id}").json()
-        if check(body) or time.monotonic() > deadline:
-            assert check(body), body
-            return body
-        time.sleep(0.02)
+        return body
+
+    with changes.condition:
+        changes.condition.wait_for(lambda: check(current()), WAIT_SECONDS)
+    body = current()
+    assert check(body), body
+    return body
 
 
 def sse_events(app: FastAPI, client: TestClient) -> list[tuple[str, dict[str, Any]]]:
