@@ -36,7 +36,7 @@ def test_round_trip_restores_utc() -> None:
         row = session.get(Sample, 1)
         assert row is not None
         assert row.created_at.tzinfo is not None
-        assert row.updated_at >= row.created_at
+        assert row.updated_at == row.created_at
         row.created_at = datetime(2026, 1, 1, 9, 0, tzinfo=zone)
         session.commit()
         session.expire_all()

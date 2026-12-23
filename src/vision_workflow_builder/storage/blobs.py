@@ -32,12 +32,12 @@ def to_extended_path(path: Path, windows: bool | None = None) -> Path:
     is_windows = os.name == "nt" if windows is None else windows
     if not is_windows:
         return path
-    text = str(path.resolve())
+    text = str(path)
     if text.startswith(EXTENDED_PREFIX):
-        return Path(text)
+        return path
     if text.startswith("\\\\"):
         return Path(EXTENDED_UNC_PREFIX + text[2:])
-    return Path(EXTENDED_PREFIX + text)
+    return Path(EXTENDED_PREFIX + str(path.resolve()))
 
 
 def validate_hash(digest: str) -> str:

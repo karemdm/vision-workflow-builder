@@ -4,6 +4,7 @@ from datetime import UTC, datetime
 
 from sqlalchemy import DateTime, MetaData
 from sqlalchemy.engine import Dialect
+from sqlalchemy.engine.default import DefaultExecutionContext
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 from sqlalchemy.types import TypeDecorator
 
@@ -23,6 +24,19 @@ def utc_now() -> datetime:
         The current UTC time.
     """
     return datetime.now(UTC)
+
+
+def created_at_or_now(context: DefaultExecutionContext) -> datetime:
+    """Default ``updated_at`` to the row's ``created_at`` so a new row never looks edited before creation.
+
+    Args:
+        context: SQLAlchemy execution context of the INSERT.
+
+    Returns:
+        The ``created_at`` value of the row, or the current UTC time when it is not known.
+    """
+    created = (context.current_parameters or {}).get("created_at")
+    return created if isinstance(created, datetime) else utc_now()
 
 
 class Base(DeclarativeBase):
@@ -83,5 +97,5 @@ class TimestampMixin(CreatedAtMixin):
     """Adds ``created_at`` and ``updated_at`` UTC columns."""
 
     updated_at: Mapped[datetime] = mapped_column(
-        UtcDateTime(), default=utc_now, onupdate=utc_now, nullable=False
+        UtcDateTime(), default=created_at_or_now, onupdate=utc_now, nullable=False
     )
