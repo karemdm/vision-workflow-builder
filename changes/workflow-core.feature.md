@@ -1,0 +1,1 @@
+The workflow engine core can now validate, plan and run a graph of blocks: typed ports with empty values for skipped branches, exact geometry back to the original image, pinned block versions with parameter migrations, and cache keys that change only downstream of an edit.
