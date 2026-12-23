@@ -84,3 +84,15 @@ def test_format_and_parse() -> None:
     assert parse_last_event_id("7") == 7
     assert parse_last_event_id("abc") is None
     assert parse_last_event_id(None) is None
+
+
+def test_idle_activities_are_forgotten() -> None:
+    """Per-activity bookkeeping is dropped once nothing is held back and the interval has passed."""
+    clock = FakeClock()
+    broker = EventBroker(clock=clock)
+    for number in range(50):
+        broker.publish(PROGRESS_EVENT_TYPE, {"p": number}, f"a{number}")
+    clock.now = 1.0
+    broker.flush_due()
+    assert broker._state.last_emit == {}
+    assert broker.publish(PROGRESS_EVENT_TYPE, {"p": 1}, "a1") is not None

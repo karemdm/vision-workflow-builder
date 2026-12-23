@@ -37,8 +37,10 @@ async def get_version() -> VersionResponse:
 
 
 @router.get("/system/devices")
-async def get_system_devices(refresh: bool = False) -> DeviceReport:
+def get_system_devices(refresh: bool = False) -> DeviceReport:
     """Report CPU, RAM and GPUs.
+
+    A plain function so FastAPI runs it in a worker thread: detection may call ``nvidia-smi``.
 
     Args:
         refresh: Detect again instead of using the cached report.

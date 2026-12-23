@@ -52,6 +52,10 @@ async def stream_events(
         SSE frames as text.
     """
     cursor = broker.latest_id() if last_id is None else last_id
+    if cursor > broker.latest_id():
+        # The client saw ids from before a server restart: start over from the current end.
+        cursor = broker.latest_id()
+        yield f"event: {RESYNC_EVENT_TYPE}\ndata: {{}}\n\n"
     idle = 0.0
     while True:
         broker.flush_due()

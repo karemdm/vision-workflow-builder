@@ -137,16 +137,23 @@ class EventBroker:
     def flush_due(self) -> list[Event]:
         """Emit held-back progress events whose interval has elapsed.
 
+        Activities with nothing held back and no recent event are forgotten, so the per-activity
+        bookkeeping does not grow over the life of the server.
+
         Returns:
             The events emitted.
         """
         emitted: list[Event] = []
         with self._lock:
+            now = self._clock()
             for activity_id in list(self._state.pending):
                 last = self._state.last_emit.get(activity_id, 0.0)
-                if self._clock() - last >= self._interval:
+                if now - last >= self._interval:
                     held = self._state.pending.pop(activity_id)
                     emitted.append(self._append(PROGRESS_EVENT_TYPE, held.data, activity_id))
+            for activity_id, last in list(self._state.last_emit.items()):
+                if activity_id not in self._state.pending and now - last >= self._interval:
+                    del self._state.last_emit[activity_id]
         return emitted
 
     def latest_id(self) -> int:
