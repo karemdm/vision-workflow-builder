@@ -17,6 +17,8 @@ dependencies = [
     "alembic>=1.13,<2",
     "platformdirs>=4,<5",
     "psutil>=5.9,<8",
+    "pillow>=13.0,<14",
+    "av>=19.0,<20",
 ]
 
 [project.optional-dependencies]
