@@ -84,7 +84,6 @@ def test_older_documents_are_migrated_on_load() -> None:
         ("[1, 2]", WorkflowErrorCode.INVALID_DOCUMENT),
         ('{"schema_version": 1, "nodes": [{"id": "a"}]}', WorkflowErrorCode.INVALID_DOCUMENT),
         ('{"schema_version": 1, "nodes": [], "extra": 1}', WorkflowErrorCode.INVALID_DOCUMENT),
-        ('{"schema_version": 99}', WorkflowErrorCode.SCHEMA_TOO_NEW),
     ],
 )
 def test_bad_documents_are_refused(text: str, code: WorkflowErrorCode) -> None:

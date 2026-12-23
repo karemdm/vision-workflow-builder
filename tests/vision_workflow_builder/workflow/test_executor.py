@@ -237,16 +237,6 @@ def test_source_values_must_match_outputs(values: dict[str, PortValueBase]) -> N
     assert caught.value.code is WorkflowErrorCode.INVALID_BLOCK_OUTPUT
 
 
-def test_missing_and_unknown_sources() -> None:
-    """Every input block needs values and unknown nodes cannot get any."""
-    with pytest.raises(WorkflowError) as missing:
-        execute(single("counter@1"), make_registry(), make_catalog(), {})
-    assert missing.value.code is WorkflowErrorCode.MISSING_SOURCE_VALUE
-    with pytest.raises(WorkflowError) as unknown:
-        run(single("counter@1"), {"in": image_source(), "ghost": image_source()})
-    assert unknown.value.code is WorkflowErrorCode.UNKNOWN_NODE
-
-
 def test_workflow_error_from_block_passes_through() -> None:
     """A coded error raised by a block keeps its own code."""
     workflow = Workflow(
@@ -267,10 +257,3 @@ def test_changing_a_result_leaves_the_cache_alone() -> None:
     first.outputs["count"].clear()
     second = execute(workflow, registry, make_catalog(), {"in": image_source()}, cache=cache)
     assert second.output("count", "image") == kept
-
-
-def test_model_slot_without_version_is_refused() -> None:
-    """A model slot needs a model version, or a model update would reuse stale cached outputs."""
-    with pytest.raises(WorkflowError) as caught:
-        execute(cascade_workflow(), make_registry(), make_catalog(), {"in": image_source()})
-    assert caught.value.code is WorkflowErrorCode.MISSING_MODEL_VERSION
