@@ -1,0 +1,570 @@
+"""Port kinds and the typed values that flow along workflow edges (docs/design/02-workflow-engine.md §2).
+
+Every value is an immutable pydantic model with a ``kind`` discriminator and a ``skipped_by`` marker.
+Each kind has a typed **empty value** (all defaults) that a false gate sends down a skipped branch,
+marked with the id of the gate that skipped it. Geometric payloads carry a transform chain from the
+original image to the frame their coordinates are expressed in.
+"""
+
+from collections.abc import Callable, Sequence
+from enum import StrEnum
+from typing import Annotated, Literal
+
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    JsonValue,
+    PlainSerializer,
+    PlainValidator,
+    RootModel,
+    WithJsonSchema,
+    model_validator,
+)
+
+from vision_workflow_builder.workflow.geometry import IDENTITY_CHAIN, Box, GeometryError, TransformChain
+from vision_workflow_builder.workflow.hashing import hash_json
+
+
+class PortKind(StrEnum):
+    """Kind of payload a port carries; two ports connect when kinds match or an adapter exists."""
+
+    IMAGE = "image"
+    TILES = "tiles"
+    CROPS = "crops"
+    DETECTIONS = "detections"
+    INSTANCES = "instances"
+    SEMANTIC_MASK = "semantic_mask"
+    CLASSIFICATIONS = "classifications"
+    SCALARS = "scalars"
+    BOOLEAN = "boolean"
+    REPORT = "report"
+
+
+CLASS_KINDS = frozenset(
+    {PortKind.DETECTIONS, PortKind.INSTANCES, PortKind.SEMANTIC_MASK, PortKind.CLASSIFICATIONS}
+)
+"""Kinds whose payload refers to classes of a class set."""
+
+
+def parse_chain(value: object) -> TransformChain:
+    """Accept a transform chain or its JSON form (a list of six-number lists).
+
+    Args:
+        value: Chain or JSON list.
+
+    Returns:
+        The chain.
+
+    Raises:
+        ValueError: If the value is not a valid chain.
+    """
+    if isinstance(value, TransformChain):
+        return value
+    if not isinstance(value, list | tuple):
+        raise ValueError(f"a transform chain is a list of 6-number lists, got {type(value).__name__}")
+    try:
+        return TransformChain.from_json(value)
+    except (GeometryError, TypeError) as error:
+        raise ValueError(str(error)) from error
+
+
+def parse_box(value: object) -> Box:
+    """Accept a box or its JSON form ``[x0, y0, x1, y1]``.
+
+    Args:
+        value: Box or JSON list.
+
+    Returns:
+        The box.
+
+    Raises:
+        ValueError: If the value is not a valid box.
+    """
+    if isinstance(value, Box):
+        return value
+    if not isinstance(value, list | tuple):
+        raise ValueError(f"a box is a list of 4 numbers, got {type(value).__name__}")
+    try:
+        return Box.from_sequence(value)
+    except (GeometryError, TypeError) as error:
+        raise ValueError(str(error)) from error
+
+
+def chain_to_json(chain: TransformChain) -> list[list[float]]:
+    """Serialise a transform chain.
+
+    Args:
+        chain: Chain to serialise.
+
+    Returns:
+        One ``[a, b, c, d, e, f]`` list per step.
+    """
+    return chain.to_json()
+
+
+def box_to_json(box: Box) -> list[float]:
+    """Serialise a box.
+
+    Args:
+        box: Box to serialise.
+
+    Returns:
+        ``[x0, y0, x1, y1]``.
+    """
+    return list(box.as_tuple())
+
+
+ChainField = Annotated[
+    TransformChain,
+    PlainValidator(parse_chain),
+    PlainSerializer(chain_to_json),
+    WithJsonSchema({"type": "array", "items": {"type": "array", "items": {"type": "number"}}}),
+]
+BoxField = Annotated[
+    Box,
+    PlainValidator(parse_box),
+    PlainSerializer(box_to_json),
+    WithJsonSchema({"type": "array", "items": {"type": "number"}, "minItems": 4, "maxItems": 4}),
+]
+Score = Annotated[float, Field(ge=0.0, le=1.0, allow_inf_nan=False)]
+
+
+class FrozenModel(BaseModel):
+    """Base of the immutable models of the engine: unknown fields are refused."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+
+class ImageRef(FrozenModel):
+    """A stored image: content hash and size.
+
+    Attributes:
+        content_hash: SHA-256 of the image bytes (the blob store key).
+        width: Width in pixels.
+        height: Height in pixels.
+    """
+
+    content_hash: str = Field(min_length=1)
+    width: int = Field(gt=0)
+    height: int = Field(gt=0)
+
+
+class SubImage(FrozenModel):
+    """A tile or crop of a parent image, with the chain from the original image to its frame.
+
+    Attributes:
+        image: The sub-image itself.
+        transform: Steps from the original image to this sub-image's frame.
+        source_region_id: Region the crop was cut from (``None`` for tiles).
+    """
+
+    image: ImageRef
+    transform: ChainField = IDENTITY_CHAIN
+    source_region_id: str | None = None
+
+
+class Detection(FrozenModel):
+    """One detected object.
+
+    Attributes:
+        box: Box in the frame given by ``transform``.
+        class_id: Id of the class in the project class catalog.
+        score: Confidence in ``[0, 1]``.
+        region_id: Stable id of the region, used by crops and attached labels.
+        track_id: Track identity in a video, if any.
+        transform: Steps from the original image to the frame of ``box``.
+    """
+
+    box: BoxField
+    class_id: str
+    score: Score = 1.0
+    region_id: str | None = None
+    track_id: int | None = None
+    transform: ChainField = IDENTITY_CHAIN
+
+    def to_original(self, clip_to: tuple[float, float] | None = None) -> "Detection | None":
+        """Re-project the detection onto the original image.
+
+        Args:
+            clip_to: Original ``(width, height)`` to clip to, or ``None`` not to clip.
+
+        Returns:
+            The detection in original coordinates with an empty chain; ``None`` when clipping
+            leaves no area.
+        """
+        box = self.transform.box_to_original(self.box, clip_to)
+        if box is None:
+            return None
+        return self.model_copy(update={"box": box, "transform": IDENTITY_CHAIN})
+
+
+class RleMask(FrozenModel):
+    """A binary mask as row-major run lengths, starting with a run of background (possibly 0).
+
+    Attributes:
+        width: Mask width in pixels.
+        height: Mask height in pixels.
+        counts: Alternating background/foreground run lengths that sum to ``width * height``.
+    """
+
+    width: int = Field(ge=0)
+    height: int = Field(ge=0)
+    counts: tuple[Annotated[int, Field(ge=0)], ...] = ()
+
+    @model_validator(mode="after")
+    def check_counts(self) -> "RleMask":
+        """Check that the runs cover the mask exactly.
+
+        Returns:
+            The mask.
+
+        Raises:
+            ValueError: If the runs do not sum to ``width * height``.
+        """
+        if sum(self.counts) != self.width * self.height:
+            raise ValueError(f"runs sum to {sum(self.counts)}, expected {self.width * self.height}")
+        return self
+
+    @classmethod
+    def from_rows(cls, rows: Sequence[Sequence[bool]]) -> "RleMask":
+        """Encode a mask given as rows of booleans.
+
+        Args:
+            rows: Mask rows, all of the same length.
+
+        Returns:
+            The encoded mask.
+
+        Raises:
+            ValueError: If the rows have different lengths.
+        """
+        width = len(rows[0]) if rows else 0
+        if any(len(row) != width for row in rows):
+            raise ValueError("mask rows must all have the same length")
+        counts: list[int] = [0]
+        current = False
+        for pixel in (bool(value) for row in rows for value in row):
+            if pixel != current:
+                counts.append(0)
+                current = pixel
+            counts[-1] += 1
+        return cls(width=width, height=len(rows), counts=tuple(counts) if width * len(rows) else ())
+
+    def to_rows(self) -> list[list[bool]]:
+        """Decode the mask.
+
+        Returns:
+            Rows of booleans.
+        """
+        flat: list[bool] = []
+        for index, run in enumerate(self.counts):
+            flat.extend([index % 2 == 1] * run)
+        return [flat[row * self.width : (row + 1) * self.width] for row in range(self.height)]
+
+    @property
+    def area(self) -> int:
+        """Return the number of foreground pixels.
+
+        Returns:
+            The sum of the foreground runs.
+        """
+        return sum(self.counts[1::2])
+
+
+class Instance(FrozenModel):
+    """A detection with its mask, both in the frame of the detection's transform.
+
+    Attributes:
+        detection: Box, class, score and transform.
+        mask: Mask over the whole frame.
+    """
+
+    detection: Detection
+    mask: RleMask
+
+
+class ClassScore(FrozenModel):
+    """One class and its score.
+
+    Attributes:
+        class_id: Id of the class in the project class catalog.
+        score: Confidence in ``[0, 1]``.
+    """
+
+    class_id: str
+    score: Score
+
+
+class Classification(FrozenModel):
+    """Top-k classes of an image or of one region.
+
+    Attributes:
+        region_id: Region classified, or ``None`` for the whole image.
+        top_k: Classes in decreasing score order.
+    """
+
+    region_id: str | None = None
+    top_k: tuple[ClassScore, ...] = ()
+
+
+class PortValueBase(FrozenModel):
+    """Common part of every port value.
+
+    Attributes:
+        kind: Kind of the value (the discriminator).
+        skipped_by: Id of the gate node that skipped the branch, or ``None`` for a real value.
+    """
+
+    kind: PortKind
+    skipped_by: str | None = None
+
+    @property
+    def is_skipped(self) -> bool:
+        """Tell whether the value is the empty value of a skipped branch.
+
+        Returns:
+            ``True`` when ``skipped_by`` is set.
+        """
+        return self.skipped_by is not None
+
+    def content_hash(self) -> str:
+        """Hash the value's canonical JSON.
+
+        Returns:
+            The SHA-256 digest of the value.
+        """
+        return hash_json(self.model_dump(mode="json"))
+
+
+class ImageValue(PortValueBase):
+    """An image (the input image or a transformed one); empty when ``image`` is ``None``.
+
+    Attributes:
+        image: The image, or ``None`` for the empty value.
+        transform: Steps from the original image to this image's frame.
+    """
+
+    kind: Literal[PortKind.IMAGE] = PortKind.IMAGE
+    image: ImageRef | None = None
+    transform: ChainField = IDENTITY_CHAIN
+
+
+class TilesValue(PortValueBase):
+    """Tiles of an image.
+
+    Attributes:
+        items: The tiles.
+    """
+
+    kind: Literal[PortKind.TILES] = PortKind.TILES
+    items: tuple[SubImage, ...] = ()
+
+
+class CropsValue(PortValueBase):
+    """Crops of regions of an image.
+
+    Attributes:
+        items: The crops, each with its source region id.
+    """
+
+    kind: Literal[PortKind.CROPS] = PortKind.CROPS
+    items: tuple[SubImage, ...] = ()
+
+
+class DetectionsValue(PortValueBase):
+    """Detected objects.
+
+    Attributes:
+        items: The detections.
+    """
+
+    kind: Literal[PortKind.DETECTIONS] = PortKind.DETECTIONS
+    items: tuple[Detection, ...] = ()
+
+
+class InstancesValue(PortValueBase):
+    """Detected objects with masks.
+
+    Attributes:
+        items: The instances.
+    """
+
+    kind: Literal[PortKind.INSTANCES] = PortKind.INSTANCES
+    items: tuple[Instance, ...] = ()
+
+
+class SemanticMaskValue(PortValueBase):
+    """A class map; empty when ``class_map`` is ``None``.
+
+    Attributes:
+        class_map: Stored image whose pixel values index ``class_ids`` (0 = first class).
+        class_ids: Class ids in index order.
+        transform: Steps from the original image to the class map's frame.
+    """
+
+    kind: Literal[PortKind.SEMANTIC_MASK] = PortKind.SEMANTIC_MASK
+    class_map: ImageRef | None = None
+    class_ids: tuple[str, ...] = ()
+    transform: ChainField = IDENTITY_CHAIN
+
+
+class ClassificationsValue(PortValueBase):
+    """Classifications per image or per region.
+
+    Attributes:
+        items: The classifications.
+    """
+
+    kind: Literal[PortKind.CLASSIFICATIONS] = PortKind.CLASSIFICATIONS
+    items: tuple[Classification, ...] = ()
+
+
+class ScalarsValue(PortValueBase):
+    """Named numbers (counts, areas).
+
+    Attributes:
+        values: Numbers by name.
+    """
+
+    kind: Literal[PortKind.SCALARS] = PortKind.SCALARS
+    values: dict[str, Annotated[float, Field(allow_inf_nan=False)]] = Field(default_factory=dict)
+
+
+class BooleanValue(PortValueBase):
+    """A gate signal; the empty value is ``False``.
+
+    Attributes:
+        value: Whether the gated branch runs.
+    """
+
+    kind: Literal[PortKind.BOOLEAN] = PortKind.BOOLEAN
+    value: bool = False
+
+
+class ReportValue(PortValueBase):
+    """Rows of the final report.
+
+    Attributes:
+        rows: One JSON object per row.
+    """
+
+    kind: Literal[PortKind.REPORT] = PortKind.REPORT
+    rows: tuple[dict[str, JsonValue], ...] = ()
+
+
+PortValue = Annotated[
+    ImageValue
+    | TilesValue
+    | CropsValue
+    | DetectionsValue
+    | InstancesValue
+    | SemanticMaskValue
+    | ClassificationsValue
+    | ScalarsValue
+    | BooleanValue
+    | ReportValue,
+    Field(discriminator="kind"),
+]
+
+
+class AnyPortValue(RootModel[PortValue]):
+    """Wrapper that validates a port value of any kind from its ``kind`` discriminator."""
+
+
+VALUE_CLASSES: dict[PortKind, type[PortValueBase]] = {
+    PortKind.IMAGE: ImageValue,
+    PortKind.TILES: TilesValue,
+    PortKind.CROPS: CropsValue,
+    PortKind.DETECTIONS: DetectionsValue,
+    PortKind.INSTANCES: InstancesValue,
+    PortKind.SEMANTIC_MASK: SemanticMaskValue,
+    PortKind.CLASSIFICATIONS: ClassificationsValue,
+    PortKind.SCALARS: ScalarsValue,
+    PortKind.BOOLEAN: BooleanValue,
+    PortKind.REPORT: ReportValue,
+}
+
+
+def empty_value(kind: PortKind, skipped_by: str | None = None) -> PortValueBase:
+    """Return the typed empty value of a kind.
+
+    Args:
+        kind: Kind of the value.
+        skipped_by: Id of the gate that skipped the branch, if any.
+
+    Returns:
+        A value of the kind with every field at its empty default.
+    """
+    return VALUE_CLASSES[kind].model_validate({"kind": kind, "skipped_by": skipped_by})
+
+
+def parse_port_value(data: object) -> PortValueBase:
+    """Validate a port value from its JSON form.
+
+    Args:
+        data: Decoded JSON with a ``kind`` field.
+
+    Returns:
+        The typed value.
+    """
+    return AnyPortValue.model_validate(data).root
+
+
+def instances_to_detections(value: PortValueBase) -> PortValueBase:
+    """Adapt instances to detections by dropping the masks.
+
+    Args:
+        value: An ``instances`` value.
+
+    Returns:
+        The ``detections`` value, keeping ``skipped_by``.
+
+    Raises:
+        TypeError: If the value is not an ``instances`` value.
+    """
+    if not isinstance(value, InstancesValue):
+        raise TypeError(f"expected instances, got {value.kind}")
+    return DetectionsValue(
+        items=tuple(instance.detection for instance in value.items), skipped_by=value.skipped_by
+    )
+
+
+ADAPTERS: dict[tuple[PortKind, PortKind], Callable[[PortValueBase], PortValueBase]] = {
+    (PortKind.INSTANCES, PortKind.DETECTIONS): instances_to_detections,
+}
+"""Conversions applied on an edge whose source kind differs from its target kind."""
+
+
+def can_connect(source: PortKind, target: PortKind) -> bool:
+    """Tell whether an output of one kind can feed an input of another.
+
+    Args:
+        source: Kind of the output port.
+        target: Kind of the input port.
+
+    Returns:
+        ``True`` when the kinds match or an adapter exists.
+    """
+    return source == target or (source, target) in ADAPTERS
+
+
+def adapt(value: PortValueBase, target: PortKind) -> PortValueBase:
+    """Convert a value to the kind an input expects.
+
+    Args:
+        value: Value produced by the source port.
+        target: Kind of the input port.
+
+    Returns:
+        The value itself when kinds match, otherwise the adapted value.
+
+    Raises:
+        TypeError: If no adapter exists.
+    """
+    if value.kind == target:
+        return value
+    adapter = ADAPTERS.get((value.kind, target))
+    if adapter is None:
+        raise TypeError(f"no adapter from {value.kind} to {target}")
+    return adapter(value)

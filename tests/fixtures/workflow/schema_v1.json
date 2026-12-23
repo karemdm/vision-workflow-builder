@@ -1,0 +1,142 @@
+{
+  "edges": [
+    {
+      "id": "e1",
+      "source": {
+        "node": "in",
+        "port": "image"
+      },
+      "target": {
+        "node": "slice",
+        "port": "image"
+      }
+    },
+    {
+      "id": "e2",
+      "source": {
+        "node": "slice",
+        "port": "tiles"
+      },
+      "target": {
+        "node": "det",
+        "port": "tiles"
+      }
+    },
+    {
+      "id": "e3",
+      "source": {
+        "node": "det",
+        "port": "detections"
+      },
+      "target": {
+        "node": "cond",
+        "port": "detections"
+      }
+    },
+    {
+      "id": "e4",
+      "source": {
+        "node": "slice",
+        "port": "tiles"
+      },
+      "target": {
+        "node": "det2",
+        "port": "tiles"
+      }
+    },
+    {
+      "id": "e5",
+      "source": {
+        "node": "cond",
+        "port": "signal"
+      },
+      "target": {
+        "node": "det2",
+        "port": "when"
+      }
+    },
+    {
+      "id": "e6",
+      "source": {
+        "node": "det2",
+        "port": "detections"
+      },
+      "target": {
+        "node": "out",
+        "port": "detections"
+      }
+    }
+  ],
+  "nodes": [
+    {
+      "block": "image_input@1",
+      "class_set": null,
+      "id": "in",
+      "params": {},
+      "ui": {
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "block": "slice@1",
+      "class_set": null,
+      "id": "slice",
+      "params": {},
+      "ui": {
+        "x": 100,
+        "y": 0
+      }
+    },
+    {
+      "block": "fake_detect@1",
+      "class_set": [
+        "person",
+        "vehicle"
+      ],
+      "id": "det",
+      "params": {},
+      "ui": {
+        "x": 200,
+        "y": 0
+      }
+    },
+    {
+      "block": "condition@1",
+      "class_set": null,
+      "id": "cond",
+      "params": {
+        "classes": [
+          "person"
+        ]
+      },
+      "ui": {
+        "x": 300,
+        "y": 0
+      }
+    },
+    {
+      "block": "fake_detect@1",
+      "class_set": [
+        "car"
+      ],
+      "id": "det2",
+      "params": {},
+      "ui": {
+        "x": 400,
+        "y": 0
+      }
+    },
+    {
+      "block": "report@1",
+      "class_set": null,
+      "id": "out",
+      "params": {},
+      "ui": {
+        "x": 500,
+        "y": 0
+      }
+    }
+  ],
+  "schema_version": 1
+}
