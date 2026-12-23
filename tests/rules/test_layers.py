@@ -7,7 +7,7 @@ from tests.rules.source_files import PACKAGE_NAME, SOURCE_ROOT, iter_python_file
 LAYERS: dict[str, int] = {
     "core": 0,
     "storage": 1,
-    "jobs": 2,
+    "activities": 2,
     "projects": 3,
     "media": 3,
     "labels": 3,
