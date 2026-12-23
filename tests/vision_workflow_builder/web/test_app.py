@@ -1,0 +1,137 @@
+"""Tests for vision_workflow_builder.web.app."""
+
+import logging
+from pathlib import Path
+
+import pytest
+from fastapi import APIRouter
+from fastapi.testclient import TestClient
+
+from vision_workflow_builder.core.config import Settings
+from vision_workflow_builder.core.errors import AppError
+from vision_workflow_builder.web.app import create_app
+from vision_workflow_builder.web.schemas import StrictModel
+
+probe = APIRouter()
+
+
+class ProbeBody(StrictModel):
+    """Body of the probe route."""
+
+    name: str
+
+
+@probe.get("/probe/app-error")
+async def raise_app_error() -> None:
+    """Raise a conflict error.
+
+    Raises:
+        AppError: Always.
+    """
+    raise AppError("label_conflict", {"revision": 4}, "Stale revision")
+
+
+@probe.get("/probe/unknown-code")
+async def raise_unknown_code() -> None:
+    """Raise an error with an unmapped code.
+
+    Raises:
+        AppError: Always.
+    """
+    raise AppError("brand_new")
+
+
+@probe.get("/probe/crash")
+async def crash() -> None:
+    """Raise an unexpected exception.
+
+    Raises:
+        RuntimeError: Always.
+    """
+    raise RuntimeError("secret internals")
+
+
+@probe.post("/probe/body")
+async def post_body(body: ProbeBody) -> ProbeBody:
+    """Echo a body.
+
+    Args:
+        body: Request body.
+
+    Returns:
+        The same body.
+    """
+    return body
+
+
+@pytest.fixture
+def client(tmp_path: Path) -> TestClient:
+    """Create a client for an app with probe routes.
+
+    Args:
+        tmp_path: Temporary folder used as an empty frontend.
+
+    Returns:
+        The client; server exceptions become responses.
+    """
+    app = create_app(Settings(), tmp_path, [probe])
+    return TestClient(app, base_url="http://localhost", raise_server_exceptions=False)
+
+
+def test_app_error_envelope(client: TestClient) -> None:
+    """AppError becomes {code, detail, params} with the mapped status."""
+    response = client.get("/probe/app-error")
+    assert response.status_code == 409
+    assert response.json() == {
+        "code": "label_conflict",
+        "detail": "Stale revision",
+        "params": {"revision": 4},
+    }
+
+
+def test_unknown_code_is_500(client: TestClient) -> None:
+    """Unmapped codes answer 500 and keep their code."""
+    response = client.get("/probe/unknown-code")
+    assert response.status_code == 500
+    assert response.json()["code"] == "brand_new"
+
+
+def test_unexpected_error_hides_internals(client: TestClient) -> None:
+    """Unexpected exceptions answer a generic 500."""
+    response = client.get("/probe/crash")
+    assert response.status_code == 500
+    assert response.json()["code"] == "internal_error"
+    assert "secret" not in response.text
+
+
+def test_unknown_fields_and_bad_types_are_422(client: TestClient) -> None:
+    """Bodies with unknown fields or wrong types are rejected with the envelope."""
+    assert client.post("/probe/body", json={"name": "a"}).json() == {"name": "a"}
+    for payload in ({"name": "a", "extra": 1}, {"name": 5}):
+        response = client.post("/probe/body", json=payload)
+        assert response.status_code == 422
+        body = response.json()
+        assert body["code"] == "validation_error"
+        assert body["params"]["errors"][0]["loc"]
+
+
+def test_framework_errors_use_envelope(client: TestClient) -> None:
+    """405 from the framework uses the envelope with its status."""
+    response = client.post("/api/v1/health")
+    assert response.status_code == 405
+    assert response.json()["code"] == "method_not_allowed"
+
+
+def test_cloud_workspace_logs_warning(caplog: pytest.LogCaptureFixture) -> None:
+    """Creating the app warns when the workspace is in a synced folder."""
+    with caplog.at_level(logging.WARNING, logger="vision_workflow_builder.web.app"):
+        create_app(Settings(workspace_dir=Path("/home/u/OneDrive/ws")))
+    assert "OneDrive" in caplog.text
+
+
+def test_lifespan_closes_broker() -> None:
+    """Shutting the app down closes the event broker."""
+    app = create_app(Settings())
+    with TestClient(app, base_url="http://localhost"):
+        assert app.state.events.closed is False
+    assert app.state.events.closed is True
