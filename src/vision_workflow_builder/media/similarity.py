@@ -1,17 +1,20 @@
 """Perceptual hashing and grouping of near-duplicate images and video frames."""
 
 from collections.abc import Sequence
+from typing import cast
 
 from PIL import Image
 
 HASH_WIDTH = 8
 HASH_HEIGHT = 8
+HIGH_DEPTH_MODES = frozenset({"I", "I;16", "I;16B", "I;16L", "I;16N", "F"})
 
 
 def dhash(image: Image.Image) -> int:
     """Compute a 64-bit difference hash.
 
-    The image is reduced to a 9x8 grayscale thumbnail; each bit tells whether a pixel is brighter than
+    The image is reduced to a 9x8 grayscale thumbnail (16-bit and float images keep their full range
+    instead of being clipped to 8 bits); each bit tells whether a pixel is brighter than
     its right neighbour. Row-major, first comparison is the most significant bit.
 
     Args:
@@ -20,8 +23,9 @@ def dhash(image: Image.Image) -> int:
     Returns:
         A 64-bit integer hash.
     """
-    small = image.convert("L").resize((HASH_WIDTH + 1, HASH_HEIGHT), Image.Resampling.LANCZOS)
-    pixels = small.tobytes()
+    gray = image.convert("F") if image.mode in HIGH_DEPTH_MODES else image.convert("L")
+    small = gray.resize((HASH_WIDTH + 1, HASH_HEIGHT), Image.Resampling.LANCZOS)
+    pixels = cast("list[float]", list(small.get_flattened_data()))
     value = 0
     for row in range(HASH_HEIGHT):
         offset = row * (HASH_WIDTH + 1)

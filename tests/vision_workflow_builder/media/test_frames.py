@@ -47,6 +47,22 @@ def test_target_fps_downsamples(make_video: Callable[..., Path]) -> None:
     assert indexes(make_video(fps=10), SamplingPolicy(target_fps=2)) == [0, 5, 10, 15]
 
 
+def test_target_fps_counts_from_first_frame(make_video: Callable[..., Path]) -> None:
+    """A stream that starts at 10 s is sampled like one that starts at zero."""
+    path = make_video(fps=10, start_frame=100)
+    frames = list(iter_frames(path, SamplingPolicy(target_fps=2)))
+    assert [index for index, _, _ in frames] == [0, 5, 10, 15]
+    assert frames[0][1] == pytest.approx(10.0)
+
+
+@pytest.mark.parametrize("value", [float("nan"), float("inf"), 0.0, -1.0])
+def test_target_fps_must_be_positive_and_finite(value: float) -> None:
+    """NaN, infinity, zero and negative rates are rejected."""
+    with pytest.raises(MediaError) as caught:
+        SamplingPolicy(target_fps=value)
+    assert caught.value.code is MediaErrorCode.INVALID_ARGUMENT
+
+
 def test_target_fps_above_source_keeps_all(make_video: Callable[..., Path]) -> None:
     """A target above the source rate cannot create frames."""
     assert indexes(make_video(), SamplingPolicy(target_fps=100)) == list(range(20))

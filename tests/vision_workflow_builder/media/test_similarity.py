@@ -112,3 +112,15 @@ def test_segments_cover_every_frame_once() -> None:
     hashes = [0, 255, 255, 0, 0, 65535]
     segments = segment_video_frames(hashes, 0)
     assert [i for segment in segments for i in segment] == list(range(len(hashes)))
+
+
+def test_dhash_keeps_the_range_of_16_bit_images() -> None:
+    """Bright 16-bit images are not clipped to white, so different gradients hash differently."""
+    rising = Image.new("I;16", (32, 32))
+    falling = Image.new("I;16", (32, 32))
+    for x in range(32):
+        for y in range(32):
+            rising.putpixel((x, y), 40000 + x * 500)
+            falling.putpixel((x, y), 60000 - x * 500)
+    assert dhash(rising) == 0
+    assert dhash(falling) == (1 << 64) - 1

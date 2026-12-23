@@ -1,5 +1,6 @@
 """Iterate and save video frames with a sampling policy."""
 
+import math
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass
 from enum import StrEnum
@@ -36,8 +37,8 @@ class SamplingPolicy:
         """
         if self.every_nth < 1:
             raise MediaError(MediaErrorCode.INVALID_ARGUMENT, "every_nth must be at least 1")
-        if self.target_fps is not None and self.target_fps <= 0:
-            raise MediaError(MediaErrorCode.INVALID_ARGUMENT, "target_fps must be positive")
+        if self.target_fps is not None and not (math.isfinite(self.target_fps) and self.target_fps > 0):
+            raise MediaError(MediaErrorCode.INVALID_ARGUMENT, "target_fps must be a positive finite number")
         if self.max_frames is not None and self.max_frames < 0:
             raise MediaError(MediaErrorCode.INVALID_ARGUMENT, "max_frames must not be negative")
 
@@ -55,7 +56,7 @@ def is_selected(policy: SamplingPolicy, index: int, timestamp_s: float, kept: in
     Args:
         policy: Sampling policy.
         index: Zero-based index of the decoded frame.
-        timestamp_s: Presentation time of the frame in seconds.
+        timestamp_s: Time of the frame in seconds, counted from the first decoded frame.
         kept: Number of frames kept so far.
 
     Returns:
@@ -73,9 +74,10 @@ def iter_frames(
 ) -> Iterator[tuple[int, float, Image.Image]]:
     """Decode a video and yield the frames the policy selects.
 
-    The index counts every decoded frame, not only the kept ones. A missing timestamp is replaced by
-    ``index / fps``. ``should_stop`` is checked before each frame is processed, so cancelling ends the
-    iteration cleanly without raising.
+    The index counts every decoded frame, not only the kept ones. ``target_fps`` sampling counts time
+    from the first decoded frame, so streams that do not start at zero are not oversampled.
+    A missing timestamp is replaced by ``index / fps``. ``should_stop`` is checked before each frame is
+    processed, so cancelling ends the iteration cleanly without raising.
 
     Args:
         path: Video file.
@@ -92,6 +94,7 @@ def iter_frames(
     require_file(source)
     active = policy or SamplingPolicy()
     kept = 0
+    first_timestamp: float | None = None
     try:
         with av.open(str(source)) as container:
             if not container.streams.video:
@@ -103,7 +106,9 @@ def iter_frames(
                 ):
                     return
                 timestamp_s = float(frame.time) if frame.time is not None else (index / fps if fps else 0.0)
-                if is_selected(active, index, timestamp_s, kept):
+                if first_timestamp is None:
+                    first_timestamp = timestamp_s
+                if is_selected(active, index, timestamp_s - first_timestamp, kept):
                     kept += 1
                     yield index, timestamp_s, frame.to_image()
     except av.FFmpegError as error:
