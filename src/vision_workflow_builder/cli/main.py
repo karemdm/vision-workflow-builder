@@ -12,6 +12,7 @@ from vision_workflow_builder.core.version import resolve_version
 from vision_workflow_builder.web.app import create_app
 
 PROGRAM_NAME = "vwb"
+SHUTDOWN_GRACE_SECONDS = 2
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -54,7 +55,11 @@ def run_serve(arguments: argparse.Namespace) -> int:
         return 2
     setup_logging(settings.log_level, json_lines=settings.log_json)
     uvicorn.run(
-        create_app(settings), host=settings.host, port=settings.port, log_level=settings.log_level.lower()
+        create_app(settings),
+        host=settings.host,
+        port=settings.port,
+        log_level=settings.log_level.lower(),
+        timeout_graceful_shutdown=SHUTDOWN_GRACE_SECONDS,
     )
     return 0
 

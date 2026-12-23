@@ -40,6 +40,7 @@ def test_serve_runs_uvicorn_with_overrides(monkeypatch: pytest.MonkeyPatch, tmp_
     code = main(["serve", "--port", "9100", "--workspace", str(tmp_path), "--log-level", "debug"])
     assert code == 0
     assert (captured["host"], captured["port"], captured["log_level"]) == ("127.0.0.1", 9100, "debug")
+    assert captured["timeout_graceful_shutdown"] == main_module.SHUTDOWN_GRACE_SECONDS
     assert captured["app"].state.settings.workspace_dir == tmp_path
 
 

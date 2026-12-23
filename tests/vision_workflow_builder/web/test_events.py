@@ -87,3 +87,12 @@ def test_events_endpoint_replays_with_last_event_id() -> None:
     assert response.headers["content-type"].startswith("text/event-stream")
     assert response.text.count("event: data.changed") == 2
     assert "id: 1\n" not in response.text
+
+
+def test_stream_resyncs_when_client_id_is_ahead() -> None:
+    """After a server restart the ids start over; a client ahead of them is told to resynchronise."""
+    broker = EventBroker()
+    broker.publish("x", {"n": 1})
+    broker.close()
+    frames = collect(broker, 500, poll=0.001)
+    assert frames == ["event: resync\ndata: {}\n\n"]
