@@ -38,7 +38,7 @@ jobs:
       - name: Types
         run: python -m mypy
       - name: Tests
-        run: python -m pytest -n auto --cov --cov-report=term-missing
+        run: python -m pytest -n auto -m "not slow" --cov --cov-report=term-missing
 
   frontend:
     name: frontend (${{ matrix.os }})

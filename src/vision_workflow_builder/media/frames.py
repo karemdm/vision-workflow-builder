@@ -10,9 +10,15 @@ import av
 from PIL import Image
 
 from vision_workflow_builder.media.errors import MediaError, MediaErrorCode
-from vision_workflow_builder.media.probe import require_file
+from vision_workflow_builder.media.probe import normalize_rotation, require_file
 
 DEFAULT_JPEG_QUALITY = 90
+ROTATIONS = {
+    0: None,
+    90: Image.Transpose.ROTATE_90,
+    180: Image.Transpose.ROTATE_180,
+    270: Image.Transpose.ROTATE_270,
+}
 
 
 @dataclass(frozen=True)
@@ -67,6 +73,20 @@ def is_selected(policy: SamplingPolicy, index: int, timestamp_s: float, kept: in
     return index % policy.every_nth == 0
 
 
+def upright(image: Image.Image, rotation: float) -> Image.Image:
+    """Rotate a decoded frame counter-clockwise by the display rotation so it appears upright.
+
+    Args:
+        image: Frame as stored in the video.
+        rotation: Display rotation in degrees, positive counter-clockwise, rounded to a quarter turn.
+
+    Returns:
+        The rotated image, or the same image when no rotation is needed.
+    """
+    transpose = ROTATIONS[normalize_rotation(rotation)]
+    return image if transpose is None else image.transpose(transpose)
+
+
 def iter_frames(
     path: Path | str,
     policy: SamplingPolicy | None = None,
@@ -85,7 +105,8 @@ def iter_frames(
         should_stop: Callable that returns ``True`` to cancel.
 
     Yields:
-        Tuples of frame index, timestamp in seconds and the frame as an RGB image.
+        Tuples of frame index, timestamp in seconds and the frame as an upright RGB image (the
+        container's display rotation is applied).
 
     Raises:
         MediaError: When the file is missing or cannot be decoded.
@@ -110,7 +131,7 @@ def iter_frames(
                     first_timestamp = timestamp_s
                 if is_selected(active, index, timestamp_s - first_timestamp, kept):
                     kept += 1
-                    yield index, timestamp_s, frame.to_image()
+                    yield index, timestamp_s, upright(frame.to_image(), frame.rotation)
     except av.FFmpegError as error:
         raise MediaError(MediaErrorCode.CORRUPT, f"Cannot decode video {source}: {error}", source) from error
 

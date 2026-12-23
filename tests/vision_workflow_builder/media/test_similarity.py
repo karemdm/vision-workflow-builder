@@ -1,5 +1,9 @@
 """Tests for vision_workflow_builder.media.similarity."""
 
+import random
+import time
+from collections.abc import Sequence
+
 import pytest
 from PIL import Image, ImageDraw
 
@@ -9,6 +13,53 @@ from vision_workflow_builder.media.similarity import (
     hamming_distance,
     segment_video_frames,
 )
+
+
+def brute_force_groups(hashes: Sequence[int], max_distance: int) -> list[list[int]]:
+    """Group hashes by comparing every pair, as the reference the fast grouping must match.
+
+    Args:
+        hashes: Hash of each item.
+        max_distance: Largest Hamming distance still considered a near-duplicate.
+
+    Returns:
+        Groups sorted ascending and ordered by first index.
+    """
+    labels = list(range(len(hashes)))
+    for first in range(len(hashes)):
+        for second in range(first + 1, len(hashes)):
+            if (hashes[first] ^ hashes[second]).bit_count() <= max_distance:
+                merged = labels[second]
+                if merged != labels[first]:
+                    labels = [labels[first] if label == merged else label for label in labels]
+    groups: dict[int, list[int]] = {}
+    for item, label in enumerate(labels):
+        groups.setdefault(label, []).append(item)
+    return sorted(groups.values())
+
+
+def clustered_hashes(count: int, seed: int, bits: int = 64) -> list[int]:
+    """Build random hashes where many items are a few bit flips away from an earlier one.
+
+    Args:
+        count: Number of hashes.
+        seed: Random seed.
+        bits: Hash width in bits.
+
+    Returns:
+        Hashes with exact duplicates, close neighbours and isolated values.
+    """
+    rng = random.Random(seed)
+    hashes: list[int] = []
+    for _ in range(count):
+        if hashes and rng.random() < 0.7:
+            value = rng.choice(hashes)
+            for bit in rng.sample(range(bits), rng.randint(0, min(6, bits))):
+                value ^= 1 << bit
+        else:
+            value = rng.getrandbits(bits)
+        hashes.append(value)
+    return hashes
 
 
 def striped(offset: int) -> Image.Image:
@@ -87,6 +138,41 @@ def test_grouping_empty_and_single() -> None:
     """Edge cases return the obvious result."""
     assert group_near_duplicates([], 3) == []
     assert group_near_duplicates([42], 3) == [[0]]
+
+
+@pytest.mark.parametrize("max_distance", [0, 1, 2, 3, 5, 8, 16, 63, 64, 100])
+@pytest.mark.parametrize("bits", [1, 5, 64])
+def test_grouping_matches_the_all_pairs_reference(max_distance: int, bits: int) -> None:
+    """Random hashes, ties and threshold edges give exactly the all-pairs result."""
+    hashes = clustered_hashes(120, seed=max_distance * 100 + bits, bits=bits)
+    assert group_near_duplicates(hashes, max_distance) == brute_force_groups(hashes, max_distance)
+
+
+def test_grouping_threshold_edge_is_inclusive() -> None:
+    """Hashes exactly ``max_distance`` apart are grouped and one bit further are not."""
+    assert group_near_duplicates([0, 0b111], 3) == [[0, 1]]
+    assert group_near_duplicates([0, 0b1111], 3) == [[0], [1]]
+
+
+@pytest.mark.parametrize("max_distance", [-1, 0, 2])
+def test_grouping_handles_negative_input_like_the_reference(max_distance: int) -> None:
+    """Negative thresholds group nothing and negative hashes use the plain scan."""
+    hashes = [0, -1, 1, -2, 0, 3]
+    assert group_near_duplicates(hashes, max_distance) == brute_force_groups(hashes, max_distance)
+
+
+@pytest.mark.slow
+def test_grouping_is_much_faster_than_all_pairs() -> None:
+    """On 4,000 clustered hashes the grouping gives the reference result in a fraction of the time."""
+    hashes = clustered_hashes(4000, seed=7)
+    started = time.perf_counter()
+    fast = group_near_duplicates(hashes, 4)
+    fast_seconds = time.perf_counter() - started
+    started = time.perf_counter()
+    reference = brute_force_groups(hashes, 4)
+    reference_seconds = time.perf_counter() - started
+    assert fast == reference
+    assert fast_seconds * 5 < reference_seconds
 
 
 def test_segments_cut_on_change() -> None:
