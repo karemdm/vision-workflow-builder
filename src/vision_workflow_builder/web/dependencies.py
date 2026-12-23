@@ -7,6 +7,7 @@ from vision_workflow_builder.activities.sql_store import SqlActivityStore
 from vision_workflow_builder.core.config import Settings
 from vision_workflow_builder.core.errors import AppError
 from vision_workflow_builder.web.broker import EventBroker
+from vision_workflow_builder.web.database import WorkspaceDatabase
 from vision_workflow_builder.web.runtime import WorkspaceRuntime
 
 SERVICE_UNAVAILABLE = "service_unavailable"
@@ -90,3 +91,21 @@ def get_activity_store(request: Request) -> SqlActivityStore:
     if store is None:  # pragma: no cover - get_runtime checked it
         raise AppError(SERVICE_UNAVAILABLE)
     return store
+
+
+def get_database(request: Request) -> WorkspaceDatabase:
+    """Return the accessor of the workspace database.
+
+    Args:
+        request: Current request.
+
+    Returns:
+        The accessor.
+
+    Raises:
+        AppError: With ``service_unavailable`` when the app runs without a workspace database.
+    """
+    runtime = get_runtime(request)
+    if runtime.session_factory is None or runtime.writer is None:  # pragma: no cover - get_runtime checked it
+        raise AppError(SERVICE_UNAVAILABLE, {"service": "database"}, "The database is not open")
+    return WorkspaceDatabase(runtime.session_factory, runtime.writer)

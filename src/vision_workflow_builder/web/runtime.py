@@ -85,6 +85,7 @@ class WorkspaceRuntime:
         self._options = options or RunnerOptions(worker_env=worker_environment())
         self._engine: Engine | None = None
         self._writer: WriterQueue | None = None
+        self.writer: WriterQueue | None = None
         self.session_factory: sessionmaker[Session] | None = None
         self.store: SqlActivityStore | None = None
         self.runner: ActivityRunner | None = None
@@ -116,6 +117,7 @@ class WorkspaceRuntime:
         self.session_factory = create_session_factory(self._engine)
         self._writer = WriterQueue(self.session_factory)
         self._writer.start()
+        self.writer = self._writer
         self.store = SqlActivityStore(self.session_factory, self._writer)
         gpus = detected_gpu_indices() if self._gpu_indices is None else tuple(self._gpu_indices)
         scheduler = Scheduler(self.store, gpu_indices=gpus)
@@ -139,6 +141,7 @@ class WorkspaceRuntime:
         if self._writer is not None:
             self._writer.shutdown()
             self._writer = None
+            self.writer = None
         if self._engine is not None:
             self._engine.dispose()
             self._engine = None
