@@ -8,36 +8,15 @@ from collections.abc import Iterator
 from pathlib import Path
 from typing import BinaryIO
 
+from vision_workflow_builder.core.paths import to_long_path
+
 CHUNK_SIZE = 1024 * 1024
 HASH_PATTERN = re.compile(r"^[0-9a-f]{64}$")
-EXTENDED_PREFIX = "\\\\?\\"
-EXTENDED_UNC_PREFIX = "\\\\?\\UNC\\"
 TEMP_FOLDER = "_tmp"
 
 
 class InvalidBlobHashError(ValueError):
     """Raised when a string is not a lowercase SHA-256 hex digest."""
-
-
-def to_extended_path(path: Path, windows: bool | None = None) -> Path:
-    """Return a path that bypasses the Windows 260-character limit.
-
-    Args:
-        path: Path to convert.
-        windows: Force or disable the Windows behaviour (defaults to the running OS).
-
-    Returns:
-        The absolute path, prefixed with the extended-length marker on Windows; unchanged elsewhere.
-    """
-    is_windows = os.name == "nt" if windows is None else windows
-    if not is_windows:
-        return path
-    text = str(path)
-    if text.startswith(EXTENDED_PREFIX):
-        return path
-    if text.startswith("\\\\"):
-        return Path(EXTENDED_UNC_PREFIX + text[2:])
-    return Path(EXTENDED_PREFIX + str(path.resolve()))
 
 
 def validate_hash(digest: str) -> str:
@@ -84,7 +63,7 @@ class BlobStore:
             root: Folder that holds the blobs.
         """
         self._root = root
-        to_extended_path(root / TEMP_FOLDER).mkdir(parents=True, exist_ok=True)
+        Path(to_long_path(root / TEMP_FOLDER)).mkdir(parents=True, exist_ok=True)
 
     def path_for(self, digest: str) -> Path:
         """Return the file path of a blob.
@@ -107,7 +86,7 @@ class BlobStore:
         Returns:
             The SHA-256 hex digest of the content.
         """
-        temp = to_extended_path(self._root / TEMP_FOLDER / uuid.uuid4().hex)
+        temp = Path(to_long_path(self._root / TEMP_FOLDER / uuid.uuid4().hex))
         hasher = hashlib.sha256()
         try:
             with temp.open("wb") as handle:
@@ -117,7 +96,7 @@ class BlobStore:
                 handle.flush()
                 os.fsync(handle.fileno())
             digest = hasher.hexdigest()
-            target = to_extended_path(self.path_for(digest))
+            target = Path(to_long_path(self.path_for(digest)))
             if not target.exists():
                 target.parent.mkdir(parents=True, exist_ok=True)
                 os.replace(temp, target)
@@ -134,7 +113,7 @@ class BlobStore:
         Returns:
             A binary file object; the caller closes it.
         """
-        return to_extended_path(self.path_for(digest)).open("rb")
+        return Path(to_long_path(self.path_for(digest))).open("rb")
 
     def exists(self, digest: str) -> bool:
         """Tell whether a blob is stored.
@@ -145,7 +124,7 @@ class BlobStore:
         Returns:
             ``True`` when the blob file exists.
         """
-        return to_extended_path(self.path_for(digest)).is_file()
+        return Path(to_long_path(self.path_for(digest))).is_file()
 
     def delete(self, digest: str) -> bool:
         """Delete a blob and prune its empty fan-out folders.
@@ -156,7 +135,7 @@ class BlobStore:
         Returns:
             ``True`` when a blob was removed.
         """
-        target = to_extended_path(self.path_for(digest))
+        target = Path(to_long_path(self.path_for(digest)))
         if not target.is_file():
             return False
         target.unlink()

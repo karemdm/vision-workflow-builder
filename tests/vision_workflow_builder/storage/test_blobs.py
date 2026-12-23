@@ -8,7 +8,6 @@ from vision_workflow_builder.storage.blobs import (
     CHUNK_SIZE,
     BlobStore,
     InvalidBlobHashError,
-    to_extended_path,
     validate_hash,
 )
 
@@ -55,12 +54,3 @@ def test_invalid_hash_is_rejected(tmp_path: Path) -> None:
         with pytest.raises(InvalidBlobHashError):
             store.path_for(bad)
     assert validate_hash("a" * 64) == "a" * 64
-
-
-def test_extended_paths(tmp_path: Path) -> None:
-    """The long-path prefix is added only on Windows and not twice."""
-    assert to_extended_path(tmp_path, windows=False) == tmp_path
-    extended = to_extended_path(tmp_path, windows=True)
-    assert str(extended).startswith("\\\\?\\") or not str(tmp_path).startswith(("C:", "c:"))
-    assert to_extended_path(Path("\\\\?\\C:\\x"), windows=True) == Path("\\\\?\\C:\\x")
-    assert str(to_extended_path(Path("\\\\server\\share\\x"), windows=True)).startswith("\\\\?\\UNC\\")
