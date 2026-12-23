@@ -48,7 +48,7 @@ Summary (in English) of the owner's original requirements and where the design a
 | 36 | Think and verify, don't just accept | README §4–5 decision log | In use |
 | 37 | Many screen sizes | 01 §2, §6 | Planned |
 | 38 | Resume interrupted training | 03 §5 resume levels; 01 §4 | Planned |
-| 39 | Queue for CPU/GPU, cancellable; drag to reorder? | Yes, waiting jobs within their queue, with keyboard alternative (01 §4; 03 §5) | Planned |
+| 39 | Queue for CPU/GPU, cancellable; drag to reorder? | Yes, waiting activities within their queue, with keyboard alternative (01 §4; 03 §5) | Planned |
 | 40 | Plan the interface well before building | This design; D7 vertical slices | In progress |
 | 41 | Expert rounds when it pays off | D8 | Agreed |
 | 42 | Careful dependency bounds | 05 §6 | Planned |
