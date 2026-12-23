@@ -1,0 +1,31 @@
+"""Errors of the projects domain, each with a stable machine-readable code."""
+
+from enum import StrEnum
+from typing import Any
+
+from vision_workflow_builder.core.errors import AppError
+
+
+class ProjectErrorCode(StrEnum):
+    """Codes that clients use to explain a refused project operation."""
+
+    PROJECT_NOT_FOUND = "project_not_found"
+    PROJECT_NAME_TAKEN = "project_name_taken"
+    PROJECT_ARCHIVED = "project_archived"
+    CLASS_NOT_FOUND = "class_not_found"
+    CLASS_NAME_TAKEN = "class_name_taken"
+    VALIDATION = "validation_error"
+
+
+class ProjectError(AppError):
+    """A project operation was refused."""
+
+    def __init__(self, code: ProjectErrorCode, detail: str, params: dict[str, Any] | None = None) -> None:
+        """Create the error.
+
+        Args:
+            code: Stable code that identifies the kind of error.
+            detail: Short English explanation.
+            params: Values the client can use to build a translated message.
+        """
+        super().__init__(code.value, params, detail)
