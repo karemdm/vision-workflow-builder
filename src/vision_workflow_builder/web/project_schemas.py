@@ -1,0 +1,249 @@
+"""Request and response schemas of the project, task, job and item endpoints."""
+
+from datetime import datetime
+from typing import Annotated, Any
+
+from pydantic import Field
+
+from vision_workflow_builder.projects.models import MAX_COLOR_LENGTH, MAX_NAME_LENGTH
+from vision_workflow_builder.storage.pagination import Page
+from vision_workflow_builder.tasks.models import (
+    MAX_ASSIGNEE_LENGTH,
+    MAX_COMMENT_LENGTH,
+    ItemKind,
+    JobAction,
+    JobStage,
+    JobState,
+    SourceKind,
+)
+from vision_workflow_builder.web.schemas import StrictModel
+
+# Request limits are looser than the service limits so the service answers with its own coded errors;
+# they only stop absurdly large bodies early.
+NAME_CAP = MAX_NAME_LENGTH * 10
+MAX_CLASSES = 1000
+CAPPED_ID = Annotated[str, Field(max_length=100)]
+
+
+class Paged[T](StrictModel):
+    """One page of any list endpoint.
+
+    Attributes:
+        items: Items of the page.
+        next_cursor: Cursor of the next page, ``None`` on the last page.
+        total: Number of matching items (capped).
+        total_is_estimate: Whether ``total`` hit the cap.
+    """
+
+    items: list[T]
+    next_cursor: str | None
+    total: int
+    total_is_estimate: bool
+
+
+class ProjectResponse(StrictModel):
+    """A project.
+
+    Attributes:
+        id: Unique identifier.
+        name: Name, unique among active projects.
+        archived: Whether the project is archived.
+        created_at: Creation time (UTC).
+        updated_at: Time of the last change (UTC).
+    """
+
+    id: str
+    name: str
+    archived: bool
+    created_at: datetime
+    updated_at: datetime
+
+
+class ClassResponse(StrictModel):
+    """A class of a project's catalog.
+
+    Attributes:
+        id: Unique identifier.
+        project_id: Owning project.
+        name: Class name.
+        color: Display color, if any.
+        position: Place in the catalog.
+        archived: Whether the class was dropped from the active catalog.
+    """
+
+    id: str
+    project_id: str
+    name: str
+    color: str | None
+    position: int
+    archived: bool
+
+
+class TaskResponse(StrictModel):
+    """A task.
+
+    Attributes:
+        id: Unique identifier.
+        project_id: Owning project.
+        name: Task name.
+        source_kind: Where the data came from.
+        job_size: Maximum items per job.
+        item_count: Number of items.
+        created_at: Creation time (UTC).
+        updated_at: Time of the last change (UTC).
+    """
+
+    id: str
+    project_id: str
+    name: str
+    source_kind: SourceKind
+    job_size: int
+    item_count: int
+    created_at: datetime
+    updated_at: datetime
+
+
+class JobCommentResponse(StrictModel):
+    """A comment left while moving a job.
+
+    Attributes:
+        at: Time of the comment (ISO 8601).
+        action: Action that carried it.
+        text: The comment.
+    """
+
+    at: str
+    action: str
+    text: str
+
+
+class JobResponse(StrictModel):
+    """An annotation job.
+
+    Attributes:
+        id: Unique identifier.
+        task_id: Owning task.
+        sequence: Order within the task.
+        start_position: Position of its first item.
+        item_count: Number of items it covers.
+        stage: Stage.
+        state: State inside the stage.
+        assignee: Free-text assignee, if any.
+        comments: Comments in order.
+        created_at: Creation time (UTC).
+        updated_at: Time of the last change (UTC).
+    """
+
+    id: str
+    task_id: str
+    sequence: int
+    start_position: int
+    item_count: int
+    stage: JobStage
+    state: JobState
+    assignee: str | None
+    comments: list[JobCommentResponse]
+    created_at: datetime
+    updated_at: datetime
+
+
+class ItemResponse(StrictModel):
+    """An image or a video frame.
+
+    Attributes:
+        id: Unique identifier.
+        task_id: Owning task.
+        kind: Image or frame.
+        position: Order within the task.
+        blob_hash: Hash of the stored file.
+        size_bytes: File size.
+        source_name: Original file name.
+        source_path: Original relative path, if any.
+        video_id: Source video of a frame.
+        frame_index: Frame number in the video.
+        timestamp_seconds: Time of the frame in the video.
+    """
+
+    id: str
+    task_id: str
+    kind: ItemKind
+    position: int
+    blob_hash: str
+    size_bytes: int
+    source_name: str
+    source_path: str | None
+    video_id: str | None
+    frame_index: int | None
+    timestamp_seconds: float | None
+
+
+class NameRequest(StrictModel):
+    """Body that carries a project name.
+
+    Attributes:
+        name: The name (the service trims it and enforces its length).
+    """
+
+    name: Annotated[str, Field(max_length=NAME_CAP)]
+
+
+class ClassSpecRequest(StrictModel):
+    """Desired state of one catalog entry.
+
+    Attributes:
+        name: Class name.
+        color: Display color, if any.
+        id: Identifier of an existing class; omit to create a new one.
+    """
+
+    name: Annotated[str, Field(max_length=NAME_CAP)]
+    color: Annotated[str, Field(max_length=MAX_COLOR_LENGTH * 4)] | None = None
+    id: CAPPED_ID | None = None
+
+
+class ClassesRequest(StrictModel):
+    """Desired active catalog.
+
+    Attributes:
+        classes: Entries in the wanted order; active classes left out are archived.
+    """
+
+    classes: Annotated[list[ClassSpecRequest], Field(max_length=MAX_CLASSES)]
+
+
+class JobActionRequest(StrictModel):
+    """Something a person does to a job.
+
+    Attributes:
+        action: The action.
+        comment: Note kept with the job; required to reject.
+    """
+
+    action: JobAction
+    comment: Annotated[str, Field(max_length=MAX_COMMENT_LENGTH * 10)] | None = None
+
+
+class AssigneeRequest(StrictModel):
+    """New assignee of a job.
+
+    Attributes:
+        assignee: Name of the person; ``null`` or blank clears it.
+    """
+
+    assignee: Annotated[str, Field(max_length=MAX_ASSIGNEE_LENGTH * 10)] | None
+
+
+def page_of[T](page: Page, model: type[T]) -> Paged[Any]:
+    """Convert a service page of views into a response page.
+
+    Args:
+        page: Page whose items are dataclass views.
+        model: Response model of one item.
+
+    Returns:
+        The response page.
+    """
+    items = [model.model_validate(item, from_attributes=True) for item in page.items]  # type: ignore[attr-defined]
+    return Paged[Any](
+        items=items, next_cursor=page.next_cursor, total=page.total, total_is_estimate=page.total_is_estimate
+    )
