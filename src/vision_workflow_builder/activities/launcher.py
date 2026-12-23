@@ -18,7 +18,7 @@ from enum import StrEnum
 from pathlib import Path
 from typing import IO, Any
 
-import psutil  # type: ignore[import-untyped]
+import psutil
 
 from vision_workflow_builder.activities.errors import ActivityError, ActivityErrorCode, ProtocolError
 from vision_workflow_builder.activities.protocol import WorkerMessage, parse_line

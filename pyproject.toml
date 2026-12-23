@@ -29,6 +29,7 @@ dev = [
     "mypy>=1.11,<2",
     "pip-audit>=2.7,<3",
     "pip-licenses>=5,<6",
+    "types-psutil>=5.9,<8",
 ]
 
 [project.scripts]
