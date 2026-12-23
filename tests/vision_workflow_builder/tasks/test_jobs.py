@@ -4,6 +4,7 @@ import pytest
 from sqlalchemy.orm import Session
 from tests.vision_workflow_builder.conftest import FakeClock
 
+from vision_workflow_builder.projects.errors import ProjectError
 from vision_workflow_builder.projects.service import ProjectService
 from vision_workflow_builder.storage.pagination import InvalidPageRequestError
 from vision_workflow_builder.tasks.errors import TaskError
@@ -17,7 +18,7 @@ from vision_workflow_builder.tasks.models import (
     JobView,
     SourceKind,
 )
-from vision_workflow_builder.tasks.service import TaskService
+from vision_workflow_builder.tasks.service import TaskService, load_task
 
 
 def setup(session: Session, clock: FakeClock, images: int = 120) -> tuple[JobService, str, list[JobView]]:
@@ -136,3 +137,15 @@ def test_list_filters_sorts_and_paginates(session: Session, clock: FakeClock) ->
     assert [job.sequence for job in page_one.items + page_two.items][:4] == [0, 1, 2, 3]
     with pytest.raises(InvalidPageRequestError):
         service.list_jobs(session, task, sort="assignee")
+
+
+def test_jobs_of_an_archived_project_are_read_only(session: Session, clock: FakeClock) -> None:
+    """An archived project is read-only: jobs can be read but not moved or assigned."""
+    service, task_id, jobs = setup(session, clock, images=3)
+    ProjectService(clock).archive(session, load_task(session, task_id).project_id)
+    assert service.get_job(session, jobs[0].id).id == jobs[0].id
+    with pytest.raises(ProjectError) as caught:
+        service.apply_action(session, jobs[0].id, JobAction.START)
+    assert caught.value.code == "project_archived"
+    with pytest.raises(ProjectError):
+        service.set_assignee(session, jobs[0].id, "ana")

@@ -4,7 +4,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from vision_workflow_builder.projects.models import Clock
-from vision_workflow_builder.projects.service import map_page
+from vision_workflow_builder.projects.service import load_active_project, map_page
 from vision_workflow_builder.storage.base import utc_now
 from vision_workflow_builder.storage.pagination import DEFAULT_LIMIT, Page, paginate
 from vision_workflow_builder.storage.project_tables import Job
@@ -34,6 +34,25 @@ def load_job(session: Session, job_id: str) -> Job:
     job = session.get(Job, job_id)
     if job is None:
         raise TaskError(TaskErrorCode.JOB_NOT_FOUND, f"job {job_id} does not exist", {"job_id": job_id})
+    return job
+
+
+def load_writable_job(session: Session, job_id: str) -> Job:
+    """Load a job that may be changed: its project must not be archived.
+
+    Args:
+        session: Database session.
+        job_id: Job identifier.
+
+    Returns:
+        The job row.
+
+    Raises:
+        TaskError: With ``JOB_NOT_FOUND`` when it does not exist.
+        ProjectError: With ``PROJECT_ARCHIVED`` when its project is archived (read-only).
+    """
+    job = load_job(session, job_id)
+    load_active_project(session, load_task(session, job.task_id).project_id)
     return job
 
 
@@ -80,8 +99,9 @@ class JobService:
         Raises:
             TaskError: With ``JOB_NOT_FOUND``, ``INVALID_TRANSITION`` or ``VALIDATION`` (a
                 rejection without a comment, or a comment that is too long).
+            ProjectError: With ``PROJECT_ARCHIVED`` when the project is archived.
         """
-        job = load_job(session, job_id)
+        job = load_writable_job(session, job_id)
         text = clean_comment(comment)
         stage, state = next_status(JobStage(job.stage), JobState(job.state), action)
         if action is JobAction.REJECT and text is None:
@@ -108,8 +128,9 @@ class JobService:
 
         Raises:
             TaskError: With ``JOB_NOT_FOUND`` or ``VALIDATION`` (name too long).
+            ProjectError: With ``PROJECT_ARCHIVED`` when the project is archived.
         """
-        job = load_job(session, job_id)
+        job = load_writable_job(session, job_id)
         job.assignee = clean_assignee(assignee)
         job.updated_at = self._clock()
         session.flush()

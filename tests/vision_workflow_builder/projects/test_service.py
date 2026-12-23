@@ -104,3 +104,12 @@ def test_list_filters_archived_and_paginates(session: Session, clock: FakeClock)
     assert [item.name for item in everything.items] == ["P4", "P3", "P2", "P1", "P0"]
     with pytest.raises(InvalidPageRequestError):
         service.list_projects(session, sort="id")
+
+
+def test_names_differ_only_by_case_are_refused(session: Session, clock: FakeClock) -> None:
+    """Project names are unique ignoring case, like class names."""
+    service = make_service(clock)
+    service.create(session, "Parts")
+    with pytest.raises(ProjectError) as caught:
+        service.create(session, "PARTS")
+    assert caught.value.code == "project_name_taken"

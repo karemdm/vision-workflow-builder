@@ -253,7 +253,7 @@ class ProjectService:
 
     @staticmethod
     def _ensure_name_free(session: Session, name: str, own_id: str | None) -> None:
-        """Refuse a name already used by another active project.
+        """Refuse a name already used by another active project, ignoring case (as class names do).
 
         Args:
             session: Database session.
@@ -263,10 +263,11 @@ class ProjectService:
         Raises:
             ProjectError: With ``PROJECT_NAME_TAKEN``.
         """
-        query: Any = select(Project.id).where(Project.name == name, Project.archived_at.is_(None))
+        query: Any = select(Project.id, Project.name).where(Project.archived_at.is_(None))
         if own_id is not None:
             query = query.where(Project.id != own_id)
-        if session.scalar(query.limit(1)) is not None:
+        wanted = name.casefold()
+        if any(other.casefold() == wanted for _, other in session.execute(query)):
             raise ProjectError(
                 ProjectErrorCode.PROJECT_NAME_TAKEN,
                 f"a project named {name!r} already exists",

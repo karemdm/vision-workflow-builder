@@ -99,6 +99,8 @@ def create_task_tables() -> None:
         sa.Column("item_count", sa.Integer(), nullable=False),
         *timestamps(),
         sa.PrimaryKeyConstraint("id", name="pk_tasks"),
+        sa.CheckConstraint("source_kind IN ('folder', 'upload', 'video')", name="ck_tasks_source_kind"),
+        sa.CheckConstraint("job_size > 0 AND item_count >= 0", name="ck_tasks_counts"),
         sa.ForeignKeyConstraint(
             ["project_id"], ["projects.id"], name="fk_tasks_project_id_projects", ondelete=CASCADE
         ),
@@ -115,6 +117,7 @@ def create_task_tables() -> None:
         sa.Column("duration_seconds", sa.Float(), nullable=True),
         *timestamps(),
         sa.PrimaryKeyConstraint("id", name="pk_videos"),
+        sa.CheckConstraint("size_bytes >= 0", name="ck_videos_size_bytes"),
         sa.ForeignKeyConstraint(["task_id"], ["tasks.id"], name="fk_videos_task_id_tasks", ondelete=CASCADE),
     )
     op.create_index("ix_videos_task_id_id", "videos", ["task_id", "id"])
@@ -131,12 +134,16 @@ def create_task_tables() -> None:
         sa.Column("comments", sa.JSON(), nullable=False),
         *timestamps(),
         sa.PrimaryKeyConstraint("id", name="pk_jobs"),
+        sa.CheckConstraint("stage IN ('annotation', 'validation', 'accepted')", name="ck_jobs_stage"),
+        sa.CheckConstraint("state IN ('new', 'in_progress', 'completed', 'rejected')", name="ck_jobs_state"),
+        sa.CheckConstraint("sequence >= 0 AND start_position >= 0 AND item_count > 0", name="ck_jobs_range"),
         sa.ForeignKeyConstraint(["task_id"], ["tasks.id"], name="fk_jobs_task_id_tasks", ondelete=CASCADE),
     )
     op.create_index("ix_jobs_task_id_sequence_id", "jobs", ["task_id", "sequence", "id"])
     op.create_index("ix_jobs_task_id_updated_at_id", "jobs", ["task_id", "updated_at", "id"])
     op.create_index("ix_jobs_task_id_stage_state", "jobs", ["task_id", "stage", "state"])
     op.create_index("ix_jobs_task_id_assignee", "jobs", ["task_id", "assignee"])
+    op.create_index("uq_jobs_task_id_sequence", "jobs", ["task_id", "sequence"], unique=True)
     op.create_table(
         "items",
         sa.Column("id", sa.String(64), nullable=False),
@@ -152,6 +159,8 @@ def create_task_tables() -> None:
         sa.Column("timestamp_seconds", sa.Float(), nullable=True),
         *timestamps(),
         sa.PrimaryKeyConstraint("id", name="pk_items"),
+        sa.CheckConstraint("kind IN ('image', 'frame')", name="ck_items_kind"),
+        sa.CheckConstraint("position >= 0 AND size_bytes >= 0", name="ck_items_counts"),
         sa.ForeignKeyConstraint(["task_id"], ["tasks.id"], name="fk_items_task_id_tasks", ondelete=CASCADE),
         sa.ForeignKeyConstraint(
             ["video_id"], ["videos.id"], name="fk_items_video_id_videos", ondelete=CASCADE
