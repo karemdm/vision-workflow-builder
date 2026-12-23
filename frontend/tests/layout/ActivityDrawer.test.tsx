@@ -1,14 +1,13 @@
 import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
-import { EMPTY_ACTIVITY } from "../../src/activity/activity";
 import { ActivityDrawer } from "../../src/layout/ActivityDrawer";
 import { renderInRouter } from "../helpers/render";
 
 describe("ActivityDrawer", () => {
   it("shows the sections and links to the full page", async () => {
     const onClose = vi.fn();
-    renderInRouter(<ActivityDrawer open onClose={onClose} counts={EMPTY_ACTIVITY} />);
+    renderInRouter(<ActivityDrawer open onClose={onClose} />);
     const drawer = screen.getByRole("dialog", { name: "Activity" });
     expect(drawer).toHaveClass("dialog--drawer");
     expect(screen.getAllByRole("heading", { level: 3 })).toHaveLength(4);
@@ -19,7 +18,7 @@ describe("ActivityDrawer", () => {
   });
 
   it("renders nothing when closed", () => {
-    renderInRouter(<ActivityDrawer open={false} onClose={vi.fn()} counts={EMPTY_ACTIVITY} />);
+    renderInRouter(<ActivityDrawer open={false} onClose={vi.fn()} />);
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 });

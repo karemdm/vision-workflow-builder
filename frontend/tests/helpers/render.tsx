@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { render, screen, type RenderResult } from "@testing-library/react";
 import { RouterProvider, createMemoryRouter, type RouteObject } from "react-router";
 import { AppProviders } from "../../src/app/AppProviders";
@@ -42,6 +42,17 @@ export function renderWithProviders(node: ReactNode, options: RenderOptions = {}
     >
       {node}
     </AppProviders>,
+  );
+}
+
+/** Every app provider in English, for `renderHook`'s wrapper; the instances live as long as the component. */
+export function Providers({ children }: { children: ReactNode }): ReactNode {
+  const [i18n] = useState(() => createI18n("en", { onMissingKey: (key) => missingKeys.push(key) }));
+  const [queryClient] = useState(createQueryClient);
+  return (
+    <AppProviders i18n={i18n} queryClient={queryClient} preferences={defaultPreferences("en")} storage={memoryStorage()}>
+      {children}
+    </AppProviders>
   );
 }
 

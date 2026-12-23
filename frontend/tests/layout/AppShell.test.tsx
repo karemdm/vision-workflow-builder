@@ -1,6 +1,7 @@
 import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
+import { installFakeApi, page, statusesOf } from "../helpers/api";
 import { renderPage } from "../helpers/render";
 
 describe("AppShell", () => {
@@ -19,5 +20,11 @@ describe("AppShell", () => {
     const bottom = screen.getByRole("navigation", { name: "Main sections" });
     await userEvent.click(bottom.querySelectorAll("button")[0] as HTMLElement);
     expect(screen.getByRole("dialog", { name: "Activity" })).toBeInTheDocument();
+  });
+
+  it("badges the activities that need attention, not the finished ones", async () => {
+    installFakeApi((request) => page([], { total: statusesOf(request)[0] === "done" ? 9 : 1 }));
+    await renderPage("/");
+    expect(await screen.findByRole("button", { name: "Activity: 3 activities need attention" })).toBeInTheDocument();
   });
 });
