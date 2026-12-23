@@ -7,6 +7,7 @@ import pytest
 from tests.fixtures.workflow.blocks import cascade_workflow, gated_workflow, make_catalog, make_registry
 from tests.rules.source_files import REPO_ROOT
 
+from vision_workflow_builder.workflow import serialization
 from vision_workflow_builder.workflow.errors import WorkflowError, WorkflowErrorCode
 from vision_workflow_builder.workflow.migrations import SchemaMigrations
 from vision_workflow_builder.workflow.serialization import (
@@ -98,3 +99,27 @@ def test_error_message_names_the_location() -> None:
     with pytest.raises(WorkflowError) as caught:
         load_workflow('{"schema_version": 1, "nodes": [{"id": "a", "block": "bad"}]}')
     assert "nodes.0.block" in caught.value.message
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "[" * 100_000 + "]" * 100_000,
+        '{"schema_version": ' + "9" * 5000 + "}",
+        '{"schema_version": NaN}',
+        '{"schema_version": 1, "x": -Infinity}',
+    ],
+    ids=["deep", "huge-int", "nan", "infinity"],
+)
+def test_hostile_documents_are_coded_errors(text: str) -> None:
+    """Deep nesting, huge integers and non-JSON constants are invalid documents, not crashes."""
+    with pytest.raises(WorkflowError) as caught:
+        load_workflow(text)
+    assert caught.value.code is WorkflowErrorCode.INVALID_DOCUMENT
+
+
+def test_oversized_documents_are_refused(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A document longer than the limit is refused before parsing."""
+    monkeypatch.setattr(serialization, "MAX_DOCUMENT_CHARS", 10)
+    with pytest.raises(WorkflowError, match="longer than 10"):
+        load_workflow('{"schema_version": 1}')

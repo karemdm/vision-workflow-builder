@@ -24,6 +24,7 @@ Normative rules (docs/design/02-workflow-engine.md §6):
 import math
 from collections.abc import Sequence
 from dataclasses import dataclass
+from fractions import Fraction
 
 from vision_workflow_builder.workflow.errors import WorkflowError, WorkflowErrorCode
 
@@ -31,6 +32,12 @@ DETERMINANT_EPSILON = 1e-12
 """Affine matrices whose determinant magnitude is below this cannot be inverted."""
 
 CUT_EDGE_PIXELS = 2.0
+
+MAX_TILES = 100_000
+"""Most tiles one slicing may produce; more means a tile far too small for the image."""
+
+OVERLAP_DENOMINATOR = 10_000
+"""Overlap ratios are read as fractions with at most this denominator, so ``0.2`` is exactly ``1/5``."""
 """A box within this many pixels of an inner side of its tile counts as cut by the tile."""
 
 Point = tuple[float, float]
@@ -60,6 +67,19 @@ def round_half_up(value: float) -> int:
         The rounded integer.
     """
     return math.floor(value + 0.5)
+
+
+def half_up_ratio(numerator: int, denominator: int) -> int:
+    """Round ``numerator / denominator`` half up with exact integer arithmetic.
+
+    Args:
+        numerator: Non-negative numerator.
+        denominator: Positive denominator.
+
+    Returns:
+        The rounded quotient.
+    """
+    return (2 * numerator + denominator) // (2 * denominator)
 
 
 def require_finite(values: Sequence[float], what: str) -> None:
@@ -319,9 +339,12 @@ def letterbox_layout(src_width: int, src_height: int, dst_width: int, dst_height
     """
     if min(src_width, src_height, dst_width, dst_height) <= 0:
         raise GeometryError(WorkflowErrorCode.INVALID_GEOMETRY, "letterbox sizes must be positive")
-    scale = min(dst_width / src_width, dst_height / src_height)
-    scaled_width = min(dst_width, max(1, round_half_up(src_width * scale)))
-    scaled_height = min(dst_height, max(1, round_half_up(src_height * scale)))
+    if dst_width * src_height <= dst_height * src_width:
+        scaled_width = dst_width
+        scaled_height = min(dst_height, max(1, half_up_ratio(src_height * dst_width, src_width)))
+    else:
+        scaled_height = dst_height
+        scaled_width = min(dst_width, max(1, half_up_ratio(src_width * dst_height, src_height)))
     left = (dst_width - scaled_width) // 2
     top = (dst_height - scaled_height) // 2
     steps = (resize_step(src_width, src_height, scaled_width, scaled_height), pad_step(left, top))
@@ -745,7 +768,12 @@ def tile_starts(size: int, tile: int, overlap_ratio: float) -> tuple[int, ...]:
         )
     if size <= tile:
         return (0,)
-    step = max(1, round_half_up(tile * (1.0 - overlap_ratio)))
+    step = max(
+        1,
+        math.floor(
+            tile * (1 - Fraction(overlap_ratio).limit_denominator(OVERLAP_DENOMINATOR)) + Fraction(1, 2)
+        ),
+    )
     return (*range(0, size - tile, step), size - tile)
 
 
@@ -763,9 +791,17 @@ def tile_grid(
 
     Returns:
         Integer-edged tile boxes in original coordinates; a tile is never larger than the image.
+
+    Raises:
+        GeometryError: If the slicing is invalid or yields more than :data:`MAX_TILES` tiles.
     """
     columns = tile_starts(width, tile_width, overlap_ratio)
     rows = tile_starts(height, tile_height, overlap_ratio)
+    if len(columns) * len(rows) > MAX_TILES:
+        raise GeometryError(
+            WorkflowErrorCode.INVALID_GEOMETRY,
+            f"{len(columns) * len(rows)} tiles exceed the limit of {MAX_TILES}",
+        )
     return tuple(
         Box(float(x), float(y), float(min(x + tile_width, width)), float(min(y + tile_height, height)))
         for y in rows

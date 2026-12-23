@@ -41,6 +41,9 @@ class PortKind(StrEnum):
     REPORT = "report"
 
 
+MAX_MASK_PIXELS = 1 << 30
+"""Largest mask accepted, in pixels (32768 x 32768)."""
+
 CLASS_KINDS = frozenset(
     {PortKind.DETECTIONS, PortKind.INSTANCES, PortKind.SEMANTIC_MASK, PortKind.CLASSIFICATIONS}
 )
@@ -220,8 +223,11 @@ class RleMask(FrozenModel):
             The mask.
 
         Raises:
-            ValueError: If the runs do not sum to ``width * height``.
+            ValueError: If the mask is larger than :data:`MAX_MASK_PIXELS` or the runs do not sum to
+                ``width * height``.
         """
+        if self.width * self.height > MAX_MASK_PIXELS:
+            raise ValueError(f"mask of {self.width}x{self.height} exceeds {MAX_MASK_PIXELS} pixels")
         if sum(self.counts) != self.width * self.height:
             raise ValueError(f"runs sum to {sum(self.counts)}, expected {self.width * self.height}")
         return self

@@ -25,6 +25,23 @@ WORKFLOW_SCHEMA_VERSION = 1
 """Schema version this code reads and writes."""
 
 DEFAULT_SCHEMA_MIGRATIONS = SchemaMigrations(WORKFLOW_SCHEMA_VERSION)
+
+MAX_DOCUMENT_CHARS = 8 * 1024 * 1024
+"""Longest workflow document accepted, in characters."""
+
+
+def reject_constant(name: str) -> None:
+    """Refuse ``NaN``, ``Infinity`` and ``-Infinity`` in a document (they are not JSON).
+
+    Args:
+        name: The constant found.
+
+    Raises:
+        ValueError: Always.
+    """
+    raise ValueError(f"{name} is not allowed in a workflow document")
+
+
 """Registered document migrations (none yet: version 1 is the first released schema)."""
 
 
@@ -78,7 +95,8 @@ def dump_workflow(workflow: Workflow) -> str:
     Returns:
         The JSON text, ending with a newline.
     """
-    return json.dumps(workflow_to_document(workflow), indent=2, sort_keys=True, ensure_ascii=False) + "\n"
+    document = workflow_to_document(workflow)
+    return json.dumps(document, indent=2, sort_keys=True, ensure_ascii=False, allow_nan=False) + "\n"
 
 
 def load_workflow(text: str, migrations: SchemaMigrations = DEFAULT_SCHEMA_MIGRATIONS) -> Workflow:
@@ -92,12 +110,16 @@ def load_workflow(text: str, migrations: SchemaMigrations = DEFAULT_SCHEMA_MIGRA
         The workflow.
 
     Raises:
-        WorkflowError: ``INVALID_DOCUMENT`` if the text is not a JSON object or is malformed, or a
-            migration error.
+        WorkflowError: ``INVALID_DOCUMENT`` if the text is too long, not a JSON object, malformed,
+            nested too deeply, or holds ``NaN``/``Infinity`` or a huge integer; or a migration error.
     """
+    if len(text) > MAX_DOCUMENT_CHARS:
+        raise WorkflowError(
+            WorkflowErrorCode.INVALID_DOCUMENT, f"document longer than {MAX_DOCUMENT_CHARS} characters"
+        )
     try:
-        document = json.loads(text)
-    except json.JSONDecodeError as error:
+        document = json.loads(text, parse_constant=reject_constant)
+    except (ValueError, RecursionError) as error:
         raise WorkflowError(WorkflowErrorCode.INVALID_DOCUMENT, f"not valid JSON: {error}") from error
     if not isinstance(document, dict):
         raise WorkflowError(WorkflowErrorCode.INVALID_DOCUMENT, "a workflow document is a JSON object")

@@ -32,6 +32,7 @@ class WorkflowErrorCode(StrEnum):
     CLASS_NOT_IN_UPSTREAM = "workflow_class_not_in_upstream"
     BLOCK_RULE = "workflow_block_rule"
     MISSING_SOURCE_VALUE = "workflow_missing_source_value"
+    MISSING_MODEL_VERSION = "workflow_missing_model_version"
     BLOCK_FAILED = "workflow_block_failed"
     INVALID_BLOCK_OUTPUT = "workflow_invalid_block_output"
     DEGENERATE_TRANSFORM = "workflow_degenerate_transform"

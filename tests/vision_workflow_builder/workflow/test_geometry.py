@@ -1,7 +1,9 @@
 """Tests for vision_workflow_builder.workflow.geometry: golden numbers computed by hand and round trips."""
 
+import itertools
 import math
 import random
+from fractions import Fraction
 
 import pytest
 
@@ -240,6 +242,7 @@ def test_polygon_to_original_with_and_without_clip() -> None:
         (1000, 640, 0.0, (0, 360)),
         (12, 5, 0.5, (0, 3, 6, 7)),
         (11, 5, 0.99, (*range(6), 6)),
+        (60, 25, 0.34, (0, 17, 34, 35)),
     ],
 )
 def test_tile_starts(size: int, tile: int, overlap: float, starts: tuple[int, ...]) -> None:
@@ -328,3 +331,25 @@ def test_chain_then_inverse_is_identity(seed: int) -> None:
         back = chain.box_to_original(chain.box_from_original(box))
         assert back is not None
         assert back.as_tuple() == pytest.approx(box.as_tuple(), abs=1e-6)
+
+
+def test_letterbox_rounds_exact_halves_up() -> None:
+    """45 * 7 / 10 is exactly 31.5, so the scaled height is 32 (float scaling gave 31)."""
+    layout = letterbox_layout(10, 45, 7, 32)
+    assert (layout.scaled_width, layout.scaled_height) == (7, 32)
+
+
+def test_letterbox_matches_exact_rounding() -> None:
+    """Every small size pair matches the exact rational answer, rounded half up."""
+    for src_w, src_h, dst_w, dst_h in itertools.product(range(1, 25), range(1, 25), (7, 16), (9, 16)):
+        scale = min(Fraction(dst_w, src_w), Fraction(dst_h, src_h))
+        expected_w = min(dst_w, max(1, math.floor(src_w * scale + Fraction(1, 2))))
+        expected_h = min(dst_h, max(1, math.floor(src_h * scale + Fraction(1, 2))))
+        layout = letterbox_layout(src_w, src_h, dst_w, dst_h)
+        assert (layout.scaled_width, layout.scaled_height) == (expected_w, expected_h)
+
+
+def test_tile_grid_refuses_too_many_tiles() -> None:
+    """A tile far too small for the image is refused instead of producing millions of boxes."""
+    with pytest.raises(GeometryError, match="tiles exceed"):
+        tile_grid(1000, 1000, 1, 1, 0.0)

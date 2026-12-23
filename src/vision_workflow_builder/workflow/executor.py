@@ -233,7 +233,7 @@ def execute_node(
     data_inputs = {item.port: values[item.port] for item in planned.inputs}
     produced = run_block(planned, block, data_inputs)
     if cache is not None:
-        cache[planned.cache_key] = produced
+        cache[planned.cache_key] = dict(produced)
     return produced, NodeStatus.RAN, None
 
 
@@ -254,7 +254,7 @@ def execute(
         registry: Known block types.
         catalog: Project class catalog.
         sources: Output values of each input block, by node id then port (the item).
-        model_versions: Model version per model-slot node id, if known (enters cache keys).
+        model_versions: Model version per model-slot node id; every model slot needs one (enters cache keys).
         cache: Outputs by cache key; hits are reused, runs are stored. Skipped nodes are not cached.
         clock: Monotonic clock in seconds, for the trace.
 

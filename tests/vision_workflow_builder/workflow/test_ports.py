@@ -165,3 +165,9 @@ def test_adapters_and_connections() -> None:
         adapt(adapted, PortKind.IMAGE)
     with pytest.raises(TypeError):
         instances_to_detections(adapted)
+
+
+def test_huge_masks_are_refused() -> None:
+    """A mask over the pixel limit is refused before any run is decoded."""
+    with pytest.raises(ValidationError, match="exceeds"):
+        RleMask(width=10**9, height=10**9, counts=(10**18,))

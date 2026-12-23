@@ -12,6 +12,7 @@ from tests.fixtures.workflow.blocks import (
     image_source,
     make_catalog,
     make_registry,
+    model_versions,
     node,
 )
 
@@ -45,7 +46,13 @@ def run(workflow: Workflow, sources: dict[str, dict[str, PortValueBase]] | None 
     Returns:
         The result.
     """
-    return execute(workflow, make_registry(), make_catalog(), sources or {"in": image_source()})
+    return execute(
+        workflow,
+        make_registry(),
+        make_catalog(),
+        sources or {"in": image_source()},
+        model_versions=model_versions(workflow),
+    )
 
 
 def statuses(result: ExecutionResult) -> dict[str, NodeStatus]:
@@ -249,3 +256,21 @@ def test_workflow_error_from_block_passes_through() -> None:
     with pytest.raises(WorkflowError) as caught:
         run(workflow)
     assert (caught.value.code, caught.value.node_id) == (WorkflowErrorCode.DEGENERATE_TRANSFORM, "n")
+
+
+def test_changing_a_result_leaves_the_cache_alone() -> None:
+    """The cache keeps its own copy of a node's outputs, so editing a result does not corrupt it."""
+    workflow, registry, _ = counting_workflow()
+    cache: dict[str, Outputs] = {}
+    first = execute(workflow, registry, make_catalog(), {"in": image_source()}, cache=cache)
+    kept = first.output("count", "image")
+    first.outputs["count"].clear()
+    second = execute(workflow, registry, make_catalog(), {"in": image_source()}, cache=cache)
+    assert second.output("count", "image") == kept
+
+
+def test_model_slot_without_version_is_refused() -> None:
+    """A model slot needs a model version, or a model update would reuse stale cached outputs."""
+    with pytest.raises(WorkflowError) as caught:
+        execute(cascade_workflow(), make_registry(), make_catalog(), {"in": image_source()})
+    assert caught.value.code is WorkflowErrorCode.MISSING_MODEL_VERSION
