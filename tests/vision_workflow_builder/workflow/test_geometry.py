@@ -333,15 +333,12 @@ def test_chain_then_inverse_is_identity(seed: int) -> None:
         assert back.as_tuple() == pytest.approx(box.as_tuple(), abs=1e-6)
 
 
-def test_letterbox_rounds_exact_halves_up() -> None:
-    """45 * 7 / 10 is exactly 31.5, so the scaled height is 32 (float scaling gave 31)."""
-    layout = letterbox_layout(10, 45, 7, 32)
-    assert (layout.scaled_width, layout.scaled_height) == (7, 32)
-
-
 def test_letterbox_matches_exact_rounding() -> None:
-    """Every small size pair matches the exact rational answer, rounded half up."""
-    for src_w, src_h, dst_w, dst_h in itertools.product(range(1, 25), range(1, 25), (7, 16), (9, 16)):
+    """Every size pair up to 60x60 into these canvases matches the exact rational answer, rounded half up.
+
+    The range holds exact halves that float scaling rounded down, such as 10x45 into 7x32 (31.5 -> 32).
+    """
+    for src_w, src_h, dst_w, dst_h in itertools.product(range(1, 61), range(1, 61), (7, 32, 40), (9, 32, 40)):
         scale = min(Fraction(dst_w, src_w), Fraction(dst_h, src_h))
         expected_w = min(dst_w, max(1, math.floor(src_w * scale + Fraction(1, 2))))
         expected_h = min(dst_h, max(1, math.floor(src_h * scale + Fraction(1, 2))))
