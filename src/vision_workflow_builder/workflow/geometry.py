@@ -29,7 +29,13 @@ from fractions import Fraction
 from vision_workflow_builder.workflow.errors import WorkflowError, WorkflowErrorCode
 
 DETERMINANT_EPSILON = 1e-12
-"""Affine matrices whose determinant magnitude is below this cannot be inverted."""
+"""Affine matrices whose determinant is at most this *relative* to the size of the linear part cannot
+be inverted: ``|det| <= DETERMINANT_EPSILON * scale**2`` with ``scale`` the largest linear coefficient.
+A chain of heavy but valid downscales (about ``1e-6`` per axis) therefore inverts; a singular matrix
+does not."""
+
+AFFINE_FIELDS = ("a", "b", "c", "d", "e", "f")
+BOX_FIELDS = ("x0", "y0", "x1", "y1")
 
 CUT_EDGE_PIXELS = 2.0
 
@@ -82,6 +88,18 @@ def half_up_ratio(numerator: int, denominator: int) -> int:
     return (2 * numerator + denominator) // (2 * denominator)
 
 
+def canonical_float(value: float) -> float:
+    """Return a number as a float whose zero is always ``+0.0``, so equal values hash equally.
+
+    Args:
+        value: Number to convert.
+
+    Returns:
+        ``float(value)``, with ``-0.0`` replaced by ``0.0``.
+    """
+    return float(value) + 0.0
+
+
 def require_finite(values: Sequence[float], what: str) -> None:
     """Refuse NaN and infinite numbers.
 
@@ -117,11 +135,13 @@ class Affine:
     f: float = 0.0
 
     def __post_init__(self) -> None:
-        """Check that every coefficient is finite.
+        """Store every coefficient as a float (``-0.0`` becomes ``0.0``) and check it is finite.
 
         Raises:
             GeometryError: If a coefficient is NaN or infinite.
         """
+        for name, value in zip(AFFINE_FIELDS, self.as_tuple(), strict=True):
+            object.__setattr__(self, name, canonical_float(value))
         require_finite(self.as_tuple(), "affine matrix")
 
     @classmethod
@@ -199,7 +219,8 @@ class Affine:
             GeometryError: If the matrix is singular.
         """
         det = self.determinant
-        if abs(det) < DETERMINANT_EPSILON:
+        scale = max(abs(self.a), abs(self.b), abs(self.d), abs(self.e))
+        if abs(det) <= DETERMINANT_EPSILON * scale * scale:
             raise GeometryError(
                 WorkflowErrorCode.DEGENERATE_TRANSFORM, f"cannot invert a singular transform {self}"
             )
@@ -236,7 +257,7 @@ def crop_step(x0: float, y0: float) -> Affine:
     Returns:
         The translation by ``(-x0, -y0)``.
     """
-    return Affine(c=-float(x0), f=-float(y0))
+    return Affine(c=-float(x0), f=-float(y0))  # Affine turns -0.0 into 0.0
 
 
 def pad_step(left: float, top: float) -> Affine:
@@ -368,11 +389,13 @@ class Box:
     y1: float
 
     def __post_init__(self) -> None:
-        """Check the edges.
+        """Store every edge as a float (``-0.0`` becomes ``0.0``) and check the box.
 
         Raises:
             GeometryError: If an edge is not finite or the box is inverted.
         """
+        for name, value in zip(BOX_FIELDS, self.as_tuple(), strict=True):
+            object.__setattr__(self, name, canonical_float(value))
         require_finite(self.as_tuple(), "box")
         if self.x1 < self.x0 or self.y1 < self.y0:
             raise GeometryError(WorkflowErrorCode.INVALID_GEOMETRY, f"inverted box {self.as_tuple()}")

@@ -2,12 +2,13 @@
 
 import heapq
 from collections.abc import Iterator
+from types import MappingProxyType
 from typing import Annotated
 
-from pydantic import Field, JsonValue, PlainSerializer, PlainValidator, WithJsonSchema
+from pydantic import Field, PlainSerializer, PlainValidator, WithJsonSchema
 
 from vision_workflow_builder.workflow.errors import WorkflowError, WorkflowErrorCode
-from vision_workflow_builder.workflow.ports import FrozenModel
+from vision_workflow_builder.workflow.ports import FrozenModel, FrozenObject
 from vision_workflow_builder.workflow.spec import BlockRef
 
 
@@ -93,9 +94,9 @@ class Node(FrozenModel):
 
     id: Identifier
     block: BlockRefField
-    params: dict[str, JsonValue] = Field(default_factory=dict)
+    params: FrozenObject = Field(default_factory=lambda: MappingProxyType({}))
     class_set: tuple[str, ...] | None = None
-    ui: dict[str, JsonValue] = Field(default_factory=dict)
+    ui: FrozenObject = Field(default_factory=lambda: MappingProxyType({}))
 
 
 class Workflow(FrozenModel):

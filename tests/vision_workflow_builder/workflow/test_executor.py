@@ -24,6 +24,7 @@ from vision_workflow_builder.workflow.executor import (
     execute,
     source_hash,
 )
+from vision_workflow_builder.workflow.freezing import thaw
 from vision_workflow_builder.workflow.graph import Workflow
 from vision_workflow_builder.workflow.ports import (
     BooleanValue,
@@ -34,6 +35,7 @@ from vision_workflow_builder.workflow.ports import (
     TilesValue,
 )
 from vision_workflow_builder.workflow.registry import BlockRegistry
+from vision_workflow_builder.workflow.serialization import dump_workflow, load_workflow
 
 
 def run(workflow: Workflow, sources: dict[str, dict[str, PortValueBase]] | None = None) -> ExecutionResult:
@@ -78,7 +80,7 @@ def report_rows(result: ExecutionResult) -> tuple[dict[str, object], ...]:
     """
     report = result.output("out", "report")
     assert isinstance(report, ReportValue)
-    return report.rows
+    return tuple(thaw(row) for row in report.rows)
 
 
 def test_golden_slice_detect_stitch_crop_classify_attach() -> None:
@@ -257,3 +259,21 @@ def test_changing_a_result_leaves_the_cache_alone() -> None:
     first.outputs["count"].clear()
     second = execute(workflow, registry, make_catalog(), {"in": image_source()}, cache=cache)
     assert second.output("count", "image") == kept
+
+
+def test_cache_key_includes_the_gates_that_skipped_the_inputs() -> None:
+    """A renamed gate gives a new key, so a cached report never names the old gate."""
+    cache: dict[str, Outputs] = {}
+    for gate in ("cond", "gate"):
+        workflow = load_workflow(dump_workflow(gated_workflow("vehicle")).replace('"cond"', f'"{gate}"'))
+        result = execute(
+            workflow,
+            make_registry(),
+            make_catalog(),
+            {"in": image_source()},
+            model_versions=model_versions(workflow),
+            cache=cache,
+        )
+        assert report_rows(result) == ({"skipped_by": gate},)
+        assert statuses(result)["out"] is NodeStatus.RAN
+    assert len(cache) == 5  # shared slice, det and cond, plus one report per gate name

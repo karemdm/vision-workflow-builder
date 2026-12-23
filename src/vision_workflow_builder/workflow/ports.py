@@ -6,8 +6,9 @@ marked with the id of the gate that skipped it. Geometric payloads carry a trans
 original image to the frame their coordinates are expressed in.
 """
 
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from enum import StrEnum
+from types import MappingProxyType
 from typing import Annotated, Literal
 
 from pydantic import (
@@ -18,10 +19,13 @@ from pydantic import (
     PlainSerializer,
     PlainValidator,
     RootModel,
+    TypeAdapter,
     WithJsonSchema,
+    field_validator,
     model_validator,
 )
 
+from vision_workflow_builder.workflow.freezing import freeze, thaw
 from vision_workflow_builder.workflow.geometry import IDENTITY_CHAIN, Box, GeometryError, TransformChain
 from vision_workflow_builder.workflow.hashing import hash_json
 
@@ -132,6 +136,63 @@ BoxField = Annotated[
 ]
 Score = Annotated[float, Field(ge=0.0, le=1.0, allow_inf_nan=False)]
 
+JSON_OBJECT_ADAPTER: TypeAdapter[dict[str, JsonValue]] = TypeAdapter(dict[str, JsonValue])
+SCALARS_ADAPTER: TypeAdapter[dict[str, float]] = TypeAdapter(
+    dict[str, Annotated[float, Field(allow_inf_nan=False)]]
+)
+
+
+def parse_frozen_object(value: object) -> Mapping[str, JsonValue]:
+    """Validate a JSON object and freeze it (a read-only view over a private deep copy).
+
+    Args:
+        value: A mapping with string keys and JSON values.
+
+    Returns:
+        The frozen object; arrays inside it are tuples.
+    """
+    return freeze(JSON_OBJECT_ADAPTER.validate_python(value))  # type: ignore[no-any-return]
+
+
+def parse_frozen_scalars(value: object) -> Mapping[str, float]:
+    """Validate named finite numbers and freeze them.
+
+    Args:
+        value: A mapping from names to finite numbers.
+
+    Returns:
+        The read-only mapping.
+    """
+    return freeze(SCALARS_ADAPTER.validate_python(value))  # type: ignore[no-any-return]
+
+
+def thaw_object(value: Mapping[str, object]) -> dict[str, object]:
+    """Serialise a frozen object to plain dicts and lists.
+
+    Args:
+        value: Frozen object.
+
+    Returns:
+        A new plain dict that shares nothing with the frozen value.
+    """
+    return thaw(value)  # type: ignore[no-any-return]
+
+
+FrozenObject = Annotated[
+    Mapping[str, JsonValue],
+    PlainValidator(parse_frozen_object),
+    PlainSerializer(thaw_object),
+    WithJsonSchema({"type": "object", "additionalProperties": True}),
+]
+"""A JSON object that cannot change after validation (read-only mapping, arrays as tuples)."""
+FrozenScalars = Annotated[
+    Mapping[str, float],
+    PlainValidator(parse_frozen_scalars),
+    PlainSerializer(thaw_object),
+    WithJsonSchema({"type": "object", "additionalProperties": {"type": "number"}}),
+]
+"""Named finite numbers that cannot change after validation."""
+
 
 class FrozenModel(BaseModel):
     """Base of the immutable models of the engine: unknown fields are refused."""
@@ -208,12 +269,38 @@ class RleMask(FrozenModel):
     Attributes:
         width: Mask width in pixels.
         height: Mask height in pixels.
-        counts: Alternating background/foreground run lengths that sum to ``width * height``.
+        counts: Alternating background/foreground run lengths that sum to ``width * height``, in
+            canonical form (zero-length runs other than a leading one are merged away).
     """
 
     width: int = Field(ge=0)
     height: int = Field(ge=0)
     counts: tuple[Annotated[int, Field(ge=0)], ...] = ()
+
+    @field_validator("counts")
+    @classmethod
+    def normalise_counts(cls, counts: tuple[int, ...]) -> tuple[int, ...]:
+        """Merge zero-length runs into the canonical form that :meth:`from_rows` produces.
+
+        A zero-length run between two runs of the same colour (or at the end) draws nothing, so
+        ``(0, 3, 0, 2)`` and ``(0, 5)`` are the same mask and must hash alike. Only the leading
+        background run may be zero; a mask without pixels has no runs.
+
+        Args:
+            counts: Run lengths as given.
+
+        Returns:
+            The canonical run lengths.
+        """
+        merged = [0]
+        for index, run in enumerate(counts):
+            if run == 0:
+                continue
+            if index % 2 == (len(merged) - 1) % 2:
+                merged[-1] += run
+            else:
+                merged.append(run)
+        return () if merged == [0] else tuple(merged)
 
     @model_validator(mode="after")
     def check_counts(self) -> "RleMask":
@@ -434,7 +521,7 @@ class ScalarsValue(PortValueBase):
     """
 
     kind: Literal[PortKind.SCALARS] = PortKind.SCALARS
-    values: dict[str, Annotated[float, Field(allow_inf_nan=False)]] = Field(default_factory=dict)
+    values: FrozenScalars = Field(default_factory=lambda: MappingProxyType({}))
 
 
 class BooleanValue(PortValueBase):
@@ -456,7 +543,7 @@ class ReportValue(PortValueBase):
     """
 
     kind: Literal[PortKind.REPORT] = PortKind.REPORT
-    rows: tuple[dict[str, JsonValue], ...] = ()
+    rows: tuple[FrozenObject, ...] = ()
 
 
 PortValue = Annotated[
