@@ -5,13 +5,13 @@ import { renderPage } from "../helpers/render";
 
 describe("PlaceholderPage", () => {
   it("shows title, purpose, empty state, one primary action and one link", async () => {
-    await renderPage("/p/demo/data");
-    expect(screen.getByRole("heading", { level: 1, name: "Data" })).toBeInTheDocument();
+    await renderPage("/p/demo/workflow/versions");
+    expect(screen.getByRole("heading", { level: 1, name: "Workflow versions" })).toBeInTheDocument();
     const main = screen.getByRole("main");
     expect(main.querySelectorAll(".btn--primary")).toHaveLength(1);
     const empty = within(main.querySelector(".empty") as HTMLElement);
-    expect(empty.getByRole("link", { name: "Import" })).toHaveAttribute("href", "/p/demo/data/import");
-    expect(empty.getByRole("link", { name: "Check data quality" })).toHaveAttribute("href", "/p/demo/data/quality");
+    expect(empty.getByRole("link", { name: "Open the editor" })).toHaveAttribute("href", "/p/demo/workflow");
+    expect(empty.getByRole("link", { name: "Test on a sample" })).toHaveAttribute("href", "/p/demo/workflow/test");
   });
 
   it("path tabs navigate and mark the current tab", async () => {
