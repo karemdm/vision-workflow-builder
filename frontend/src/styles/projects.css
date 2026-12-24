@@ -1,0 +1,331 @@
+/* Projects home and New project wizard: toolbar, project cards, form fields, template cards, summary. */
+
+.muted {
+  color: var(--text-muted);
+}
+
+.page__actions {
+  display: flex;
+  justify-content: flex-end;
+}
+
+/* ---------- toolbar ---------- */
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3) var(--space-5);
+}
+
+.toolbar__item {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.toolbar__check {
+  min-height: var(--touch);
+  cursor: pointer;
+}
+
+.toolbar__check input {
+  width: var(--icon-md);
+  height: var(--icon-md);
+}
+
+.toolbar__select {
+  min-height: var(--touch);
+  padding: 0 var(--space-3);
+  border: var(--border-width) solid var(--border-control);
+  border-radius: var(--radius-sm);
+  background: var(--bg-surface);
+  color: var(--text);
+}
+
+/* ---------- project list ---------- */
+.project-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.project-card {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: var(--border-width) solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--bg-surface);
+}
+
+.project-card__main {
+  flex: 1 1 18rem;
+  min-width: 0;
+}
+
+.project-card__name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-lg);
+  font-weight: var(--weight-semibold);
+  overflow-wrap: anywhere;
+}
+
+.project-card__name a {
+  color: var(--text);
+}
+
+.project-card__description {
+  margin-top: var(--space-1);
+  color: var(--text-2);
+  overflow-wrap: anywhere;
+}
+
+.project-card__meta {
+  margin-top: var(--space-1);
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}
+
+.project-card__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.pager {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+}
+
+.notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+}
+
+.notice--danger {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+/* ---------- form fields ---------- */
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.field__label {
+  font-weight: var(--weight-medium);
+}
+
+.field__input {
+  min-height: var(--touch);
+  padding: var(--space-2) var(--space-3);
+  border: var(--border-width) solid var(--border-control);
+  border-radius: var(--radius-sm);
+  background: var(--bg-surface);
+  color: var(--text);
+  font: inherit;
+  width: 100%;
+}
+
+.field__input--invalid {
+  border-color: var(--danger);
+}
+
+.field__hint {
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}
+
+.field__error {
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  color: var(--danger);
+}
+
+/* ---------- wizard ---------- */
+.wizard {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  max-width: 60rem;
+}
+
+.wizard__title {
+  font-size: var(--text-xl);
+  font-weight: var(--weight-semibold);
+}
+
+.wizard__buttons {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding-top: var(--space-3);
+  border-top: var(--border-width) solid var(--border);
+}
+
+.template-grid-fieldset {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+  padding: 0;
+  border: 0;
+}
+
+.template-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr));
+  gap: var(--space-3);
+}
+
+.template-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  border: var(--border-width) solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--bg-surface);
+}
+
+.template-card:hover {
+  background: var(--bg-hover);
+}
+
+.template-card:has(input:checked) {
+  border-color: var(--accent);
+  background: var(--bg-selected);
+  outline: var(--border-width) solid var(--accent);
+}
+
+.template-card:has(input:focus-visible) {
+  outline: var(--focus-width) solid var(--focus-ring);
+  outline-offset: var(--focus-offset);
+}
+
+.template-card__name {
+  font-weight: var(--weight-semibold);
+  cursor: pointer;
+}
+
+/* the label covers the card so the whole card is clickable */
+.template-card__name::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+.template-card__text {
+  font-size: var(--text-sm);
+  color: var(--text-2);
+}
+
+.template-diagram {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.template-diagram__block {
+  padding: 0 var(--space-2);
+  border: var(--border-width) solid var(--border-control);
+  border-radius: var(--radius-sm);
+  background: var(--bg-surface-2);
+  font-size: var(--text-xs);
+}
+
+.template-diagram__arrow {
+  width: var(--icon-sm);
+  height: var(--icon-sm);
+  color: var(--text-muted);
+}
+
+.class-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.class-list__row {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+
+.class-list__row .field {
+  flex: 1;
+}
+
+.class-list__row .icon-btn {
+  margin-top: var(--space-6);
+}
+
+.summary {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  border: var(--border-width) solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--bg-surface);
+}
+
+.summary__row {
+  display: grid;
+  grid-template-columns: minmax(7rem, 1fr) 3fr;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+}
+
+.summary__row + .summary__row {
+  border-top: var(--border-width) solid var(--border);
+}
+
+.summary dt {
+  color: var(--text-muted);
+}
+
+.summary dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 639px) {
+  .summary__row {
+    grid-template-columns: 1fr;
+    gap: var(--space-1);
+  }
+
+  .wizard__buttons .btn {
+    flex: 1;
+  }
+
+  .project-card__actions {
+    width: 100%;
+  }
+}

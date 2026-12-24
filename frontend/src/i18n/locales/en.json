@@ -357,5 +357,168 @@
       "action": "Save",
       "link": "Back to overview"
     }
+  },
+  "projects": {
+    "toolbar": "Sort and filter projects",
+    "sortBy": "Sort by",
+    "order": "Order",
+    "showArchived": "Show archived",
+    "sorts": {
+      "name": "Name",
+      "created_at": "Created",
+      "updated_at": "Last changed"
+    },
+    "orders": {
+      "asc": "Ascending",
+      "desc": "Descending"
+    },
+    "listHeading": "Project list",
+    "loading": "Loading projects…",
+    "retry": "Try again",
+    "total": "{count, plural, one {# project} other {# projects}}",
+    "totalMore": "More than {count, plural, one {# project} other {# projects}}",
+    "pages": "Project pages",
+    "firstPage": "Back to the first page",
+    "nextPage": "Next page",
+    "emptyArchived": "There are no projects, archived or active. Start a new one.",
+    "archivedBadge": "Archived",
+    "updatedOn": "Changed {date}",
+    "createdOn": "created {date}",
+    "rename": "Rename",
+    "archive": "Archive",
+    "unarchive": "Unarchive",
+    "renameNamed": "Rename {name}",
+    "archiveNamed": "Archive {name}",
+    "unarchiveNamed": "Unarchive {name}",
+    "renameTitle": "Rename project",
+    "nameLabel": "Project name",
+    "renamed": "Renamed to {name}.",
+    "archiveTitle": "Archive {name}?",
+    "archiveBody": "An archived project is hidden from the list and cannot be opened, but its data is kept. You can unarchive it at any time.",
+    "unarchiveTitle": "Unarchive {name}?",
+    "unarchiveBody": "The project comes back to the list and can be opened again.",
+    "archived": "{name} archived.",
+    "unarchived": "{name} is back in the list.",
+    "errors": {
+      "generic": "Something went wrong. Try again in a moment.",
+      "network": "The server cannot be reached. Check that the app is running and try again.",
+      "nameTaken": "Another active project is already named “{name}”. Pick a different name.",
+      "classTaken": "The class “{name}” appears twice. Class names must be different.",
+      "archived": "This project is archived, so it cannot be changed.",
+      "notFound": "This project no longer exists.",
+      "nameInvalid": "This name is not valid.",
+      "nameEmpty": "Type a name for the project.",
+      "nameTooLong": "The name can have at most {max} characters.",
+      "descriptionTooLong": "The description can have at most {max} characters.",
+      "classEmpty": "Type a name for this class or remove it.",
+      "classTwice": "This name repeats an earlier class."
+    }
+  },
+  "wizard": {
+    "steps": "Wizard steps",
+    "back": "Back",
+    "next": "Next",
+    "creating": "Creating…",
+    "restored": "Your unfinished project from last time was restored.",
+    "basics": {
+      "title": "Name your project",
+      "name": "Project name",
+      "nameHint": "Up to {max} characters. It must differ from your other active projects.",
+      "description": "Description (optional)",
+      "descriptionHint": "Kept only in this browser for now: the server does not store descriptions yet."
+    },
+    "template": {
+      "title": "Pick a template",
+      "notSure": "Not sure? Pick “{name}”. The workflow is applied when the workflow editor arrives.",
+      "recommended": "Recommended",
+      "blocks": "Blocks of this template",
+      "example": "Example output: {example}"
+    },
+    "templates": {
+      "classify": {
+        "name": "Classify whole images",
+        "summary": "Gives each image one label.",
+        "example": "“damaged” for the whole photo."
+      },
+      "detect": {
+        "name": "Detect objects",
+        "summary": "Finds objects and draws a box around each.",
+        "example": "boxes around every vehicle and person."
+      },
+      "smallObjects": {
+        "name": "Small objects",
+        "summary": "Cuts large images into tiles, detects in each and joins the results.",
+        "example": "tiny defects found on a large panel."
+      },
+      "cascade": {
+        "name": "Detect, crop and classify",
+        "summary": "Finds objects, crops them and classifies each crop; the result stays on the full image.",
+        "example": "each vehicle box labelled car, truck or bus."
+      },
+      "conditionalSegment": {
+        "name": "Detect, then segment on a condition",
+        "summary": "Runs instance segmentation only when a chosen class is present.",
+        "example": "masks only on images that contain a person."
+      },
+      "zeroShot": {
+        "name": "Zero-shot detect and refine",
+        "summary": "Uses foundation models to pre-annotate, then refines the shapes.",
+        "example": "suggested masks you review instead of drawing."
+      },
+      "semantic": {
+        "name": "Semantic segmentation",
+        "summary": "Labels every pixel with a class.",
+        "example": "a map that marks road, sidewalk and sky."
+      },
+      "blank": {
+        "name": "Blank canvas",
+        "summary": "Starts with no blocks so you build the workflow yourself.",
+        "example": "whatever you connect."
+      }
+    },
+    "blocks": {
+      "image": "Image",
+      "classify": "Classify",
+      "detect": "Detect",
+      "slice": "Slice",
+      "stitch": "Stitch",
+      "crop": "Crop",
+      "attach": "Attach labels",
+      "condition": "Condition",
+      "instanceSegment": "Instance segmentation",
+      "zeroShotDetect": "Zero-shot detect",
+      "samRefine": "SAM refine",
+      "semanticSegment": "Semantic segmentation",
+      "output": "Output",
+      "canvas": "Empty canvas"
+    },
+    "classes": {
+      "title": "List your classes",
+      "hint": "The classes of this project, such as vehicle or person. Optional now; one list for the whole project until the workflow editor adds a list per model block.",
+      "none": "No classes yet.",
+      "rowLabel": "Class {number}",
+      "add": "Add class",
+      "remove": "Remove class {name}"
+    },
+    "review": {
+      "title": "Review and create",
+      "name": "Name",
+      "description": "Description",
+      "template": "Template",
+      "templateLater": "(applied when the workflow editor arrives)",
+      "noTemplate": "None chosen",
+      "classes": "Classes",
+      "none": "None",
+      "later": "You can change all of this later.",
+      "blocked": "Some details need fixing before the project can be created.",
+      "fix": "Go to the details",
+      "created": "The project “{name}” was already created; only its classes still need saving."
+    },
+    "leave": {
+      "title": "Leave the new project?",
+      "body": "Your draft is saved in this browser. Keep it to continue later, or discard it.",
+      "keep": "Keep draft and leave",
+      "discard": "Discard draft"
+    }
   }
 }
