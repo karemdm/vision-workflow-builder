@@ -8,6 +8,8 @@ from vision_workflow_builder.activities.kinds import (
     DATA_IMPORT_KIND,
     DEBUG_SLEEP,
     DEBUG_SLEEP_KIND,
+    WORKFLOW_RUN,
+    WORKFLOW_RUN_KIND,
     KindRegistry,
     WorkerKind,
 )
@@ -18,7 +20,7 @@ from vision_workflow_builder.activities.queues import ActivityNeeds
 def test_builtin_kinds_are_registered() -> None:
     """The debug worker is available by default and runs as a module."""
     registry = KindRegistry()
-    assert registry.names() == [DATA_IMPORT_KIND, DEBUG_SLEEP_KIND]
+    assert registry.names() == [DATA_IMPORT_KIND, DEBUG_SLEEP_KIND, WORKFLOW_RUN_KIND]
     assert registry.get(DEBUG_SLEEP_KIND) is DEBUG_SLEEP
     assert DEBUG_SLEEP.entry == ("-m", "vision_workflow_builder.workers.debug_sleep")
 
@@ -28,6 +30,13 @@ def test_import_kind_runs_in_the_io_queue_and_is_not_resumable() -> None:
     assert DATA_IMPORT.entry == ("-m", "vision_workflow_builder.workers.import_data")
     assert DATA_IMPORT.needs is ActivityNeeds.IO
     assert DATA_IMPORT.resumable is ResumeLevel.NO
+
+
+def test_workflow_run_kind_runs_in_the_cpu_queue_and_resumes_exactly() -> None:
+    """Workflow runs take the compute queue (``cpu``) and keep finished items after an interruption."""
+    assert WORKFLOW_RUN.entry == ("-m", "vision_workflow_builder.workers.run_workflow")
+    assert WORKFLOW_RUN.needs is ActivityNeeds.COMPUTE
+    assert WORKFLOW_RUN.resumable is ResumeLevel.EXACT
 
 
 def test_register_replaces_and_unknown_is_refused() -> None:

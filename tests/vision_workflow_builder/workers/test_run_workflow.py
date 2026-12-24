@@ -1,0 +1,281 @@
+"""Tests for vision_workflow_builder.workers.run_workflow."""
+
+import io
+import json
+import sys
+from pathlib import Path
+from typing import Any
+
+import pytest
+from PIL import Image
+from tests.fixtures.workflow.blocks import (
+    Counter,
+    cascade_workflow,
+    edge,
+    make_registry,
+    model_versions,
+    node,
+)
+from tests.vision_workflow_builder.workers.conftest import ACTIVITY_ID, result_of, types_of
+
+from vision_workflow_builder.activities.protocol import MessageType, WorkerMessage, parse_line
+from vision_workflow_builder.workers import run_workflow
+from vision_workflow_builder.workers.emit import CANCEL_FILE_NAME, SPEC_FILE_NAME
+from vision_workflow_builder.workers.run_workflow import RESULTS_DIR, build_registry, main, run
+from vision_workflow_builder.workflow.graph import Workflow
+from vision_workflow_builder.workflow.registry import BlockRegistry
+from vision_workflow_builder.workflow.serialization import workflow_hash, workflow_to_document
+from vision_workflow_builder.workflow.spec import BlockRef
+
+CLASSES = [{"id": name, "name": name.title()} for name in ("vehicle", "person", "car", "truck", "bus")]
+
+
+def passthrough_workflow() -> Workflow:
+    """Build ``in -> counter`` (model-free, one sink)."""
+    return Workflow(
+        nodes=(node("in", "image_input@1"), node("count", "counter@1")),
+        edges=(edge("e1", "in.image", "count.image"),),
+    )
+
+
+def make_items(folder: Path, count: int) -> list[dict[str, str]]:
+    """Write small images and describe them as worker items.
+
+    Args:
+        folder: Folder for the images (created).
+        count: Number of items.
+
+    Returns:
+        The item references.
+    """
+    folder.mkdir(parents=True, exist_ok=True)
+    items = []
+    for index in range(count):
+        path = folder / f"img{index}.png"
+        Image.new("RGB", (64, 48), (index * 10, 0, 0)).save(path)
+        items.append({"item_id": f"item{index}", "content_hash": f"hash{index}", "path": str(path)})
+    return items
+
+
+def make_params(workflow: Workflow, items: list[dict[str, str]], **changes: Any) -> dict[str, Any]:
+    """Build the worker input of a workflow.
+
+    Args:
+        workflow: The workflow.
+        items: Item references.
+        **changes: Fields that replace the defaults.
+
+    Returns:
+        The parameters.
+    """
+    params = {
+        "workflow": workflow_to_document(workflow),
+        "workflow_hash": workflow_hash(workflow),
+        "classes": CLASSES,
+        "model_versions": model_versions(workflow),
+        "items": items,
+    }
+    return params | changes
+
+
+def run_worker(
+    activity_dir: Path, params: dict[str, Any], registry: BlockRegistry | None = None
+) -> tuple[int, list[WorkerMessage]]:
+    """Write a spec, run the worker and parse its output (heartbeats left out).
+
+    Args:
+        activity_dir: Activity folder.
+        params: Worker parameters.
+        registry: Block types; the fake registry by default.
+
+    Returns:
+        The exit code and the messages.
+    """
+    activity_dir.mkdir(parents=True, exist_ok=True)
+    spec = {"activity": ACTIVITY_ID, "kind": "workflow.run", "params": params}
+    (activity_dir / SPEC_FILE_NAME).write_text(json.dumps(spec), encoding="utf-8")
+    stream = io.StringIO()
+    code = run(activity_dir, stream, make_registry() if registry is None else registry)
+    messages = [parse_line(line, ACTIVITY_ID) for line in stream.getvalue().splitlines()]
+    return code, [message for message in messages if message.type is not MessageType.HEARTBEAT]
+
+
+def stored(activity_dir: Path, item_id: str) -> dict[str, Any]:
+    """Read the result file of an item.
+
+    Args:
+        activity_dir: Activity folder.
+        item_id: Item id.
+
+    Returns:
+        The decoded document.
+    """
+    decoded: dict[str, Any] = json.loads(
+        (activity_dir / RESULTS_DIR / f"{item_id}.json").read_text(encoding="utf-8")
+    )
+    return decoded
+
+
+def item_logs(messages: list[WorkerMessage]) -> list[dict[str, Any]]:
+    """Return the per-item summaries carried by ``log`` messages.
+
+    Args:
+        messages: Parsed worker messages.
+
+    Returns:
+        The summaries.
+    """
+    return [message.payload["item"] for message in messages if "item" in message.payload]
+
+
+def test_cascade_runs_every_item_and_stores_results_and_trace(tmp_path: Path) -> None:
+    """Each item gets a result file with the final outputs and a trace with timings, counts and statuses."""
+    activity = tmp_path / "act"
+    items = make_items(tmp_path / "imgs", 3)
+    code, messages = run_worker(activity, make_params(cascade_workflow(), items))
+    assert code == 0
+    assert types_of(messages)[0] is MessageType.HELLO and types_of(messages)[-2:] == [
+        MessageType.RESULT,
+        MessageType.DONE,
+    ]
+    result = result_of(messages)
+    assert result == {
+        "results": RESULTS_DIR,
+        "workflow_hash": workflow_hash(cascade_workflow()),
+        "items": 3,
+        "done": 3,
+        "failed": 0,
+        "resumed": 0,
+    }
+    assert [entry["item_id"] for entry in item_logs(messages)] == ["item0", "item1", "item2"]
+    document = stored(activity, "item1")
+    assert document["status"] == "done" and document["run_id"] == ACTIVITY_ID
+    assert document["content_hash"] == "hash1" and document["error"] is None
+    assert set(document["outputs"]) == {"out"}  # only the last node of the graph
+    trace = {entry["node"]: entry for entry in document["trace"]}
+    assert list(trace) == ["in", "slice", "det", "stitch", "filter", "crop", "cls", "out"]
+    assert trace["in"]["status"] == "source" and trace["slice"]["block"] == "slice@1"
+    assert trace["slice"]["counts"]["tiles"]["items"] >= 1 and trace["slice"]["seconds"] >= 0
+    assert (activity / RESULTS_DIR / "item1.json.tmp").exists() is False
+
+
+def test_cancel_then_resume_skips_finished_items(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """A cancel between items stops the run; running again in the same folder only does the rest."""
+    registry = make_registry()
+    counter = registry.get(BlockRef("counter", 1))
+    assert isinstance(counter, Counter)
+    activity = tmp_path / "act"
+    params = make_params(passthrough_workflow(), make_items(tmp_path / "imgs", 5))
+    polls = iter([False, False, True])
+    monkeypatch.setattr(run_workflow, "cancel_requested", lambda _folder: next(polls, True))
+    code, messages = run_worker(activity, params, registry)
+    assert code == 0 and MessageType.RESULT not in types_of(messages)
+    assert counter.runs == 2 and sorted(path.stem for path in (activity / RESULTS_DIR).glob("*.json")) == [
+        "item0",
+        "item1",
+    ]
+    monkeypatch.undo()
+    code, messages = run_worker(activity, params, registry)
+    assert code == 0 and counter.runs == 5
+    assert result_of(messages)["resumed"] == 2 and result_of(messages)["done"] == 5
+    assert [entry["item_id"] for entry in item_logs(messages)] == ["item2", "item3", "item4"]
+
+
+def test_cancel_file_stops_before_the_first_item(tmp_path: Path) -> None:
+    """The real cancel file is honoured and no result is written."""
+    activity = tmp_path / "act"
+    activity.mkdir()
+    (activity / CANCEL_FILE_NAME).write_text("")
+    code, messages = run_worker(activity, make_params(passthrough_workflow(), make_items(tmp_path / "i", 2)))
+    assert code == 0 and MessageType.DONE not in types_of(messages)
+    assert not (activity / RESULTS_DIR).exists()
+
+
+def test_hash_mismatch_is_refused(tmp_path: Path) -> None:
+    """A document that does not match the hash the server sent is never run."""
+    activity = tmp_path / "act"
+    params = make_params(passthrough_workflow(), make_items(tmp_path / "i", 1), workflow_hash="0" * 64)
+    code, messages = run_worker(activity, params)
+    assert code == 1 and types_of(messages)[-1] is MessageType.ERROR
+    assert messages[-1].payload["code"] == "workflow_hash_mismatch"
+    assert not (activity / RESULTS_DIR).exists()
+
+
+def test_changed_workflow_does_not_reuse_old_results(tmp_path: Path) -> None:
+    """Results of another workflow hash in the same folder are recomputed."""
+    activity = tmp_path / "act"
+    items = make_items(tmp_path / "i", 1)
+    run_worker(activity, make_params(passthrough_workflow(), items))
+    other = Workflow(nodes=(node("in", "image_input@1"),), edges=())
+    _, messages = run_worker(activity, make_params(other, items))
+    assert result_of(messages)["resumed"] == 0
+    assert stored(activity, "item0")["workflow_hash"] == workflow_hash(other)
+
+
+def test_failed_items_are_reported_and_retried(tmp_path: Path) -> None:
+    """A block failure or an unreadable image fails that item only; the next run retries it."""
+    activity = tmp_path / "act"
+    liar = Workflow(
+        nodes=(node("in", "image_input@1"), node("liar", "liar@1")),
+        edges=(edge("e1", "in.image", "liar.image"),),
+    )
+    items = make_items(tmp_path / "i", 2)
+    items[1]["path"] = str(tmp_path / "i" / "missing.png")
+    _, messages = run_worker(activity, make_params(liar, items))
+    assert result_of(messages)["failed"] == 2
+    assert stored(activity, "item0")["error"]["code"] == "workflow_invalid_block_output"
+    assert stored(activity, "item1")["error"]["code"] == "unreadable_image"
+    _, messages = run_worker(activity, make_params(passthrough_workflow(), make_items(tmp_path / "i", 2)))
+    assert result_of(messages) | {"workflow_hash": ""} == {
+        "results": RESULTS_DIR,
+        "workflow_hash": "",
+        "items": 2,
+        "done": 2,
+        "failed": 0,
+        "resumed": 0,
+    }
+
+
+@pytest.mark.parametrize(
+    ("changes", "code"),
+    [
+        ({"workflow": "x"}, "bad_input"),
+        ({"workflow": {"schema_version": 1, "nodes": "x"}}, "invalid_workflow"),
+        ({"classes": [{"id": "a"}]}, "bad_input"),
+        ({"classes": [{"id": "a", "name": "A"}, {"id": "a", "name": "B"}]}, "bad_input"),
+        ({"items": []}, "bad_input"),
+        ({"items": [{"item_id": "a"}]}, "bad_input"),
+        ({"items": [{"item_id": "../x", "content_hash": "h", "path": "p"}]}, "bad_input"),
+        ({"items": [{"item_id": "a", "content_hash": "h", "path": "p"}] * 2}, "bad_input"),
+    ],
+)
+def test_unusable_input_is_reported(tmp_path: Path, changes: dict[str, Any], code: str) -> None:
+    """Malformed input ends the run with a coded error before any item runs."""
+    params = make_params(passthrough_workflow(), make_items(tmp_path / "i", 1))
+    if "workflow" in changes and isinstance(changes["workflow"], dict):
+        changes = changes | {"workflow_hash": "x"}
+    code_exit, messages = run_worker(tmp_path / "act", params | changes)
+    assert code_exit == 1 and messages[-1].payload["code"] == code
+
+
+def test_invalid_workflow_is_reported(tmp_path: Path) -> None:
+    """A block the worker does not know ends the run with the validation code."""
+    params = make_params(passthrough_workflow(), make_items(tmp_path / "i", 1))
+    code, messages = run_worker(tmp_path / "act", params, BlockRegistry())
+    assert code == 1 and messages[-1].payload["code"] == "workflow_unknown_block"
+
+
+def test_build_registry_has_no_blocks_yet() -> None:
+    """The production registry is empty until block types register themselves."""
+    assert build_registry().find(BlockRef("image_input", 1)) is None
+
+
+def test_main_reads_the_activity_folder_from_argv(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    """The entry point runs with the production (empty) registry and prints protocol lines."""
+    activity = tmp_path / "act"
+    activity.mkdir()
+    params = make_params(passthrough_workflow(), make_items(tmp_path / "i", 1))
+    spec = {"activity": ACTIVITY_ID, "kind": "workflow.run", "params": params}
+    (activity / SPEC_FILE_NAME).write_text(json.dumps(spec), encoding="utf-8")
+    assert main([sys.argv[0], str(activity)]) == 1
+    assert "workflow_unknown_block" in capsys.readouterr().out

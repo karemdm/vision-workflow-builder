@@ -10,7 +10,7 @@ from sqlalchemy import Engine
 from sqlalchemy.orm import Session, sessionmaker
 
 import vision_workflow_builder
-from vision_workflow_builder.activities.kinds import DATA_IMPORT_KIND, KindRegistry
+from vision_workflow_builder.activities.kinds import DATA_IMPORT_KIND, WORKFLOW_RUN_KIND, KindRegistry
 from vision_workflow_builder.activities.runner import ActivityRunner, EventSink, RunnerOptions
 from vision_workflow_builder.activities.scheduler import Scheduler
 from vision_workflow_builder.activities.sql_store import SqlActivityStore, SqlEventLog
@@ -21,6 +21,7 @@ from vision_workflow_builder.storage.blobs import BlobStore
 from vision_workflow_builder.storage.engine import create_session_factory, create_workspace_engine, sqlite_url
 from vision_workflow_builder.storage.writer import WriterQueue
 from vision_workflow_builder.tasks.import_apply import finalise_import
+from vision_workflow_builder.tasks.workflow_runs import finalise_workflow_run
 
 LOGGER = logging.getLogger(__name__)
 DATABASE_FILE_NAME = "workspace.db"
@@ -138,6 +139,7 @@ class WorkspaceRuntime:
         self.runner.register_finaliser(
             DATA_IMPORT_KIND, partial(finalise_import, self._writer, self.blobs, self.activities_dir)
         )
+        self.runner.register_finaliser(WORKFLOW_RUN_KIND, partial(finalise_workflow_run, self.activities_dir))
         recovered = self.runner.start()
         if recovered:
             LOGGER.warning("%d activities were interrupted by the last shutdown", len(recovered))
