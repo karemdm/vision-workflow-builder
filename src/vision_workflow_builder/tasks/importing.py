@@ -3,9 +3,18 @@
 The function here is what the import endpoint (and the ``vwb import`` command) calls. It checks the
 request and starts the worker; creating the task happens later, when the worker finishes (see
 ``tasks/import_apply.py``).
+
+The source path is checked as text before the file system is touched: paths that start with two
+separators (network UNC, extended and device paths), drive-relative paths (``C:folder``) and Windows
+reserved device names (``CON``, ``NUL``, ``COM1``...) in any component are refused on every operating
+system, and so are ``..`` segments. The allowed roots, when configured, are compared with that lexical
+absolute path first. Symlinks inside an imported folder are followed: the server is a local,
+single-user tool and the user chose the folder.
 """
 
 import math
+import os
+import re
 from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
@@ -25,6 +34,18 @@ MAX_TARGET_FPS = 1000.0
 MAX_NEAR_DUPLICATE_DISTANCE = 64
 DEFAULT_NEAR_DUPLICATE_DISTANCE = 4
 FRAME_FORMATS = ("jpg", "png")
+NETWORK_PREFIXES = ("\\\\", "//", "\\/", "/\\")  # two separators: UNC, extended and device paths
+DRIVE_RELATIVE = re.compile(r"^[A-Za-z]:(?![\\/])")
+RESERVED_DEVICE_NAMES = frozenset(
+    {
+        "CON",
+        "PRN",
+        "AUX",
+        "NUL",
+        *(f"COM{number}" for number in range(1, 10)),
+        *(f"LPT{number}" for number in range(1, 10)),
+    }
+)
 
 
 @dataclass(frozen=True)
@@ -68,6 +89,49 @@ def invalid(detail: str, field: str) -> TaskError:
     return TaskError(TaskErrorCode.VALIDATION, detail, {"field": field})
 
 
+def unsafe_path() -> AppError:
+    """Build the error of a source path that is refused.
+
+    Returns:
+        A ``path_unsafe`` error for the ``path`` field.
+    """
+    return AppError("path_unsafe", {"field": "path"}, "the path is not allowed")
+
+
+def is_reserved_name(component: str) -> bool:
+    """Tell whether a path component is a Windows reserved device name, with or without extension.
+
+    Args:
+        component: One path component.
+
+    Returns:
+        ``True`` for ``CON``, ``nul.txt``, ``COM1 .log`` and the like.
+    """
+    return component.split(".", 1)[0].rstrip(" ").upper() in RESERVED_DEVICE_NAMES
+
+
+def check_lexically(raw: str) -> None:
+    """Refuse unsafe path text before the file system is touched.
+
+    Args:
+        raw: Path typed by the user.
+
+    Raises:
+        AppError: With ``path_unsafe`` for empty paths, null bytes, ``..`` segments, UNC, extended and
+            device paths, drive-relative paths and reserved device names.
+    """
+    components = SEPARATORS.split(raw)
+    if (
+        not raw.strip()
+        or "\x00" in raw
+        or ".." in components
+        or raw.startswith(NETWORK_PREFIXES)
+        or DRIVE_RELATIVE.match(raw)
+        or any(is_reserved_name(component) for component in components)
+    ):
+        raise unsafe_path()
+
+
 def resolve_source(raw: str, allowed_roots: Sequence[Path]) -> Path:
     """Check the source path and resolve it.
 
@@ -80,19 +144,21 @@ def resolve_source(raw: str, allowed_roots: Sequence[Path]) -> Path:
         The resolved path of an existing folder or supported video file.
 
     Raises:
-        AppError: With ``path_unsafe`` for ``..`` segments, null bytes or a path outside the roots.
+        AppError: With ``path_unsafe`` for text that ``check_lexically`` refuses or a path outside the roots.
         TaskError: With ``VALIDATION`` when it is relative, missing, or neither folder nor video.
     """
-    if not raw.strip() or "\x00" in raw or ".." in SEPARATORS.split(raw):
-        raise AppError("path_unsafe", {"field": "path"}, "the path is empty or contains '..'")
+    check_lexically(raw)
     path = Path(raw)
     if not path.is_absolute():
         raise invalid("the path must be absolute", "path")
+    roots = [Path(os.path.abspath(root)) for root in allowed_roots]
+    if roots and not any(path.is_relative_to(root) for root in roots):
+        raise unsafe_path()
     if not path.exists():
         raise invalid("the path does not exist", "path")
     resolved = path.resolve()
-    if allowed_roots and not any(resolved.is_relative_to(root.resolve()) for root in allowed_roots):
-        raise AppError("path_unsafe", {"field": "path"}, "the path is outside the allowed folders")
+    if roots and not any(resolved.is_relative_to(root.resolve()) for root in roots):  # a symlink led outside
+        raise unsafe_path()
     if not resolved.is_dir() and classify_path(resolved) is not MediaKind.VIDEO:
         raise invalid("the path must be a folder of images or a video file", "path")
     return resolved

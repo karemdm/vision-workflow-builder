@@ -1,7 +1,7 @@
 """Fixtures that build tiny images and videos in a temporary folder."""
 
 import wave
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from fractions import Fraction
 from pathlib import Path
 
@@ -131,3 +131,24 @@ def write_image(
         exif[0x0112] = orientation
         image.save(path, exif=exif)
     return path
+
+
+def make_photos(folder: Path, blocks: Sequence[int], *, extras: bool = False) -> Path:
+    """Write one image per block position, optionally with files an import has to skip or descend into.
+
+    Args:
+        folder: Folder to fill (created).
+        blocks: Block position of each image, in file-name order.
+        extras: Also write ``notes.txt`` and ``deeper/far.png`` (block 8).
+
+    Returns:
+        The folder.
+    """
+    folder.mkdir(parents=True, exist_ok=True)
+    for number, block in enumerate(blocks):
+        write_image(folder / f"img{number:03d}.png", block)
+    if extras:
+        (folder / "notes.txt").write_text("not an image", encoding="utf-8")
+        (folder / "deeper").mkdir()
+        write_image(folder / "deeper" / "far.png", 8)
+    return folder

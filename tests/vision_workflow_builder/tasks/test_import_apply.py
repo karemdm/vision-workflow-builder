@@ -12,7 +12,7 @@ from typing import Any
 import pytest
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session, sessionmaker
-from tests.vision_workflow_builder.media.conftest import write_image
+from tests.vision_workflow_builder.media.conftest import make_photos, write_image
 from tests.vision_workflow_builder.workers.conftest import ACTIVITY_ID, result_of, run_import_worker
 
 from vision_workflow_builder.activities.kinds import KindRegistry
@@ -92,22 +92,6 @@ def workspace(tmp_path: Path) -> Iterator[Workspace]:
     yield Workspace(factory, writer, BlobStore(tmp_path / "blobs"), project_id, tmp_path / "act")
     writer.shutdown()
     engine.dispose()
-
-
-def make_photos(folder: Path, blocks: list[int]) -> Path:
-    """Write one image per block position.
-
-    Args:
-        folder: Folder to fill (created).
-        blocks: Block position of each image, in file-name order.
-
-    Returns:
-        The folder.
-    """
-    folder.mkdir(parents=True, exist_ok=True)
-    for number, block in enumerate(blocks):
-        write_image(folder / f"img{number:03d}.png", block)
-    return folder
 
 
 def run_worker(workspace: Workspace, source: Path, **params: Any) -> dict[str, Any]:

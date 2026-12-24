@@ -10,6 +10,7 @@ class ActivityErrorCode(StrEnum):
     DUPLICATE_ID = "activity_duplicate_id"
     INVALID_TRANSITION = "activity_invalid_transition"
     NOT_WAITING = "activity_not_waiting"
+    FINISHING = "activity_finishing"
     CROSS_QUEUE_MOVE = "activity_cross_queue_move"
     DEPENDENCY_ORDER = "activity_dependency_order"
     UNKNOWN_DEPENDENCY = "activity_unknown_dependency"

@@ -7,6 +7,7 @@ library). Image decoding follows ``media.probe``: a file that Pillow cannot read
 import hashlib
 import os
 import re
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -79,7 +80,9 @@ def natural_key(text: str) -> list[tuple[int, int | str]]:
     return [(0, int(part)) if part.isdigit() else (1, part.lower()) for part in NATURAL_PARTS.split(text)]
 
 
-def list_folder(folder: Path, recursive: bool, batch: ImportBatch) -> list[Path]:
+def list_folder(
+    folder: Path, recursive: bool, batch: ImportBatch, should_stop: Callable[[], bool] | None = None
+) -> list[Path]:
     """List the image files of a folder in natural order.
 
     Hidden files and folders (names starting with a dot) are ignored. Other files are reported as
@@ -89,14 +92,20 @@ def list_folder(folder: Path, recursive: bool, batch: ImportBatch) -> list[Path]
         folder: Folder to scan.
         recursive: Whether to descend into sub-folders.
         batch: Receives the skipped files.
+        should_stop: Asked before each folder and file; when it returns ``True`` the scan ends and
+            the files found so far are returned (the preview uses it to bound the scan).
 
     Returns:
         The image paths.
     """
     images: list[Path] = []
+    stopped = False
     for directory, subfolders, files in os.walk(folder):
         subfolders[:] = [name for name in subfolders if recursive and not name.startswith(".")]
         for name in files:
+            stopped = should_stop is not None and should_stop()
+            if stopped:
+                break
             if name.startswith("."):
                 continue
             path = Path(directory) / name
@@ -104,6 +113,8 @@ def list_folder(folder: Path, recursive: bool, batch: ImportBatch) -> list[Path]
                 images.append(path)
             else:
                 batch.skip(path, "unsupported", "not an image format the import accepts")
+        if stopped or (should_stop is not None and should_stop()):
+            break
     images.sort(key=lambda path: natural_key(path.relative_to(folder).as_posix()))
     return images
 

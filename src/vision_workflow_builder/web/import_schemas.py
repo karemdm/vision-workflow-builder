@@ -88,6 +88,7 @@ class ImportPreviewResponse(StrictModel):
         estimated_jobs: Jobs the items make.
         estimated_bytes: Rough disk use in the workspace.
         samples: Up to six relative paths or frame indexes.
+        truncated: Whether the folder scan stopped early; the numbers then describe what was seen.
     """
 
     kind: Literal["folder", "video"]
@@ -99,6 +100,7 @@ class ImportPreviewResponse(StrictModel):
     estimated_jobs: int
     estimated_bytes: int
     samples: list[str]
+    truncated: bool = False
 
     @classmethod
     def from_preview(cls, preview: ImportPreview) -> "ImportPreviewResponse":
@@ -133,4 +135,5 @@ class ImportPreviewResponse(StrictModel):
             estimated_jobs=preview.estimated_jobs,
             estimated_bytes=preview.estimated_bytes,
             samples=list(preview.samples),
+            truncated=preview.truncated,
         )

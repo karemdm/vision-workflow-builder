@@ -22,6 +22,7 @@ from vision_workflow_builder.activities.runner import (
     EVENT_TYPES,
     FAILED,
     FINALISE_FAILED,
+    FINALISE_FAILED_MESSAGE,
     INTERRUPTED,
     LOG,
     MOVED,
@@ -270,8 +271,149 @@ class SnapshotRendezvous:
         return self._list(statuses=statuses, **options)
 
 
+class CancelDuringLaunch:
+    """Launch function that cancels the activity before it returns the worker."""
+
+    def __init__(self, runner: ActivityRunner) -> None:
+        """Remember the runner.
+
+        Args:
+            runner: Runner whose scheduler cancels the activity.
+        """
+        self.runner = runner
+        self.worker: FakeWorker | None = None
+
+    def __call__(self, activity_id: str, *arguments: Any, **options: Any) -> FakeWorker:
+        """Cancel the activity, then build the worker.
+
+        Args:
+            activity_id: Activity to launch.
+            *arguments: Ignored.
+            **options: Passed to the worker.
+
+        Returns:
+            The fake worker.
+        """
+        self.runner.scheduler.cancel(activity_id)
+        self.worker = FakeWorker({"activity_id": activity_id, **options})
+        return self.worker
+
+
+def launch_and_finish(activity_id: str, *arguments: Any, **options: Any) -> FakeWorker:
+    """Launch a worker that says done and exits before the launch returns.
+
+    Args:
+        activity_id: Activity to launch.
+        *arguments: Ignored.
+        **options: Passed to the worker.
+
+    Returns:
+        The fake worker.
+    """
+    worker = FakeWorker({"activity_id": activity_id, **options})
+    worker.send(MessageType.DONE)
+    worker.exit(0)
+    return worker
+
+
+class BrokenStart:
+    """Replacement of ``start_runnable`` that always raises and counts its calls."""
+
+    def __init__(self) -> None:
+        """Start with no calls."""
+        self.calls = 0
+        self.enough = threading.Event()
+
+    def __call__(self) -> list[Any]:
+        """Count the call and raise.
+
+        Raises:
+            RuntimeError: Always.
+        """
+        self.calls += 1
+        if self.calls >= 2:
+            self.enough.set()
+        raise RuntimeError("boom")
+
+
+class RecordingFinaliser:
+    """Finaliser that records what it saw and returns a result holding a secret."""
+
+    def __init__(self, runner: ActivityRunner) -> None:
+        """Remember the runner.
+
+        Args:
+            runner: Runner asked for the status of the activity.
+        """
+        self.runner = runner
+        self.seen: list[tuple[str, dict[str, Any], ActivityStatus]] = []
+
+    def __call__(self, activity: Any, result: dict[str, Any]) -> dict[str, Any]:
+        """Record the call.
+
+        Args:
+            activity: The activity.
+            result: Worker result.
+
+        Returns:
+            A result with a secret that must be masked.
+        """
+        self.seen.append((activity.id, result, self.runner.get(activity.id).status))
+        return {"stored": True, "token": FAKE_TOKEN}
+
+
+class RaisingFinaliser:
+    """Finaliser that raises the error it was given."""
+
+    def __init__(self, error: Exception) -> None:
+        """Remember the error.
+
+        Args:
+            error: What to raise.
+        """
+        self.error = error
+
+    def __call__(self, activity: Any, result: dict[str, Any]) -> dict[str, Any]:
+        """Raise.
+
+        Args:
+            activity: Ignored.
+            result: Ignored.
+
+        Raises:
+            Exception: The configured error.
+        """
+        raise self.error
+
+
+class BlockingFinaliser:
+    """Finaliser that waits until the test releases it."""
+
+    def __init__(self) -> None:
+        """Create the events."""
+        self.entered = threading.Event()
+        self.release = threading.Event()
+
+    def __call__(self, activity: Any, result: dict[str, Any]) -> dict[str, Any]:
+        """Signal that it runs, wait for the release and apply.
+
+        Args:
+            activity: Ignored.
+            result: Ignored.
+
+        Returns:
+            A result marking the application.
+        """
+        self.entered.set()
+        assert self.release.wait(WAIT_SECONDS)
+        return {"applied": True}
+
+
 def make_runner(
-    tmp_path: Path, launcher: Callable[..., Any] | None = None, progress_interval: float = 0.0
+    tmp_path: Path,
+    launcher: Callable[..., Any] | None = None,
+    progress_interval: float = 0.0,
+    stop_wait: float | None = None,
 ) -> tuple[ActivityRunner, Sink]:
     """Build a runner on an in-memory store with a fake launcher.
 
@@ -279,11 +421,13 @@ def make_runner(
         tmp_path: Temporary folder.
         launcher: Launch function; a ``FakeLauncher`` when ``None``.
         progress_interval: Minimum seconds between two stored progress reports (0: every report).
+        stop_wait: Seconds ``stop`` waits at most; the default of the options when ``None``.
 
     Returns:
         The runner (not started) and its event sink.
     """
     sink = Sink()
+    stop_options = {} if stop_wait is None else {"stop_wait": stop_wait}
     kinds = KindRegistry()
     kinds.register(WorkerKind("light", ("-m", "x"), ActivityNeeds.LIGHT))
     runner = ActivityRunner(
@@ -292,7 +436,7 @@ def make_runner(
         sink,
         tmp_path,
         recorder=sink,
-        options=RunnerOptions(wake_interval=0.05, progress_interval=progress_interval),
+        options=RunnerOptions(wake_interval=0.05, progress_interval=progress_interval, **stop_options),
         launch=launcher or FakeLauncher(),
     )
     return runner, sink
@@ -420,30 +564,18 @@ def test_cancel_running_waiting_and_cascade(tmp_path: Path) -> None:
 def test_cancel_during_launch_reaches_the_worker(tmp_path: Path) -> None:
     """A cancel recorded before the worker is registered is passed on right after launch."""
     runner, _ = make_runner(tmp_path)
-    holder: dict[str, FakeWorker] = {}
-
-    def launch(activity_id: str, *arguments: Any, **options: Any) -> FakeWorker:
-        runner.scheduler.cancel(activity_id)
-        holder["worker"] = FakeWorker({"activity_id": activity_id, **options})
-        return holder["worker"]
-
+    launch = CancelDuringLaunch(runner)
     runner._launch = launch
     runner.submit("light")
     runner.start_runnable()
-    assert holder["worker"].cancel_requested
+    assert launch.worker is not None and launch.worker.cancel_requested
 
 
 def test_worker_that_ends_during_launch_is_finished_once(tmp_path: Path) -> None:
     """A worker that exits before the launch function returns is finished and not kept."""
     runner, _sink = make_runner(tmp_path)
 
-    def launch(activity_id: str, *arguments: Any, **options: Any) -> FakeWorker:
-        worker = FakeWorker({"activity_id": activity_id, **options})
-        worker.send(MessageType.DONE)
-        worker.exit(0)
-        return worker
-
-    runner._launch = launch
+    runner._launch = launch_and_finish
     activity = runner.submit("light")
     runner.start_runnable()
     assert runner.get(activity.id).status is ActivityStatus.DONE and runner.running_ids == []
@@ -504,18 +636,10 @@ def test_loop_starts_activities_and_stop_interrupts_them(tmp_path: Path) -> None
 def test_loop_survives_errors(tmp_path: Path, caplog: pytest.LogCaptureFixture) -> None:
     """An unexpected error while starting activities is logged and the loop keeps going."""
     runner, _ = make_runner(tmp_path)
-    calls: list[int] = []
-    enough = threading.Event()
-
-    def broken() -> list[Any]:
-        calls.append(1)
-        if len(calls) >= 2:
-            enough.set()
-        raise RuntimeError("boom")
-
+    broken = BrokenStart()
     runner.start_runnable = broken  # type: ignore[method-assign]
     runner.start()
-    assert enough.wait(WAIT_SECONDS)
+    assert broken.enough.wait(WAIT_SECONDS)
     runner.stop()
     assert "could not start runnable activities" in caplog.text
 
@@ -675,12 +799,7 @@ def test_finaliser_replaces_the_result_before_the_activity_is_done(tmp_path: Pat
     """The finaliser of the kind sees the activity and the worker result; its return value is stored."""
     launcher = FakeLauncher()
     runner, sink = make_runner(tmp_path, launcher)
-    seen: list[tuple[str, dict[str, Any], ActivityStatus]] = []
-
-    def finalise(activity: Any, result: dict[str, Any]) -> dict[str, Any]:
-        seen.append((activity.id, result, runner.get(activity.id).status))
-        return {"stored": True, "token": FAKE_TOKEN}
-
+    finalise = RecordingFinaliser(runner)
     runner.register_finaliser("light", finalise)
     activity = runner.submit("light", project_id="p")
     runner.start_runnable()
@@ -688,7 +807,7 @@ def test_finaliser_replaces_the_result_before_the_activity_is_done(tmp_path: Pat
     worker.send(MessageType.RESULT, result={"manifest": "m.json"})
     worker.send(MessageType.DONE)
     worker.exit(0)
-    assert seen == [(activity.id, {"manifest": "m.json"}, ActivityStatus.RUNNING)]
+    assert finalise.seen == [(activity.id, {"manifest": "m.json"}, ActivityStatus.RUNNING)]
     done = runner.get(activity.id)
     assert done.status is ActivityStatus.DONE and done.result is not None
     assert done.result["stored"] is True and FAKE_TOKEN not in str(done.result)
@@ -703,16 +822,13 @@ def test_finaliser_replaces_the_result_before_the_activity_is_done(tmp_path: Pat
     ],
 )
 def test_finaliser_failure_ends_the_activity_failed_with_a_masked_error(
-    tmp_path: Path, raised: Exception, code: str
+    tmp_path: Path, caplog: pytest.LogCaptureFixture, raised: Exception, code: str
 ) -> None:
     """A finaliser that raises fails the activity with a coded error; no secret reaches the store."""
     launcher = FakeLauncher()
     runner, sink = make_runner(tmp_path, launcher)
 
-    def finalise(activity: Any, result: dict[str, Any]) -> dict[str, Any]:
-        raise raised
-
-    runner.register_finaliser("light", finalise)
+    runner.register_finaliser("light", RaisingFinaliser(raised))
     activity = runner.submit("light")
     runner.start_runnable()
     worker = launcher.workers[activity.id]
@@ -721,21 +837,29 @@ def test_finaliser_failure_ends_the_activity_failed_with_a_masked_error(
     failed = runner.get(activity.id)
     assert failed.status is ActivityStatus.FAILED and failed.error is not None
     assert failed.error["code"] == code and FAKE_TOKEN not in str(failed.error)
+    assert "could not apply the result" in caplog.text
+    if code == FINALISE_FAILED:  # an unexpected error shows a fixed text: no path or library message
+        assert failed.error["message"] == FINALISE_FAILED_MESSAGE and "disk" not in str(failed.error)
     assert DONE not in sink.types(activity.id) and FAILED in sink.types(activity.id)
     assert runner.running_ids == []
 
 
-def test_stop_waits_for_a_finaliser_that_is_running(tmp_path: Path) -> None:
-    """An activity being finalised when the runner stops ends done instead of interrupted."""
+def start_finishing(
+    tmp_path: Path, finalise: BlockingFinaliser, stop_wait: float | None = None
+) -> tuple[ActivityRunner, Any, threading.Thread]:
+    """Run an activity whose worker said done and whose finaliser is blocked.
+
+    Args:
+        tmp_path: Temporary folder.
+        finalise: Blocking finaliser registered for the kind.
+        stop_wait: Seconds ``stop`` waits at most.
+
+    Returns:
+        The started runner, the activity and the thread that ends the worker (it ends when the finaliser
+        returns).
+    """
     launcher = FakeLauncher()
-    runner, sink = make_runner(tmp_path, launcher)
-    entered, release = threading.Event(), threading.Event()
-
-    def finalise(activity: Any, result: dict[str, Any]) -> dict[str, Any]:
-        entered.set()
-        assert release.wait(WAIT_SECONDS)
-        return {"applied": True}
-
+    runner, sink = make_runner(tmp_path, launcher, stop_wait=stop_wait)
     runner.register_finaliser("light", finalise)
     runner.start()
     activity = runner.submit("light")
@@ -744,15 +868,49 @@ def test_stop_waits_for_a_finaliser_that_is_running(tmp_path: Path) -> None:
     worker.send(MessageType.DONE)
     ending = threading.Thread(target=worker.exit)
     ending.start()
-    assert entered.wait(WAIT_SECONDS)
+    assert finalise.entered.wait(WAIT_SECONDS)
+    return runner, activity, ending
+
+
+def test_stop_waits_for_a_finaliser_that_is_running(tmp_path: Path) -> None:
+    """An activity being finalised when the runner stops ends done instead of interrupted."""
+    finalise = BlockingFinaliser()
+    runner, activity, ending = start_finishing(tmp_path, finalise)
     interrupted: list[Any] = []
     stopping = threading.Thread(target=lambda: interrupted.extend(runner.stop()))
     stopping.start()
-    stopping.join(0.3)
-    assert stopping.is_alive()
-    release.set()
+    assert runner._stopping.wait(WAIT_SECONDS)
+    assert runner.get(activity.id).status is ActivityStatus.RUNNING and activity.id in runner._finishing
+    finalise.release.set()
     stopping.join(WAIT_SECONDS)
     ending.join(WAIT_SECONDS)
     assert interrupted == []
     done = runner.get(activity.id)
     assert done.status is ActivityStatus.DONE and done.result == {"applied": True}
+
+
+def test_stop_gives_up_on_a_finaliser_that_outlasts_the_deadline(tmp_path: Path) -> None:
+    """The activity ends interrupted, ``stop`` does not raise and the late result is ignored."""
+    finalise = BlockingFinaliser()
+    runner, activity, ending = start_finishing(tmp_path, finalise, stop_wait=0.1)
+    interrupted = runner.stop()
+    assert [item.id for item in interrupted] == [activity.id]
+    assert runner.get(activity.id).status is ActivityStatus.INTERRUPTED
+    finalise.release.set()
+    ending.join(WAIT_SECONDS)
+    assert not ending.is_alive() and activity.id not in runner._finishing
+    assert runner.get(activity.id).status is ActivityStatus.INTERRUPTED
+
+
+def test_cancel_while_the_result_is_being_applied_is_refused(tmp_path: Path) -> None:
+    """A cancel during finalising answers ``activity_finishing`` and the activity still ends done."""
+    finalise = BlockingFinaliser()
+    runner, activity, ending = start_finishing(tmp_path, finalise)
+    with pytest.raises(ActivityError) as raised:
+        runner.cancel(activity.id)
+    assert raised.value.code is ActivityErrorCode.FINISHING
+    assert not runner.get(activity.id).cancel_requested
+    finalise.release.set()
+    ending.join(WAIT_SECONDS)
+    runner.stop()
+    assert runner.get(activity.id).status is ActivityStatus.DONE
