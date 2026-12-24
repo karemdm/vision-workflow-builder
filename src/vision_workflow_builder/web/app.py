@@ -23,6 +23,7 @@ from vision_workflow_builder.web.api import activities, imports, projects, syste
 from vision_workflow_builder.web.broker import EventBroker
 from vision_workflow_builder.web.guard import HostOriginGuard
 from vision_workflow_builder.web.runtime import WorkspaceRuntime
+from vision_workflow_builder.workflow.registry import BlockRegistry
 
 LOGGER = logging.getLogger(__name__)
 HTTP_STATUS_CODES: dict[int, str] = {
@@ -182,6 +183,7 @@ def create_app(
     extra_routers: Sequence[APIRouter] = (),
     *,
     runtime: bool | WorkspaceRuntime = False,
+    blocks: BlockRegistry | None = None,
 ) -> FastAPI:
     """Create the application.
 
@@ -192,6 +194,7 @@ def create_app(
         runtime: ``True`` opens the workspace database and runs activities during the lifespan; a
             ``WorkspaceRuntime`` is used as given (tests); ``False`` serves without them (the
             activity endpoints answer ``service_unavailable``).
+        blocks: Block types workflows may use (validation); empty when omitted.
 
     Returns:
         The configured FastAPI application.
@@ -201,6 +204,7 @@ def create_app(
     app.state.settings = active
     app.state.events = EventBroker()
     app.state.runtime = WorkspaceRuntime(active, app.state.events) if runtime is True else runtime or None
+    app.state.blocks = blocks or BlockRegistry()
     app.state.static_dir = static_dir or static.DEFAULT_STATIC_DIR
     app.add_middleware(
         HostOriginGuard, allowed_hosts=active.effective_allowed_hosts, allowed_origins=active.allowed_origins

@@ -7,6 +7,7 @@ from pydantic import Field
 
 from vision_workflow_builder.projects.models import MAX_NOTE_LENGTH
 from vision_workflow_builder.web.schemas import StrictModel
+from vision_workflow_builder.workflow.errors import ValidationIssue
 
 NOTE_CAP = MAX_NOTE_LENGTH * 10
 
@@ -51,3 +52,63 @@ class WorkflowVersionResponse(WorkflowVersionSummary):
     """
 
     document: dict[str, Any]
+
+
+class ValidateRequest(StrictModel):
+    """Body that asks to validate a workflow document without saving it.
+
+    Attributes:
+        document: The workflow JSON document.
+    """
+
+    document: dict[str, Any]
+
+
+class IssueResponse(StrictModel):
+    """One problem found in a workflow document.
+
+    Attributes:
+        code: Engine error code, e.g. ``workflow_cycle`` or ``workflow_required_input_missing``.
+        message: Plain English explanation.
+        node_id: Node the problem is about, if any.
+        edge_id: Edge the problem is about, if any.
+        port: Port the problem is about, if any.
+        params: Values for a translated message (empty when the engine gives none).
+    """
+
+    code: str
+    message: str
+    node_id: str | None = None
+    edge_id: str | None = None
+    port: str | None = None
+    params: dict[str, Any] = Field(default_factory=dict)
+
+    @classmethod
+    def from_issue(cls, issue: ValidationIssue) -> "IssueResponse":
+        """Convert an engine issue.
+
+        Args:
+            issue: The issue.
+
+        Returns:
+            The response item.
+        """
+        return cls(
+            code=issue.code.value,
+            message=issue.message,
+            node_id=issue.node_id,
+            edge_id=issue.edge_id,
+            port=issue.port,
+        )
+
+
+class ValidateResponse(StrictModel):
+    """Result of validating a document.
+
+    Attributes:
+        valid: Whether no issue was found.
+        issues: Every issue found.
+    """
+
+    valid: bool
+    issues: list[IssueResponse]

@@ -1,4 +1,4 @@
-"""Workflow version endpoints: save a version, list versions, read one or the latest.
+"""Workflow endpoints: save, list and read versions, and validate a document without saving it.
 
 Handlers are plain functions so FastAPI runs them in worker threads: they wait for database commits.
 Domain errors become the ``{code, detail, params}`` envelope through the app's exception handlers.
@@ -9,24 +9,31 @@ from typing import Annotated, Literal
 from fastapi import APIRouter, Depends, Path, Query, Response
 
 from vision_workflow_builder.projects.models import WorkflowVersionView
+from vision_workflow_builder.projects.workflow_validation import WorkflowValidationService
 from vision_workflow_builder.projects.workflow_versions import WorkflowVersionService
 from vision_workflow_builder.storage.pagination import DEFAULT_LIMIT, MAX_LIMIT
 from vision_workflow_builder.web.database import WorkspaceDatabase
-from vision_workflow_builder.web.dependencies import get_database
+from vision_workflow_builder.web.dependencies import get_block_registry, get_database
 from vision_workflow_builder.web.project_schemas import Paged, page_of
 from vision_workflow_builder.web.workflow_schemas import (
+    IssueResponse,
     SaveVersionRequest,
+    ValidateRequest,
+    ValidateResponse,
     WorkflowVersionResponse,
     WorkflowVersionSummary,
 )
+from vision_workflow_builder.workflow.registry import BlockRegistry
 
 VersionSortKey = Literal["number", "created_at"]
 MAX_NUMBER = 2**31 - 1
 SortOrder = Literal["asc", "desc"]
 
-router = APIRouter(prefix="/api/v1/projects/{project_id}/workflow/versions", tags=["workflow"])
+router = APIRouter(prefix="/api/v1/projects/{project_id}/workflow", tags=["workflow"])
 VERSIONS = WorkflowVersionService()
+VALIDATION = WorkflowValidationService()
 Database = Annotated[WorkspaceDatabase, Depends(get_database)]
+Blocks = Annotated[BlockRegistry, Depends(get_block_registry)]
 
 
 def version_response(view: WorkflowVersionView) -> WorkflowVersionResponse:
@@ -41,7 +48,7 @@ def version_response(view: WorkflowVersionView) -> WorkflowVersionResponse:
     return WorkflowVersionResponse.model_validate(view, from_attributes=True)
 
 
-@router.post("", status_code=201)
+@router.post("/versions", status_code=201)
 def save_version(
     project_id: str, body: SaveVersionRequest, database: Database, response: Response
 ) -> WorkflowVersionResponse:
@@ -67,7 +74,7 @@ def save_version(
     return version_response(view)
 
 
-@router.get("")
+@router.get("/versions")
 def list_versions(
     project_id: str,
     database: Database,
@@ -97,7 +104,7 @@ def list_versions(
     return page_of(page, WorkflowVersionSummary)
 
 
-@router.get("/latest")
+@router.get("/versions/latest")
 def get_latest_version(project_id: str, database: Database) -> WorkflowVersionResponse:
     """Read the newest version of a project with its document.
 
@@ -111,7 +118,7 @@ def get_latest_version(project_id: str, database: Database) -> WorkflowVersionRe
     return version_response(database.read(lambda session: VERSIONS.latest(session, project_id)))
 
 
-@router.get("/{number}")
+@router.get("/versions/{number}")
 def get_version(
     project_id: str, number: Annotated[int, Path(ge=1, le=MAX_NUMBER)], database: Database
 ) -> WorkflowVersionResponse:
@@ -126,3 +133,25 @@ def get_version(
         The version.
     """
     return version_response(database.read(lambda session: VERSIONS.get(session, project_id, number)))
+
+
+@router.post("/validate")
+def validate_document(
+    project_id: str, body: ValidateRequest, database: Database, blocks: Blocks
+) -> ValidateResponse:
+    """Validate a workflow document against the project's classes and the known block types.
+
+    Nothing is saved, and archived projects are accepted. A document that does not parse as a
+    workflow is reported as an issue, not as an HTTP error.
+
+    Args:
+        project_id: Identifier of the project.
+        body: The document.
+        database: Workspace database.
+        blocks: Registry of block types and versions.
+
+    Returns:
+        Whether the document is valid and every issue found.
+    """
+    issues = database.read(lambda session: VALIDATION.validate(session, project_id, body.document, blocks))
+    return ValidateResponse(valid=not issues, issues=[IssueResponse.from_issue(item) for item in issues])

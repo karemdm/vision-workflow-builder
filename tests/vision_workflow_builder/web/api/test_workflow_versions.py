@@ -1,8 +1,15 @@
 """Tests for vision_workflow_builder.web.api.workflow_versions."""
 
-from fastapi.testclient import TestClient
-from tests.fixtures.workflow.blocks import cascade_workflow, gated_workflow
+from pathlib import Path
+from typing import Any
 
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
+from tests.fixtures.workflow.blocks import cascade_workflow, gated_workflow, make_registry
+
+from vision_workflow_builder.core.config import Settings
+from vision_workflow_builder.web.app import create_app
+from vision_workflow_builder.workflow.registry import BlockRegistry
 from vision_workflow_builder.workflow.serialization import workflow_hash, workflow_to_document
 
 BASE = "/api/v1/projects"
@@ -78,3 +85,80 @@ def test_errors_use_the_envelope(client: TestClient) -> None:
     assert client.get(url).status_code == 200
     unknown = client.get(f"{BASE}/nope/workflow/versions")
     assert unknown.status_code == 404 and unknown.json()["code"] == "project_not_found"
+
+
+def with_blocks(tmp_path: Path) -> TestClient:
+    """Start a client on an app that knows the fake blocks.
+
+    Args:
+        tmp_path: Temporary folder.
+
+    Returns:
+        The client; the caller enters it.
+    """
+    app: FastAPI = create_app(Settings(workspace_dir=tmp_path), runtime=True, blocks=make_registry())
+    return TestClient(app, base_url="http://localhost")
+
+
+def test_valid_and_invalid_documents(tmp_path: Path) -> None:
+    """Valid graphs answer ok; invalid ones list issues with node and port; nothing is saved."""
+    with with_blocks(tmp_path) as client:
+        pid = client.post(BASE, json={"name": "P"}).json()["id"]
+        car = client.put(f"{BASE}/{pid}/classes", json={"classes": [{"name": "car"}]}).json()[0]["id"]
+        url = f"{BASE}/{pid}/workflow/validate"
+        nodes: list[dict[str, Any]] = [
+            {"id": "in", "block": "image_input@1"},
+            {"id": "slice", "block": "slice@1"},
+            {"id": "det", "block": "fake_detect@1", "class_set": [car]},
+        ]
+        edge = {
+            "id": "e1",
+            "source": {"node": "in", "port": "image"},
+            "target": {"node": "slice", "port": "image"},
+        }
+        document = {"schema_version": 1, "nodes": nodes, "edges": [edge]}
+        body = client.post(url, json={"document": document}).json()
+        assert body["valid"] is False
+        assert body["issues"] == [
+            {
+                "code": "workflow_required_input_missing",
+                "message": "required input 'tiles' of det is not connected",
+                "node_id": "det",
+                "edge_id": None,
+                "port": "tiles",
+                "params": {},
+            }
+        ]
+        edge2 = {
+            "id": "e2",
+            "source": {"node": "slice", "port": "tiles"},
+            "target": {"node": "det", "port": "tiles"},
+        }
+        fixed = {**document, "edges": [edge, edge2]}
+        assert client.post(url, json={"document": fixed}).json() == {"valid": True, "issues": []}
+        assert client.get(f"{BASE}/{pid}/workflow/versions").json()["total"] == 0
+        client.post(f"{BASE}/{pid}/archive")
+        assert client.post(url, json={"document": fixed}).json()["valid"] is True
+
+
+def test_unparseable_document_is_an_issue(client: TestClient) -> None:
+    """A document the engine cannot parse is a 200 with one issue."""
+    pid = client.post(BASE, json={"name": "P"}).json()["id"]
+    response = client.post(f"{BASE}/{pid}/workflow/validate", json={"document": {"nodes": 3}})
+    assert response.status_code == 200
+    (issue,) = response.json()["issues"]
+    assert issue["code"] == "workflow_invalid_document" and issue["node_id"] is None
+
+
+def test_validate_errors_use_the_envelope(client: TestClient) -> None:
+    """A non-object document is a 422 and an unknown project a 404."""
+    pid = client.post(BASE, json={"name": "P"}).json()["id"]
+    assert client.post(f"{BASE}/{pid}/workflow/validate", json={"document": []}).status_code == 422
+    unknown = client.post(f"{BASE}/nope/workflow/validate", json={"document": {}})
+    assert unknown.status_code == 404 and unknown.json()["code"] == "project_not_found"
+
+
+def test_default_registry_is_empty(client: TestClient) -> None:
+    """Without blocks passed to the app every block is unknown."""
+    assert isinstance(client.app.state.blocks, BlockRegistry)  # type: ignore[attr-defined]
+    assert len(client.app.state.blocks) == 0  # type: ignore[attr-defined]

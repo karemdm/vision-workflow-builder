@@ -1,0 +1,1 @@
+`POST /api/v1/projects/{id}/workflow/validate` checks a workflow document with the engine (graph, ports, required inputs, blocks, classes) and returns every issue with its node and port, without saving anything.
