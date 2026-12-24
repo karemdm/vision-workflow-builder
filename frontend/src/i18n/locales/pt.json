@@ -776,7 +776,7 @@
       "scalars": "números, como uma contagem",
       "boolean": "sim ou não, para rodar um bloco ou pulá-lo",
       "report": "um resumo guardado como resultado",
-      "unknown": "um tipo que este bloco não declara"
+      "unknown": "bloco não instalado, então o tipo da porta não é conhecido"
     },
     "canvas": {
       "roleDescription": "diagrama do workflow",

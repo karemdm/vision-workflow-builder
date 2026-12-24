@@ -40,6 +40,7 @@ describe("linkText and joinList", () => {
     ["en", "conjunction", "a, b, and c"],
     ["pt", "conjunction", "a, b e c"],
     ["en", "unit", "a, b, c"],
+    ["pt", "unit", "a, b, c"],
   ] as const)("joins a list in %s as a %s", (language, type, text) => {
     expect(joinList(["a", "b", "c"], language, type)).toBe(text);
   });
@@ -50,9 +51,9 @@ describe("portTooltip", () => {
     [port(), "input", "detections — boxes with class and score. Required."],
     [port({ name: "when", kind: "boolean", required: false }), "input", "boolean — yes or no, to run a block or skip it. Optional."],
     [port(), "output", "detections — boxes with class and score."],
-    [port({ kind: "unknown" }), "output", "unknown type — a kind this block does not declare."],
-    [port({ kind: "unknown", required: null }), "input", "unknown type — a kind this block does not declare."],
-    [port({ kind: "point_cloud" }), "output", "point_cloud — a kind this block does not declare."],
+    [port({ kind: "unknown" }), "output", "unknown type — block not installed, so the port kind is not known."],
+    [port({ kind: "unknown", required: null }), "input", "unknown type — block not installed, so the port kind is not known."],
+    [port({ kind: "point_cloud" }), "output", "point_cloud — block not installed, so the port kind is not known."],
   ] as const)("describes %j as %s", (value, side, text) => {
     expect(portTooltip(value, side, en)).toBe(text);
   });

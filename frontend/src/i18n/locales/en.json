@@ -776,7 +776,7 @@
       "scalars": "numbers, such as a count",
       "boolean": "yes or no, to run a block or skip it",
       "report": "a summary kept as the result",
-      "unknown": "a kind this block does not declare"
+      "unknown": "block not installed, so the port kind is not known"
     },
     "canvas": {
       "roleDescription": "workflow canvas",
