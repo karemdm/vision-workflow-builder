@@ -37,6 +37,26 @@ describe("BlockPalette", () => {
     expect(onAdd).toHaveBeenCalledTimes(2);
   });
 
+  it("moves from the search to the first result with the down arrow", () => {
+    renderWithProviders(<BlockPalette blocks={CATALOG} onAdd={vi.fn()} />);
+    const search = screen.getByRole("searchbox", { name: "Search blocks" });
+    fireEvent.change(search, { target: { value: "boxes" } });
+    fireEvent.keyDown(search, { key: "ArrowDown" });
+    expect(screen.getByRole("button", { name: /^NMS/ })).toHaveFocus();
+    fireEvent.change(search, { target: { value: "zebra" } });
+    search.focus();
+    fireEvent.keyDown(search, { key: "ArrowDown" });
+    expect(search).toHaveFocus();
+  });
+
+  it.each([
+    [undefined, "tooltip--right"],
+    ["bottom-start" as const, "tooltip--bottom-start"],
+  ])("opens row tooltips at %s", (placement, className) => {
+    renderWithProviders(<BlockPalette blocks={CATALOG} tooltipPlacement={placement} />);
+    expect(screen.getAllByRole("tooltip", { hidden: true })[0]).toHaveClass(className);
+  });
+
   it("marks a block that needs a GPU", () => {
     renderWithProviders(<BlockPalette blocks={[block({ device: "gpu" })]} />);
     const row = screen.getByRole("button", { name: /NMS/ });

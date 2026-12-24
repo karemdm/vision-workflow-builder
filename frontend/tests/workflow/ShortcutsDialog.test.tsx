@@ -8,6 +8,8 @@ describe("ShortcutsDialog", () => {
     const onClose = vi.fn();
     renderWithProviders(<ShortcutsDialog open onClose={onClose} />);
     const dialog = screen.getByRole("dialog", { name: "Keyboard shortcuts" });
+    // A wide dialog, so the Action column is not squeezed.
+    expect(dialog).toHaveClass("dialog--wide");
     expect(within(dialog).getAllByRole("row")).toHaveLength(SHORTCUT_ROWS.length + 1);
     expect(within(dialog).getByRole("rowheader", { name: "Ctrl/⌘+Z" }).closest("tr")).toHaveTextContent("Undo");
     fireEvent.keyDown(dialog, { key: "Escape" });

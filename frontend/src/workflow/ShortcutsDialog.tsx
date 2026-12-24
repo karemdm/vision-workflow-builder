@@ -29,7 +29,8 @@ export interface ShortcutsDialogProps {
 }
 
 /**
- * The keyboard shortcuts of the editor (screen spec §8.2), opened with `?`: keys, action and where they work.
+ * The keyboard shortcuts of the editor (screen spec §8.2), opened with `?`: keys, action and where they work, in a
+ * wide dialog so the Action column is not squeezed.
  * @param props - Open state and close handler.
  * @returns The dialog, or nothing when closed.
  */
@@ -37,7 +38,7 @@ export function ShortcutsDialog({ open, onClose }: ShortcutsDialogProps): ReactN
   const { t } = useTranslation();
   const row = (id: (typeof SHORTCUT_ROWS)[number], part: "keys" | "action" | "where"): string => t(`${K}.shortcuts.rows.${id}.${part}`);
   return (
-    <Dialog open={open} onClose={onClose} title={t(`${K}.shortcuts.title`)} description={t(`${K}.shortcuts.intro`)}>
+    <Dialog open={open} onClose={onClose} title={t(`${K}.shortcuts.title`)} description={t(`${K}.shortcuts.intro`)} variant="wide">
       <table className="wf-shortcuts">
         <thead>
           <tr>

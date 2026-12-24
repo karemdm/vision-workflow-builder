@@ -36,8 +36,20 @@ describe("useGraphEditor", () => {
     act(() => result.current.undo());
     expect(result.current.document.edges).toHaveLength(1);
     expect(result.current.redoAction?.kind).toBe("disconnect");
+    expect(result.current.announcement).toBe("Undone: disconnect NMS › detections from Class filter › detections.");
     act(() => result.current.redo());
     expect(result.current.document.edges).toEqual([]);
+    expect(result.current.announcement).toBe("Redone: disconnect NMS › detections from Class filter › detections.");
+    act(() => result.current.redo());
+    expect(result.current.announcement).toBe("Redone: disconnect NMS › detections from Class filter › detections.");
+  });
+
+  it("says a repeated message again, with a no-break space so the live region changes", () => {
+    const { result } = renderEditor(SINGLE);
+    act(() => result.current.move(new Map([["a", { x: 8, y: 0 }]])));
+    expect(result.current.announcement).toBe("Moved 1 block.");
+    act(() => result.current.move(new Map([["a", { x: 16, y: 0 }]])));
+    expect(result.current.announcement).toBe("Moved 1 block.\u00a0");
   });
 
   it("adds after a block, connecting the one free pair", () => {
@@ -49,12 +61,16 @@ describe("useGraphEditor", () => {
     expect(added).toEqual({ id: "class_filter", connected: true });
   });
 
-  it("duplicates, deletes, selects all, moves and tidies the selection", () => {
+  it("duplicates, deletes, selects all, moves and tidies", () => {
     const { result } = renderEditor(SINGLE);
-    act(() => result.current.duplicateSelection());
+    expect(result.current.duplicateSelection()).toEqual([]);
     expect(result.current.document.nodes).toHaveLength(1);
     act(() => result.current.selectAll());
-    act(() => result.current.duplicateSelection());
+    let copies: string[] = [];
+    act(() => {
+      copies = result.current.duplicateSelection();
+    });
+    expect(copies).toEqual(["a_2"]);
     expect(result.current.announcement).toBe("Duplicated 1 block.");
     expect([...result.current.selection.nodes]).toEqual(["a_2"]);
     act(() => result.current.move(new Map([["a_2", { x: 800, y: 0 }]])));
@@ -67,6 +83,17 @@ describe("useGraphEditor", () => {
     expect(result.current.announcement).toBe("Deleted 2 blocks.");
     act(() => result.current.deleteSelection());
     expect(result.current.undoAction?.values).toEqual({ count: 2 });
+  });
+});
+
+describe("useGraphEditor selection and checks", () => {
+  it("tidies up every block, not only the selected ones, and says so", () => {
+    const { result } = renderEditor();
+    act(() => result.current.move(new Map([["f", { x: 2000, y: 2000 }]])));
+    act(() => result.current.setSelection({ nodes: new Set(["s", "n"]), edges: new Set() }));
+    act(() => result.current.tidy());
+    expect(savedPosition(result.current.document.nodes[0]?.ui ?? {})).toEqual({ x: 0, y: 0 });
+    expect(result.current.announcement).toBe("Tidied up.");
   });
 
   it("deletes selected connections and says so", () => {

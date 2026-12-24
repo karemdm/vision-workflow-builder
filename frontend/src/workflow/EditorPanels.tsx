@@ -1,0 +1,162 @@
+import { useRef, useState, type ReactNode } from "react";
+import { useTranslation } from "react-i18next";
+import { Link, useSearchParams } from "react-router";
+import { Info, PanelLeftClose, PanelLeftOpen } from "lucide-react";
+import { Dialog } from "../components/Dialog";
+import { IconButton } from "../components/IconButton";
+import { pageHref } from "../navigation/pages";
+import { BlockPalette, type BlockPaletteProps } from "./BlockPalette";
+import { K } from "./nodeText";
+import { PARAMS, withoutView } from "./viewport";
+
+/**
+ * The parts of the editor around the canvas (split from WorkflowEditor): the read-only banners, the palette beside
+ * the canvas on desktops, and the two dialogs that show the palette (the tablet drawer and quick add).
+ */
+
+/**
+ * Builds the URL query that opens a version: the newest one opens as "latest" (no number), and the view of the
+ * previous graph is dropped so the new one fits the screen.
+ * @param current - The current query.
+ * @param number - The version to open.
+ * @param newest - The newest version number.
+ * @returns The new query.
+ */
+export function versionQuery(current: URLSearchParams, number: number, newest: number): URLSearchParams {
+  const next = withoutView(current);
+  if (number === newest) {
+    next.delete(PARAMS.version);
+  } else {
+    next.set(PARAMS.version, String(number));
+  }
+  return next;
+}
+
+/**
+ * An information banner at the top of the editor: icon, sentence and an optional action.
+ * @param props - The message and the action.
+ * @returns The banner.
+ */
+export function EditorBanner({ message, action }: { message: string; action?: ReactNode }): ReactNode {
+  return (
+    <div className="wf-banner" role="status">
+      <Info aria-hidden="true" className="wf-banner__icon" />
+      <p>{message}</p>
+      {action}
+    </div>
+  );
+}
+
+/** Props of {@link EditorBanners}. */
+export interface EditorBannersProps {
+  phone: boolean;
+  archived: boolean;
+  number: number;
+  newest: number;
+  projectId: string;
+}
+
+/**
+ * The read-only banners (screen spec §3.4): phone, archived project, older version.
+ * @param props - Why the workflow is read-only.
+ * @returns The banners.
+ */
+export function EditorBanners({ phone, archived, number, newest, projectId }: EditorBannersProps): ReactNode {
+  const { t } = useTranslation();
+  const [params] = useSearchParams();
+  return (
+    <>
+      {phone && <EditorBanner message={t(`${K}.readOnly.phone`)} />}
+      {archived && (
+        <EditorBanner
+          message={t(`${K}.readOnly.archived`)}
+          action={
+            <Link className="link" to={pageHref("projectSettings", { pid: projectId })}>
+              {t(`${K}.readOnly.openSettings`)}
+            </Link>
+          }
+        />
+      )}
+      {number < newest && (
+        <EditorBanner
+          message={t(`${K}.readOnly.older`, { number, latest: newest })}
+          action={
+            <Link className="link" to={{ search: versionQuery(params, newest, newest).toString() }}>
+              {t(`${K}.readOnly.openLatest`)}
+            </Link>
+          }
+        />
+      )}
+    </>
+  );
+}
+
+/**
+ * The palette beside the canvas on desktops, with its hide button in the header; it collapses to a rail that only holds the button to open it again.
+ * @param props - The palette.
+ * @returns The side panel.
+ */
+export function PalettePanel({ palette }: { palette: ReactNode }): ReactNode {
+  const { t } = useTranslation();
+  const [open, setOpen] = useState(true);
+  const toggle = (
+    <IconButton
+      label={t(open ? `${K}.regions.hidePalette` : `${K}.regions.showPalette`)}
+      icon={open ? PanelLeftClose : PanelLeftOpen}
+      aria-expanded={open}
+      tooltipPlacement={open ? "bottom-end" : "right"}
+      onClick={() => setOpen(!open)}
+    />
+  );
+  return open ? (
+    <div className="wf-side">
+      <div className="wf-side__panel">
+        <div className="wf-side__head">
+          <span className="wf-side__title" aria-hidden="true">
+            {t(`${K}.regions.palette`)}
+          </span>
+          {toggle}
+        </div>
+        {palette}
+      </div>
+    </div>
+  ) : (
+    <div className="wf-side wf-side--rail">{toggle}</div>
+  );
+}
+
+/** Props of {@link PaletteDialogs}. */
+export interface PaletteDialogsProps {
+  /** The palette both dialogs show. */
+  palette: BlockPaletteProps;
+  /** Whether the tablet blocks drawer is open. */
+  drawer: boolean;
+  /** Whether quick add is open. */
+  quickAdd: boolean;
+  /** Closes whichever is open. */
+  onClose: () => void;
+}
+
+/**
+ * The tablet blocks drawer and quick add. Both show the palette and open with the focus in its search, so typing
+ * filters at once and Enter adds the first match (screen spec §4.1). Row tooltips open below the rows, so they stay
+ * inside the dialog.
+ * @param props - The palette and the open state of each dialog.
+ * @returns The two dialogs.
+ */
+export function PaletteDialogs(props: PaletteDialogsProps): ReactNode {
+  const { palette: paletteProps, drawer, quickAdd, onClose } = props;
+  const { t } = useTranslation();
+  const search = useRef<HTMLInputElement>(null);
+  const palette = <BlockPalette {...paletteProps} searchRef={search} tooltipPlacement="bottom-start" />;
+  return (
+    <>
+      <Dialog open={drawer} onClose={onClose} title={t(`${K}.regions.palette`)} variant="drawer-start" initialFocusRef={search}>
+        {palette}
+      </Dialog>
+      <Dialog open={quickAdd} onClose={onClose} title={t(`${K}.quickAdd.title`)} initialFocusRef={search}>
+        {palette}
+      </Dialog>
+    </>
+  );
+}

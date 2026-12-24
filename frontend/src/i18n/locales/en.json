@@ -803,7 +803,9 @@
       "unknownBlock": "Unknown block: {ref}",
       "classes": "classes: {list}",
       "moreClasses": "+{count}",
-      "optional": "optional"
+      "optional": "optional",
+      "copy": "{title} (copy)",
+      "copyNumber": "{title} (copy {number})"
     },
     "port": {
       "tooltip": "{kind} — {description}.",
@@ -880,7 +882,8 @@
       "done": "Connected {source} to {target}.",
       "disconnect": "Disconnect",
       "current": "Current connections",
-      "none": "No port of another block fits this one."
+      "none": "No port of another block fits this one.",
+      "hideOthers": "{count, plural, one {Hide the other one} other {Hide the others}}"
     },
     "history": {
       "add": "add {block}",
@@ -895,7 +898,11 @@
       "added": "Added {block}.",
       "disconnected": "Disconnected {source} from {target}.",
       "deletedEdges": "{count, plural, one {Deleted # connection.} other {Deleted # connections.}}",
-      "duplicated": "{count, plural, one {Duplicated # block.} other {Duplicated # blocks.}}"
+      "duplicated": "{count, plural, one {Duplicated # block.} other {Duplicated # blocks.}}",
+      "moved": "{count, plural, one {Moved # block.} other {Moved # blocks.}}",
+      "tidied": "Tidied up.",
+      "undone": "Undone: {action}.",
+      "redone": "Redone: {action}."
     },
     "deleted": "{count, plural, one {Deleted # block.} other {Deleted # blocks.}}",
     "shortcuts": {

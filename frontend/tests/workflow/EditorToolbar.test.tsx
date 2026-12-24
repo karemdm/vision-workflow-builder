@@ -47,7 +47,8 @@ describe("EditorToolbar", () => {
   it("switches between the canvas and the list view", () => {
     const props = renderToolbar();
     fireEvent.click(screen.getByRole("button", { name: "Fit to screen" }));
-    expect(screen.getByText("100%")).toBeInTheDocument();
+    // Above 60 % the zoom value has no tooltip, so it is plain text and not a toolbar item.
+    expect(screen.getByText("100%")).not.toHaveAttribute("data-wf-toolbar-item");
     fireEvent.click(screen.getByRole("button", { name: "List view" }));
     expect(props.onToggleListView).toHaveBeenCalled();
   });

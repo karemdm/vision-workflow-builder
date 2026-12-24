@@ -1,4 +1,5 @@
 import { useMemo, useState, type Dispatch, type SetStateAction } from "react";
+import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import { indexByRef } from "./blockCatalog";
 import { record, redo, startHistory, undo, type History } from "./editHistory";
@@ -16,7 +17,7 @@ import {
   type Point,
 } from "./graphEdit";
 import { buildGraph, type GraphView } from "./graphModel";
-import { K, linkText, titlesOf } from "./nodeText";
+import { K, copyLabels, linkText, titlesOf } from "./nodeText";
 import { needsLayout, tidyLayout } from "./tidyLayout";
 import type { BlockType, Endpoint, WorkflowDocument } from "./workflowApi";
 
@@ -57,13 +58,25 @@ export interface GraphEditor {
   disconnect: (edgeId: string) => void;
   move: (positions: ReadonlyMap<string, Point>) => void;
   deleteSelection: () => void;
-  duplicateSelection: () => void;
+  /** Duplicates the selected blocks and selects the copies; returns their ids (none when nothing was copied). */
+  duplicateSelection: () => string[];
+  /** Tidies up every block (screen spec §4.6). */
   tidy: () => void;
   selectAll: () => void;
   undo: () => void;
   redo: () => void;
   check: (source: Endpoint, target: Endpoint) => ConnectCheck;
   options: (from: Endpoint, side: "input" | "output") => ConnectOption[];
+}
+
+/**
+ * Names an edit for people: the undo and redo tooltips and the "Undone: …" message.
+ * @param action - The edit, or undefined.
+ * @param t - The translation function.
+ * @returns The text, or undefined when there is no edit.
+ */
+export function actionText(action: EditAction | undefined, t: TFunction): string | undefined {
+  return action === undefined ? undefined : t(`${K}.history.${action.kind}`, action.values);
 }
 
 /** The history, the live-region message and the guarded edit of {@link useGraphEditor}. */
@@ -73,13 +86,13 @@ interface EditCore {
   announce: (message: string) => void;
   /** Runs an edit, unless read-only; returns false when it was refused. */
   edit: (change: (current: WorkflowDocument) => WorkflowDocument, action: EditAction, message?: string) => boolean;
-  /** Steps through the history (undo or redo), unless read-only; returns whether it did. */
-  travel: (step: typeof undo) => boolean;
+  /** Undoes or redoes the last step, unless read-only, and announces it; returns whether it did. */
+  travel: (direction: "undo" | "redo") => boolean;
 }
 
 /**
  * Keeps the undo history and the announcement; while read-only every edit is refused and "This workflow is
- * read-only." is announced once.
+ * read-only." is announced once. The same message twice in a row gets a no-break space, so it is read again.
  * @param initial - The opened document.
  * @param blocks - The block catalog (to tidy a document without positions).
  * @param readOnly - Whether editing is refused.
@@ -92,65 +105,55 @@ function useEditCore(initial: WorkflowDocument, blocks: readonly BlockType[], re
   );
   const [announcement, setAnnouncement] = useState("");
   const [toldReadOnly, setToldReadOnly] = useState(false);
+  const announce = (message: string): void => setAnnouncement((current) => (message !== "" && current === message ? `${message}\u00a0` : message));
   const edit: EditCore["edit"] = (change, action, message) => {
     if (readOnly) {
       if (!toldReadOnly) {
         setToldReadOnly(true);
-        setAnnouncement(t(`${K}.readOnly.announce`));
+        announce(t(`${K}.readOnly.announce`));
       }
       return false;
     }
     setHistory((current) => record(current, change(current.present), action));
     if (message !== undefined) {
-      setAnnouncement(message);
+      announce(message);
     }
     return true;
   };
-  const travel: EditCore["travel"] = (step) => {
-    if (!readOnly) {
-      setHistory(step);
+  const travel: EditCore["travel"] = (direction) => {
+    const step = (direction === "undo" ? history.past : history.future).at(-1);
+    if (readOnly || step === undefined) {
+      return false;
     }
-    return !readOnly;
+    setHistory(direction === "undo" ? undo : redo);
+    announce(t(`${K}.announce.${direction === "undo" ? "undone" : "redone"}`, { action: actionText(step.action, t) }));
+    return true;
   };
-  return { history, announcement, announce: setAnnouncement, edit, travel };
+  return { history, announcement, announce, edit, travel };
+}
+
+/** What the edit builders need from {@link useGraphEditor}. */
+interface EditContext {
+  document: WorkflowDocument;
+  graph: GraphView;
+  blocks: readonly BlockType[];
+  selection: Selection;
+  setSelection: Dispatch<SetStateAction<Selection>>;
+  edit: EditCore["edit"];
+  t: TFunction;
 }
 
 /**
- * Keeps the document being edited with its undo history and the selection (screen spec §4). A document without
- * positions is tidied once when it opens. While read-only every edit is refused and "This workflow is read-only." is
- * announced once.
- * @param initial - The opened document.
- * @param blocks - The block catalog.
- * @param readOnly - Whether editing is refused (older version, phone).
- * @returns The editor.
+ * The edits of single elements: add, connect, disconnect and move, each announced.
+ * @param context - The document, the catalog, the selection and the guarded edit.
+ * @returns The edit functions.
  */
-export function useGraphEditor(initial: WorkflowDocument, blocks: readonly BlockType[], readOnly: boolean): GraphEditor {
-  const { t } = useTranslation();
-  const { history, announcement, announce, edit, travel } = useEditCore(initial, blocks, readOnly);
-  const [selection, setSelection] = useState<Selection>(NO_SELECTION);
-  const document = history.present;
-  const graph = useMemo(() => buildGraph(document, blocks), [document, blocks]);
-  const byRef = useMemo(() => indexByRef(blocks), [blocks]);
+function elementEdits({ document, graph, blocks, setSelection, edit, t }: EditContext): Pick<GraphEditor, "add" | "connect" | "disconnect" | "move"> {
   const titles = titlesOf(graph.nodes, t);
   const name = (endpoint: Endpoint): string => linkText(endpoint, titles, t);
-  const step = (direction: typeof undo): void => {
-    if (travel(direction)) {
-      setSelection(NO_SELECTION);
-    }
-  };
-
   return {
-    document,
-    graph,
-    readOnly,
-    selection,
-    setSelection,
-    undoAction: readOnly ? undefined : history.past.at(-1)?.action,
-    redoAction: readOnly ? undefined : history.future.at(-1)?.action,
-    announcement,
-    announce,
     add: (block, point, after) => {
-      const result = after === undefined ? { ...addNode(document, block, point), connected: false } : addAfter(document, blocks, block, after);
+      const result = after === undefined ? { ...addNode(document, blocks, block, point), connected: false } : addAfter(document, blocks, block, after);
       const blockName = t(block.name_key, { defaultValue: block.type });
       if (!edit(() => result.document, { kind: "add", values: { block: blockName } }, t(`${K}.announce.added`, { block: blockName }))) {
         return undefined;
@@ -170,8 +173,20 @@ export function useGraphEditor(initial: WorkflowDocument, blocks: readonly Block
       }
     },
     move: (positions) => {
-      edit((current) => moveNodes(current, positions), { kind: "move", values: { count: positions.size } });
+      const count = positions.size;
+      edit((current) => moveNodes(current, positions), { kind: "move", values: { count } }, t(`${K}.announce.moved`, { count }));
     },
+  };
+}
+
+/**
+ * The edits of the selection and of the whole graph: delete, duplicate, select all and Tidy up, each announced.
+ * @param context - The document, the catalog, the selection and the guarded edit.
+ * @returns The edit functions.
+ */
+function selectionEdits(context: EditContext): Pick<GraphEditor, "deleteSelection" | "duplicateSelection" | "tidy" | "selectAll"> {
+  const { document, graph, blocks, selection, setSelection, edit, t } = context;
+  return {
     deleteSelection: () => {
       const count = selection.nodes.size;
       const edges = selection.edges.size;
@@ -185,20 +200,59 @@ export function useGraphEditor(initial: WorkflowDocument, blocks: readonly Block
     },
     duplicateSelection: () => {
       if (selection.nodes.size === 0) {
-        return;
+        return [];
       }
-      const result = duplicateNodes(document, selection.nodes);
+      const result = duplicateNodes(document, selection.nodes, copyLabels(graph.nodes, selection.nodes, t));
       const count = result.ids.length;
-      if (edit(() => result.document, { kind: "duplicate", values: { count } }, t(`${K}.announce.duplicated`, { count }))) {
-        setSelection({ nodes: new Set(result.ids), edges: new Set() });
+      if (!edit(() => result.document, { kind: "duplicate", values: { count } }, t(`${K}.announce.duplicated`, { count }))) {
+        return [];
       }
+      setSelection({ nodes: new Set(result.ids), edges: new Set() });
+      return result.ids;
     },
     tidy: () => {
-      edit((current) => tidyLayout(current, blocks, selection.nodes.size > 1 ? selection.nodes : undefined), { kind: "tidy", values: {} });
+      edit((current) => tidyLayout(current, blocks), { kind: "tidy", values: {} }, t(`${K}.announce.tidied`));
     },
     selectAll: () => setSelection({ nodes: new Set(document.nodes.map((node) => node.id)), edges: new Set() }),
-    undo: () => step(undo),
-    redo: () => step(redo),
+  };
+}
+
+/**
+ * Keeps the document being edited with its undo history and the selection (screen spec §4). A document without
+ * positions is tidied once when it opens. Every edit, undo and redo is announced in the polite live region (§8.3).
+ * While read-only every edit is refused and "This workflow is read-only." is announced once.
+ * @param initial - The opened document.
+ * @param blocks - The block catalog.
+ * @param readOnly - Whether editing is refused (older version, phone).
+ * @returns The editor.
+ */
+export function useGraphEditor(initial: WorkflowDocument, blocks: readonly BlockType[], readOnly: boolean): GraphEditor {
+  const { t } = useTranslation();
+  const { history, announcement, announce, edit, travel } = useEditCore(initial, blocks, readOnly);
+  const [selection, setSelection] = useState<Selection>(NO_SELECTION);
+  const document = history.present;
+  const graph = useMemo(() => buildGraph(document, blocks), [document, blocks]);
+  const byRef = useMemo(() => indexByRef(blocks), [blocks]);
+  const context: EditContext = { document, graph, blocks, selection, setSelection, edit, t };
+  const step = (direction: "undo" | "redo"): void => {
+    if (travel(direction)) {
+      setSelection(NO_SELECTION);
+    }
+  };
+  return {
+    document,
+    graph,
+    readOnly,
+    selection,
+    setSelection,
+    undoAction: readOnly ? undefined : history.past.at(-1)?.action,
+    redoAction: readOnly ? undefined : history.future.at(-1)?.action,
+    announcement,
+    announce,
+    ...elementEdits(context),
+    ...selectionEdits(context),
+    undo: () => step("undo"),
+    redo: () => step("redo"),
     check: (source, target) => checkConnection(document, byRef, source, target),
     options: (from, side) => connectOptions(document, byRef, from, side),
   };

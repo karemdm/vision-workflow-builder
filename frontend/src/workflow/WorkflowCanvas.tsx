@@ -13,7 +13,7 @@ import {
 } from "@xyflow/react";
 import { BlockNode, type BlockFlowNode } from "./BlockNode";
 import { BLOCK_DRAG_TYPE } from "./BlockPalette";
-import { REGION_ATTRIBUTE, canvasShortcut, editShortcut, moveInNode } from "./editorKeys";
+import { REGION_ATTRIBUTE, canvasShortcut, editShortcut, focusBlock, moveInCanvas, moveInNode } from "./editorKeys";
 import { mergeNodes, toFlowEdges, toFlowNodes } from "./flowElements";
 import { GRID, type Point } from "./graphEdit";
 import { K } from "./nodeText";
@@ -107,7 +107,7 @@ function useFlowState(editor: GraphEditor) {
 function useCanvasInput({ editor, onQuickAdd, onDropBlock }: WorkflowCanvasProps) {
   const flow = useReactFlow();
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>): void => {
-    if (moveInNode(event)) {
+    if (moveInNode(event) || moveInCanvas(event, editor.graph.nodes.map((node) => node.id))) {
       return;
     }
     const handled = canvasShortcut(event, {
@@ -122,13 +122,19 @@ function useCanvasInput({ editor, onQuickAdd, onDropBlock }: WorkflowCanvasProps
     });
     if (!handled) {
       // Deleting removes the focused block or connection: focus moves to the canvas so the place and Ctrl+Z stay.
+      // Duplicating moves the focus to the first copy, which is the one selected.
       const canvas = event.currentTarget;
       editShortcut(event, {
         deleteSelection: () => {
           editor.deleteSelection();
           canvas.focus();
         },
-        duplicate: editor.duplicateSelection,
+        duplicate: () => {
+          const [first] = editor.duplicateSelection();
+          if (first !== undefined) {
+            focusBlock(canvas, first);
+          }
+        },
         selectAll: editor.selectAll,
         clearSelection: () => editor.setSelection(NO_SELECTION),
         tidy: editor.tidy,
@@ -153,7 +159,8 @@ function useCanvasInput({ editor, onQuickAdd, onDropBlock }: WorkflowCanvasProps
 }
 
 /**
- * The workflow canvas (screen spec §2.1, §4, §5): blocks in topological Tab order, then the edges; a dot grid; zoom
+ * The workflow canvas (screen spec §2.1, §4, §5): Tab visits the blocks in topological order, then the edges, then the
+ * zoom control; a dot grid; zoom
  * 25 %–200 % with the view kept in the URL; the floating zoom control and the keyboard shortcuts of §8.2. Unless the
  * workflow is read-only, blocks move (snapped to an 8-unit grid, one undo step per drag or arrow key), ports connect
  * by dragging (refused with the reason when incompatible), palette rows drop onto it, and Delete, Ctrl/⌘+A,
@@ -217,6 +224,8 @@ export function WorkflowCanvas(props: WorkflowCanvasProps): ReactNode {
           "node.a11yDescription.default": t(readOnly ? `${K}.canvas.nodeHelpReadOnly` : `${K}.canvas.nodeHelp`),
           "node.a11yDescription.keyboardDisabled": t(`${K}.canvas.nodeHelpReadOnly`),
           "edge.a11yDescription.default": t(readOnly ? `${K}.canvas.edgeHelpReadOnly` : `${K}.canvas.edgeHelp`),
+          // React Flow's own move message is English and assertive; the editor announces moves politely instead.
+          "node.a11yDescription.ariaLiveMessage": () => "",
         }}
       >
         <Background variant={BackgroundVariant.Dots} gap={GRID_GAP} className="wf-canvas__grid" />

@@ -1,5 +1,5 @@
 import { indexByRef } from "./blockCatalog";
-import { NODE_WIDTH, savedPosition, topologicalOrder } from "./graphModel";
+import { NODE_WIDTH, buildGraph, nodeHeight, savedPosition, topologicalOrder } from "./graphModel";
 import type { BlockType, DocumentEdge, DocumentNode, Endpoint, WorkflowDocument } from "./workflowApi";
 
 /**
@@ -182,16 +182,36 @@ export function snap(point: Point): Point {
   return { x: Math.round(point.x / GRID) * GRID, y: Math.round(point.y / GRID) * GRID };
 }
 
+/** The box a block takes on the canvas. */
+interface Box extends Point {
+  width: number;
+  height: number;
+}
+
 /**
- * Finds a free spot near a point: the point itself, or offset by 24 units down and right until no block starts there.
+ * Tells whether two boxes overlap.
+ * @param a - One box.
+ * @param b - The other box.
+ * @returns True when they share some area.
+ */
+function overlaps(a: Box, b: Box): boolean {
+  return a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
+}
+
+/**
+ * Finds a free spot near a point (screen spec §4.1): the point itself, or offset by 24 units down and right until the
+ * new block's box overlaps no other block.
  * @param document - The document.
+ * @param catalog - The block catalog (the height of a block depends on its ports).
  * @param point - The wished spot.
+ * @param block - The block to place.
  * @returns The spot, snapped to the grid.
  */
-export function freeSpot(document: WorkflowDocument, point: Point): Point {
-  const taken = document.nodes.flatMap((node) => savedPosition(node.ui) ?? []);
+export function freeSpot(document: WorkflowDocument, catalog: readonly BlockType[], point: Point, block: BlockType): Point {
+  const taken = buildGraph(document, catalog).nodes.map((view): Box => ({ x: view.x, y: view.y, width: NODE_WIDTH, height: nodeHeight(view) }));
+  const height = nodeHeight({ inputs: block.inputs, outputs: block.outputs, classSet: block.class_slot ? [] : null });
   let spot = snap(point);
-  while (taken.some((position) => Math.abs(position.x - spot.x) < GRID && Math.abs(position.y - spot.y) < GRID)) {
+  while (taken.some((box) => overlaps(box, { ...spot, width: NODE_WIDTH, height }))) {
     spot = { x: spot.x + ADD_OFFSET, y: spot.y + ADD_OFFSET };
   }
   return spot;
@@ -200,13 +220,15 @@ export function freeSpot(document: WorkflowDocument, point: Point): Point {
 /**
  * Adds a block at a point (moved to a free spot); a block with a class slot starts with no class.
  * @param document - The document.
+ * @param catalog - The block catalog.
  * @param block - The catalog block.
  * @param point - Where to place it.
  * @returns The new document and the id of the new node.
  */
-export function addNode(document: WorkflowDocument, block: BlockType, point: Point): { document: WorkflowDocument; id: string } {
+export function addNode(document: WorkflowDocument, catalog: readonly BlockType[], block: BlockType, point: Point): { document: WorkflowDocument; id: string } {
   const id = freeId(new Set(document.nodes.map((node) => node.id)), block.type);
-  const node: DocumentNode = { id, block: block.ref, params: {}, class_set: block.class_slot ? [] : null, ui: { position: freeSpot(document, point) } };
+  const position = freeSpot(document, catalog, point, block);
+  const node: DocumentNode = { id, block: block.ref, params: {}, class_set: block.class_slot ? [] : null, ui: { position } };
   return { document: { ...document, nodes: [...document.nodes, node] }, id };
 }
 
@@ -236,9 +258,14 @@ export function moveNodes(document: WorkflowDocument, positions: ReadonlyMap<str
  * Duplicates nodes with new ids, offset by 24 units, with copies of the edges between them (none to the outside).
  * @param document - The document.
  * @param ids - The nodes to copy.
+ * @param labels - The title of each copy, by the id of its original (so a copy can be told from it); none keeps the label.
  * @returns The new document and the ids of the copies.
  */
-export function duplicateNodes(document: WorkflowDocument, ids: ReadonlySet<string>): { document: WorkflowDocument; ids: string[] } {
+export function duplicateNodes(
+  document: WorkflowDocument,
+  ids: ReadonlySet<string>,
+  labels: ReadonlyMap<string, string> = new Map(),
+): { document: WorkflowDocument; ids: string[] } {
   const taken = new Set(document.nodes.map((node) => node.id));
   const copies = new Map<string, string>();
   const nodes = document.nodes
@@ -248,7 +275,9 @@ export function duplicateNodes(document: WorkflowDocument, ids: ReadonlySet<stri
       taken.add(id);
       copies.set(node.id, id);
       const position = savedPosition(node.ui) ?? { x: 0, y: 0 };
-      return { ...structuredClone(node), id, ui: { ...structuredClone(node.ui), position: { x: position.x + ADD_OFFSET, y: position.y + ADD_OFFSET } } };
+      const label = labels.get(node.id);
+      const ui = { ...structuredClone(node.ui), position: { x: position.x + ADD_OFFSET, y: position.y + ADD_OFFSET }, ...(label === undefined ? {} : { label }) };
+      return { ...structuredClone(node), id, ui };
     });
   const edgeIds = new Set(document.edges.map((edge) => edge.id));
   const edges = document.edges.flatMap((edge): DocumentEdge[] => {
@@ -305,7 +334,7 @@ export function addAfter(
 ): { document: WorkflowDocument; id: string; connected: boolean } {
   const previous = document.nodes.find((node) => node.id === after);
   const position = savedPosition(previous?.ui ?? {}) ?? { x: 0, y: 0 };
-  const added = addNode(document, block, { x: position.x + NODE_WIDTH + AFTER_GAP, y: position.y });
+  const added = addNode(document, catalog, block, { x: position.x + NODE_WIDTH + AFTER_GAP, y: position.y });
   const pairs = candidatePairs(added.document, indexByRef(catalog), after, added.id);
   if (pairs.length !== 1) {
     return { ...added, connected: false };

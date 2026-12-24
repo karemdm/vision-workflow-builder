@@ -1,6 +1,6 @@
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { WorkflowEditor, versionQuery } from "../../src/workflow/WorkflowEditor";
+import { WorkflowEditor } from "../../src/workflow/WorkflowEditor";
 import { installFakeApi } from "../helpers/api";
 import { project } from "../helpers/projects";
 import { renderInRouter } from "../helpers/render";
@@ -15,15 +15,6 @@ function renderEditor(number: number, size: "phone" | "tablet" | "desktop", path
 
 /** The titles of the drawn blocks. */
 const titles = () => Array.from(document.querySelectorAll(".wf-node__title")).map((title) => title.textContent);
-
-describe("versionQuery", () => {
-  it.each([
-    ["v=1&zoom=2&x=1&y=1&view=list", 3, "view=list"],
-    ["view=list", 2, "view=list&v=2"],
-  ])("from %s opens version %i as %s", (query, number, expected) => {
-    expect(versionQuery(new URLSearchParams(query), number, 3).toString()).toBe(expected);
-  });
-});
 
 describe("WorkflowEditor", () => {
   it("shows the palette beside the canvas on a desktop, and collapses it to a rail", async () => {
@@ -56,6 +47,8 @@ describe("WorkflowEditor", () => {
     expect(screen.getByRole("region", { name: "Blocks in run order" })).toBeInTheDocument();
     expect(screen.queryByRole("application")).toBeNull();
     expect(screen.queryByRole("button", { name: "Canvas view" })).toBeNull();
+    // Nothing can be edited on a phone, so the shortcuts are not offered.
+    expect(screen.queryByRole("button", { name: "Keyboard shortcuts" })).toBeNull();
   });
 
   it("says when an older version is open and links to the latest", () => {

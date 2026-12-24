@@ -15,13 +15,16 @@ describe("ZoomControls", () => {
     expect(controls().getByRole("button", { name: disabled })).toBeDisabled();
   });
 
-  it("suggests the list view in the zoom tooltip below 60 % only", async () => {
+  it("below 60 % only, takes focus with a name and suggests the list view in its tooltip", async () => {
     const { unmount } = renderCanvas(undefined, { path: "/?zoom=0.5&x=0&y=0" });
     await waitFor(() => expect(controls().getByText("50%")).toHaveAccessibleDescription("At this zoom blocks show only their titles. Try the list view."));
+    expect(controls().getByText("50%")).toHaveAttribute("tabindex", "0");
+    expect(controls().getByText("50%")).toHaveAccessibleName("Zoom 50%");
     unmount();
     renderCanvas(undefined, { path: "/?zoom=0.6&x=0&y=0" });
     await waitFor(() => expect(controls().getByText("60%")).toBeInTheDocument());
     expect(controls().getByText("60%")).not.toHaveAccessibleDescription();
+    expect(controls().getByText("60%")).not.toHaveAttribute("tabindex");
   });
 
   it("zooms in, out and fits from its buttons", async () => {
@@ -33,10 +36,5 @@ describe("ZoomControls", () => {
     await waitFor(() => expect(controls().getByText("100%")).toBeInTheDocument());
     fireEvent.click(controls().getByRole("button", { name: "Fit to screen" }));
     expect(controls().getByRole("button", { name: "Fit to screen" })).toBeEnabled();
-  });
-
-  it("lets the keyboard reach the zoom value and its tooltip", async () => {
-    renderCanvas(undefined, { path: "/?zoom=1&x=0&y=0" });
-    await waitFor(() => expect(controls().getByText("100%")).toHaveAttribute("tabindex", "0"));
   });
 });

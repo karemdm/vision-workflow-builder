@@ -20,6 +20,9 @@ describe("ConnectDialog", () => {
     const dialog = screen.getByRole("dialog", { name: "Connect detections (Class filter) to…" });
     const option = within(dialog).getByRole("button", { name: /NMS › detections \(detections\)/ });
     expect(option).toHaveTextContent("replaces Score and size filter › detections");
+    // It opens on the first option; the port already feeds Score and size filter, so that one is not offered again.
+    expect(option).toHaveFocus();
+    expect(within(dialog).queryByRole("button", { name: /^Score and size filter › detections/ })).toBeNull();
     fireEvent.click(option);
     expect(hook.result.current.document.edges.map((entry) => entry.id)).toContain("f.detections-n.detections");
     expect(onClose).toHaveBeenCalled();
@@ -27,6 +30,7 @@ describe("ConnectDialog", () => {
 
   it("connects from an input, and disconnects its current connection", () => {
     const { hook } = renderDialog({ endpoint: { node: "s", port: "detections" }, side: "input" });
+    expect(screen.getByRole("heading", { name: "Current connections" })).toBeVisible();
     const current = screen.getByRole("list", { name: "Current connections" });
     expect(current).toHaveTextContent("Class filter › detections");
     fireEvent.click(within(current).getByRole("button", { name: "Disconnect" }));
@@ -39,6 +43,8 @@ describe("ConnectDialog", () => {
     expect(toggle).toHaveAttribute("aria-expanded", "false");
     fireEvent.click(toggle);
     expect(screen.getAllByText("Needs boolean; this is detections.")).toHaveLength(2);
+    expect(toggle).toHaveTextContent("Hide the others");
+    expect(toggle).toHaveAttribute("aria-expanded", "true");
   });
 
   it("says when no port of another block fits", () => {
