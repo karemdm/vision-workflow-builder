@@ -207,7 +207,7 @@ def plan_from_analysis(
                 for edge in analysis.edges
                 if edge.target.node == node_id
             ),
-            key=lambda item: item.port,
+            key=lambda item: (item.port, keys[item.source_node], item.source_port),
         )
         params = analysis.params[node_id].model_dump(mode="json")
         if block.spec.class_slot and node_id not in versions:

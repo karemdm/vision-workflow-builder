@@ -5,9 +5,20 @@ from vision_workflow_builder.workflow.blocks.class_filter import ClassFilter
 from vision_workflow_builder.workflow.blocks.crop import Crop
 from vision_workflow_builder.workflow.blocks.nms import Nms
 from vision_workflow_builder.workflow.blocks.score_size_filter import ScoreSizeFilter
+from vision_workflow_builder.workflow.blocks.slice import Slice
+from vision_workflow_builder.workflow.blocks.stitch import Stitch
 from vision_workflow_builder.workflow.registry import BlockRegistry
 
-__all__ = ["AttachLabels", "ClassFilter", "Crop", "Nms", "ScoreSizeFilter", "builtin_registry"]
+__all__ = [
+    "AttachLabels",
+    "ClassFilter",
+    "Crop",
+    "Nms",
+    "ScoreSizeFilter",
+    "Slice",
+    "Stitch",
+    "builtin_registry",
+]
 
 
 def builtin_registry() -> BlockRegistry:
@@ -16,4 +27,4 @@ def builtin_registry() -> BlockRegistry:
     Returns:
         A new registry (callers may register more blocks into it).
     """
-    return BlockRegistry([ClassFilter(), ScoreSizeFilter(), Nms(), Crop(), AttachLabels()])
+    return BlockRegistry([ClassFilter(), ScoreSizeFilter(), Nms(), Crop(), AttachLabels(), Slice(), Stitch()])

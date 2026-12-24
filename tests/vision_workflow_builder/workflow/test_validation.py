@@ -4,6 +4,8 @@ import pytest
 from tests.fixtures.workflow.blocks import (
     cascade_workflow,
     edge,
+    fan_in_registry,
+    fan_in_workflow,
     gated_workflow,
     make_catalog,
     make_registry,
@@ -233,3 +235,13 @@ def test_input_blocks_cannot_be_gated() -> None:
     """A gate edge into an input block is refused: input blocks always run."""
     workflow = changed(gated_workflow(), edges=(edge("x", "cond.signal", "in.when"),))
     assert summary(issues_of(workflow)) == [("workflow_block_rule", "in", "x", "when")]
+
+
+def test_multiple_input_takes_several_edges_but_other_inputs_do_not() -> None:
+    """Stitch's detections input accepts two edges; its single-edge tiles input refuses a second."""
+    workflow = fan_in_workflow()
+    assert validate_workflow(workflow, fan_in_registry(), make_catalog()) == []
+    extra = changed(workflow, edges=(edge("x", "cut.tiles", "join.tiles"),))
+    assert summary(validate_workflow(extra, fan_in_registry(), make_catalog())) == [
+        ("workflow_input_already_connected", "join", "x", "tiles")
+    ]

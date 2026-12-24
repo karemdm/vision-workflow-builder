@@ -58,6 +58,8 @@ def output(name: str = "out") -> tuple[PortSpec, ...]:
         ((PortSpec("a", PortKind.IMAGE), PortSpec("a", PortKind.IMAGE)), output(), BlockCategory.LOGIC),
         ((), (), BlockCategory.LOGIC),
         ((PortSpec("a", PortKind.IMAGE),), output(), BlockCategory.INPUT),
+        ((PortSpec("a", PortKind.IMAGE, multiple=True),), output(), BlockCategory.LOGIC),
+        ((), (PortSpec("o", PortKind.DETECTIONS, multiple=True),), BlockCategory.LOGIC),
     ],
 )
 def test_block_spec_rejects_bad_ports(

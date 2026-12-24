@@ -36,6 +36,8 @@ def spec_of(block_type: str, category: BlockCategory) -> BlockSpec[EmptyParams]:
         ("nms", "layers"),
         ("crop", "crop"),
         ("attach_labels", "tags"),
+        ("slice", "grid-3x3"),
+        ("stitch", "combine"),
     ],
 )
 def test_builtin_overrides(block_type: str, icon: str) -> None:

@@ -606,6 +606,39 @@ def parse_port_value(data: object) -> PortValueBase:
     return AnyPortValue.model_validate(data).root
 
 
+MERGEABLE_KINDS = frozenset(
+    {PortKind.TILES, PortKind.CROPS, PortKind.DETECTIONS, PortKind.INSTANCES, PortKind.CLASSIFICATIONS}
+)
+"""Kinds whose value is a list of ``items``; an input of such a kind may take several edges."""
+
+
+def merge_values(values: Sequence[PortValueBase]) -> PortValueBase:
+    """Join the values of several edges that feed one input into a single value.
+
+    The items are concatenated in the order of ``values``. The result is skipped (marked with the
+    first gate) only when every value is skipped, so a block with a multi-edge input still sees the
+    branches that did run.
+
+    Args:
+        values: One or more values of the same mergeable kind, in the order of their edges.
+
+    Returns:
+        The only value when there is one, otherwise a new value with every item.
+
+    Raises:
+        TypeError: If the kind cannot be merged or the kinds differ.
+    """
+    first = values[0]
+    if len(values) == 1:
+        return first
+    if first.kind not in MERGEABLE_KINDS or any(value.kind != first.kind for value in values):
+        raise TypeError(f"cannot merge values of kinds {sorted({value.kind for value in values})}")
+    items = tuple(item for value in values for item in getattr(value, "items"))  # noqa: B009
+    live = [value for value in values if not value.is_skipped]
+    skipped_by = None if live else first.skipped_by
+    return first.model_copy(update={"items": items, "skipped_by": skipped_by})
+
+
 def instances_to_detections(value: PortValueBase) -> PortValueBase:
     """Adapt instances to detections by dropping the masks.
 

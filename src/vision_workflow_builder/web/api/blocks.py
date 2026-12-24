@@ -29,7 +29,7 @@ def port_response(port: PortSpec, required: bool) -> BlockPortResponse:
     Returns:
         The response item.
     """
-    return BlockPortResponse(name=port.name, kind=port.kind.value, required=required)
+    return BlockPortResponse(name=port.name, kind=port.kind.value, required=required, multiple=port.multiple)
 
 
 def block_response(block: BlockType[Any]) -> BlockTypeResponse:

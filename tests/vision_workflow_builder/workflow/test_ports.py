@@ -29,6 +29,7 @@ from vision_workflow_builder.workflow.ports import (
     can_connect,
     empty_value,
     instances_to_detections,
+    merge_values,
     parse_box,
     parse_chain,
     parse_port_value,
@@ -215,3 +216,22 @@ def test_rle_zero_length_runs_are_merged_to_the_canonical_form(
     mask = RleMask(width=total, height=1 if total else 0, counts=counts)
     assert mask.counts == canonical
     assert mask.model_dump(mode="json")["counts"] == list(canonical)
+
+
+def test_merge_values_joins_items_in_order() -> None:
+    """One value is returned as is; several are concatenated; skipped only when all are skipped."""
+    first = DetectionsValue(items=(Detection(box=Box(0, 0, 1, 1), class_id="a"),))
+    second = DetectionsValue(items=(Detection(box=Box(2, 2, 3, 3), class_id="b"),))
+    assert merge_values([first]) is first
+    assert merge_values([first, second]).items == first.items + second.items  # type: ignore[attr-defined]
+    gone = DetectionsValue(skipped_by="g")
+    assert merge_values([gone, first]).skipped_by is None
+    assert merge_values([gone, DetectionsValue(skipped_by="h")]) == gone
+
+
+def test_merge_values_refuses_other_kinds() -> None:
+    """Only list kinds of one kind merge."""
+    with pytest.raises(TypeError):
+        merge_values([BooleanValue(), BooleanValue()])
+    with pytest.raises(TypeError):
+        merge_values([DetectionsValue(), CropsValue()])

@@ -83,7 +83,15 @@ def test_duplicate_and_unknown_blocks_are_coded_errors() -> None:
 
 
 BASE = "/api/v1/projects"
-BUILTIN = ["attach_labels@1", "class_filter@1", "crop@1", "nms@1", "score_size_filter@1"]
+BUILTIN = [
+    "attach_labels@1",
+    "class_filter@1",
+    "crop@1",
+    "nms@1",
+    "score_size_filter@1",
+    "slice@1",
+    "stitch@1",
+]
 
 
 def chain() -> Workflow:
@@ -123,7 +131,7 @@ def test_blocks_run_in_the_engine() -> None:
     original image the four boxes do not overlap and all stay.
     """
     registry = builtin_registry()
-    for block in (ImageInput(), Slice(), FakeDetect()):
+    for block in (ImageInput(), FakeDetect()):
         registry.register(block)
     workflow = chain()
     result = execute(
@@ -137,7 +145,7 @@ def test_blocks_run_in_the_engine() -> None:
 def test_skipped_branch_skips_the_blocks() -> None:
     """A false gate on the class filter skips it and everything after it, with typed empty outputs."""
     registry = builtin_registry()
-    for block in (ImageInput(), Slice(), FakeDetect(), Condition()):
+    for block in (ImageInput(), FakeDetect(), Condition()):
         registry.register(block)
     base = chain()
     workflow = Workflow(
@@ -160,7 +168,7 @@ def test_skipped_branch_skips_the_blocks() -> None:
 def test_validate_endpoint_knows_the_builtin_blocks(tmp_path: Path) -> None:
     """The default app accepts a workflow with the blocks and reports the unconnected input only."""
     app = create_app(Settings(workspace_dir=tmp_path), runtime=True)
-    for block in (ImageInput(), Slice(), FakeDetect()):
+    for block in (ImageInput(), FakeDetect()):
         app.state.blocks.register(block)
     with TestClient(app, base_url="http://localhost") as client:
         pid = client.post(BASE, json={"name": "P"}).json()["id"]

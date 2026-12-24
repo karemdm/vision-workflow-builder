@@ -197,7 +197,7 @@ def edge_issue(edge: Edge, nodes: dict[str, Node], analysis: WorkflowAnalysis) -
 
 
 def check_edges(workflow: Workflow, nodes: dict[str, Node], analysis: WorkflowAnalysis) -> None:
-    """Check edge ids, ends, kinds and that each input has at most one edge.
+    """Check edge ids, ends, kinds and that each input has at most one edge (unless it is ``multiple``).
 
     Args:
         workflow: The workflow.
@@ -220,7 +220,8 @@ def check_edges(workflow: Workflow, nodes: dict[str, Node], analysis: WorkflowAn
         if edge.source.node not in analysis.blocks or edge.target.node not in analysis.blocks:
             continue
         target = (edge.target.node, edge.target.port)
-        if target in fed:
+        port = analysis.blocks[edge.target.node].spec.input_port(edge.target.port)
+        if target in fed and not (port is not None and port.multiple):
             analysis.issues.append(
                 ValidationIssue(
                     Code.INPUT_ALREADY_CONNECTED,
