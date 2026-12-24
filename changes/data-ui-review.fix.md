@@ -1,0 +1,1 @@
+Hardens the Data screens: import polling stops on errors and on every final status, stale cursors fall back to the first page, tasks report `job_count` and `jobs_accepted` in one query, and the import form follows the server bounds with better focus and accessibility.

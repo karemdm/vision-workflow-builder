@@ -27,8 +27,9 @@ export function readResult(result: Record<string, unknown> | null): ImportResult
 }
 
 /**
- * Follows the import activity: progress while it waits and runs, a link to the new task when it is done, the error
- * when it fails.
+ * Follows the import activity: progress while it waits and runs, a link to the new task when it is done, and a
+ * message with a way forward when it failed, was cancelled or was interrupted. An activity that is not an import of
+ * this project is shown as not found, and the saved form is kept.
  * @param props - The project, the activity and the handlers.
  * @returns The progress view.
  */
@@ -42,7 +43,7 @@ export function ImportProgress({ projectId, activityId, onDone, restartTo }: Imp
       onDone();
     }
   }, [done, onDone]);
-  if (query.isError) {
+  if (activity === undefined && query.isError) {
     const missing = query.error instanceof ApiError && query.error.status === 404;
     return (
       <div className="data-alert" role="alert">
@@ -56,16 +57,18 @@ export function ImportProgress({ projectId, activityId, onDone, restartTo }: Imp
     return <p role="status">{t("import.confirm.loading")}</p>;
   }
   const result = done ? readResult(activity.result) : null;
+  const active = activity.status === "waiting" || activity.status === "running";
   return (
     <div className="data-step" aria-live="polite">
       <h2 className="data-section__title">{t("import.progress.title")}</h2>
       <p>
         <ActivityStatusBadge status={activity.status} />
       </p>
-      {(activity.status === "waiting" || activity.status === "running" || activity.status === "interrupted") && (
+      {(active || done) && <p>{t(`import.progress.status.${activity.status as "waiting" | "running" | "done"}`)}</p>}
+      {active && (
         <>
           <progress className="data-progress" max={1} value={activity.progress} aria-label={t("import.progress.bar")} />
-          <p className="data-muted">{activity.message}</p>
+          {activity.message !== "" && <p className="data-muted">{activity.message}</p>}
         </>
       )}
       {result !== null && (
@@ -79,9 +82,18 @@ export function ImportProgress({ projectId, activityId, onDone, restartTo }: Imp
           </div>
         </>
       )}
-      {(activity.status === "failed" || activity.status === "cancelled") && (
+      {done && result === null && (
         <div className="data-alert" role="alert">
-          <p>{t(activity.status === "failed" ? "import.progress.failed" : "import.progress.cancelled")}</p>
+          <p>{t("import.progress.noTask")}</p>
+          <div className="data-actions">
+            <ButtonLink to={dataPaths.tasks(projectId)}>{t("import.progress.allTasks")}</ButtonLink>
+            <ButtonLink to={restartTo}>{t("import.progress.again")}</ButtonLink>
+          </div>
+        </div>
+      )}
+      {(activity.status === "failed" || activity.status === "cancelled" || activity.status === "interrupted") && (
+        <div className="data-alert" role="alert">
+          <p>{t(`import.progress.${activity.status}`)}</p>
           <ButtonLink to={restartTo}>{t("import.progress.again")}</ButtonLink>
         </div>
       )}

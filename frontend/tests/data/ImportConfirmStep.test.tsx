@@ -47,6 +47,26 @@ describe("ImportConfirmStep", () => {
     expect(screen.queryByText("Samples")).not.toBeInTheDocument();
   });
 
+  it.each([
+    [true, true],
+    [false, false],
+    [undefined, false],
+  ])("shows the partial-estimate notice only when truncated is %s", async (truncated, shown) => {
+    installFakeApi(() => preview({ truncated }));
+    renderInRouter(<ImportConfirmStep {...props()} />);
+    await screen.findByText("120 items");
+    expect(screen.queryByText(/covers only part of the source/) !== null).toBe(shown);
+  });
+
+  it("replaces Import with Import running and a link to the progress while an import is running", async () => {
+    installFakeApi(() => preview());
+    renderInRouter(<ImportConfirmStep {...props({ runningTo: { search: "?step=confirm&activity=a1" } })} />);
+    await screen.findByText("120 items");
+    expect(screen.queryByRole("button", { name: "Import" })).not.toBeInTheDocument();
+    expect(screen.getByText("Import running")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "View progress" })).toHaveAttribute("href", "/?step=confirm&activity=a1");
+  });
+
   it("keeps Import disabled until the preview is in and while starting", async () => {
     installFakeApi(() => preview());
     const { unmount } = renderInRouter(<ImportConfirmStep {...props()} />);
@@ -60,6 +80,9 @@ describe("ImportConfirmStep", () => {
     expect(screen.getByRole("button", { name: "Import" })).toBeDisabled();
   });
 
+});
+
+describe("ImportConfirmStep refusals", () => {
   it("sends a refused path back to the Source step", async () => {
     installFakeApi(() => envelope(400, "path_unsafe", { field: "path" }));
     const step = props();

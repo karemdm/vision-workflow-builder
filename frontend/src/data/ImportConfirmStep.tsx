@@ -20,6 +20,8 @@ export interface ImportConfirmStepProps {
   stepTo: (step: "source" | "settings" | "confirm") => { search: string };
   /** Reports the field the server refused, so its step shows the error next to it. */
   onFieldError: (error: unknown) => void;
+  /** Link to the progress of an import this screen already started and that has not finished, if any. */
+  runningTo?: { search: string } | null;
 }
 
 /**
@@ -85,6 +87,7 @@ export function ImportConfirmStep({
   onStart,
   stepTo,
   onFieldError,
+  runningTo = null,
 }: ImportConfirmStepProps): ReactNode {
   const { t } = useTranslation();
   const query = useImportPreview(projectId, request);
@@ -94,7 +97,9 @@ export function ImportConfirmStep({
   const preview = query.data;
   return (
     <div className="data-step">
-      <h2 className="data-section__title">{t("import.confirm.title")}</h2>
+      <h2 className="data-section__title" data-step-heading tabIndex={-1}>
+        {t("import.confirm.title")}
+      </h2>
       {query.isPending && <p role="status">{t("import.confirm.loading")}</p>}
       {error !== null && error !== undefined && (
         <div className="data-alert" role="alert">
@@ -110,6 +115,11 @@ export function ImportConfirmStep({
       {preview !== undefined && (
         <>
           <PreviewFacts preview={preview} />
+          {preview.truncated === true && (
+            <p className="data-muted" role="note">
+              {t("import.confirm.truncated")}
+            </p>
+          )}
           {preview.samples.length > 0 && (
             <section aria-labelledby="import-samples">
               <h3 id="import-samples" className="data-subtitle">
@@ -128,9 +138,18 @@ export function ImportConfirmStep({
       )}
       <div className="data-actions">
         <ButtonLink to={stepTo("settings")}>{t("import.back")}</ButtonLink>
-        <Button variant="primary" disabled={preview === undefined || starting} onClick={onStart}>
-          {t("import.start")}
-        </Button>
+        {runningTo === null ? (
+          <Button variant="primary" disabled={preview === undefined || starting} onClick={onStart}>
+            {t("import.start")}
+          </Button>
+        ) : (
+          <>
+            <span role="status">{t("import.confirm.running")}</span>
+            <ButtonLink variant="primary" to={runningTo}>
+              {t("import.confirm.viewProgress")}
+            </ButtonLink>
+          </>
+        )}
       </div>
     </div>
   );

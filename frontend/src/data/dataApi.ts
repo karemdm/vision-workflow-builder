@@ -35,6 +35,8 @@ export interface Task {
   source_kind: SourceKind;
   job_size: number;
   item_count: number;
+  job_count: number;
+  jobs_accepted: number;
   created_at: string;
   updated_at: string;
 }
@@ -111,6 +113,8 @@ export interface ImportPreview {
   estimated_jobs: number;
   estimated_bytes: number;
   samples: string[];
+  /** True when the estimate covers only part of the source (the server stopped counting). */
+  truncated?: boolean;
 }
 
 /** Result of a finished `data.import` activity. */

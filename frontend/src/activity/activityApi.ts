@@ -48,6 +48,21 @@ export const SECTION_QUERIES: Readonly<Record<ActivitySectionId, SectionQuery>> 
   interrupted: { statuses: ["interrupted"], sort: "updated_at", order: "desc" },
 };
 
+/** Statuses after which an activity does not change by itself: finished ones and interrupted ones. */
+export const FINAL_STATUSES: readonly ActivityStatus[] = [
+  ...SECTION_QUERIES.done.statuses,
+  ...SECTION_QUERIES.interrupted.statuses,
+];
+
+/**
+ * Tells whether an activity status is final.
+ * @param status - The status.
+ * @returns True when the activity will not change without someone acting on it.
+ */
+export function isFinalStatus(status: ActivityStatus): boolean {
+  return FINAL_STATUSES.includes(status);
+}
+
 /**
  * Builds the path of one activity action.
  * @param id - Activity id.

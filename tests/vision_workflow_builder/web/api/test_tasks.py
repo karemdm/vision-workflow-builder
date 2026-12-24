@@ -153,3 +153,18 @@ def test_task_and_job_lists_reject_bad_sort(app: FastAPI, client: TestClient) ->
     assert client.get(f"{PROJECTS}/{pid}/tasks", params={"sort": "item_count"}).status_code == 422
     assert client.get(f"{TASKS}/{task_id}/jobs", params={"sort": "assignee"}).status_code == 422
     assert client.get(f"{TASKS}/{task_id}/jobs", params={"stage": "nope"}).status_code == 422
+
+
+def test_task_responses_carry_job_counts_from_one_aggregate_query(app: FastAPI, client: TestClient) -> None:
+    """List and detail report job totals and accepted jobs; a task without jobs counts zero."""
+    pid = seed_project(app, "p")
+    made = seed_task(app, pid, "a", items=5, job_size=2)
+    seed_task(app, pid, "b", items=1, job_size=2)
+    url = f"{JOBS}/{made.jobs[0].id}/actions"
+    for action in ("start", "finish", "start", "accept"):
+        assert client.post(url, json={"action": action}).status_code == 200
+    by_name = {item["name"]: item for item in client.get(f"{PROJECTS}/{pid}/tasks").json()["items"]}
+    assert (by_name["a"]["job_count"], by_name["a"]["jobs_accepted"]) == (3, 1)
+    assert (by_name["b"]["job_count"], by_name["b"]["jobs_accepted"]) == (1, 0)
+    detail = client.get(f"{TASKS}/{made.task.id}").json()
+    assert (detail["job_count"], detail["jobs_accepted"]) == (3, 1)

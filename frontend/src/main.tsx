@@ -12,6 +12,7 @@ import "./styles/base.css";
 import "./styles/components.css";
 import "./styles/layout.css";
 import "./styles/projects.css";
+import "./styles/data.css";
 
 /**
  * Starts the app in an element: loads preferences, creates the translations and the router, and renders.

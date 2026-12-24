@@ -8,6 +8,7 @@ import { pickTab } from "../navigation/paths";
 import { useProjectId } from "../navigation/useProjectId";
 import { PageHeader } from "../pages/PageHeader";
 import { patchSearch } from "./dataParams";
+import { useFocusFirstInvalid, useStepFocus } from "./importFocus";
 import { ImportConfirmStep } from "./ImportConfirmStep";
 import { ImportProgress } from "./ImportProgress";
 import { SettingsStep, SourceStep } from "./ImportSteps";
@@ -17,6 +18,7 @@ import {
   clearForm,
   loadForm,
   saveForm,
+  sessionForms,
   serverFieldErrors,
   stepOf,
   toRequest,
@@ -26,7 +28,8 @@ import {
   type ImportForm,
   type ImportStep,
 } from "./importForm";
-import { useStartImport } from "./useData";
+import { useImportActivity, useStartImport } from "./useData";
+import { isFinalStatus } from "../activity/activityApi";
 
 /** Query parameter that holds the import activity once it has started. */
 export const ACTIVITY_PARAM = "activity";
@@ -37,23 +40,19 @@ export const ACTIVITY_PARAM = "activity";
  * @returns The form, its errors and the setters.
  */
 export function useImportForm(projectId: string) {
-  const [form, setForm] = useState<ImportForm>(() => loadForm(window.sessionStorage, projectId));
+  const [form, setForm] = useState<ImportForm>(() => loadForm(sessionForms(), projectId));
   const [errors, setErrors] = useState<FieldErrors>({});
   const change = useCallback(
     <K extends ImportField>(field: K, value: ImportForm[K]) => {
-      setForm((current) => {
-        const next = { ...current, [field]: value };
-        saveForm(window.sessionStorage, projectId, next);
-        return next;
-      });
-      setErrors((current) => {
-        return Object.fromEntries(Object.entries(current).filter(([name]) => name !== field));
-      });
+      const next = { ...form, [field]: value };
+      setForm(next);
+      saveForm(sessionForms(), projectId, next);
+      setErrors((current) => Object.fromEntries(Object.entries(current).filter(([name]) => name !== field)));
     },
-    [projectId],
+    [form, projectId],
   );
   const reset = useCallback(() => {
-    clearForm(window.sessionStorage, projectId);
+    clearForm(sessionForms(), projectId);
     setForm(DEFAULT_FORM);
     setErrors({});
   }, [projectId]);
@@ -73,11 +72,21 @@ export function ImportPage(): ReactNode {
   const [params] = useSearchParams();
   const { form, errors, setErrors, change, reset } = useImportForm(projectId);
   const start = useStartImport(projectId);
+  const { reset: resetStart } = start;
+  const [startedId, setStartedId] = useState<string | null>(null);
+  const started = useImportActivity(projectId, startedId);
+  const [attempt, setAttempt] = useState(0);
   const step = pickTab(params.get("step"), IMPORT_STEPS) as ImportStep;
   const activityId = params.get(ACTIVITY_PARAM);
   const tabs = buildPageTabs("dataImport", { pid: projectId }, search, t);
   const stepTo = (target: ImportStep) => ({ search: patchSearch(search, { step: target, [ACTIVITY_PARAM]: null }) });
   const onDone = useCallback(() => reset(), [reset]);
+  const runningTo =
+    startedId !== null && started.data !== undefined && !isFinalStatus(started.data.status)
+      ? { search: patchSearch(search, { step: "confirm", [ACTIVITY_PARAM]: startedId }) }
+      : null;
+  useStepFocus(step, resetStart);
+  useFocusFirstInvalid(attempt);
 
   /** Moves to the next step when the fields of the current one are valid; otherwise shows their errors. */
   const goNext = () => {
@@ -86,13 +95,18 @@ export function ImportPage(): ReactNode {
     setErrors(here);
     if (Object.keys(here).length === 0) {
       void navigate(stepTo(IMPORT_STEPS[IMPORT_STEPS.indexOf(step) + 1] ?? "confirm"));
+    } else {
+      setAttempt((count) => count + 1);
     }
   };
 
   /** Starts the import and puts its activity in the URL; a refused field is shown on its step. */
   const begin = () => {
     start.mutate(toRequest(form), {
-      onSuccess: (activity) => void navigate({ search: patchSearch(search, { step: "confirm", [ACTIVITY_PARAM]: activity.id }) }),
+      onSuccess: (activity) => {
+        setStartedId(activity.id);
+        void navigate({ search: patchSearch(search, { step: "confirm", [ACTIVITY_PARAM]: activity.id }) });
+      },
     });
   };
 
@@ -127,6 +141,7 @@ export function ImportPage(): ReactNode {
           onStart={begin}
           stepTo={stepTo}
           onFieldError={(error) => setErrors(serverFieldErrors(error))}
+          runningTo={runningTo}
         />
       )}
     </div>

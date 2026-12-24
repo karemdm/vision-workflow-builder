@@ -26,7 +26,17 @@ describe("ItemsGrid", () => {
     expect(await screen.findByText("b.jpg")).toBeInTheDocument();
     expect(requests[0]?.url.search).toBe("?limit=24");
     await userEvent.click(screen.getByRole("link", { name: "Next page" }));
-    expect(router.state.location.search).toBe("?icursor=n1");
+    expect(router.state.location.search).toBe("?icursor=n1&icursor_n=2");
+    expect(screen.getByText(/of 50/)).toHaveTextContent("3–4 of 50 results");
+  });
+
+  it("is busy while the page loads and goes back to the first page when the cursor leads nowhere", async () => {
+    installFakeApi((request) => (request.url.searchParams.has("cursor") ? paged([]) : paged([item()])));
+    const { router } = renderInRouter(<ItemsGrid taskId="t1" />, { path: "/?icursor=gone&icursor_n=48" });
+    expect(screen.getByRole("region", { name: "Items" })).toHaveAttribute("aria-busy", "true");
+    await screen.findByText("a.jpg");
+    expect(router.state.location.search).toBe("");
+    expect(screen.getByRole("region", { name: "Items" })).toHaveAttribute("aria-busy", "false");
   });
 
   it("filters by job from the URL and clears the filter", async () => {

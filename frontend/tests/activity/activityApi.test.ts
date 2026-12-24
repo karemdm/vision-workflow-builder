@@ -2,11 +2,25 @@ import { describe, expect, it } from "vitest";
 import {
   cancelActivity,
   discardActivity,
+  isFinalStatus,
   listActivities,
   moveActivity,
   resumeActivity,
 } from "../../src/activity/activityApi";
 import { activity, installFakeApi, page, requests, statusesOf } from "../helpers/api";
+
+describe("isFinalStatus", () => {
+  it.each([
+    ["done", true],
+    ["failed", true],
+    ["cancelled", true],
+    ["interrupted", true],
+    ["running", false],
+    ["waiting", false],
+  ] as const)("%s is %s", (status, expected) => {
+    expect(isFinalStatus(status)).toBe(expected);
+  });
+});
 
 describe("listActivities", () => {
   it("asks for the statuses and order of the section", async () => {

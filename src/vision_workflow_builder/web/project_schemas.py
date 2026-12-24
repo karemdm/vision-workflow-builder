@@ -89,6 +89,8 @@ class TaskResponse(StrictModel):
         source_kind: Where the data came from.
         job_size: Maximum items per job.
         item_count: Number of items.
+        job_count: Number of annotation jobs.
+        jobs_accepted: Number of jobs in the accepted stage.
         created_at: Creation time (UTC).
         updated_at: Time of the last change (UTC).
     """
@@ -99,6 +101,8 @@ class TaskResponse(StrictModel):
     source_kind: SourceKind
     job_size: int
     item_count: int
+    job_count: int
+    jobs_accepted: int
     created_at: datetime
     updated_at: datetime
 

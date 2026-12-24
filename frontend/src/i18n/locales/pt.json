@@ -529,9 +529,10 @@
     "import": "Importar",
     "retry": "Tentar de novo",
     "pager": {
-      "summary": "Mostrando {count, number} de {total, number}{estimate, select, yes {+} other {}}",
+      "summary": "{from, number}–{to, number} de {total, plural, one {# resultado} other {# resultados}}{estimate, select, yes {+} other {}}",
       "first": "Primeira página",
-      "next": "Próxima página"
+      "next": "Próxima página",
+      "total": "{total, plural, one {# resultado} other {# resultados}}{estimate, select, yes {+} other {}}"
     },
     "sources": {
       "folder": "Pasta",
@@ -539,9 +540,9 @@
       "video": "Vídeo"
     },
     "tasks": {
-      "purpose": "Cada importação cria uma tarefa: seus itens e os jobs de anotação cortados dela.",
-      "caption": "Tarefas do projeto",
-      "pager": "Páginas de tarefas",
+      "purpose": "Cada importação cria uma task: seus itens e os jobs de anotação cortados dela.",
+      "caption": "Tasks do projeto",
+      "pager": "Páginas de tasks",
       "columns": {
         "name": "Nome",
         "source": "Origem",
@@ -552,27 +553,28 @@
       "itemCount": "{count, plural, one {# item} other {# itens}}",
       "jobsProgress": "{done, number} de {total, number}",
       "unknown": "—",
-      "empty": "Nenhuma tarefa ainda. Importe uma pasta de imagens ou um vídeo para criar a primeira.",
-      "loadError": "Não foi possível carregar as tarefas."
+      "empty": "Nenhuma task ainda. Importe uma pasta de imagens ou um vídeo para criar a primeira.",
+      "loadError": "Não foi possível carregar as tasks."
     },
     "task": {
-      "title": "Tarefa",
-      "back": "Todas as tarefas",
-      "purposeLoading": "Carregando a tarefa.",
+      "title": "Task",
+      "back": "Todas as tasks",
+      "purposeLoading": "Carregando a task.",
       "purpose": "De {source}: {items, plural, one {# item} other {# itens}}, até {size, number} por job.",
-      "notFound": "Esta tarefa não existe neste projeto.",
-      "loadError": "Não foi possível carregar esta tarefa."
+      "notFound": "Esta task não existe neste projeto.",
+      "loadError": "Não foi possível carregar esta task.",
+      "purposeMissing": "Nada para mostrar aqui."
     },
     "jobs": {
       "title": "Jobs de anotação",
-      "caption": "Jobs de anotação da tarefa",
+      "caption": "Jobs de anotação da task",
       "pager": "Páginas de jobs",
       "sequence": "Job {sequence, number}",
       "range": "{first, number}–{last, number} ({count, plural, one {# item} other {# itens}})",
       "unassigned": "Sem responsável",
       "viewItems": "Ver itens",
-      "viewItemsOf": "Ver os itens do job {sequence, number}",
-      "empty": "Esta tarefa não tem jobs.",
+      "viewItemsOf": "Ver itens do job {sequence, number}",
+      "empty": "Esta task não tem jobs.",
       "emptyFiltered": "Nenhum job corresponde a estes filtros.",
       "loadError": "Não foi possível carregar os jobs.",
       "columns": {
@@ -617,7 +619,8 @@
         "frame": "Frame"
       },
       "frameIndex": "frame {index, number}"
-    }
+    },
+    "loading": "Carregando…"
   },
   "import": {
     "stepsLabel": "Etapas da importação",
@@ -634,7 +637,7 @@
     },
     "settings": {
       "title": "Como cortar os dados?",
-      "name": "Nome da tarefa",
+      "name": "Nome da task",
       "nameHint": "Opcional. Se ficar vazio, usa o nome da pasta ou do arquivo.",
       "jobSize": "Itens por job",
       "jobSizeHint": "Um job é a fatia que as pessoas anotam e revisam; 50 é um bom começo.",
@@ -652,7 +655,7 @@
         "jpg": "JPEG (arquivos menores)",
         "png": "PNG (sem perdas)"
       },
-      "nearDuplicate": "Distância de quase-duplicata",
+      "nearDuplicate": "Distância de near-duplicate",
       "nearDuplicateHint": "O quanto dois frames devem se parecer para serem agrupados. Menor agrupa só frames quase idênticos; frames agrupados nunca se separam entre train e validation."
     },
     "confirm": {
@@ -663,7 +666,7 @@
         "folder": "Pasta de imagens",
         "video": "Arquivo de vídeo"
       },
-      "name": "Nome da tarefa",
+      "name": "Nome da task",
       "files": "Arquivos encontrados",
       "filesValue": "{count, plural, one {# arquivo compatível} other {# arquivos compatíveis}}, {unsupported, number} não compatíveis",
       "video": "Vídeo",
@@ -680,19 +683,30 @@
       "fixSource": "Corrigir o caminho",
       "fixSettings": "Corrigir as configurações",
       "incomplete": "Alguns valores estão faltando ou são inválidos. Volte a Origem ou a Configurações para corrigir.",
-      "goToSource": "Ir para Origem"
+      "goToSource": "Ir para Origem",
+      "truncated": "Esta estimativa cobre só parte da origem; os números reais podem ser maiores.",
+      "running": "Importação em andamento",
+      "viewProgress": "Ver progresso"
     },
     "progress": {
       "title": "Importando",
       "bar": "Progresso da importação",
       "summary": "Importados {items, plural, one {# item} other {# itens}} em {jobs, plural, one {# job} other {# jobs}}.",
       "skipped": "{count, plural, one {# arquivo foi ignorado} other {# arquivos foram ignorados}}.",
-      "openTask": "Abrir a tarefa",
+      "openTask": "Abrir a task",
       "failed": "A importação falhou e nada foi adicionado. Confira a origem e tente de novo.",
       "cancelled": "A importação foi cancelada.",
       "again": "Iniciar nova importação",
       "notFound": "Esta importação não foi encontrada. Ela pode ter sido removida.",
-      "loadError": "Não foi possível ler o progresso da importação."
+      "loadError": "Não foi possível ler o progresso da importação.",
+      "status": {
+        "waiting": "Aguardando a vez na fila.",
+        "running": "Importando os arquivos.",
+        "done": "A importação terminou."
+      },
+      "interrupted": "A importação foi interrompida antes de terminar. Confira as tasks e inicie de novo se precisar.",
+      "noTask": "A importação terminou, mas não informou uma task. Veja a lista de tasks ou inicie uma nova importação.",
+      "allTasks": "Todas as tasks"
     },
     "errors": {
       "path_unsafe": "Este caminho não é permitido. Use um caminho absoluto dentro das pastas que o app pode ler, sem \"..\".",
@@ -707,7 +721,9 @@
         "positive": "Digite um número maior que zero.",
         "nonNegative": "Digite zero ou mais.",
         "pathUnsafe": "Este caminho não é permitido ou está fora das pastas que o app pode ler.",
-        "server": "O servidor não aceitou este valor."
+        "server": "O servidor não aceitou este valor.",
+        "max": "Digite {max, number} ou menos.",
+        "tooLong": "Use no máximo {max, number} caracteres."
       }
     }
   }
