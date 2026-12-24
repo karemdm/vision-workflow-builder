@@ -2,6 +2,7 @@ import type { RouteObject } from "react-router";
 import { AppLayout } from "../layout/AppLayout";
 import { AppShell } from "../layout/AppShell";
 import { ProjectLayout } from "../layout/ProjectLayout";
+import { DATA_ELEMENTS, DATA_EXTRA_ROUTES } from "../data/dataRoutes";
 import { PAGE_IDS, getPage, type PageId } from "../navigation/pages";
 import { ActivityPage } from "../pages/ActivityPage";
 import { NotFoundPage } from "../pages/NotFoundPage";
@@ -22,7 +23,7 @@ const BUILT_PAGES: readonly PageId[] = ["projects", "wizard"];
  */
 export function pageRoute(id: PageId): RouteObject {
   const { path } = getPage(id);
-  const element = <PlaceholderPage key={id} pageId={id} />;
+  const element = DATA_ELEMENTS[id] ?? <PlaceholderPage key={id} pageId={id} />;
   return path === "" ? { index: true, element } : { path, element };
 }
 
@@ -63,6 +64,7 @@ export function createRoutes(): RouteObject[] {
           errorElement: <RouteErrorPage />,
           children: [
             ...scopeRoutes("project"),
+            ...DATA_EXTRA_ROUTES,
             { path: "label", element: <RedirectKeepingLocation to="annotate" /> },
             { path: "deploy", element: <RedirectKeepingLocation to="predict" /> },
             { path: "*", element: <NotFoundPage /> },

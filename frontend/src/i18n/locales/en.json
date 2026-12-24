@@ -520,5 +520,191 @@
       "keep": "Keep draft and leave",
       "discard": "Discard draft"
     }
+  },
+  "data": {
+    "import": "Import",
+    "retry": "Try again",
+    "pager": {
+      "summary": "Showing {count, number} of {total, number}{estimate, select, yes {+} other {}}",
+      "first": "First page",
+      "next": "Next page"
+    },
+    "sources": {
+      "folder": "Folder",
+      "upload": "Upload",
+      "video": "Video"
+    },
+    "tasks": {
+      "purpose": "Every import creates a task: its items and the annotation jobs cut from it.",
+      "caption": "Tasks of the project",
+      "pager": "Task pages",
+      "columns": {
+        "name": "Name",
+        "source": "Source",
+        "items": "Items",
+        "jobs": "Jobs done",
+        "created": "Created"
+      },
+      "itemCount": "{count, plural, one {# item} other {# items}}",
+      "jobsProgress": "{done, number} of {total, number}",
+      "unknown": "—",
+      "empty": "No tasks yet. Import a folder of images or a video to create the first one.",
+      "loadError": "Could not load the tasks."
+    },
+    "task": {
+      "title": "Task",
+      "back": "All tasks",
+      "purposeLoading": "Loading the task.",
+      "purpose": "From {source}: {items, plural, one {# item} other {# items}}, up to {size, number} per job.",
+      "notFound": "This task does not exist in this project.",
+      "loadError": "Could not load this task."
+    },
+    "jobs": {
+      "title": "Annotation jobs",
+      "caption": "Annotation jobs of the task",
+      "pager": "Job pages",
+      "sequence": "Job {sequence, number}",
+      "range": "{first, number}–{last, number} ({count, plural, one {# item} other {# items}})",
+      "unassigned": "Unassigned",
+      "viewItems": "View items",
+      "viewItemsOf": "View the items of job {sequence, number}",
+      "empty": "This task has no jobs.",
+      "emptyFiltered": "No job matches these filters.",
+      "loadError": "Could not load the jobs.",
+      "columns": {
+        "job": "Job",
+        "items": "Items",
+        "stage": "Stage",
+        "state": "State",
+        "assignee": "Assignee",
+        "actions": "Actions"
+      },
+      "stages": {
+        "annotation": "Annotation",
+        "validation": "Validation",
+        "accepted": "Accepted"
+      },
+      "states": {
+        "new": "New",
+        "in_progress": "In progress",
+        "completed": "Completed",
+        "rejected": "Rejected"
+      },
+      "filters": {
+        "label": "Filter jobs",
+        "stage": "Stage",
+        "state": "State",
+        "assignee": "Assignee",
+        "unassigned": "Only unassigned",
+        "any": "Any",
+        "apply": "Apply filters",
+        "clear": "Clear filters"
+      }
+    },
+    "items": {
+      "title": "Items",
+      "pager": "Item pages",
+      "empty": "No items to show.",
+      "loadError": "Could not load the items.",
+      "filteredByJob": "Showing the items of one job.",
+      "clearJob": "Show all items",
+      "kinds": {
+        "image": "Image",
+        "frame": "Frame"
+      },
+      "frameIndex": "frame {index, number}"
+    }
+  },
+  "import": {
+    "stepsLabel": "Import steps",
+    "next": "Continue",
+    "back": "Back",
+    "start": "Import",
+    "source": {
+      "title": "Where is the data?",
+      "pathLabel": "Folder or video path",
+      "pathHint": "The absolute path on the computer that runs the app.",
+      "pathPlaceholder": "/path/to/images",
+      "folderHint": "A folder: every image inside it is imported, and subfolders too when that is on.",
+      "videoHint": "A video file: frames are extracted at the rate you choose, and near-identical frames are grouped."
+    },
+    "settings": {
+      "title": "How should it be cut up?",
+      "name": "Task name",
+      "nameHint": "Optional. The folder or file name is used when empty.",
+      "jobSize": "Items per job",
+      "jobSizeHint": "A job is the slice people annotate and review; 50 is a good start.",
+      "recursive": "Include subfolders",
+      "video": "Video frames",
+      "targetFps": "Frames per second",
+      "targetFpsHint": "Only used for videos. 1 keeps one frame per second.",
+      "advanced": "Advanced settings",
+      "everyNth": "Keep every Nth frame",
+      "everyNthHint": "Optional. Replaces frames per second when set.",
+      "maxFrames": "Maximum frames",
+      "maxFramesHint": "Optional. Stops after this many frames.",
+      "frameFormat": "Frame format",
+      "formats": {
+        "jpg": "JPEG (smaller files)",
+        "png": "PNG (lossless)"
+      },
+      "nearDuplicate": "Near-duplicate distance",
+      "nearDuplicateHint": "How alike two frames must be to be grouped. Lower groups only almost identical frames; grouped frames never split across train and validation."
+    },
+    "confirm": {
+      "title": "Check before importing",
+      "loading": "Checking the source…",
+      "kind": "Source",
+      "kinds": {
+        "folder": "Folder of images",
+        "video": "Video file"
+      },
+      "name": "Task name",
+      "files": "Files found",
+      "filesValue": "{count, plural, one {# supported file} other {# supported files}}, {unsupported, number} not supported",
+      "video": "Video",
+      "videoValue": "{width, number} × {height, number} at {fps, number} fps",
+      "duration": "Duration",
+      "frames": "Frames in the video",
+      "framesValue": "{count, plural, one {# frame} other {# frames}}",
+      "items": "Items to import (estimate)",
+      "itemsValue": "{count, plural, one {# item} other {# items}}",
+      "jobs": "Jobs (estimate)",
+      "jobsValue": "{count, plural, one {# job} other {# jobs}}",
+      "disk": "Disk use (estimate)",
+      "samples": "Samples",
+      "fixSource": "Fix the path",
+      "fixSettings": "Fix the settings",
+      "incomplete": "Some values are missing or not valid. Go back to Source or Settings to fix them.",
+      "goToSource": "Go to Source"
+    },
+    "progress": {
+      "title": "Importing",
+      "bar": "Import progress",
+      "summary": "Imported {items, plural, one {# item} other {# items}} in {jobs, plural, one {# job} other {# jobs}}.",
+      "skipped": "{count, plural, one {# file was skipped} other {# files were skipped}}.",
+      "openTask": "Open the task",
+      "failed": "The import failed and nothing was added. Check the source and try again.",
+      "cancelled": "The import was cancelled.",
+      "again": "Start a new import",
+      "notFound": "This import was not found. It may have been removed.",
+      "loadError": "Could not read the progress of the import."
+    },
+    "errors": {
+      "path_unsafe": "This path is not allowed. Use an absolute path inside the folders the app may read, without \"..\".",
+      "validation_error": "Some values are not valid.",
+      "project_archived": "This project is archived, so nothing can be imported.",
+      "project_not_found": "This project does not exist.",
+      "network_error": "Could not reach the server.",
+      "generic": "The server could not do this. Try again.",
+      "field": {
+        "required": "This field is required.",
+        "integer": "Enter a whole number.",
+        "positive": "Enter a number above zero.",
+        "nonNegative": "Enter zero or more.",
+        "pathUnsafe": "This path is not allowed or is outside the folders the app may read.",
+        "server": "The server did not accept this value."
+      }
+    }
   }
 }
