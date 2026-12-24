@@ -122,3 +122,19 @@ def test_oversized_documents_are_refused(monkeypatch: pytest.MonkeyPatch) -> Non
     monkeypatch.setattr(serialization, "MAX_DOCUMENT_CHARS", 10)
     with pytest.raises(WorkflowError, match="longer than 10"):
         load_workflow('{"schema_version": 1}')
+
+
+def test_workflow_hash_ignores_later_edits_to_the_source_params() -> None:
+    """Node params and ui are copies, so editing the dicts they came from cannot change the hash."""
+    params: dict[str, Any] = {"sizes": [1, 2]}
+    ui: dict[str, Any] = {"pos": {"x": 1}}
+    document = workflow_to_document(cascade_workflow())
+    document["nodes"][0]["params"] = params
+    document["nodes"][0]["ui"] = ui
+    workflow = workflow_from_document(document)
+    digest = workflow_hash(workflow)
+    params["sizes"].append(3)
+    ui["pos"]["x"] = 9
+    assert workflow_hash(workflow) == digest
+    with pytest.raises(TypeError):
+        workflow.nodes[0].ui["pos"]["x"] = 2  # type: ignore[index]

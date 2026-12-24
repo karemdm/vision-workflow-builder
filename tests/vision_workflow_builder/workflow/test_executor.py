@@ -22,10 +22,12 @@ from vision_workflow_builder.workflow.executor import (
     NodeStatus,
     Outputs,
     execute,
+    run_cache_key,
     source_hash,
 )
 from vision_workflow_builder.workflow.freezing import thaw
 from vision_workflow_builder.workflow.graph import Workflow
+from vision_workflow_builder.workflow.planning import PlannedNode
 from vision_workflow_builder.workflow.ports import (
     BooleanValue,
     DetectionsValue,
@@ -36,6 +38,7 @@ from vision_workflow_builder.workflow.ports import (
 )
 from vision_workflow_builder.workflow.registry import BlockRegistry
 from vision_workflow_builder.workflow.serialization import dump_workflow, load_workflow
+from vision_workflow_builder.workflow.spec import BlockContext, BlockRef
 
 
 def run(workflow: Workflow, sources: dict[str, dict[str, PortValueBase]] | None = None) -> ExecutionResult:
@@ -277,3 +280,17 @@ def test_cache_key_includes_the_gates_that_skipped_the_inputs() -> None:
         assert report_rows(result) == ({"skipped_by": gate},)
         assert statuses(result)["out"] is NodeStatus.RAN
     assert len(cache) == 5  # shared slice, det and cond, plus one report per gate name
+
+
+def test_run_cache_key_changes_only_with_the_skipping_gate() -> None:
+    """Without a skipped input the planned key is kept; each gate id (and port) gives its own key."""
+    planned = PlannedNode("n", BlockRef("report", 1), {}, (), None, BlockContext("n"), False, "planned")
+    real = BooleanValue(value=True)
+    keys = {
+        run_cache_key(planned, {"gate": real, "image": real}),
+        run_cache_key(planned, {"gate": real, "image": BooleanValue(skipped_by="a")}),
+        run_cache_key(planned, {"gate": real, "image": BooleanValue(skipped_by="b")}),
+        run_cache_key(planned, {"gate": BooleanValue(skipped_by="a"), "image": real}),
+    }
+    assert run_cache_key(planned, {"gate": real}) == "planned"
+    assert len(keys) == 4 and "planned" in keys
