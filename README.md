@@ -36,7 +36,7 @@ python -m pytest -n auto
 
 Frontend (when `frontend/` exists): `cd frontend && pnpm install && pnpm lint && pnpm typecheck && pnpm test`.
 
-Contributions: [CONTRIBUTING.md](CONTRIBUTING.md). GPU testing: [docs/dev/GPU_TASKS.md](docs/dev/GPU_TASKS.md).
+Contributions: [CONTRIBUTING.md](CONTRIBUTING.md). GPU testing: [docs/dev/GPU_TASKS.md](docs/dev/GPU_TASKS.md). Current plan: [docs/dev/PHASE3_PLAN.md](docs/dev/PHASE3_PLAN.md).
 
 ## Licence
 
