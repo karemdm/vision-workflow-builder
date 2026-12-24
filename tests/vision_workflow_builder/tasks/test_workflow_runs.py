@@ -7,6 +7,7 @@ from types import SimpleNamespace
 from typing import Any
 
 import pytest
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 from tests.fixtures.workflow.blocks import cascade_workflow, model_versions
 from tests.vision_workflow_builder.workers.test_run_workflow import make_items, run_worker
@@ -103,6 +104,26 @@ def test_prepare_builds_the_worker_input(session: Session, project: SimpleNamesp
     assert [entry["item_id"] for entry in params["items"]] == [project.ids[2], project.ids[0]]
     assert Path(params["items"][0]["path"]) == project.blobs.path_for(params["items"][0]["content_hash"])
     assert Path(params["items"][0]["path"]).is_file()
+
+
+def test_prepare_treats_video_frames_like_images(session: Session, project: SimpleNamespace) -> None:
+    """A video frame item is given to the worker with its blob, exactly like an image ."""
+    task_id = session.scalars(select(Item.task_id)).first()
+    frame = Item(
+        id=new_id(),
+        task_id=task_id,
+        kind="frame",
+        position=3,
+        blob_hash=session.get(Item, project.ids[0]).blob_hash,  # type: ignore[union-attr]
+        size_bytes=1,
+        source_name="v.mp4",
+        frame_index=12,
+        timestamp_seconds=0.5,
+    )
+    session.add(frame)
+    session.flush()
+    (entry,) = prepare_run_params(session, project.blobs, project.project_id, 1, [frame.id])["items"]
+    assert entry["item_id"] == frame.id and Path(entry["path"]).is_file()
 
 
 @pytest.mark.parametrize("ids", [[], ["nope"]])

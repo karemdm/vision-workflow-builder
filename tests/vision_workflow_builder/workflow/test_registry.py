@@ -7,7 +7,6 @@ from fastapi.testclient import TestClient
 from tests.fixtures.workflow.blocks import (
     Condition,
     FakeDetect,
-    ImageInput,
     NoParams,
     Slice,
     edge,
@@ -87,6 +86,7 @@ BUILTIN = [
     "attach_labels@1",
     "class_filter@1",
     "crop@1",
+    "input@1",
     "nms@1",
     "score_size_filter@1",
     "slice@1",
@@ -98,7 +98,7 @@ def chain() -> Workflow:
     """Image -> Slice -> Detect -> Class filter -> Score/size filter -> NMS."""
     return Workflow(
         nodes=(
-            node("in", "image_input@1"),
+            node("in", "input@1"),
             node("slice", "slice@1"),
             node("det", "fake_detect@1", class_set=("car", "person")),
             node("cf", "class_filter@1", {"classes": ["car"]}),
@@ -119,7 +119,7 @@ def test_registry_lists_the_builtin_blocks_and_is_independent() -> None:
     """Every call gives a new registry with the built-in blocks; the worker uses the same ones."""
     registry = builtin_registry()
     assert [str(block.spec.ref) for block in registry] == BUILTIN
-    registry.register(ImageInput())
+    registry.register(FakeDetect())
     assert len(builtin_registry()) == len(BUILTIN)
     assert [str(block.spec.ref) for block in build_registry()] == BUILTIN
 
@@ -131,8 +131,7 @@ def test_blocks_run_in_the_engine() -> None:
     original image the four boxes do not overlap and all stay.
     """
     registry = builtin_registry()
-    for block in (ImageInput(), FakeDetect()):
-        registry.register(block)
+    registry.register(FakeDetect())
     workflow = chain()
     result = execute(
         workflow, registry, make_catalog(), {"in": image_source()}, model_versions=model_versions(workflow)
@@ -145,7 +144,7 @@ def test_blocks_run_in_the_engine() -> None:
 def test_skipped_branch_skips_the_blocks() -> None:
     """A false gate on the class filter skips it and everything after it, with typed empty outputs."""
     registry = builtin_registry()
-    for block in (ImageInput(), FakeDetect(), Condition()):
+    for block in (FakeDetect(), Condition()):
         registry.register(block)
     base = chain()
     workflow = Workflow(
@@ -168,8 +167,7 @@ def test_skipped_branch_skips_the_blocks() -> None:
 def test_validate_endpoint_knows_the_builtin_blocks(tmp_path: Path) -> None:
     """The default app accepts a workflow with the blocks and reports the unconnected input only."""
     app = create_app(Settings(workspace_dir=tmp_path), runtime=True)
-    for block in (ImageInput(), FakeDetect()):
-        app.state.blocks.register(block)
+    app.state.blocks.register(FakeDetect())
     with TestClient(app, base_url="http://localhost") as client:
         pid = client.post(BASE, json={"name": "P"}).json()["id"]
         classes = [{"name": "car"}, {"name": "person"}]

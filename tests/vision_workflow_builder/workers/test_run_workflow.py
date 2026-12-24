@@ -12,6 +12,8 @@ from tests.fixtures.workflow.blocks import (
     Counter,
     cascade_workflow,
     edge,
+    fan_in_registry,
+    input_chain_workflow,
     make_registry,
     model_versions,
     node,
@@ -279,3 +281,20 @@ def test_main_reads_the_activity_folder_from_argv(tmp_path: Path, capsys: pytest
     (activity / SPEC_FILE_NAME).write_text(json.dumps(spec), encoding="utf-8")
     assert main([sys.argv[0], str(activity)]) == 1
     assert "workflow_unknown_block" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("item_ids", [["img0", "img1"], ["video1-f000012", "video1-f000013"]])
+def test_input_block_feeds_images_and_video_frames(tmp_path: Path, item_ids: list[str]) -> None:
+    """The real Input block gets each item (an image or a video frame, both blobs) of the run."""
+    activity = tmp_path / "act"
+    items = [
+        item | {"item_id": item_id}
+        for item, item_id in zip(make_items(tmp_path / "i", 2), item_ids, strict=True)
+    ]
+    code, messages = run_worker(activity, make_params(input_chain_workflow(), items), fan_in_registry())
+    assert code == 0 and result_of(messages)["done"] == 2
+    for item in items:
+        document = stored(activity, item["item_id"])
+        trace = {entry["node"]: entry["status"] for entry in document["trace"]}
+        assert document["content_hash"] == item["content_hash"] and trace["in"] == "source"
+        assert trace["nms"] == "ran" and document["outputs"]["nms"]["detections"]["items"]

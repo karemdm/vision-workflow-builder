@@ -520,9 +520,8 @@ def gated_workflow(gate_class: str = "person") -> Workflow:
 
 
 def fan_in_registry() -> BlockRegistry:
-    """Build a registry with the built-in blocks plus the fake input and detector."""
+    """Build a registry with the built-in blocks (Input included) plus the fake detector."""
     registry = builtin_registry()
-    registry.register(ImageInput())
     registry.register(FakeDetect())
     return registry
 
@@ -539,7 +538,7 @@ def fan_in_workflow(swap_edges: bool = False) -> Workflow:
     joins = [edge("e4", "d1.detections", "join.detections"), edge("e5", "d2.detections", "join.detections")]
     return Workflow(
         nodes=(
-            node("in", "image_input@1"),
+            node("in", "input@1"),
             node("cut", "slice@1", {"tile_size": 50, "overlap_ratio": 0.2}),
             node("d1", "fake_detect@1", {"box": [1, 1, 11, 11], "score": 0.9}, ("car",)),
             node("d2", "fake_detect@1", {"box": [1, 1, 11, 11], "score": 0.5}, ("car",)),
@@ -551,5 +550,30 @@ def fan_in_workflow(swap_edges: bool = False) -> Workflow:
             edge("e3", "cut.tiles", "d2.tiles"),
             *(reversed(joins) if swap_edges else joins),
             edge("e6", "cut.tiles", "join.tiles"),
+        ),
+    )
+
+
+def input_chain_workflow() -> Workflow:
+    """Build the catalog chain Input -> Slice -> detector -> Stitch (with tiles) -> NMS.
+
+    Returns:
+        A workflow of the real ``input@1``, ``slice@1``, ``stitch@1`` and ``nms@1`` blocks around the fake
+        detector (the built-in catalog has no model block yet); run it with ``fan_in_registry``.
+    """
+    return Workflow(
+        nodes=(
+            node("in", "input@1"),
+            node("cut", "slice@1", {"tile_size": 50, "overlap_ratio": 0.2}),
+            node("det", "fake_detect@1", {"box": [1, 1, 11, 11], "score": 0.9}, ("car",)),
+            node("join", "stitch@1"),
+            node("nms", "nms@1"),
+        ),
+        edges=(
+            edge("e1", "in.image", "cut.image"),
+            edge("e2", "cut.tiles", "det.tiles"),
+            edge("e3", "det.detections", "join.detections"),
+            edge("e4", "cut.tiles", "join.tiles"),
+            edge("e5", "join.detections", "nms.detections"),
         ),
     )
