@@ -1,5 +1,7 @@
 """Tests for vision_workflow_builder.workflow.graph."""
 
+from types import MappingProxyType
+
 import pytest
 from pydantic import ValidationError
 from tests.fixtures.workflow.blocks import cascade_workflow, edge, node
@@ -71,3 +73,19 @@ def test_edges_to_unknown_nodes_are_ignored_by_algorithms() -> None:
     workflow = Workflow(nodes=(node("a", "x@1"),), edges=(edge("e", "a.o", "ghost.i"),))
     assert topological_order(workflow) == ("a",)
     assert cycle_edges(workflow) == []
+
+
+def test_node_params_and_ui_are_frozen_deep_copies() -> None:
+    """Edits to the source dict or the node cannot change a value that was hashed."""
+    source: dict[str, object] = {"sizes": [1, 2], "inner": {"k": [3]}}
+    item = Node.model_validate({"id": "a", "block": "slice@1", "params": source, "ui": {"x": 1}})
+    source["sizes"].append(9)  # type: ignore[attr-defined]
+    assert isinstance(item.params, MappingProxyType) and isinstance(item.ui, MappingProxyType)
+    assert item.params["sizes"] == (1, 2)
+    with pytest.raises(TypeError):
+        item.params["new"] = 1  # type: ignore[index]
+    with pytest.raises(TypeError):
+        item.params["inner"]["k"] = 1  # type: ignore[index]
+    assert item.model_dump(mode="json")["params"] == {"sizes": [1, 2], "inner": {"k": [3]}}
+    assert Node.model_validate(item.model_dump(mode="json")) == item
+    assert Node(id="b", block=BlockRef("slice", 1)).params == {}

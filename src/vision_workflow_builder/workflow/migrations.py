@@ -7,12 +7,14 @@ is explicitly upgraded, which creates a new workflow version, because a new bloc
 changes old workflow versions or their cached outputs.
 """
 
-from collections.abc import Callable
+import copy
+from collections.abc import Callable, Mapping
 from typing import Any
 
 from pydantic import JsonValue
 
 from vision_workflow_builder.workflow.errors import WorkflowError, WorkflowErrorCode
+from vision_workflow_builder.workflow.freezing import thaw
 from vision_workflow_builder.workflow.graph import Workflow
 from vision_workflow_builder.workflow.registry import BlockRegistry
 from vision_workflow_builder.workflow.spec import BlockRef
@@ -47,12 +49,12 @@ class ParamsMigrators:
             )
         self._steps[key] = migration
 
-    def upgrade(self, ref: BlockRef, params: Params, target_version: int) -> Params:
+    def upgrade(self, ref: BlockRef, params: Mapping[str, JsonValue], target_version: int) -> Params:
         """Upgrade parameters step by step.
 
         Args:
             ref: Block and version the parameters were saved with.
-            params: Saved parameters (not modified).
+            params: Saved parameters (never modified: every step gets its own deep copy).
             target_version: Version to reach.
 
         Returns:
@@ -65,7 +67,7 @@ class ParamsMigrators:
             raise WorkflowError(
                 WorkflowErrorCode.NO_MIGRATION_PATH, f"cannot downgrade {ref} to version {target_version}"
             )
-        current = dict(params)
+        current: Params = thaw(params)
         for version in range(ref.version, target_version):
             step = self._steps.get((ref.type, version))
             if step is None:
@@ -73,7 +75,7 @@ class ParamsMigrators:
                     WorkflowErrorCode.NO_MIGRATION_PATH,
                     f"no migrator from {ref.type}@{version} to {ref.type}@{version + 1}",
                 )
-            current = step(dict(current))
+            current = step(thaw(current))
         return current
 
 
@@ -139,7 +141,8 @@ class SchemaMigrations:
         """Upgrade a document to the current schema version.
 
         Args:
-            document: Decoded workflow JSON with an integer ``schema_version`` (not modified).
+            document: Decoded workflow JSON with an integer ``schema_version`` (never modified: every
+                step gets its own deep copy).
 
         Returns:
             The document at the current version.
@@ -159,12 +162,12 @@ class SchemaMigrations:
                 WorkflowErrorCode.SCHEMA_TOO_NEW,
                 f"workflow schema {version} is newer than {self.current_version}; update the application",
             )
-        current = dict(document)
+        current = copy.deepcopy(document)
         for step_version in range(version, self.current_version):
             step = self._steps.get(step_version)
             if step is None:
                 raise WorkflowError(
                     WorkflowErrorCode.NO_MIGRATION_PATH, f"no migration from workflow schema {step_version}"
                 )
-            current = {**step(dict(current)), "schema_version": step_version + 1}
+            current = {**step(copy.deepcopy(current)), "schema_version": step_version + 1}
         return current
