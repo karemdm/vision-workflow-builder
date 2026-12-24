@@ -1,4 +1,4 @@
-/* Reusable components: button, icon button, badge, tooltip, tabs, empty state, dialog, toast, menu. */
+/* Reusable components: button, icon button, badge, tooltip, tabs, empty state, toast, menu (dialog: dialog.css). */
 
 /* ---------- button ---------- */
 .btn {
@@ -122,10 +122,16 @@
   pointer-events: none;
 }
 
-.tooltip--bottom {
+.tooltip--bottom,
+.tooltip--top {
   top: calc(100% + var(--space-1));
   left: 50%;
   transform: translateX(-50%);
+}
+
+.tooltip--top {
+  top: auto;
+  bottom: calc(100% + var(--space-1));
 }
 
 .tooltip--bottom-end {
@@ -215,77 +221,6 @@
   align-items: center;
   justify-content: center;
   gap: var(--space-4);
-}
-
-/* ---------- dialog ---------- */
-.dialog-backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: var(--z-dialog);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: var(--space-4);
-  background: var(--bg-overlay);
-}
-
-.dialog-backdrop--drawer {
-  justify-content: flex-end;
-  align-items: stretch;
-  padding: 0;
-}
-
-.dialog-backdrop--sheet {
-  align-items: flex-end;
-  padding: 0;
-}
-
-.dialog {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-  width: min(100%, var(--dialog-w));
-  max-height: 100%;
-  overflow: auto;
-  padding: var(--space-4) var(--space-6) var(--space-6);
-  background: var(--bg-surface);
-  border: var(--border-width) solid var(--border);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-popover);
-}
-
-.dialog--drawer {
-  width: min(100%, var(--drawer-w));
-  border-radius: 0;
-}
-
-.dialog--sheet {
-  width: 100%;
-  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
-}
-
-.dialog__header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2);
-}
-
-.dialog__title {
-  font-size: var(--text-xl);
-  font-weight: var(--weight-semibold);
-}
-
-.dialog__description {
-  color: var(--text-2);
-}
-
-.dialog__footer {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: flex-end;
-  gap: var(--space-2);
 }
 
 /* ---------- toast ---------- */

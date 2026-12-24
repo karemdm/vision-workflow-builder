@@ -25,8 +25,8 @@ export interface DialogProps {
   primaryAction?: DialogAction;
   /** Extra footer content shown before the buttons, such as a link. */
   footer?: ReactNode;
-  /** "center" for a modal dialog, "drawer" for a side panel, "sheet" for a bottom sheet. */
-  variant?: "center" | "drawer" | "sheet";
+  /** "center" for a modal dialog, "drawer" for a side panel (end side), "drawer-start" for one on the start side, "sheet" for a bottom sheet. */
+  variant?: "center" | "drawer" | "drawer-start" | "sheet";
   /** The element to focus when the dialog opens; by default the first focusable one. */
   initialFocusRef?: RefObject<HTMLElement | null>;
 }

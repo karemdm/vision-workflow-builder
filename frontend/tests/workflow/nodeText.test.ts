@@ -1,0 +1,73 @@
+import { describe, expect, it } from "vitest";
+import { createI18n } from "../../src/i18n/i18n";
+import { buildGraph, type PortView } from "../../src/workflow/graphModel";
+import { blockTypeName, categoryName, joinList, linkText, nodeTitle, portLabel, portTooltip, titlesOf } from "../../src/workflow/nodeText";
+import { CATALOG, node, workflowDocument } from "../helpers/workflow";
+
+const en = createI18n("en").t;
+
+const [known, labelled, missing] = buildGraph(
+  workflowDocument([node("k", "nms@1"), node("l", "class_filter@1", { ui: { label: "Cars only" } }), node("m", "slice@2")]),
+  CATALOG,
+).nodes;
+
+/** A port with defaults. */
+function port(overrides: Partial<PortView> = {}): PortView {
+  return { name: "detections", kind: "detections", required: true, links: [], ...overrides };
+}
+
+describe("node names", () => {
+  it.each([
+    ["a catalog block", known, "NMS", "NMS", "Logic"],
+    ["a labelled block", labelled, "Cars only", "Class filter", "Logic"],
+    ["a missing block", missing, "slice", "Unknown block: slice@2", "Other"],
+  ])("names %s", (_name, view, title, type, category) => {
+    expect(view && [nodeTitle(view, en), blockTypeName(view, en), categoryName(view, en)]).toEqual([title, type, category]);
+  });
+
+  it("lists every title by node id", () => {
+    expect(titlesOf([known, labelled].filter((view) => view !== undefined), en)).toEqual({ k: "NMS", l: "Cars only" });
+  });
+});
+
+describe("linkText and joinList", () => {
+  it("names the far end by title, or by id when it has none", () => {
+    expect(linkText({ node: "k", port: "detections" }, { k: "NMS" }, en)).toBe("NMS › detections");
+    expect(linkText({ node: "x", port: "p" }, {}, en)).toBe("x › p");
+  });
+
+  it.each([
+    ["en", "conjunction", "a, b, and c"],
+    ["pt", "conjunction", "a, b e c"],
+    ["en", "unit", "a, b, c"],
+  ] as const)("joins a list in %s as a %s", (language, type, text) => {
+    expect(joinList(["a", "b", "c"], language, type)).toBe(text);
+  });
+});
+
+describe("portTooltip", () => {
+  it.each([
+    [port(), "input", "detections — boxes with class and score. Required."],
+    [port({ name: "when", kind: "boolean", required: false }), "input", "boolean — yes or no, to run a block or skip it. Optional."],
+    [port(), "output", "detections — boxes with class and score."],
+    [port({ kind: "unknown" }), "output", "unknown — a kind this block does not declare."],
+    [port({ kind: "point_cloud" }), "output", "point_cloud — a kind this block does not declare."],
+  ] as const)("describes %j as %s", (value, side, text) => {
+    expect(portTooltip(value, side, en)).toBe(text);
+  });
+});
+
+describe("portLabel", () => {
+  const titles = { a: "Class filter", b: "NMS" };
+  const links = [
+    { node: "a", port: "detections" },
+    { node: "b", port: "detections" },
+  ];
+
+  it.each([
+    [port(), "input", "detections input (detections), not connected"],
+    [port({ links }), "output", "detections output (detections), connected to Class filter › detections and NMS › detections"],
+  ] as const)("names %j as %s", (value, side, text) => {
+    expect(portLabel(value, side, titles, en, "en")).toBe(text);
+  });
+});

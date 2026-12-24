@@ -10,9 +10,13 @@ import { browserStorage } from "./storage/browserStorage";
 import "./styles/tokens.css";
 import "./styles/base.css";
 import "./styles/components.css";
+import "./styles/dialog.css";
 import "./styles/layout.css";
 import "./styles/projects.css";
 import "./styles/data.css";
+import "@xyflow/react/dist/base.css";
+import "./styles/workflow.css";
+import "./styles/workflow-canvas.css";
 
 /**
  * Starts the app in an element: loads preferences, creates the translations and the router, and renders.

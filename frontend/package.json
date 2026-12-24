@@ -17,6 +17,7 @@
   },
   "dependencies": {
     "@tanstack/react-query": "^5.108.9",
+    "@xyflow/react": "^13.1.0",
     "i18next": "^27.2.16",
     "i18next-icu": "^2.7.1",
     "intl-messageformat": "^12.2.2",

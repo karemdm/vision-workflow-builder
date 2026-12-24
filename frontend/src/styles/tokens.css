@@ -71,6 +71,16 @@
   --blue-50: #e5f0fa;
   --blue-950: #122434;
 
+  /* port hues of the workflow canvas (picked to stay apart under deuteranopia and protanopia) */
+  --teal-700: #115e59;
+  --teal-600: #0f766e;
+  --teal-400: #2dd4bf;
+  --teal-300: #5eead4;
+  --violet-700: #6d28d9;
+  --violet-600: #7c3aed;
+  --violet-400: #a78bfa;
+  --violet-300: #c4b5fd;
+
   /* ---------- type ---------- */
   --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif;
   --font-mono: ui-monospace, "Cascadia Mono", "SF Mono", Menlo, Consolas, monospace;
@@ -115,6 +125,8 @@
   --sidebar-w-collapsed: 68px;
   --sidebar-w-tablet: 200px; /* sidebar on tablets, 640 px to 1023 px */
   --drawer-w: 420px;
+  --node-w: 240px; /* workflow canvas node */
+  --palette-w: 240px; /* workflow block palette */
   --dialog-w: 520px;
   --measure: 70ch;
   --focus-width: 3px;
@@ -170,6 +182,15 @@
   --info-soft: light-dark(var(--blue-50), var(--blue-950));
 
   --shadow-popover: 0 8px 24px light-dark(rgb(20 23 30 / 0.14), rgb(0 0 0 / 0.5));
+
+  /* workflow canvas: edges and port kind families (shape and name carry the meaning too) */
+  --canvas-dot: light-dark(var(--gray-200), var(--gray-800));
+  --edge: light-dark(var(--gray-500), var(--gray-400));
+  --port-pixels: light-dark(var(--teal-600), var(--teal-400));
+  --port-regions: light-dark(var(--iris-600), var(--iris-300));
+  --port-labels: light-dark(var(--violet-600), var(--violet-400));
+  --port-values: light-dark(var(--amber-700), var(--amber-400));
+  --port-report: light-dark(var(--gray-600), var(--gray-300));
 }
 
 :root[data-theme="light"] {
@@ -197,5 +218,12 @@
   --warning: light-dark(var(--amber-700), var(--amber-300));
   --danger: light-dark(var(--red-700), var(--red-300));
   --info: light-dark(var(--blue-700), var(--blue-300));
+  --canvas-dot: light-dark(var(--gray-300), var(--gray-700));
+  --edge: light-dark(var(--gray-800), var(--gray-100));
+  --port-pixels: light-dark(var(--teal-700), var(--teal-300));
+  --port-regions: light-dark(var(--iris-800), var(--iris-100));
+  --port-labels: light-dark(var(--violet-700), var(--violet-300));
+  --port-values: light-dark(var(--amber-700), var(--amber-300));
+  --port-report: light-dark(var(--gray-800), var(--gray-100));
   --border-width: 2px;
 }

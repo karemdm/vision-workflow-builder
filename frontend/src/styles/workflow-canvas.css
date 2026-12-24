@@ -1,0 +1,264 @@
+/* Workflow canvas (screen spec §5, §8.4, §9): React Flow themed with the tokens, nodes, ports, edges and the
+   floating zoom control. Tokens only. */
+
+/* ---------- canvas region ---------- */
+.wf-canvas {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--bg-canvas);
+  border: var(--border-width) solid var(--border);
+  border-radius: var(--radius-md);
+}
+
+.wf-canvas .react-flow:focus-visible {
+  outline: var(--focus-width) solid var(--focus-ring);
+  outline-offset: var(--focus-offset);
+}
+
+.wf-canvas__hint {
+  position: absolute;
+  top: var(--space-2);
+  left: 50%;
+  z-index: var(--z-sticky);
+  max-width: min(90%, var(--measure));
+  padding: var(--space-2) var(--space-3);
+  color: var(--text);
+  background: var(--bg-surface);
+  border: var(--border-width) solid var(--border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-popover);
+  font-size: var(--text-sm);
+  transform: translateX(-50%);
+}
+
+/* React Flow's own variables, from the tokens, so light, dark and high contrast follow the theme. */
+.wf-canvas .react-flow {
+  --xy-background-color: var(--bg-canvas);
+  --xy-background-pattern-dots-color: var(--canvas-dot);
+  --xy-edge-stroke: var(--edge);
+  --xy-edge-stroke-selected: var(--accent);
+  --xy-edge-stroke-width: 2;
+  --xy-handle-background-color: transparent;
+  --xy-attribution-background-color: var(--bg-surface);
+  --xy-selection-background-color: var(--accent-soft);
+  --xy-selection-border: var(--border-width) dotted var(--accent);
+  color: var(--text);
+}
+
+.wf-canvas .react-flow__attribution a {
+  color: var(--text-2);
+}
+
+/* ---------- edges ---------- */
+.wf-edge .react-flow__edge-path {
+  stroke: var(--edge);
+  stroke-width: 2;
+}
+
+.wf-edge--active .react-flow__edge-path {
+  stroke: var(--accent);
+}
+
+/* ---------- nodes ---------- */
+.wf-canvas .react-flow__node {
+  border-radius: var(--radius-md);
+}
+
+.wf-canvas .react-flow__node:focus-visible {
+  outline: var(--focus-width) solid var(--focus-ring);
+  outline-offset: var(--focus-offset);
+}
+
+.wf-node {
+  width: var(--node-w);
+  color: var(--text);
+  background: var(--bg-surface);
+  border: var(--border-width) solid var(--border-control);
+  border-radius: var(--radius-md);
+  font-size: var(--text-sm);
+}
+
+.wf-node--missing {
+  border: 2px dashed var(--danger);
+}
+
+.wf-node--selected {
+  outline: var(--focus-width) solid var(--focus-ring);
+  outline-offset: var(--focus-offset);
+}
+
+.wf-node__head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3) 0;
+  border-radius: var(--radius-md) var(--radius-md) 0 0;
+}
+
+.wf-node--selected .wf-node__head {
+  background: var(--bg-selected);
+}
+
+.wf-node__icon {
+  flex: none;
+  width: var(--icon-sm);
+  height: var(--icon-sm);
+  color: var(--text-2);
+}
+
+.wf-node__title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-size: var(--text-md);
+  font-weight: var(--weight-semibold);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.wf-node__meta,
+.wf-node__classes {
+  padding: 0 var(--space-3);
+  overflow: hidden;
+  color: var(--text-2);
+  font-size: var(--text-xs);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.wf-node--missing .wf-node__meta {
+  color: var(--danger);
+}
+
+.wf-node__ports {
+  display: flex;
+  flex-direction: column;
+  margin-top: var(--space-2);
+  padding: var(--space-1) 0 var(--space-2);
+  border-top: var(--border-width) solid var(--border);
+}
+
+.wf-node__row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  min-height: 28px;
+}
+
+/* ---------- ports: glyph on the node edge, name next to it ---------- */
+.wf-port {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.wf-port--input {
+  justify-content: flex-start;
+  padding-left: var(--space-3);
+}
+
+.wf-port--output {
+  justify-content: flex-end;
+  padding-right: var(--space-3);
+}
+
+.wf-port__handle.react-flow__handle {
+  display: flex;
+  width: 12px;
+  height: 12px;
+  min-width: 0;
+  min-height: 0;
+  background: transparent;
+  border: none;
+}
+
+.wf-port__name {
+  max-width: 100%;
+  overflow: hidden;
+  padding: 0 var(--space-1);
+  color: var(--text);
+  background: transparent;
+  border: none;
+  border-radius: var(--radius-sm);
+  font: inherit;
+  font-size: var(--text-xs);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  cursor: default;
+}
+
+.wf-port__name:focus-visible {
+  outline: var(--focus-width) solid var(--focus-ring);
+  outline-offset: 0;
+}
+
+.wf-port__optional {
+  color: var(--text-2);
+}
+
+.wf-glyph {
+  width: 12px;
+  height: 12px;
+  overflow: visible;
+  fill: var(--bg-surface);
+  stroke: currentColor;
+  stroke-width: 1.5;
+}
+
+.wf-glyph--connected {
+  fill: currentColor;
+}
+
+.wf-glyph--pixels {
+  color: var(--port-pixels);
+}
+
+.wf-glyph--regions {
+  color: var(--port-regions);
+}
+
+.wf-glyph--labels {
+  color: var(--port-labels);
+}
+
+.wf-glyph--values {
+  color: var(--port-values);
+}
+
+.wf-glyph--report {
+  color: var(--port-report);
+}
+
+.wf-glyph--unknown {
+  color: var(--danger);
+}
+
+/* Touch: ports get a 44 px hit area (screen spec §2.2). */
+@media (pointer: coarse) {
+  .wf-port__name {
+    min-height: var(--touch);
+  }
+}
+
+/* ---------- floating zoom control ---------- */
+.wf-zoom {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-1);
+  background: var(--bg-surface);
+  border: var(--border-width) solid var(--border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-popover);
+}
+
+/* ---------- reduced motion: nothing moves on its own ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .wf-canvas .react-flow__edge-path,
+  .wf-canvas .react-flow__viewport {
+    animation: none;
+    transition: none;
+  }
+}

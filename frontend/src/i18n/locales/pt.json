@@ -726,5 +726,122 @@
         "tooLong": "Use no máximo {max, number} caracteres."
       }
     }
+  },
+  "workflowEditor": {
+    "toolbar": {
+      "label": "Ferramentas do editor",
+      "versionPicker": "Versão",
+      "version": "Versão {number}",
+      "versionLatest": "Versão {number} (mais recente)",
+      "fit": "Ajustar à tela",
+      "zoom": "Zoom {percent}",
+      "zoomIn": "Aumentar o zoom",
+      "zoomOut": "Diminuir o zoom",
+      "listView": "Ver como lista",
+      "canvasView": "Ver como diagrama"
+    },
+    "regions": {
+      "palette": "Blocos",
+      "canvas": "Diagrama do workflow",
+      "showPalette": "Mostrar os blocos",
+      "hidePalette": "Esconder os blocos"
+    },
+    "palette": {
+      "search": "Buscar blocos",
+      "noResults": "Nenhum bloco corresponde a “{query}”.",
+      "needsGpu": "Precisa de GPU",
+      "needsGpuReason": "Roda só em uma máquina com GPU.",
+      "addLater": "Adicionar blocos chega na próxima atualização."
+    },
+    "categories": {
+      "input": "Entrada",
+      "preprocess": "Pré-processamento",
+      "models": "Modelos",
+      "logic": "Lógica",
+      "regions": "Regiões",
+      "video": "Vídeo",
+      "output": "Saída",
+      "other": "Outros"
+    },
+    "kinds": {
+      "image": "a imagem inteira",
+      "tiles": "pedaços da imagem, cortados para achar objetos pequenos",
+      "crops": "partes da imagem recortadas em volta das detecções",
+      "detections": "caixas com classe e score",
+      "instances": "caixas com uma máscara para cada objeto",
+      "semantic_mask": "uma classe para cada pixel",
+      "classifications": "classes com score para uma imagem ou uma região",
+      "scalars": "números, como uma contagem",
+      "boolean": "sim ou não, para rodar um bloco ou pulá-lo",
+      "report": "um resumo guardado como resultado",
+      "unknown": "um tipo que este bloco não declara"
+    },
+    "canvas": {
+      "roleDescription": "diagrama do workflow",
+      "help": "Tab passa pelos blocos. As setas para a esquerda e a direita passam pelas portas de um bloco. No diagrama vazio, as setas movem a vista. Mais e menos mudam o zoom, 0 é 100 %, 1 ajusta o workflow à tela.",
+      "nodeHelp": "As setas para a esquerda e a direita passam pelas portas deste bloco.",
+      "zoomControls": "Zoom"
+    },
+    "node": {
+      "aria": "{title}, {type}",
+      "meta": "{type} · {category}",
+      "version": "v{version}",
+      "newerVersion": "Existe a versão {version} deste bloco",
+      "unknownBlock": "Bloco desconhecido: {ref}",
+      "classes": "classes: {list}",
+      "moreClasses": "+{count}",
+      "optional": "opcional"
+    },
+    "port": {
+      "tooltip": "{kind} — {description}.",
+      "required": "Obrigatória.",
+      "optional": "Opcional.",
+      "connected": "{port} {side, select, input {entrada} other {saída}} ({kind}), conectada a {targets}",
+      "free": "{port} {side, select, input {entrada} other {saída}} ({kind}), não conectada",
+      "target": "{block} › {port}"
+    },
+    "list": {
+      "title": "Blocos na ordem de execução",
+      "heading": "{index}. {title} — {type}",
+      "inputs": "Entradas: {list}.",
+      "outputs": "Saídas: {list}.",
+      "from": "{port} vem de {source}",
+      "to": "{port} vai para {target}",
+      "free": "{port} não conectada",
+      "none": "nenhuma",
+      "params": "Parâmetros",
+      "defaults": "Todos os parâmetros estão no valor padrão."
+    },
+    "empty": {
+      "pending": "Ainda não há workflow. O editor chega na próxima atualização."
+    },
+    "loading": "Carregando o workflow…",
+    "loadingSlow": "Está demorando mais que o normal.",
+    "loadError": "Não foi possível carregar o workflow.",
+    "retry": "Tentar de novo",
+    "errors": {
+      "versionMissing": "A versão {number} deste workflow não existe.",
+      "network": "Não foi possível falar com o servidor.",
+      "catalog": "Não foi possível carregar a lista de blocos."
+    },
+    "readOnly": {
+      "older": "Você está vendo a versão {number}. A versão {latest} é a mais recente.",
+      "openLatest": "Abrir a mais recente",
+      "phone": "Abra em uma tela maior para editar este workflow."
+    },
+    "blocks": {
+      "class_filter": {
+        "name": "Filtro de classe",
+        "help": "Mantém ou descarta as detecções das classes que você escolher."
+      },
+      "score_size_filter": {
+        "name": "Filtro de score e tamanho",
+        "help": "Descarta detecções com score baixo ou com caixa pequena ou grande demais."
+      },
+      "nms": {
+        "name": "NMS",
+        "help": "Remove caixas repetidas do mesmo objeto e mantém a de maior score."
+      }
+    }
   }
 }

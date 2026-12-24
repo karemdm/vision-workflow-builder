@@ -1,0 +1,178 @@
+import type { TFunction } from "i18next";
+import {
+  Box,
+  Crop,
+  FileOutput,
+  Film,
+  Funnel,
+  GitBranch,
+  Image,
+  Layers,
+  ScanSearch,
+  SlidersHorizontal,
+  SquareDashed,
+  type LucideIcon,
+} from "lucide-react";
+import type { BlockPort, BlockType } from "./workflowApi";
+
+/** Palette headings in order (02-workflow-engine §3); each is the i18n key `workflowEditor.categories.<key>`. */
+export const CATEGORY_KEYS = ["input", "preprocess", "models", "logic", "regions", "video", "output"] as const;
+
+/** One palette heading, or "other" for a category this frontend does not know yet. */
+export type CategoryKey = (typeof CATEGORY_KEYS)[number] | "other";
+
+/** Name of the optional boolean gate every block has; it is left out of the kind search. */
+export const GATE_PORT = "when";
+
+/** Port kind families of the canvas (screen spec §5): each has its own colour token and shape. */
+export type PortFamily = "pixels" | "regions" | "labels" | "values" | "report" | "unknown";
+
+/** Family of each known port kind. */
+const FAMILIES: Readonly<Record<string, PortFamily>> = {
+  image: "pixels",
+  tiles: "pixels",
+  crops: "pixels",
+  detections: "regions",
+  instances: "regions",
+  semantic_mask: "labels",
+  classifications: "labels",
+  scalars: "values",
+  boolean: "values",
+  report: "report",
+};
+
+/** Lucide icons the catalog names (category defaults and per-block overrides), by kebab-case name. */
+const ICONS: Readonly<Record<string, LucideIcon>> = {
+  image: Image,
+  crop: Crop,
+  "scan-search": ScanSearch,
+  "git-branch": GitBranch,
+  "square-dashed": SquareDashed,
+  film: Film,
+  "file-output": FileOutput,
+  filter: Funnel,
+  "sliders-horizontal": SlidersHorizontal,
+  layers: Layers,
+};
+
+/** A palette group: a heading and its blocks. */
+export interface CatalogGroup {
+  category: CategoryKey;
+  blocks: BlockType[];
+}
+
+/**
+ * Maps a server category to its palette heading.
+ * @param category - Category of the catalog (`model`, `logic`...).
+ * @returns The heading key.
+ */
+export function categoryKey(category: string): CategoryKey {
+  const key = category === "model" ? "models" : category;
+  return (CATEGORY_KEYS as readonly string[]).includes(key) ? (key as CategoryKey) : "other";
+}
+
+/**
+ * Tells the family of a port kind.
+ * @param kind - The port kind.
+ * @returns Its family; "unknown" for a kind the canvas does not know.
+ */
+export function portFamily(kind: string): PortFamily {
+  return FAMILIES[kind] ?? "unknown";
+}
+
+/**
+ * Finds the icon of a block.
+ * @param name - Lucide name from the catalog.
+ * @returns The icon; a plain box for a name this frontend does not bundle.
+ */
+export function blockIcon(name: string): LucideIcon {
+  return ICONS[name] ?? Box;
+}
+
+/**
+ * Indexes the catalog by pinned reference (`type@version`).
+ * @param blocks - The catalog.
+ * @returns The block of each reference.
+ */
+export function indexByRef(blocks: readonly BlockType[]): Map<string, BlockType> {
+  return new Map(blocks.map((block) => [block.ref, block] as const));
+}
+
+/**
+ * Finds the newest version of every block type, so a node pinned to an older one can say so.
+ * @param blocks - The catalog.
+ * @returns The highest version of each type.
+ */
+export function latestVersions(blocks: readonly BlockType[]): Map<string, number> {
+  const latest = new Map<string, number>();
+  for (const block of blocks) {
+    latest.set(block.type, Math.max(block.version, latest.get(block.type) ?? 0));
+  }
+  return latest;
+}
+
+/**
+ * Names a block type: its translation, or the type itself for a block newer than this frontend's translations.
+ * @param block - The catalog block.
+ * @param t - The translation function.
+ * @returns The name.
+ */
+export function blockName(block: BlockType, t: TFunction): string {
+  return t(block.name_key, { defaultValue: block.type });
+}
+
+/**
+ * The one-line purpose of a block type.
+ * @param block - The catalog block.
+ * @param t - The translation function.
+ * @returns The purpose; empty when this frontend has no translation for it.
+ */
+export function blockHelp(block: BlockType, t: TFunction): string {
+  return t(block.help_key, { defaultValue: "" });
+}
+
+/**
+ * Lists the kinds a block takes or makes, without the gate every block has.
+ * @param block - The block type.
+ * @returns The kinds of its ports.
+ */
+function kindsOf(block: BlockType): string[] {
+  const ports: BlockPort[] = [...block.inputs.filter((port) => port.name !== GATE_PORT), ...block.outputs];
+  return ports.map((port) => port.kind);
+}
+
+/**
+ * Filters the catalog by a search text over translated names, purposes and port kinds, case and accents ignored,
+ * and groups what is left by palette heading, in heading order. Only the newest version of each type is listed.
+ * @param blocks - The catalog.
+ * @param query - The search text; empty keeps everything.
+ * @param t - The translation function.
+ * @returns The non-empty groups.
+ */
+export function searchCatalog(blocks: readonly BlockType[], query: string, t: TFunction): CatalogGroup[] {
+  const latest = latestVersions(blocks);
+  const needle = fold(query.trim());
+  const matches = blocks.filter((block) => {
+    if (block.version !== latest.get(block.type)) {
+      return false;
+    }
+    const haystack = [blockName(block, t), blockHelp(block, t), ...kindsOf(block)].map(fold);
+    return needle === "" || haystack.some((text) => text.includes(needle));
+  });
+  const order: CategoryKey[] = [...CATEGORY_KEYS, "other"];
+  return order
+    .map((category) => ({ category, blocks: matches.filter((block) => categoryKey(block.category) === category) }))
+    .filter((group) => group.blocks.length > 0);
+}
+
+/**
+ * Lowers a text and drops its accents, so "deteccoes" finds "detecções".
+ * @param text - The text.
+ * @returns The folded text.
+ */
+export function fold(text: string): string {
+  return text
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase();
+}
