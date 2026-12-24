@@ -31,6 +31,7 @@ def spec_of(block_type: str, category: BlockCategory) -> BlockSpec[EmptyParams]:
 @pytest.mark.parametrize(
     ("block_type", "icon"),
     [
+        ("input", "image"),
         ("class_filter", "filter"),
         ("score_size_filter", "sliders-horizontal"),
         ("nms", "layers"),

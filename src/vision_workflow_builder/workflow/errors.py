@@ -32,6 +32,7 @@ class WorkflowErrorCode(StrEnum):
     UNEXPECTED_CLASS_SET = "workflow_unexpected_class_set"
     CLASS_NOT_IN_UPSTREAM = "workflow_class_not_in_upstream"
     BLOCK_RULE = "workflow_block_rule"
+    BLOCK_LIMIT_EXCEEDED = "workflow_block_limit_exceeded"
     MISSING_SOURCE_VALUE = "workflow_missing_source_value"
     MISSING_MODEL_VERSION = "workflow_missing_model_version"
     BLOCK_FAILED = "workflow_block_failed"

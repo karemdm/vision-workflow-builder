@@ -158,6 +158,7 @@ class BlockSpec[P: BaseModel]:
         outputs: Declared output ports.
         class_slot: Whether the block is a model slot that owns a class set.
         skip_policy: Reaction to skipped data inputs.
+        max_per_workflow: Most nodes of this block a workflow may hold, or ``None`` for no limit.
     """
 
     ref: BlockRef
@@ -167,18 +168,23 @@ class BlockSpec[P: BaseModel]:
     outputs: tuple[PortSpec, ...] = ()
     class_slot: bool = False
     skip_policy: SkipPolicy = SkipPolicy.PROPAGATE
+    max_per_workflow: int | None = None
 
     def __post_init__(self) -> None:
         """Check the ports.
 
         Raises:
-            WorkflowError: ``INVALID_BLOCK_SPEC`` for invalid ports, an input block with inputs or a
-                block without outputs.
+            WorkflowError: ``INVALID_BLOCK_SPEC`` for invalid ports, an input block with inputs, a
+                block without outputs or a limit below one.
         """
         check_ports(self.ref, "input", self.inputs)
         check_ports(self.ref, "output", self.outputs)
         if not self.outputs:
             raise WorkflowError(WorkflowErrorCode.INVALID_BLOCK_SPEC, f"{self.ref}: a block needs an output")
+        if self.max_per_workflow is not None and self.max_per_workflow < 1:
+            raise WorkflowError(
+                WorkflowErrorCode.INVALID_BLOCK_SPEC, f"{self.ref}: max_per_workflow must be at least 1"
+            )
         if self.category is BlockCategory.INPUT and self.inputs:
             raise WorkflowError(
                 WorkflowErrorCode.INVALID_BLOCK_SPEC, f"{self.ref}: input blocks take no input"

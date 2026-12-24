@@ -64,6 +64,7 @@ CATEGORY_ICONS: dict[BlockCategory, str] = {
 """Default icon of each category."""
 
 OVERRIDES: dict[str, MetadataOverride] = {
+    "input": MetadataOverride(icon="image"),
     "class_filter": MetadataOverride(icon="filter"),
     "score_size_filter": MetadataOverride(icon="sliders-horizontal"),
     "nms": MetadataOverride(icon="layers"),

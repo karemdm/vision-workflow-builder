@@ -3,7 +3,8 @@
 Checks: unique ids, known blocks, valid parameters, known ports, port kind compatibility (or an
 adapter), one edge per input (a ``multiple`` input takes several, never twice from the same source
 port), required inputs, acyclicity, class sets against the project catalog, classes referenced by
-parameters reaching the node, and each block's own rules. Validation collects every issue instead of
+parameters reaching the node, per-workflow block limits (at most one Input block) and each block's own
+rules. Validation collects every issue instead of
 stopping at the first, so the editor can show them all at once.
 """
 
@@ -22,7 +23,7 @@ from vision_workflow_builder.workflow.errors import (
 from vision_workflow_builder.workflow.graph import Edge, Node, Workflow, cycle_edges, topological_order
 from vision_workflow_builder.workflow.ports import CLASS_KINDS, can_connect
 from vision_workflow_builder.workflow.registry import BlockRegistry
-from vision_workflow_builder.workflow.spec import GATE_PORT, BlockContext, BlockType
+from vision_workflow_builder.workflow.spec import GATE_PORT, BlockContext, BlockRef, BlockType
 
 Code = WorkflowErrorCode
 
@@ -252,6 +253,31 @@ def check_edges(workflow: Workflow, nodes: dict[str, Node], analysis: WorkflowAn
         analysis.edges.append(edge)
 
 
+def check_block_limits(nodes: dict[str, Node], analysis: WorkflowAnalysis) -> None:
+    """Report nodes of a block type beyond the most a workflow may hold (for example a second Input).
+
+    The first nodes in document order are kept; each extra node gets an issue.
+
+    Args:
+        nodes: Nodes by id.
+        analysis: Blocks resolved so far; collects issues.
+    """
+    seen: dict[BlockRef, int] = {}
+    for node_id in nodes:
+        block = analysis.blocks.get(node_id)
+        if block is None or block.spec.max_per_workflow is None:
+            continue
+        seen[block.spec.ref] = seen.get(block.spec.ref, 0) + 1
+        if seen[block.spec.ref] > block.spec.max_per_workflow:
+            analysis.issues.append(
+                ValidationIssue(
+                    Code.BLOCK_LIMIT_EXCEEDED,
+                    f"a workflow can hold at most {block.spec.max_per_workflow} {block.spec.ref} block(s)",
+                    node_id=node_id,
+                )
+            )
+
+
 def check_required_inputs(nodes: dict[str, Node], analysis: WorkflowAnalysis) -> None:
     """Report required inputs without an edge.
 
@@ -376,6 +402,7 @@ def analyze_workflow(workflow: Workflow, registry: BlockRegistry, catalog: Class
     nodes = check_nodes(workflow, registry, analysis)
     check_edges(workflow, nodes, analysis)
     check_required_inputs(nodes, analysis)
+    check_block_limits(nodes, analysis)
     for node_id, block in analysis.blocks.items():
         analysis.issues.extend(class_set_issues(nodes[node_id], block, catalog))
     checked = Workflow(nodes=tuple(nodes.values()), edges=tuple(analysis.edges))

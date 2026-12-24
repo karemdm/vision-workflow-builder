@@ -9,7 +9,12 @@ from typing import Any
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
-from tests.fixtures.workflow.blocks import cascade_workflow, make_registry
+from tests.fixtures.workflow.blocks import (
+    cascade_workflow,
+    fan_in_registry,
+    input_chain_workflow,
+    make_registry,
+)
 
 from vision_workflow_builder.core.config import Settings
 from vision_workflow_builder.web.app import create_app
@@ -253,3 +258,24 @@ def test_default_registry_has_the_builtin_blocks(client: TestClient) -> None:
     """Without blocks passed to the app, the built-in blocks are known."""
     assert isinstance(client.app.state.blocks, BlockRegistry)  # type: ignore[attr-defined]
     assert len(client.app.state.blocks) == len(builtin_registry())  # type: ignore[attr-defined]
+
+
+def test_input_slice_stitch_nms_saves_with_the_catalog_and_a_second_input_is_refused(tmp_path: Path) -> None:
+    """Input, Slice, Stitch and NMS (with a stand-in detector) are saved; a second Input is not."""
+    app: FastAPI = create_app(Settings(workspace_dir=tmp_path), runtime=True, blocks=fan_in_registry())
+    with TestClient(app, base_url="http://localhost") as client:
+        pid = make_project(client)
+        classes = client.put(f"{BASE}/{pid}/classes", json={"classes": [{"name": "car"}]}).json()
+        document = workflow_to_document(input_chain_workflow())
+        document["nodes"] = [
+            {**item, "class_set": [classes[0]["id"]]} if item["id"] == "det" else item
+            for item in document["nodes"]
+        ]
+        url = f"{BASE}/{pid}/workflow/versions"
+        assert client.post(url, json={"document": document}).status_code == 201
+        document["nodes"].append({"id": "in2", "block": "input@1"})
+        refused = client.post(url, json={"document": document, "base_number": 1})
+        assert refused.status_code == 422 and refused.json()["code"] == "workflow_invalid"
+        (issue,) = refused.json()["params"]["issues"]
+        assert (issue["code"], issue["node_id"]) == ("workflow_block_limit_exceeded", "in2")
+        assert client.get(url).json()["total"] == 1

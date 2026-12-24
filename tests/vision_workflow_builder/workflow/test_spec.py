@@ -71,6 +71,14 @@ def test_block_spec_rejects_bad_ports(
     assert caught.value.code is WorkflowErrorCode.INVALID_BLOCK_SPEC
 
 
+@pytest.mark.parametrize("limit", [0, -1])
+def test_block_spec_rejects_a_limit_below_one(limit: int) -> None:
+    """A block that may appear less than once is a spec error."""
+    with pytest.raises(WorkflowError) as caught:
+        BlockSpec(BlockRef("x", 1), BlockCategory.INPUT, NoParams, outputs=output(), max_per_workflow=limit)
+    assert caught.value.code is WorkflowErrorCode.INVALID_BLOCK_SPEC
+
+
 def test_block_spec_ports_and_schema() -> None:
     """Ports are found by name, the gate port is implicit and the params schema is JSON Schema."""
     spec = Slice.spec
