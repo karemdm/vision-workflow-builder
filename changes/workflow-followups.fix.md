@@ -1,1 +1,0 @@
-Workflow values, node parameters and masks can no longer be changed after they are hashed, equal geometry and masks now hash alike, cache keys follow the gate that skipped an input, and heavy but valid downscale chains are no longer refused as singular.
