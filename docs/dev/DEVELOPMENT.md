@@ -41,6 +41,10 @@ git worktree prune
 pnpm 10 and Node 22. All worktrees share one global content-addressable store, so extra worktrees
 cost little disk. `cd frontend && pnpm install --frozen-lockfile`.
 
+Browser floor: the colour tokens use CSS `light-dark()`, so the app needs Chrome or Edge 123, Firefox 120 or
+Safari 17.5 (March 2024) or newer. Older browsers show the page without theme colours; the project does not
+add a fallback. The theme is applied before first paint by `frontend/public/theme-init.js`.
+
 ## Commands
 
 | Task | Command |

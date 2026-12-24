@@ -24,6 +24,24 @@ describe("AppMenu", () => {
     expect(trigger).toHaveAttribute("aria-expanded", "false");
   });
 
+  it("closes when focus moves outside the menu", async () => {
+    renderInRouter(
+      <>
+        <AppMenu />
+        <button type="button">Outside</button>
+      </>,
+    );
+    const trigger = await openMenu();
+    const outside = screen.getByRole("button", { name: "Outside" });
+    await userEvent.tab();
+    expect(trigger).toHaveAttribute("aria-expanded", "true");
+    for (let step = 0; step < 12 && document.activeElement !== outside; step += 1) {
+      await userEvent.tab();
+    }
+    expect(outside).toHaveFocus();
+    expect(trigger).toHaveAttribute("aria-expanded", "false");
+  });
+
   it("changes theme, contrast and language", async () => {
     renderInRouter(<AppMenu />);
     await openMenu();

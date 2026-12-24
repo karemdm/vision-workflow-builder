@@ -1,4 +1,4 @@
-import { screen } from "@testing-library/react";
+import { act, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { ActivityDrawerContext } from "../../src/layout/ActivityDrawerContext";
@@ -23,10 +23,24 @@ describe("BottomBar", () => {
     await userEvent.click(screen.getByRole("button", { name: "More" }));
     const sheet = screen.getByRole("dialog", { name: "More" });
     expect(sheet).toHaveClass("dialog--sheet");
+    expect(nav).not.toContainElement(sheet);
     await userEvent.click(screen.getByRole("link", { name: "Results" }));
     expect(screen.queryByRole("dialog")).toBeNull();
     await userEvent.click(screen.getByRole("button", { name: "More" }));
     await userEvent.keyboard("{Escape}");
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("closes the sheet when the route changes", async () => {
+    const { router } = renderInRouter(
+      <ActivityDrawerContext.Provider value={{ openActivity: vi.fn() }}>
+        <BottomBar projectId="demo" />
+      </ActivityDrawerContext.Provider>,
+      { path: "/p/demo", route: "*" },
+    );
+    await userEvent.click(screen.getByRole("button", { name: "More" }));
+    expect(screen.getByRole("dialog", { name: "More" })).toBeInTheDocument();
+    await act(() => router.navigate("/p/demo/data"));
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 });
