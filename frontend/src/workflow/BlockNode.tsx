@@ -1,6 +1,6 @@
 import { createElement, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import type { Node, NodeProps } from "@xyflow/react";
+import { useViewportStore, type Node, type NodeProps, type ViewportStore } from "@xyflow/react";
 import { Badge } from "../components/Badge";
 import { Tooltip } from "../components/Tooltip";
 import { blockIcon } from "./blockCatalog";
@@ -10,6 +10,18 @@ import { K, blockTypeName, categoryName, joinList, nodeTitle } from "./nodeText"
 
 /** Classes named on a model slot before the rest is counted ("+3"). */
 const SHOWN_CLASSES = 2;
+
+/** Below this zoom a node shows only its title and port glyphs (screen spec §8.4). */
+export const COMPACT_ZOOM = 0.6;
+
+/**
+ * Tells whether the canvas is zoomed out far enough for compact nodes.
+ * @param state - The viewport state.
+ * @returns True below 60 % zoom.
+ */
+function isCompact(state: ViewportStore): boolean {
+  return state.transform[2] < COMPACT_ZOOM;
+}
 
 /** Data of a block node on the canvas. */
 export interface BlockNodeData extends Record<string, unknown> {
@@ -33,7 +45,8 @@ function ClassesLine({ classes }: { classes: string[] | null }): ReactNode {
   }
   const shown = classes.slice(0, SHOWN_CLASSES);
   const rest = classes.length - shown.length;
-  const list = joinList(rest > 0 ? [...shown, t(`${K}.node.moreClasses`, { count: rest })] : shown, i18n.language, "unit");
+  const names = joinList(shown, i18n.language, "unit");
+  const list = rest > 0 ? `${names} ${t(`${K}.node.moreClasses`, { count: rest })}` : names;
   return <p className="wf-node__classes">{t(`${K}.node.classes`, { list })}</p>;
 }
 
@@ -58,9 +71,9 @@ function VersionBadge({ view }: { view: NodeView }): ReactNode {
 }
 
 /**
- * A block on the canvas (screen spec §5): icon, title, version badge, block type and category, the classes of a
+ * A block on the canvas (screen spec §5, §8.4): icon, title, version badge, block type and category, the classes of a
  * model slot, and one row per port pair (inputs left, outputs right) with the port names always written. A block
- * that is not installed is drawn with a dashed border and says so.
+ * that is not installed is drawn with a dashed border and says so. Below 60 % zoom only the title and the port glyphs stay.
  * @param props - React Flow node props with the node view and the titles.
  * @returns The node content.
  */
@@ -69,7 +82,13 @@ export function BlockNode({ data, selected }: NodeProps<BlockFlowNode>): ReactNo
   const { view, titles } = data;
   const title = nodeTitle(view, t);
   const rows = Array.from({ length: Math.max(view.inputs.length, view.outputs.length) }, (_, index) => index);
-  const classes = ["wf-node", view.block === undefined && "wf-node--missing", selected && "wf-node--selected"];
+  const compact = useViewportStore(isCompact);
+  const classes = [
+    "wf-node",
+    view.block === undefined && "wf-node--missing",
+    selected && "wf-node--selected",
+    compact && "wf-node--compact",
+  ];
   return (
     <div className={classes.filter(Boolean).join(" ")}>
       <div className="wf-node__head">

@@ -90,7 +90,7 @@ function PreferenceControls(): ReactNode {
 }
 
 /**
- * The app menu: theme, contrast, language, help, App settings and System health. Esc closes it and focus
+ * The app menu: theme, contrast, language, help, App settings, System health and the open-source credit. Esc closes it and focus
  * returns to the menu button; it also closes when focus moves to another element outside it.
  * @returns The menu button and its popover.
  */
@@ -147,6 +147,7 @@ export function AppMenu(): ReactNode {
             </Link>
           </li>
         </ul>
+        <p className="menu__credits">{t("menu.credits")}</p>
       </div>
     </div>
   );

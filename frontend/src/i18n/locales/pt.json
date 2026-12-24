@@ -50,7 +50,8 @@
     "language": "Idioma",
     "help": "Ajuda",
     "appSettings": "Configurações do aplicativo",
-    "systemHealth": "Saúde do sistema"
+    "systemHealth": "Saúde do sistema",
+    "credits": "Diagrama: React Flow (MIT)"
   },
   "activity": {
     "title": "Atividades",
@@ -737,6 +738,7 @@
       "zoom": "Zoom {percent}",
       "zoomIn": "Aumentar o zoom",
       "zoomOut": "Diminuir o zoom",
+      "zoomList": "Neste zoom os blocos mostram só o título. Experimente a lista.",
       "listView": "Ver como lista",
       "canvasView": "Ver como diagrama"
     },
@@ -798,11 +800,16 @@
       "optional": "Opcional.",
       "connected": "{port} {side, select, input {entrada} other {saída}} ({kind}), conectada a {targets}",
       "free": "{port} {side, select, input {entrada} other {saída}} ({kind}), não conectada",
-      "target": "{block} › {port}"
+      "target": "{block} › {port}",
+      "unknownKind": "tipo desconhecido"
+    },
+    "edge": {
+      "aria": "{source} para {target}"
     },
     "list": {
       "title": "Blocos na ordem de execução",
       "heading": "{index}. {title} — {type}",
+      "headingPlain": "{index}. {title}",
       "inputs": "Entradas: {list}.",
       "outputs": "Saídas: {list}.",
       "from": "{port} vem de {source}",

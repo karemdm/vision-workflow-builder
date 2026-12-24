@@ -85,6 +85,16 @@ export function joinList(items: readonly string[], language: string, type: "conj
 }
 
 /**
+ * The kind of a port as written for people: the catalog's name, or "unknown type" for a port the catalog does not declare.
+ * @param port - The port.
+ * @param t - The translation function.
+ * @returns The text.
+ */
+export function kindName(port: PortView, t: TFunction): string {
+  return port.kind === UNKNOWN_KIND ? t(`${K}.port.unknownKind`) : port.kind;
+}
+
+/**
  * The tooltip of a port: kind, its description and whether it must be connected.
  * @param port - The port.
  * @param side - Its side.
@@ -93,8 +103,8 @@ export function joinList(items: readonly string[], language: string, type: "conj
  */
 export function portTooltip(port: PortView, side: PortSide, t: TFunction): string {
   const kind = KNOWN_KINDS.has(port.kind) ? port.kind : UNKNOWN_KIND;
-  const description = t(`${K}.port.tooltip`, { kind: port.kind, description: t(`${K}.kinds.${kind}`) });
-  const need = side === "output" ? "" : ` ${t(port.required ? `${K}.port.required` : `${K}.port.optional`)}`;
+  const description = t(`${K}.port.tooltip`, { kind: kindName(port, t), description: t(`${K}.kinds.${kind}`) });
+  const need = side === "output" || port.required === null ? "" : ` ${t(port.required ? `${K}.port.required` : `${K}.port.optional`)}`;
   return `${description}${need}`;
 }
 
@@ -108,7 +118,7 @@ export function portTooltip(port: PortView, side: PortSide, t: TFunction): strin
  * @returns The text.
  */
 export function portLabel(port: PortView, side: PortSide, titles: Record<string, string>, t: TFunction, language: string): string {
-  const values = { port: port.name, side, kind: port.kind };
+  const values = { port: port.name, side, kind: kindName(port, t) };
   if (port.links.length === 0) {
     return t(`${K}.port.free`, values);
   }

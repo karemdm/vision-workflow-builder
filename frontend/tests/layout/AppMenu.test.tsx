@@ -60,6 +60,12 @@ describe("AppMenu", () => {
     expect(screen.getByRole("combobox", { name: "Idioma" })).toHaveValue("pt");
   });
 
+  it("credits the canvas library", async () => {
+    renderInRouter(<AppMenu />);
+    await openMenu();
+    expect(screen.getByText("Canvas: React Flow (MIT)")).toBeInTheDocument();
+  });
+
   it("links to App settings and System health and closes", async () => {
     const { router } = renderInRouter(<AppMenu />);
     const trigger = await openMenu();

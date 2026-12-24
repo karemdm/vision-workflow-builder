@@ -41,14 +41,9 @@
   --xy-edge-stroke-selected: var(--accent);
   --xy-edge-stroke-width: 2;
   --xy-handle-background-color: transparent;
-  --xy-attribution-background-color: var(--bg-surface);
   --xy-selection-background-color: var(--accent-soft);
   --xy-selection-border: var(--border-width) dotted var(--accent);
   color: var(--text);
-}
-
-.wf-canvas .react-flow__attribution a {
-  color: var(--text-2);
 }
 
 /* ---------- edges ---------- */
@@ -126,6 +121,13 @@
   font-size: var(--text-xs);
   white-space: nowrap;
   text-overflow: ellipsis;
+}
+
+/* Below 60 % zoom the node keeps the title and the port glyphs (screen spec §8.4). */
+.wf-node--compact .wf-node__meta,
+.wf-node--compact .wf-node__classes,
+.wf-node--compact .wf-port__name {
+  display: none;
 }
 
 .wf-node--missing .wf-node__meta {

@@ -25,8 +25,18 @@ describe("preferences", () => {
       theme: "system",
       contrast: "standard",
       language: "pt",
-      sidebarCollapsed: false,
+      sidebarCollapsed: null,
     });
+  });
+
+  it.each([
+    [true, true],
+    [false, false],
+    [undefined, null],
+    ["yes", null],
+  ])("reads the stored sidebar choice %j as %j (unset until the person chooses)", (stored, expected) => {
+    const storage = memoryStorage({ [PREFERENCES_STORAGE_KEY]: JSON.stringify({ theme: "dark", sidebarCollapsed: stored }) });
+    expect(loadPreferences(storage, "en").sidebarCollapsed).toBe(expected);
   });
 
   it("knows the theme values", () => {

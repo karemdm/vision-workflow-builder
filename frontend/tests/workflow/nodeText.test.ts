@@ -50,7 +50,8 @@ describe("portTooltip", () => {
     [port(), "input", "detections — boxes with class and score. Required."],
     [port({ name: "when", kind: "boolean", required: false }), "input", "boolean — yes or no, to run a block or skip it. Optional."],
     [port(), "output", "detections — boxes with class and score."],
-    [port({ kind: "unknown" }), "output", "unknown — a kind this block does not declare."],
+    [port({ kind: "unknown" }), "output", "unknown type — a kind this block does not declare."],
+    [port({ kind: "unknown", required: null }), "input", "unknown type — a kind this block does not declare."],
     [port({ kind: "point_cloud" }), "output", "point_cloud — a kind this block does not declare."],
   ] as const)("describes %j as %s", (value, side, text) => {
     expect(portTooltip(value, side, en)).toBe(text);

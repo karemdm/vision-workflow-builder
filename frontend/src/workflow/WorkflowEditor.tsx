@@ -41,24 +41,36 @@ export function EditorBanner({ message, action }: { message: string; action?: Re
 }
 
 /**
- * The palette beside the canvas on desktops; it collapses to a rail that only holds the button to open it again.
+ * The palette beside the canvas on desktops, with its hide button in the header; it collapses to a rail that only holds the button to open it again.
  * @param props - The catalog.
  * @returns The side panel.
  */
 function PalettePanel({ blocks }: { blocks: readonly BlockType[] }): ReactNode {
   const { t } = useTranslation();
   const [open, setOpen] = useState(true);
-  return (
-    <div className={open ? "wf-side" : "wf-side wf-side--rail"}>
-      <IconButton
-        label={t(open ? `${K}.regions.hidePalette` : `${K}.regions.showPalette`)}
-        icon={open ? PanelLeftClose : PanelLeftOpen}
-        aria-expanded={open}
-        tooltipPlacement="right"
-        onClick={() => setOpen(!open)}
-      />
-      {open && <BlockPalette blocks={blocks} />}
+  const toggle = (
+    <IconButton
+      label={t(open ? `${K}.regions.hidePalette` : `${K}.regions.showPalette`)}
+      icon={open ? PanelLeftClose : PanelLeftOpen}
+      aria-expanded={open}
+      tooltipPlacement={open ? "bottom-end" : "right"}
+      onClick={() => setOpen(!open)}
+    />
+  );
+  return open ? (
+    <div className="wf-side">
+      <div className="wf-side__panel">
+        <div className="wf-side__head">
+          <span className="wf-side__title" aria-hidden="true">
+            {t(`${K}.regions.palette`)}
+          </span>
+          {toggle}
+        </div>
+        <BlockPalette blocks={blocks} />
+      </div>
     </div>
+  ) : (
+    <div className="wf-side wf-side--rail">{toggle}</div>
   );
 }
 

@@ -50,9 +50,13 @@ function ListItem({ node, index, titles }: { node: NodeView; index: number; titl
   const { t, i18n } = useTranslation();
   const describe = (texts: string[]): string => (texts.length === 0 ? t(`${K}.list.none`) : joinList(texts, i18n.language));
   const params = Object.entries(node.params);
+  const title = nodeTitle(node, t);
+  const type = blockTypeName(node, t);
+  // The type is said only when the title does not already say it.
+  const heading = title === type ? t(`${K}.list.headingPlain`, { index, title }) : t(`${K}.list.heading`, { index, title, type });
   return (
     <li className={node.block === undefined ? "wf-list__item wf-list__item--missing" : "wf-list__item"}>
-      <h3 className="wf-list__heading">{t(`${K}.list.heading`, { index, title: nodeTitle(node, t), type: blockTypeName(node, t) })}</h3>
+      <h3 className="wf-list__heading">{heading}</h3>
       <p>{t(`${K}.list.inputs`, { list: describe(portTexts(node.inputs, "input", titles, t)) })}</p>
       <p>{t(`${K}.list.outputs`, { list: describe(portTexts(node.outputs, "output", titles, t)) })}</p>
       <details className="wf-list__params">

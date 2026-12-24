@@ -26,6 +26,7 @@ describe("WorkflowEditor", () => {
     expect(await screen.findByRole("application", { name: "Workflow canvas" })).toBeInTheDocument();
     expect(screen.getByRole("navigation", { name: "Blocks" })).toBeInTheDocument();
     expect(document.querySelector(".wf-banner")).toBeNull();
+    expect(screen.getByRole("button", { name: "Hide the blocks" }).closest(".wf-side__head")).toHaveTextContent("Blocks");
     fireEvent.click(screen.getByRole("button", { name: "Hide the blocks" }));
     expect(screen.queryByRole("navigation", { name: "Blocks" })).toBeNull();
     expect(screen.getByRole("button", { name: "Show the blocks" })).toHaveAttribute("aria-expanded", "false");

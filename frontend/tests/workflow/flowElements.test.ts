@@ -28,7 +28,7 @@ describe("toFlowNodes", () => {
 
 describe("toFlowEdges", () => {
   it("joins the ports with arrowheads and highlights the edges of the selection", () => {
-    const edges = toFlowEdges(graph, new Set(["f"]));
+    const edges = toFlowEdges(graph, new Set(["f"]), createI18n("en").t);
     expect(edges.map((entry) => [entry.source, entry.sourceHandle, entry.target, entry.targetHandle, entry.className])).toEqual([
       ["f", "detections", "s", "detections", "wf-edge wf-edge--active"],
       ["s", "detections", "n", "detections", "wf-edge"],
@@ -38,5 +38,12 @@ describe("toFlowEdges", () => {
       { type: MarkerType.ArrowClosed, width: 16, height: 16, color: "var(--edge)" },
     ]);
     expect(edges.every((entry) => entry.focusable === false && entry.selectable === false)).toBe(true);
+  });
+
+  it.each([
+    ["en", ["Class filter › detections to Score and size filter › detections", "Score and size filter › detections to NMS › detections"]],
+    ["pt", ["Filtro de classe › detections para Filtro de score e tamanho › detections", "Filtro de score e tamanho › detections para NMS › detections"]],
+  ] as const)("names each edge by its two ends in %s, without internal ids", (language, labels) => {
+    expect(toFlowEdges(graph, new Set(), createI18n(language).t).map((entry) => entry.ariaLabel)).toEqual(labels);
   });
 });
