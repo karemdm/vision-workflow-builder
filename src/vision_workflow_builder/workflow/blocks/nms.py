@@ -1,12 +1,13 @@
 """Non-maximum suppression block: among overlapping boxes keep the most confident one.
 
 Greedy NMS: take detections by descending score and drop every later one whose IoU with a kept
-detection is above the threshold (an IoU exactly at the threshold is kept). Ties in score keep the
-earlier detection. Detections that share one frame are compared in that frame; when they come from
-different frames (tiles before Stitch) every box is first mapped to the original image, so the IoU
-is always measured in one frame. Overlap is computed on plain floats, per class unless agnostic,
-through a uniform grid of the kept boxes so a box meets only its neighbours; the result equals
-``Box.iou`` exactly.
+detection is above the threshold (an IoU exactly at the threshold is kept). Ties in score are broken
+by the box coordinates (``x0, y0, x1, y1``) and then the class, so the result does not depend on the
+input order; fully identical detections keep the earlier one. Detections that share one frame are
+compared in that frame; when they come from different frames (tiles before Stitch) every box is
+first mapped to the original image, so the IoU is always measured in one frame. Overlap is computed
+on plain floats, per class unless agnostic, through a uniform grid of the kept boxes so a box meets
+only its neighbours; the result equals ``Box.iou`` exactly.
 The greedy algorithm is the standard one; no code was copied from karemdm/activelabel or
 karemdm/continuous-learning, which have no NMS.
 """
@@ -79,6 +80,23 @@ def overlaps_more(candidate: Rect, rival: Rect, threshold: float) -> bool:
         return False
     inter = (right - left) * (bottom - top)
     return inter / (candidate[4] + rival[4] - inter) > threshold
+
+
+def tie_key(item: Detection, rect: Rect) -> tuple[float, float, float, float, float, str]:
+    """Order detections by descending score, then by box coordinates and class.
+
+    Equal scores are broken by the box (in the frame NMS compares in) and the class, so the kept
+    set does not depend on the order the detections arrived in (which can follow upstream hashes).
+    Detections that are identical in all of these keep their input order (the sort is stable).
+
+    Args:
+        item: A detection.
+        rect: Its rectangle in the comparison frame.
+
+    Returns:
+        The sort key.
+    """
+    return (-item.score, rect[0], rect[1], rect[2], rect[3], item.class_id)
 
 
 def cell_size(rects: list[Rect]) -> float:
@@ -176,7 +194,7 @@ def suppress(items: tuple[Detection, ...], params: NmsParams) -> tuple[Detection
     boxes = [item.box for item in items] if share_one_frame(items) else original_boxes(items)
     rects = [rect_of(box) for box in boxes]
     size = cell_size(rects)
-    order = sorted(range(len(items)), key=lambda index: -items[index].score)
+    order = sorted(range(len(items)), key=lambda index: tie_key(items[index], rects[index]))
     kept_by_group: dict[str | None, KeptBoxes] = {}
     kept: list[int] = []
     for index in order:

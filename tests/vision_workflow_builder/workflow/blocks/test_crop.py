@@ -110,6 +110,12 @@ def test_unlinked_and_outside_detections_are_skipped_and_order_is_kept() -> None
     assert [item.source_region_id for item in crops(found, pad_ratio=0.0)] == ["a", "b"]
 
 
+def test_a_box_outside_the_image_is_not_cropped_even_when_padding_reaches_in() -> None:
+    """Padding grows a real object, it does not bring back a box that lies outside the image."""
+    found = value(det((102, 10, 112, 20), region="outside"), det((95, 10, 105, 20), region="edge"))
+    assert [item.source_region_id for item in crops(found, pad_ratio=0.0, pad_pixels=5)] == ["edge"]
+
+
 def test_empty_inputs_give_no_crops() -> None:
     """No detections, or an image value without an image, gives an empty crops value."""
     assert crops(value()) == ()

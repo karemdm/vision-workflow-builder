@@ -17,6 +17,7 @@ from vision_workflow_builder.workflow.geometry import (
     TransformChain,
     clip_polygon,
     crop_step,
+    cut_sides,
     hflip_step,
     is_cut_by_tile,
     letterbox_layout,
@@ -311,6 +312,15 @@ def test_is_cut_by_tile() -> None:
     lower = Box(0, 100, 640, 640)
     assert is_cut_by_tile(Box(10, 101, 50, 200), lower, width, 1000)
     assert is_cut_by_tile(Box(10, 300, 50, 639), lower, width, 1000)
+
+
+def test_cut_sides_tell_which_inner_side_is_touched() -> None:
+    """Each side is reported on its own; sides on the image border are never cut."""
+    lower = Box(100, 100, 300, 300)
+    assert cut_sides(Box(101, 150, 200, 250), lower, 1000, 1000) == (True, False, False, False)
+    assert cut_sides(Box(150, 101, 250, 200), lower, 1000, 1000) == (False, True, False, False)
+    assert cut_sides(Box(150, 150, 299, 299), lower, 1000, 1000) == (False, False, True, True)
+    assert cut_sides(Box(150, 150, 299, 299), lower, 300, 300) == (False, False, False, False)
 
 
 # --- property-style round trips -----------------------------------------------------------------

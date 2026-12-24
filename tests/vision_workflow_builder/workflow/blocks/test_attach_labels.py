@@ -66,6 +66,18 @@ REGIONS = value(det(region="a"), det(region="b"), det(region=None))
         ((label("a", ("x", 0.9)), label("a", ("y", 0.9))), {}, (("a", ("x",)), ("b", ()), (None, ()))),
         ((label(None, ("x", 0.9)), label("nope", ("x", 0.9))), {}, (("a", ()), ("b", ()), (None, ()))),
         ((), {}, (("a", ()), ("b", ()), (None, ()))),
+        ((label("a", ("x", 0.2), ("y", 0.9)),), {}, (("a", ("y",)), ("b", ()), (None, ()))),
+        (
+            (label("a", ("x", 0.3), ("y", 0.9), ("z", 0.6)),),
+            {"top_k": 2},
+            (("a", ("y", "z")), ("b", ()), (None, ())),
+        ),
+        ((label("a"), label("a", ("x", 0.9))), {}, (("a", ("x",)), ("b", ()), (None, ()))),
+        (
+            (label("a", ("x", 0.3)), label("a", ("y", 0.9))),
+            {"min_score": 0.5},
+            (("a", ("y",)), ("b", ()), (None, ())),
+        ),
     ],
 )
 def test_labels_go_to_the_region_they_name_and_the_rest_pass_through(
@@ -73,6 +85,19 @@ def test_labels_go_to_the_region_they_name_and_the_rest_pass_through(
 ) -> None:
     """Best classes above the threshold are attached; regions without one pass through unchanged."""
     assert attach(REGIONS, *items, **params) == expected
+
+
+def test_a_region_without_a_usable_classification_keeps_its_own_labels() -> None:
+    """Regions that already carry labels (e.g. from an earlier Attach labels) are not wiped."""
+    own = (ClassScore(class_id="old", score=0.8),)
+    regions = value(det(region="a").model_copy(update={"labels": own}), det(region="b"))
+    out = BLOCK.run(
+        {"detections": regions, "classifications": ClassificationsValue(items=(label("b", ("x", 0.9)),))},
+        BLOCK.parse_params({}),
+        CONTEXT,
+    )["detections"]
+    assert isinstance(out, DetectionsValue)
+    assert [item.labels for item in out.items] == [own, (ClassScore(class_id="x", score=0.9),)]
 
 
 def test_a_skipped_classification_branch_passes_the_regions_through() -> None:

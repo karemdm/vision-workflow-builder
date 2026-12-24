@@ -8,7 +8,9 @@ coordinates.
 Merge rule (docs/design/02-workflow-engine.md §5), block policy ``run``: a region with no usable
 classification (its crop was never classified, the classify branch was skipped by a gate, the
 classification is empty, no class reaches ``min_score``, or it has no ``region_id``) passes through
-unchanged, only re-projected. When two classifications name the same region the first one wins;
+unchanged (keeping any labels it already has), only re-projected. The classes of a classification
+are ranked by descending score before ``top_k`` is applied. When two classifications name the same
+region the first one with a usable label wins (an empty or too weak one does not block a later one);
 classifications of unknown regions or of the whole image are ignored. When the regions input itself
 is a skipped value the output is its empty value, still marked with the gate that skipped it.
 No code was copied from karemdm/activelabel or karemdm/continuous-learning.
@@ -64,11 +66,9 @@ def labels_by_region(
         Labels per region id; regions without any usable label are absent.
     """
     labels: dict[str, tuple[ClassScore, ...]] = {}
-    seen: set[str] = set()
     for item in classifications.items:
-        if item.region_id is None or item.region_id in seen:
+        if item.region_id is None or item.region_id in labels:
             continue
-        seen.add(item.region_id)
         best = pick_labels(item, params)
         if best:
             labels[item.region_id] = best
@@ -83,9 +83,11 @@ def pick_labels(item: Classification, params: AttachLabelsParams) -> tuple[Class
         params: Validated parameters.
 
     Returns:
-        Up to ``top_k`` classes scoring at least ``min_score``, in the classification's order.
+        Up to ``top_k`` classes scoring at least ``min_score``, best first (equal scores keep the
+        classification's order, whatever order ``top_k`` came in).
     """
-    return tuple(score for score in item.top_k if score.score >= params.min_score)[: params.top_k]
+    ranked = sorted(item.top_k, key=lambda score: -score.score)
+    return tuple(score for score in ranked if score.score >= params.min_score)[: params.top_k]
 
 
 class AttachLabels(BlockType[AttachLabelsParams]):
@@ -123,7 +125,7 @@ class AttachLabels(BlockType[AttachLabelsParams]):
         labels = {} if classes.is_skipped else labels_by_region(classes, params)
         items: list[Detection] = []
         for region in regions.items:
-            attached = region.model_copy(update={"labels": labels.get(region.region_id or "", ())})
+            attached = region.model_copy(update={"labels": labels.get(region.region_id or "", region.labels)})
             reprojected = attached.to_original()
             assert reprojected is not None  # no clipping asked, so a box is always left
             items.append(reprojected)

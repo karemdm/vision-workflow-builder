@@ -832,6 +832,29 @@ def tile_grid(
     )
 
 
+def cut_sides(
+    box: Box, tile: Box, width: float, height: float, edge: float = CUT_EDGE_PIXELS
+) -> tuple[bool, bool, bool, bool]:
+    """Tell which sides of its tile, lying inside the image, a box touches.
+
+    Args:
+        box: Detection box in original coordinates.
+        tile: Tile the box was found in, in original coordinates.
+        width: Original image width.
+        height: Original image height.
+        edge: Distance in pixels within which a box touches a side.
+
+    Returns:
+        ``(left, top, right, bottom)``; a side on the image border is never cut.
+    """
+    return (
+        tile.x0 > 0 and box.x0 <= tile.x0 + edge,
+        tile.y0 > 0 and box.y0 <= tile.y0 + edge,
+        tile.x1 < width and box.x1 >= tile.x1 - edge,
+        tile.y1 < height and box.y1 >= tile.y1 - edge,
+    )
+
+
 def is_cut_by_tile(box: Box, tile: Box, width: float, height: float, edge: float = CUT_EDGE_PIXELS) -> bool:
     """Tell whether a box touches a side of its tile that lies inside the image.
 
@@ -849,9 +872,4 @@ def is_cut_by_tile(box: Box, tile: Box, width: float, height: float, edge: float
     Returns:
         ``True`` when the box lies within ``edge`` of an inner side of the tile.
     """
-    return (
-        (tile.x0 > 0 and box.x0 <= tile.x0 + edge)
-        or (tile.y0 > 0 and box.y0 <= tile.y0 + edge)
-        or (tile.x1 < width and box.x1 >= tile.x1 - edge)
-        or (tile.y1 < height and box.y1 >= tile.y1 - edge)
-    )
+    return any(cut_sides(box, tile, width, height, edge))
