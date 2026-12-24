@@ -1,0 +1,1 @@
+The Projects home lists projects page by page with sort, archived toggle, rename and archive, and the New project wizard (basics, template, classes, review) keeps its draft in the browser and creates the project and its classes through the API.

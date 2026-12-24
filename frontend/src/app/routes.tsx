@@ -7,8 +7,13 @@ import { ActivityPage } from "../pages/ActivityPage";
 import { NotFoundPage } from "../pages/NotFoundPage";
 import { PlaceholderPage } from "../pages/PlaceholderPage";
 import { RouteErrorPage } from "../pages/RouteErrorPage";
+import { NewProjectPage } from "../projects/NewProjectPage";
+import { ProjectsPage } from "../projects/ProjectsPage";
 import { projectLoader } from "./projectLoader";
 import { RedirectKeepingLocation } from "./RedirectKeepingLocation";
+
+/** Pages that have their real screen and so no placeholder. */
+const BUILT_PAGES: readonly PageId[] = ["projects", "wizard"];
 
 /**
  * Builds the route of one catalog page.
@@ -27,7 +32,7 @@ export function pageRoute(id: PageId): RouteObject {
  * @returns The routes, in catalog order.
  */
 function scopeRoutes(scope: "app" | "project"): RouteObject[] {
-  return PAGE_IDS.filter((id) => getPage(id).scope === scope).map(pageRoute);
+  return PAGE_IDS.filter((id) => getPage(id).scope === scope && !BUILT_PAGES.includes(id)).map(pageRoute);
 }
 
 /**
@@ -43,7 +48,13 @@ export function createRoutes(): RouteObject[] {
       children: [
         {
           element: <AppLayout />,
-          children: [...scopeRoutes("app"), { path: "activity", element: <ActivityPage /> }, { path: "*", element: <NotFoundPage /> }],
+          children: [
+            { index: true, element: <ProjectsPage /> },
+            { path: "projects/new", element: <NewProjectPage /> },
+            ...scopeRoutes("app"),
+            { path: "activity", element: <ActivityPage /> },
+            { path: "*", element: <NotFoundPage /> },
+          ],
         },
         {
           path: "p/:pid",

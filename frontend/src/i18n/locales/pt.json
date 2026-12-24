@@ -357,5 +357,168 @@
       "action": "Salvar",
       "link": "Voltar à visão geral"
     }
+  },
+  "projects": {
+    "toolbar": "Ordenar e filtrar projetos",
+    "sortBy": "Ordenar por",
+    "order": "Ordem",
+    "showArchived": "Mostrar arquivados",
+    "sorts": {
+      "name": "Nome",
+      "created_at": "Criação",
+      "updated_at": "Última alteração"
+    },
+    "orders": {
+      "asc": "Crescente",
+      "desc": "Decrescente"
+    },
+    "listHeading": "Lista de projetos",
+    "loading": "Carregando projetos…",
+    "retry": "Tentar de novo",
+    "total": "{count, plural, one {# projeto} other {# projetos}}",
+    "totalMore": "Mais de {count, plural, one {# projeto} other {# projetos}}",
+    "pages": "Páginas de projetos",
+    "firstPage": "Voltar à primeira página",
+    "nextPage": "Próxima página",
+    "emptyArchived": "Não há projetos, nem arquivados nem ativos. Comece um novo.",
+    "archivedBadge": "Arquivado",
+    "updatedOn": "Alterado em {date}",
+    "createdOn": "criado em {date}",
+    "rename": "Renomear",
+    "archive": "Arquivar",
+    "unarchive": "Desarquivar",
+    "renameNamed": "Renomear {name}",
+    "archiveNamed": "Arquivar {name}",
+    "unarchiveNamed": "Desarquivar {name}",
+    "renameTitle": "Renomear projeto",
+    "nameLabel": "Nome do projeto",
+    "renamed": "Renomeado para {name}.",
+    "archiveTitle": "Arquivar {name}?",
+    "archiveBody": "Um projeto arquivado sai da lista e não pode ser aberto, mas seus dados são mantidos. Você pode desarquivá-lo quando quiser.",
+    "unarchiveTitle": "Desarquivar {name}?",
+    "unarchiveBody": "O projeto volta à lista e pode ser aberto de novo.",
+    "archived": "{name} foi arquivado.",
+    "unarchived": "{name} voltou à lista.",
+    "errors": {
+      "generic": "Algo deu errado. Tente de novo em instantes.",
+      "network": "Não foi possível falar com o servidor. Confira se o app está em execução e tente de novo.",
+      "nameTaken": "Já existe outro projeto ativo chamado “{name}”. Escolha outro nome.",
+      "classTaken": "A classe “{name}” aparece duas vezes. Os nomes das classes devem ser diferentes.",
+      "archived": "Este projeto está arquivado e não pode ser alterado.",
+      "notFound": "Este projeto não existe mais.",
+      "nameInvalid": "Este nome não é válido.",
+      "nameEmpty": "Digite um nome para o projeto.",
+      "nameTooLong": "O nome pode ter no máximo {max} caracteres.",
+      "descriptionTooLong": "A descrição pode ter no máximo {max} caracteres.",
+      "classEmpty": "Digite um nome para esta classe ou remova-a.",
+      "classTwice": "Este nome repete uma classe anterior."
+    }
+  },
+  "wizard": {
+    "steps": "Passos do assistente",
+    "back": "Voltar",
+    "next": "Avançar",
+    "creating": "Criando…",
+    "restored": "Seu projeto inacabado da última vez foi restaurado.",
+    "basics": {
+      "title": "Dê um nome ao projeto",
+      "name": "Nome do projeto",
+      "nameHint": "Até {max} caracteres. Deve ser diferente dos outros projetos ativos.",
+      "description": "Descrição (opcional)",
+      "descriptionHint": "Guardada só neste navegador por enquanto: o servidor ainda não armazena descrições."
+    },
+    "template": {
+      "title": "Escolha um modelo",
+      "notSure": "Em dúvida? Escolha “{name}”. O workflow é aplicado quando o editor de workflow chegar.",
+      "recommended": "Recomendado",
+      "blocks": "Blocos deste modelo",
+      "example": "Exemplo de saída: {example}"
+    },
+    "templates": {
+      "classify": {
+        "name": "Classificar imagens inteiras",
+        "summary": "Dá um rótulo para cada imagem.",
+        "example": "“danificado” para a foto toda."
+      },
+      "detect": {
+        "name": "Detectar objetos",
+        "summary": "Encontra objetos e desenha uma caixa em volta de cada um.",
+        "example": "caixas em volta de cada veículo e pessoa."
+      },
+      "smallObjects": {
+        "name": "Objetos pequenos",
+        "summary": "Corta imagens grandes em tiles, detecta em cada um e junta os resultados.",
+        "example": "defeitos minúsculos achados em um painel grande."
+      },
+      "cascade": {
+        "name": "Detectar, recortar e classificar",
+        "summary": "Encontra objetos, recorta e classifica cada recorte; o resultado fica na imagem inteira.",
+        "example": "cada caixa de veículo rotulada como carro, caminhão ou ônibus."
+      },
+      "conditionalSegment": {
+        "name": "Detectar e segmentar sob condição",
+        "summary": "Roda a segmentação de instâncias só quando uma classe escolhida está presente.",
+        "example": "máscaras só nas imagens que têm uma pessoa."
+      },
+      "zeroShot": {
+        "name": "Detecção zero-shot e refino",
+        "summary": "Usa foundation models para pré-anotar e depois refina os contornos.",
+        "example": "máscaras sugeridas que você revisa em vez de desenhar."
+      },
+      "semantic": {
+        "name": "Segmentação semântica",
+        "summary": "Dá uma classe a cada pixel.",
+        "example": "um mapa que marca rua, calçada e céu."
+      },
+      "blank": {
+        "name": "Tela em branco",
+        "summary": "Começa sem blocos para você montar o workflow.",
+        "example": "o que você conectar."
+      }
+    },
+    "blocks": {
+      "image": "Imagem",
+      "classify": "Classificar",
+      "detect": "Detectar",
+      "slice": "Slice",
+      "stitch": "Stitch",
+      "crop": "Recortar",
+      "attach": "Anexar rótulos",
+      "condition": "Condição",
+      "instanceSegment": "Segmentação de instâncias",
+      "zeroShotDetect": "Detecção zero-shot",
+      "samRefine": "Refino SAM",
+      "semanticSegment": "Segmentação semântica",
+      "output": "Saída",
+      "canvas": "Tela vazia"
+    },
+    "classes": {
+      "title": "Liste as classes",
+      "hint": "As classes deste projeto, como veículo ou pessoa. Opcional agora; uma lista para o projeto todo até o editor de workflow trazer uma lista por bloco de modelo.",
+      "none": "Nenhuma classe ainda.",
+      "rowLabel": "Classe {number}",
+      "add": "Adicionar classe",
+      "remove": "Remover a classe {name}"
+    },
+    "review": {
+      "title": "Revise e crie",
+      "name": "Nome",
+      "description": "Descrição",
+      "template": "Modelo",
+      "templateLater": "(aplicado quando o editor de workflow chegar)",
+      "noTemplate": "Nenhum escolhido",
+      "classes": "Classes",
+      "none": "Nenhuma",
+      "later": "Você pode mudar tudo isso depois.",
+      "blocked": "Alguns detalhes precisam de ajuste antes de criar o projeto.",
+      "fix": "Ir aos detalhes",
+      "created": "O projeto “{name}” já foi criado; só faltam salvar as classes."
+    },
+    "leave": {
+      "title": "Sair do novo projeto?",
+      "body": "Seu rascunho está salvo neste navegador. Mantenha-o para continuar depois ou descarte-o.",
+      "keep": "Manter rascunho e sair",
+      "discard": "Descartar rascunho"
+    }
   }
 }
