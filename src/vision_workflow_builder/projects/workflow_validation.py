@@ -1,0 +1,54 @@
+"""Check a workflow document against a project without saving anything.
+
+Parsing and every rule come from the workflow engine: the project only supplies its class catalog
+(active classes) and the caller supplies the block registry.
+"""
+
+from sqlalchemy.orm import Session
+
+from vision_workflow_builder.projects.catalog import ClassCatalog as ProjectCatalog
+from vision_workflow_builder.projects.service import load_project
+from vision_workflow_builder.workflow.classes import ClassCatalog, ProjectClass
+from vision_workflow_builder.workflow.errors import ValidationIssue, WorkflowError, WorkflowErrorCode
+from vision_workflow_builder.workflow.hashing import canonical_json
+from vision_workflow_builder.workflow.registry import BlockRegistry
+from vision_workflow_builder.workflow.serialization import load_workflow
+from vision_workflow_builder.workflow.validation import validate_workflow
+
+
+class WorkflowValidationService:
+    """Validates documents on behalf of a project; read-only, so it works on archived projects."""
+
+    def __init__(self) -> None:
+        """Create the service."""
+        self._classes = ProjectCatalog()
+
+    def validate(
+        self, session: Session, project_id: str, document: object, registry: BlockRegistry
+    ) -> list[ValidationIssue]:
+        """List every problem of a document, or nothing when it is valid.
+
+        Args:
+            session: Read session.
+            project_id: Project identifier.
+            document: Decoded workflow JSON document (older schema versions are migrated).
+            registry: Block types and versions the workflow may use.
+
+        Returns:
+            The issues; a document that does not parse gives one ``INVALID_DOCUMENT`` issue.
+
+        Raises:
+            ProjectError: With ``PROJECT_NOT_FOUND``.
+        """
+        load_project(session, project_id)
+        try:
+            workflow = load_workflow(canonical_json(document))
+        except WorkflowError as error:
+            return [ValidationIssue(error.code, error.message)]
+        except (ValueError, TypeError) as error:
+            return [
+                ValidationIssue(WorkflowErrorCode.INVALID_DOCUMENT, f"not a valid workflow document: {error}")
+            ]
+        views = self._classes.list_classes(session, project_id)
+        catalog = ClassCatalog(ProjectClass(id=view.id, name=view.name) for view in views)
+        return validate_workflow(workflow, registry, catalog)

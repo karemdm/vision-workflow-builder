@@ -9,6 +9,7 @@ from vision_workflow_builder.core.errors import AppError
 from vision_workflow_builder.web.broker import EventBroker
 from vision_workflow_builder.web.database import WorkspaceDatabase
 from vision_workflow_builder.web.runtime import WorkspaceRuntime
+from vision_workflow_builder.workflow.registry import BlockRegistry
 
 SERVICE_UNAVAILABLE = "service_unavailable"
 
@@ -24,6 +25,19 @@ def get_settings(request: Request) -> Settings:
     """
     settings: Settings = request.app.state.settings
     return settings
+
+
+def get_block_registry(request: Request) -> BlockRegistry:
+    """Return the registry of block types workflows may use.
+
+    Args:
+        request: Current request.
+
+    Returns:
+        The registry the application was created with.
+    """
+    registry: BlockRegistry = request.app.state.blocks
+    return registry
 
 
 def get_broker(request: Request) -> EventBroker:
