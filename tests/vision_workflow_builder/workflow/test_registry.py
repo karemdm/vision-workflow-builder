@@ -83,7 +83,7 @@ def test_duplicate_and_unknown_blocks_are_coded_errors() -> None:
 
 
 BASE = "/api/v1/projects"
-BUILTIN = ["class_filter@1", "nms@1", "score_size_filter@1"]
+BUILTIN = ["attach_labels@1", "class_filter@1", "crop@1", "nms@1", "score_size_filter@1"]
 
 
 def chain() -> Workflow:
@@ -108,11 +108,11 @@ def chain() -> Workflow:
 
 
 def test_registry_lists_the_builtin_blocks_and_is_independent() -> None:
-    """Every call gives a new registry with the three blocks; the worker uses the same ones."""
+    """Every call gives a new registry with the built-in blocks; the worker uses the same ones."""
     registry = builtin_registry()
     assert [str(block.spec.ref) for block in registry] == BUILTIN
     registry.register(ImageInput())
-    assert len(builtin_registry()) == 3
+    assert len(builtin_registry()) == len(BUILTIN)
     assert [str(block.spec.ref) for block in build_registry()] == BUILTIN
 
 

@@ -67,6 +67,8 @@ OVERRIDES: dict[str, MetadataOverride] = {
     "class_filter": MetadataOverride(icon="filter"),
     "score_size_filter": MetadataOverride(icon="sliders-horizontal"),
     "nms": MetadataOverride(icon="layers"),
+    "crop": MetadataOverride(icon="crop"),
+    "attach_labels": MetadataOverride(icon="tags"),
 }
 """Overrides keyed by block type name."""
 
