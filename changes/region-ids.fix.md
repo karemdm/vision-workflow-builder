@@ -1,0 +1,1 @@
+Region ids are now content-derived and unique: Stitch renumbers its output, Crop and Attach labels derive ids for detections without one instead of dropping them, and `GET /api/v1/blocks` exposes `max_per_workflow` per block.

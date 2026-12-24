@@ -55,4 +55,14 @@ def test_item_describes_ports_and_schema(block: Any) -> None:
     assert item["icon"]
     assert item["device"] in {"cpu", "gpu", "any"}
     assert item["class_slot"] is spec.class_slot
+    assert item["max_per_workflow"] == spec.max_per_workflow
     spec.params_model.model_validate({})
+
+
+def test_block_limits_are_exposed_and_only_input_is_limited() -> None:
+    """``max_per_workflow`` is ``null`` when unlimited; Input allows one; Stitch takes several edges."""
+    items = {item["ref"]: item for item in fetch_items()}
+    assert {ref for ref, item in items.items() if item["max_per_workflow"] is not None} == {"input@1"}
+    assert items["input@1"]["max_per_workflow"] == 1
+    stitch_inputs = {port["name"]: port["multiple"] for port in items["stitch@1"]["inputs"]}
+    assert stitch_inputs["detections"] is True and stitch_inputs["tiles"] is False

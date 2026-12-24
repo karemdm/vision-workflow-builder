@@ -7,12 +7,14 @@ the original image, so the first-stage class and the second-stage labels share f
 coordinates.
 Merge rule (docs/design/02-workflow-engine.md §5), block policy ``run``: a region with no usable
 classification (its crop was never classified, the classify branch was skipped by a gate, the
-classification is empty, no class reaches ``min_score``, or it has no ``region_id``) passes through
-unchanged (keeping any labels it already has), only re-projected. The classes of a classification
-are ranked by descending score before ``top_k`` is applied. When two classifications name the same
-region the first one with a usable label wins (an empty or too weak one does not block a later one);
-classifications of unknown regions or of the whole image are ignored. When the regions input itself
-is a skipped value the output is its empty value, still marked with the gate that skipped it.
+classification is empty or no class reaches ``min_score``) passes through unchanged (keeping any
+labels it already has), only re-projected. A region without a unique ``region_id`` gets the same
+content-derived id Crop gave its crop (``assign_region_ids``), so labels reach exactly their region.
+The classes of a classification are ranked by descending score before ``top_k`` is applied.
+When two classifications name the same region the first one with a usable label wins (an empty
+or too weak one does not block a later one); classifications of unknown regions or of the whole
+image are ignored. When the regions input itself is
+a skipped value the output is its empty value, still marked with the gate that skipped it.
 No code was copied from karemdm/activelabel or karemdm/continuous-learning.
 """
 
@@ -20,6 +22,7 @@ from collections.abc import Mapping
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from vision_workflow_builder.workflow.blocks.region_ids import AUTO_NAMESPACE, assign_region_ids
 from vision_workflow_builder.workflow.ports import (
     Classification,
     ClassificationsValue,
@@ -124,7 +127,7 @@ class AttachLabels(BlockType[AttachLabelsParams]):
             return {"detections": DetectionsValue(skipped_by=regions.skipped_by)}
         labels = {} if classes.is_skipped else labels_by_region(classes, params)
         items: list[Detection] = []
-        for region in regions.items:
+        for region in assign_region_ids(regions.items, AUTO_NAMESPACE):
             attached = region.model_copy(update={"labels": labels.get(region.region_id or "", region.labels)})
             reprojected = attached.to_original()
             assert reprojected is not None  # no clipping asked, so a box is always left

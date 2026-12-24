@@ -148,6 +148,7 @@ class BlockTypeResponse(StrictModel):
         class_slot: Whether the block owns a class set (a model slot).
         inputs: Input ports, ending with the optional boolean ``when`` gate every block has.
         outputs: Output ports.
+        max_per_workflow: Most nodes of this block a workflow may hold, or ``None`` when unlimited.
         params_schema: JSON Schema of the parameters, with defaults, bounds, enums and descriptions.
     """
 
@@ -162,6 +163,7 @@ class BlockTypeResponse(StrictModel):
     class_slot: bool
     inputs: list[BlockPortResponse]
     outputs: list[BlockPortResponse]
+    max_per_workflow: int | None = None
     params_schema: dict[str, Any]
 
 

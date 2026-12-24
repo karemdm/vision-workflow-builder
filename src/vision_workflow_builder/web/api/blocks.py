@@ -57,6 +57,7 @@ def block_response(block: BlockType[Any]) -> BlockTypeResponse:
         class_slot=spec.class_slot,
         inputs=inputs,
         outputs=[port_response(port, True) for port in spec.outputs],
+        max_per_workflow=spec.max_per_workflow,
         params_schema=spec.params_schema(),
     )
 
