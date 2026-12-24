@@ -1,4 +1,4 @@
-import { fireEvent, screen, within } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { WorkflowEditor, versionQuery } from "../../src/workflow/WorkflowEditor";
 import { installFakeApi } from "../helpers/api";
@@ -103,12 +103,15 @@ describe("WorkflowEditor editing", () => {
     expect(titles().filter((title) => title === "NMS")).toHaveLength(2);
   });
 
-  it("opens quick add from the canvas and the shortcuts with ?", async () => {
+  it("opens quick add in its search, where typing and Enter add the first match, and the shortcuts with ?", async () => {
     renderEditor(3, "desktop");
     const canvas = await screen.findByRole("application", { name: "Workflow canvas" });
     fireEvent.keyDown(canvas, { key: "/", code: "Slash" });
     const quickAdd = screen.getByRole("dialog", { name: "Add a block" });
-    fireEvent.click(within(quickAdd).getByRole("button", { name: /^Class filter/ }));
+    const search = within(quickAdd).getByRole("searchbox");
+    await waitFor(() => expect(document.activeElement).toBe(search));
+    fireEvent.change(search, { target: { value: "class filter" } });
+    fireEvent.keyDown(search, { key: "Enter" });
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(titles().filter((title) => title === "Class filter")).toHaveLength(2);
     fireEvent.keyDown(canvas, { key: "?", code: "Slash", shiftKey: true });

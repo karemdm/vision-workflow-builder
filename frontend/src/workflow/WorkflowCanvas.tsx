@@ -121,8 +121,13 @@ function useCanvasInput({ editor, onQuickAdd, onDropBlock }: WorkflowCanvasProps
       },
     });
     if (!handled) {
+      // Deleting removes the focused block or connection: focus moves to the canvas so the place and Ctrl+Z stay.
+      const canvas = event.currentTarget;
       editShortcut(event, {
-        deleteSelection: editor.deleteSelection,
+        deleteSelection: () => {
+          editor.deleteSelection();
+          canvas.focus();
+        },
         duplicate: editor.duplicateSelection,
         selectAll: editor.selectAll,
         clearSelection: () => editor.setSelection(NO_SELECTION),

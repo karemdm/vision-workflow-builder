@@ -1,4 +1,4 @@
-import { createElement, useId, useState, type ReactNode } from "react";
+import { createElement, useId, useState, type ReactNode, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 import { Search } from "lucide-react";
 import { Badge } from "../components/Badge";
@@ -19,6 +19,8 @@ export interface BlockPaletteProps {
   onAdd?: (block: BlockType) => void;
   /** Title of the only selected block: the palette then says "Add after {block}". */
   after?: string;
+  /** Receives the search field, so a dialog that shows the palette can start in it. */
+  searchRef?: RefObject<HTMLInputElement | null>;
 }
 
 /**
@@ -66,7 +68,7 @@ function PaletteRow({ block, onAdd }: { block: BlockType; onAdd?: (block: BlockT
  * @param props - The block catalog, the add handler and the selected block.
  * @returns The palette navigation region.
  */
-export function BlockPalette({ blocks, onAdd, after }: BlockPaletteProps): ReactNode {
+export function BlockPalette({ blocks, onAdd, after, searchRef }: BlockPaletteProps): ReactNode {
   const { t } = useTranslation();
   const [query, setQuery] = useState("");
   const searchId = useId();
@@ -79,6 +81,7 @@ export function BlockPalette({ blocks, onAdd, after }: BlockPaletteProps): React
           {t(`${K}.palette.search`)}
         </label>
         <input
+          ref={searchRef}
           id={searchId}
           type="search"
           className="wf-palette__input"

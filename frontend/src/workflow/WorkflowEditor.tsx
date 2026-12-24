@@ -9,7 +9,7 @@ import { IconButton } from "../components/IconButton";
 import { pageHref } from "../navigation/pages";
 import { useProjectId } from "../navigation/useProjectId";
 import { useProject } from "../projects/useProjects";
-import { BlockPalette } from "./BlockPalette";
+import { BlockPalette, type BlockPaletteProps } from "./BlockPalette";
 import { ConnectDialog, type ConnectTarget } from "./ConnectDialog";
 import { cycleRegion, editorShortcut } from "./editorKeys";
 import { EditorToolbar, type ToolbarEditing } from "./EditorToolbar";
@@ -239,10 +239,11 @@ function EditorBody({ version, versions, blocks }: WorkflowEditorProps): ReactNo
   const readOnly = phone || archived || version.number < newest;
   const editor = useGraphEditor(version.document, blocks, readOnly);
   const { listView, toggleList, openVersion } = useViewParams(phone, newest);
-  const adder = useAddBlock(editor, blocks, main, setConnectFrom, () => {
+  const closeDialogs = (): void => {
     setQuickAdd(false);
     setDrawer(false);
-  });
+  };
+  const adder = useAddBlock(editor, blocks, main, setConnectFrom, closeDialogs);
   const openQuickAdd = (): void => (readOnly ? editor.announce(t(`${K}.readOnly.announce`)) : setQuickAdd(true));
   const portActions: PortActions | null = readOnly ? null : { check: editor.check, openConnect: (endpoint, side) => setConnectFrom({ endpoint, side }) };
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>): void => {
@@ -250,7 +251,8 @@ function EditorBody({ version, versions, blocks }: WorkflowEditorProps): ReactNo
       editorShortcut(event, { undo: editor.undo, redo: editor.redo, showShortcuts: () => setShortcuts(true) });
     }
   };
-  const palette = <BlockPalette blocks={blocks} onAdd={readOnly ? undefined : adder.add} after={adder.after} />;
+  const paletteProps: BlockPaletteProps = { blocks, onAdd: readOnly ? undefined : adder.add, after: adder.after };
+  const palette = <BlockPalette {...paletteProps} />;
   return (
     <PortActionsContext.Provider value={portActions}>
       {/* F6 and the editor shortcuts work over the whole editor; each region keeps its own keyboard behaviour. */}
@@ -291,16 +293,52 @@ function EditorBody({ version, versions, blocks }: WorkflowEditorProps): ReactNo
         <p className="visually-hidden" role="status" aria-live="polite">
           {editor.announcement}
         </p>
-        <Dialog open={tablet && drawer} onClose={() => setDrawer(false)} title={t(`${K}.regions.palette`)} variant="drawer-start">
-          {palette}
-        </Dialog>
-        <Dialog open={quickAdd} onClose={() => setQuickAdd(false)} title={t(`${K}.quickAdd.title`)}>
-          {palette}
-        </Dialog>
+        <PaletteDialogs palette={paletteProps} drawer={tablet && drawer} quickAdd={quickAdd} onClose={closeDialogs} />
         <ConnectDialog from={connectFrom} editor={editor} onClose={() => setConnectFrom(null)} />
         <ShortcutsDialog open={shortcuts} onClose={() => setShortcuts(false)} />
       </div>
     </PortActionsContext.Provider>
+  );
+}
+
+/** Props of {@link PaletteDialogs}. */
+interface PaletteDialogsProps {
+  /** The palette both dialogs show. */
+  palette: BlockPaletteProps;
+  /** Whether the tablet blocks drawer is open. */
+  drawer: boolean;
+  /** Whether quick add is open. */
+  quickAdd: boolean;
+  /** Closes whichever is open. */
+  onClose: () => void;
+}
+
+/**
+ * The tablet blocks drawer and quick add. Both show the palette and open with the focus in its search, so typing
+ * filters at once and Enter adds the first match (screen spec §4.1).
+ * @param props - The palette and the open state of each dialog.
+ * @returns The two dialogs.
+ */
+function PaletteDialogs(props: PaletteDialogsProps): ReactNode {
+  const { palette: paletteProps, drawer, quickAdd, onClose } = props;
+  const { t } = useTranslation();
+  const search = useRef<HTMLInputElement>(null);
+  const palette = <BlockPalette {...paletteProps} searchRef={search} />;
+  return (
+    <>
+      <Dialog
+        open={drawer}
+        onClose={onClose}
+        title={t(`${K}.regions.palette`)}
+        variant="drawer-start"
+        initialFocusRef={search}
+      >
+        {palette}
+      </Dialog>
+      <Dialog open={quickAdd} onClose={onClose} title={t(`${K}.quickAdd.title`)} initialFocusRef={search}>
+        {palette}
+      </Dialog>
+    </>
   );
 }
 

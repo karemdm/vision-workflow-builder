@@ -80,7 +80,7 @@ describe("WorkflowCanvas", () => {
 });
 
 describe("WorkflowCanvas editing", () => {
-  it("selects every block, clears the selection and deletes it from the keyboard when editable", async () => {
+  it("selects every block, clears the selection and deletes it from the keyboard, keeping the focus on the canvas", async () => {
     const onQuickAdd = vi.fn();
     renderCanvas(undefined, { editable: true, onQuickAdd });
     await screen.findByText("NMS", { selector: ".wf-node__title" });
@@ -91,9 +91,12 @@ describe("WorkflowCanvas editing", () => {
     act(() => {
       lastEditor.current?.setSelection({ nodes: new Set(["n"]), edges: new Set() });
     });
-    fireEvent.keyDown(canvas(), { key: "Delete" });
+    const node = screen.getByText("NMS", { selector: ".wf-node__title" }).closest(".react-flow__node") as HTMLElement;
+    node.focus();
+    fireEvent.keyDown(node, { key: "Delete" });
     await waitFor(() => expect(screen.queryByText("NMS", { selector: ".wf-node__title" })).toBeNull());
     expect(lastEditor.current?.document.nodes.map((item) => item.id)).toEqual(["f", "s"]);
+    expect(document.activeElement).toBe(canvas());
     fireEvent.keyDown(canvas(), { key: "/", code: "Slash" });
     expect(onQuickAdd).toHaveBeenCalledTimes(1);
   });
