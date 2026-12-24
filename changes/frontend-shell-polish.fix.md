@@ -1,0 +1,1 @@
+Frontend shell polish: the theme is set before first paint, the app menu closes when focus leaves it, the drawer and sheet close on navigation, redirects keep the query string and hash, navigation moves focus to the page heading, a tablet breakpoint was added, preferences are saved only on change and sync across tabs, and the `light-dark()` browser floor is documented.

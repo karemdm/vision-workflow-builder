@@ -1,4 +1,4 @@
-import { screen } from "@testing-library/react";
+import { act, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { installFakeApi, page, statusesOf } from "../helpers/api";
@@ -20,6 +20,25 @@ describe("AppShell", () => {
     const bottom = screen.getByRole("navigation", { name: "Main sections" });
     await userEvent.click(bottom.querySelectorAll("button")[0] as HTMLElement);
     expect(screen.getByRole("dialog", { name: "Activity" })).toBeInTheDocument();
+  });
+
+  it.each([
+    ["en", "Activity"],
+    ["pt", "Atividades"],
+  ] as const)("on navigation focuses the new heading and sets the title (%s)", async (language, title) => {
+    const { router } = await renderPage("/", { language });
+    await act(() => router.navigate("/activity"));
+    const heading = await screen.findByRole("heading", { level: 1, name: title });
+    expect(heading).toHaveFocus();
+    expect(document.title).toBe(`${title} · Vision Workflow Builder`);
+  });
+
+  it("closes the Activity drawer when the route changes", async () => {
+    const { router } = await renderPage("/");
+    await userEvent.click(screen.getByRole("button", { name: /^Activity:/ }));
+    expect(screen.getByRole("dialog", { name: "Activity" })).toBeInTheDocument();
+    await act(() => router.navigate("/settings"));
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 
   it("badges the activities that need attention, not the finished ones", async () => {

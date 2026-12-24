@@ -1,4 +1,4 @@
-import { Navigate, type RouteObject } from "react-router";
+import type { RouteObject } from "react-router";
 import { AppLayout } from "../layout/AppLayout";
 import { AppShell } from "../layout/AppShell";
 import { ProjectLayout } from "../layout/ProjectLayout";
@@ -8,6 +8,7 @@ import { NotFoundPage } from "../pages/NotFoundPage";
 import { PlaceholderPage } from "../pages/PlaceholderPage";
 import { RouteErrorPage } from "../pages/RouteErrorPage";
 import { projectLoader } from "./projectLoader";
+import { RedirectKeepingLocation } from "./RedirectKeepingLocation";
 
 /**
  * Builds the route of one catalog page.
@@ -51,8 +52,8 @@ export function createRoutes(): RouteObject[] {
           errorElement: <RouteErrorPage />,
           children: [
             ...scopeRoutes("project"),
-            { path: "label", element: <Navigate to="annotate" replace /> },
-            { path: "deploy", element: <Navigate to="predict" replace /> },
+            { path: "label", element: <RedirectKeepingLocation to="annotate" /> },
+            { path: "deploy", element: <RedirectKeepingLocation to="predict" /> },
             { path: "*", element: <NotFoundPage /> },
           ],
         },

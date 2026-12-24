@@ -11,6 +11,10 @@
    High contrast: data-contrast="more" on <html> (or the system preference prefers-contrast: more) swaps the roles
    for stronger ones.
 
+   Breakpoints (a media query cannot read a variable, so they are written out in layout.css and listed here):
+   phone up to 639px, tablet 640px to 1023px (narrower sidebar and padding), desktop from 1024px.
+   Browser floor: light-dark() needs Chrome/Edge 123, Firefox 120, Safari 17.5 (see docs/dev/DEVELOPMENT.md).
+
    Type: system fonts only (nothing is downloaded). Space: a 4 px scale. */
 
 :root {
@@ -109,6 +113,7 @@
   --bottombar-h: 60px;
   --sidebar-w: 240px;
   --sidebar-w-collapsed: 68px;
+  --sidebar-w-tablet: 200px; /* sidebar on tablets, 640 px to 1023 px */
   --drawer-w: 420px;
   --dialog-w: 520px;
   --measure: 70ch;

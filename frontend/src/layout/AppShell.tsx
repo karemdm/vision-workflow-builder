@@ -1,9 +1,11 @@
-import { useMemo, useState, type ReactNode } from "react";
+import { useCallback, useMemo, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Outlet } from "react-router";
 import { attentionCount } from "../activity/activity";
 import { useActivityCounts } from "../activity/useActivities";
 import { useActivityEvents } from "../activity/useActivityEvents";
+import { useCloseOnNavigate } from "../navigation/useCloseOnNavigate";
+import { useFocusOnNavigate } from "../navigation/useFocusOnNavigate";
 import { ActivityDrawer } from "./ActivityDrawer";
 import { ActivityDrawerContext } from "./ActivityDrawerContext";
 import { TopBar } from "./TopBar";
@@ -18,6 +20,9 @@ export function AppShell(): ReactNode {
   const [activityOpen, setActivityOpen] = useState(false);
   const counts = useActivityCounts();
   useActivityEvents();
+  const closeActivity = useCallback(() => setActivityOpen(false), []);
+  useCloseOnNavigate(closeActivity);
+  useFocusOnNavigate();
   const drawer = useMemo(() => ({ openActivity: () => setActivityOpen(true) }), []);
   return (
     <ActivityDrawerContext.Provider value={drawer}>
@@ -29,7 +34,7 @@ export function AppShell(): ReactNode {
         <div className="shell__body">
           <Outlet />
         </div>
-        <ActivityDrawer open={activityOpen} onClose={() => setActivityOpen(false)} />
+        <ActivityDrawer open={activityOpen} onClose={closeActivity} />
       </div>
     </ActivityDrawerContext.Provider>
   );

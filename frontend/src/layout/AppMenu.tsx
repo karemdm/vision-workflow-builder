@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } from "react";
+import { useCallback, useEffect, useId, useRef, useState, type FocusEvent, type KeyboardEvent, type ReactNode, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { CircleHelp, HeartPulse, Menu, Settings } from "lucide-react";
@@ -91,7 +91,7 @@ function PreferenceControls(): ReactNode {
 
 /**
  * The app menu: theme, contrast, language, help, App settings and System health. Esc closes it and focus
- * returns to the menu button.
+ * returns to the menu button; it also closes when focus moves to another element outside it.
  * @returns The menu button and its popover.
  */
 export function AppMenu(): ReactNode {
@@ -109,8 +109,13 @@ export function AppMenu(): ReactNode {
       container.current?.querySelector<HTMLButtonElement>(".app-menu__trigger")?.focus();
     }
   };
+  const onBlur = (event: FocusEvent<HTMLDivElement>): void => {
+    if (event.relatedTarget instanceof Node && !event.currentTarget.contains(event.relatedTarget)) {
+      setOpen(false);
+    }
+  };
   return (
-    <div className="app-menu" ref={container} onKeyDown={onKeyDown} role="presentation">
+    <div className="app-menu" ref={container} onKeyDown={onKeyDown} onBlur={onBlur} role="presentation">
       <IconButton
         label={t("menu.open")}
         icon={Menu}

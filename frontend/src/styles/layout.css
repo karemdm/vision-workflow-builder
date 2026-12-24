@@ -1,5 +1,6 @@
 /* Layout of the shell: top bar, sidebar, main region, bottom bar (phones), pages, activity.
-   Breakpoint: max-width 639px is a phone (bottom bar, no sidebar). */
+   Breakpoints: max-width 639px is a phone (bottom bar, no sidebar); 640px to 1023px is a tablet (narrower
+   sidebar, tighter padding); from 1024px is a desktop. Values of the tablet come from tokens.css. */
 
 .shell {
   display: flex;
@@ -298,6 +299,16 @@
 
 .activity-item__actions:empty {
   display: none;
+}
+
+@media (min-width: 640px) and (max-width: 1023px) {
+  .sidebar:not(.sidebar--collapsed) {
+    width: var(--sidebar-w-tablet);
+  }
+
+  .main {
+    padding: var(--space-4);
+  }
 }
 
 @media (max-width: 639px) {

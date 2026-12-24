@@ -21,7 +21,7 @@ export function PageHeader({ title, purpose }: PageHeaderProps): ReactNode {
   }, [title, appName]);
   return (
     <div className="page-header">
-      <h1 className="page-header__title">{title}</h1>
+      <h1 className="page-header__title" tabIndex={-1}>{title}</h1>
       <p className="page-header__purpose">{purpose}</p>
     </div>
   );

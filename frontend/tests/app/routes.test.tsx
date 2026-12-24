@@ -31,6 +31,11 @@ describe("routes", () => {
     expect(router.state.location.pathname).toBe(to);
   });
 
+  it("keeps the query string and hash when it redirects", async () => {
+    const { router } = await renderPage("/p/demo/label?view=grid#top");
+    expect(router.state.location).toMatchObject({ pathname: "/p/demo/label/annotate", search: "?view=grid", hash: "#top" });
+  });
+
   it("has the activity page and a 404", async () => {
     await renderPage("/activity");
     expect(screen.getByRole("heading", { level: 1, name: "Activity" })).toBeInTheDocument();
