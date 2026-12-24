@@ -10,6 +10,7 @@ from vision_workflow_builder.activities.queues import ActivityNeeds
 
 DEBUG_SLEEP_KIND = "debug.sleep"
 DATA_IMPORT_KIND = "data.import"
+WORKFLOW_RUN_KIND = "workflow.run"
 WORKERS_PACKAGE = "vision_workflow_builder.workers"
 
 
@@ -43,7 +44,13 @@ DATA_IMPORT = WorkerKind(
     needs=ActivityNeeds.IO,
     resumable=ResumeLevel.NO,
 )
-BUILTIN_KINDS: tuple[WorkerKind, ...] = (DEBUG_SLEEP, DATA_IMPORT)
+WORKFLOW_RUN = WorkerKind(
+    name=WORKFLOW_RUN_KIND,
+    entry=("-m", f"{WORKERS_PACKAGE}.run_workflow"),
+    needs=ActivityNeeds.COMPUTE,
+    resumable=ResumeLevel.EXACT,
+)
+BUILTIN_KINDS: tuple[WorkerKind, ...] = (DEBUG_SLEEP, DATA_IMPORT, WORKFLOW_RUN)
 
 
 class KindRegistry:

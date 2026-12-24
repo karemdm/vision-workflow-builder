@@ -1,0 +1,165 @@
+"""Tests for vision_workflow_builder.tasks.workflow_runs."""
+
+import json
+from collections.abc import Iterator
+from pathlib import Path
+from types import SimpleNamespace
+from typing import Any
+
+import pytest
+from sqlalchemy.orm import Session
+from tests.fixtures.workflow.blocks import cascade_workflow, model_versions
+from tests.vision_workflow_builder.workers.test_run_workflow import make_items, run_worker
+
+from vision_workflow_builder.activities.kinds import WORKFLOW_RUN_KIND
+from vision_workflow_builder.activities.models import ActivityPriority
+from vision_workflow_builder.projects.catalog import ClassCatalog
+from vision_workflow_builder.projects.errors import ProjectError
+from vision_workflow_builder.projects.models import ClassSpec
+from vision_workflow_builder.projects.service import ProjectService
+from vision_workflow_builder.projects.workflow_versions import WorkflowVersionService
+from vision_workflow_builder.storage.blobs import BlobStore
+from vision_workflow_builder.storage.ids import new_id
+from vision_workflow_builder.storage.project_tables import Item, Task
+from vision_workflow_builder.tasks.errors import TaskError
+from vision_workflow_builder.tasks.workflow_runs import (
+    finalise_workflow_run,
+    prepare_run_params,
+    read_result_file,
+    submit_workflow_run,
+)
+from vision_workflow_builder.workflow.serialization import workflow_hash, workflow_to_document
+
+
+class FakeRunner:
+    """Records what is submitted."""
+
+    def __init__(self) -> None:
+        """Start with nothing submitted."""
+        self.calls: list[tuple[str, dict[str, Any], str, object]] = []
+
+    def submit(self, kind: str, params: dict[str, Any], *, project_id: str, priority: object) -> str:
+        """Record a submission.
+
+        Args:
+            kind: Activity kind.
+            params: Worker parameters.
+            project_id: Project id.
+            priority: Priority.
+
+        Returns:
+            A fake activity id.
+        """
+        self.calls.append((kind, params, project_id, priority))
+        return "activity-1"
+
+
+@pytest.fixture
+def project(session: Session, tmp_path: Path) -> Iterator[SimpleNamespace]:
+    """Create a project with classes, one saved workflow version and three items with blobs.
+
+    Args:
+        session: Database session.
+        tmp_path: Temporary folder.
+
+    Yields:
+        The project id, blob store and item ids.
+    """
+    project_id = ProjectService().create(session, "P").id
+    ClassCatalog().update_classes(
+        session, project_id, [ClassSpec(name=name) for name in ("vehicle", "person", "car", "truck", "bus")]
+    )
+    WorkflowVersionService().save(session, project_id, workflow_to_document(cascade_workflow()))
+    blobs = BlobStore(tmp_path / "blobs")
+    task = Task(id=new_id(), project_id=project_id, name="T", source_kind="folder", job_size=10, item_count=3)
+    session.add(task)
+    session.flush()
+    ids = []
+    for position, entry in enumerate(make_items(tmp_path / "src", 3)):
+        digest = blobs.put(Path(entry["path"]).read_bytes())
+        item = Item(
+            id=new_id(),
+            task_id=task.id,
+            kind="image",
+            position=position,
+            blob_hash=digest,
+            size_bytes=1,
+            source_name=f"i{position}.png",
+        )
+        session.add(item)
+        ids.append(item.id)
+    session.flush()
+    yield SimpleNamespace(project_id=project_id, blobs=blobs, ids=ids)
+
+
+def test_prepare_builds_the_worker_input(session: Session, project: SimpleNamespace) -> None:
+    """The input carries the canonical document, its hash, the classes and the blob path of each item."""
+    params = prepare_run_params(
+        session, project.blobs, project.project_id, 1, [project.ids[2], project.ids[0], project.ids[2]]
+    )
+    assert params["workflow_hash"] == workflow_hash(cascade_workflow())
+    assert params["workflow"] == workflow_to_document(cascade_workflow())
+    assert [entry["name"] for entry in params["classes"]] == ["vehicle", "person", "car", "truck", "bus"]
+    assert [entry["item_id"] for entry in params["items"]] == [project.ids[2], project.ids[0]]
+    assert Path(params["items"][0]["path"]) == project.blobs.path_for(params["items"][0]["content_hash"])
+    assert Path(params["items"][0]["path"]).is_file()
+
+
+@pytest.mark.parametrize("ids", [[], ["nope"]])
+def test_prepare_refuses_bad_item_lists(session: Session, project: SimpleNamespace, ids: list[str]) -> None:
+    """No item, or an item outside the project, is a validation error."""
+    with pytest.raises(TaskError):
+        prepare_run_params(session, project.blobs, project.project_id, 1, ids)
+
+
+def test_prepare_refuses_an_unknown_version(session: Session, project: SimpleNamespace) -> None:
+    """A workflow version that does not exist is refused."""
+    with pytest.raises(ProjectError):
+        prepare_run_params(session, project.blobs, project.project_id, 9, project.ids)
+
+
+def test_submit_queues_the_activity(session: Session, project: SimpleNamespace) -> None:
+    """The activity is submitted with the prepared input for the project."""
+    runner = FakeRunner()
+    submit_workflow_run(runner, session, project.blobs, project.project_id, 1, project.ids)  # type: ignore[arg-type]
+    kind, params, project_id, priority = runner.calls[0]
+    assert (kind, project_id, priority) == (WORKFLOW_RUN_KIND, project.project_id, ActivityPriority.NORMAL)
+    assert len(params["items"]) == 3
+
+
+def test_worker_output_is_finalised(session: Session, project: SimpleNamespace, tmp_path: Path) -> None:
+    """The finaliser reads the worker's result files and reports the counts, failures and skips."""
+    params = prepare_run_params(
+        session, project.blobs, project.project_id, 1, project.ids, model_versions(cascade_workflow())
+    )
+    params["classes"] = [
+        {"id": entry["name"], "name": entry["name"]} for entry in params["classes"]
+    ]  # fixture ids
+    activities = tmp_path / "activities"
+    code, messages = run_worker(activities / "a1", params)
+    assert code == 0, messages[-1].payload
+    result = next(message.payload["result"] for message in messages if message.type.value == "result")
+    activity = SimpleNamespace(id="a1")
+    summary = finalise_workflow_run(activities, activity, result)  # type: ignore[arg-type]
+    assert summary["done"] == 3 and summary["failed_items"] == [] and summary["skipped_nodes"] >= 0
+    assert summary["results"] == "results"
+    (activities / "a1" / "results" / "extra.json").write_text(
+        json.dumps(
+            {"item_id": "x", "status": "failed", "error": {"code": "boom"}, "trace": [{"status": "skipped"}]}
+        )
+    )
+    with pytest.raises(TaskError):
+        finalise_workflow_run(activities, activity, result)  # type: ignore[arg-type]
+    summary = finalise_workflow_run(activities, activity, result | {"items": 4})  # type: ignore[arg-type]
+    assert summary["failed_items"] == [{"item_id": "x", "code": "boom"}] and summary["skipped_nodes"] >= 1
+
+
+@pytest.mark.parametrize("text", ["not json", "[1]"])
+def test_unreadable_result_files_are_refused(tmp_path: Path, text: str) -> None:
+    """A result file that is not a JSON object is a validation error."""
+    path = tmp_path / "x.json"
+    path.write_text(text)
+    with pytest.raises(TaskError):
+        read_result_file(path)
+    with pytest.raises(TaskError):
+        read_result_file(tmp_path / "missing.json")

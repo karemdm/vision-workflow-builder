@@ -1,0 +1,1 @@
+A saved workflow can now run over a list of images as a `workflow.run` activity on the `cpu` queue: it writes a result and a trace (block timings, counts, skips) per item, can be cancelled and resumed without redoing finished items, and refuses a workflow whose hash differs from the one the server validated.
