@@ -7,10 +7,13 @@ Domain errors become the ``{code, detail, params}`` envelope through the app's e
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, Query
+from sqlalchemy import case, func, select
+from sqlalchemy.orm import Session
 
 from vision_workflow_builder.storage.pagination import DEFAULT_LIMIT, MAX_LIMIT
+from vision_workflow_builder.storage.project_tables import Job
 from vision_workflow_builder.tasks.jobs import JobService
-from vision_workflow_builder.tasks.models import JobStage, JobState
+from vision_workflow_builder.tasks.models import JobStage, JobState, TaskView
 from vision_workflow_builder.tasks.service import TaskService
 from vision_workflow_builder.web.database import WorkspaceDatabase
 from vision_workflow_builder.web.dependencies import get_database
@@ -35,6 +38,87 @@ Database = Annotated[WorkspaceDatabase, Depends(get_database)]
 PageLimit = Annotated[int, Query(ge=1, le=MAX_LIMIT)]
 
 
+def job_counts(session: Session, task_ids: list[str]) -> dict[str, tuple[int, int]]:
+    """Count the jobs and the accepted jobs of several tasks with one aggregate query.
+
+    Args:
+        session: Read session.
+        task_ids: Identifiers of the tasks.
+
+    Returns:
+        ``{task_id: (jobs, accepted jobs)}``; tasks without jobs are absent.
+    """
+    accepted = func.coalesce(func.sum(case((Job.stage == JobStage.ACCEPTED.value, 1), else_=0)), 0)
+    rows = session.execute(
+        select(Job.task_id, func.count(Job.id), accepted)
+        .where(Job.task_id.in_(task_ids))
+        .group_by(Job.task_id)
+    )
+    return {task_id: (int(total), int(done)) for task_id, total, done in rows}
+
+
+def task_response(view: TaskView, counts: tuple[int, int]) -> TaskResponse:
+    """Build a task response from the view and its job counts.
+
+    Args:
+        view: The task view.
+        counts: Jobs and accepted jobs of the task.
+
+    Returns:
+        The response model.
+    """
+    return TaskResponse(
+        id=view.id,
+        project_id=view.project_id,
+        name=view.name,
+        source_kind=view.source_kind,
+        job_size=view.job_size,
+        item_count=view.item_count,
+        job_count=counts[0],
+        jobs_accepted=counts[1],
+        created_at=view.created_at,
+        updated_at=view.updated_at,
+    )
+
+
+def task_page(
+    session: Session, project_id: str, *, sort: str, descending: bool, limit: int, cursor: str | None
+) -> Paged[TaskResponse]:
+    """Read one page of tasks with the job counts of its rows (one aggregate query per page).
+
+    Args:
+        session: Read session.
+        project_id: Identifier of the project.
+        sort: Sort key.
+        descending: Whether to sort in descending order.
+        limit: Page size.
+        cursor: Cursor from the previous page.
+
+    Returns:
+        The response page.
+    """
+    page = TASKS.list_tasks(session, project_id, sort=sort, descending=descending, limit=limit, cursor=cursor)
+    counts = job_counts(session, [view.id for view in page.items])
+    items = [task_response(view, counts.get(view.id, (0, 0))) for view in page.items]
+    return Paged[TaskResponse](
+        items=items, next_cursor=page.next_cursor, total=page.total, total_is_estimate=page.total_is_estimate
+    )
+
+
+def task_detail(session: Session, task_id: str) -> TaskResponse:
+    """Read one task with its job counts.
+
+    Args:
+        session: Read session.
+        task_id: Identifier of the task.
+
+    Returns:
+        The response.
+    """
+    view = TASKS.get_task(session, task_id)
+    return task_response(view, job_counts(session, [task_id]).get(task_id, (0, 0)))
+
+
 @router.get("/projects/{project_id}/tasks")
 def list_tasks(
     project_id: str,
@@ -57,12 +141,11 @@ def list_tasks(
     Returns:
         The page.
     """
-    page = database.read(
-        lambda session: TASKS.list_tasks(
+    return database.read(
+        lambda session: task_page(
             session, project_id, sort=sort, descending=order == "desc", limit=limit, cursor=cursor
         )
     )
-    return page_of(page, TaskResponse)
 
 
 @router.get("/tasks/{task_id}")
@@ -76,8 +159,7 @@ def get_task(task_id: str, database: Database) -> TaskResponse:
     Returns:
         The task.
     """
-    view = database.read(lambda session: TASKS.get_task(session, task_id))
-    return TaskResponse.model_validate(view, from_attributes=True)
+    return database.read(lambda session: task_detail(session, task_id))
 
 
 @router.get("/tasks/{task_id}/items")

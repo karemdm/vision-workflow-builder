@@ -3,7 +3,7 @@ import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import { ButtonLink, Button } from "../components/Button";
 import { FormField } from "./FormField";
-import { ADVANCED_FIELDS, type FieldErrors, type ImportField, type ImportForm } from "./importForm";
+import { ADVANCED_FIELDS, LIMITS, type FieldErrors, type ImportField, type ImportForm } from "./importForm";
 
 /** Props shared by the form steps. */
 export interface StepProps {
@@ -26,7 +26,8 @@ export interface StepProps {
  */
 function messageOf(errors: FieldErrors, field: ImportField, t: TFunction): string | undefined {
   const code = errors[field];
-  return code === undefined ? undefined : t(`import.errors.field.${code}`);
+  const max = field in LIMITS ? LIMITS[field as keyof typeof LIMITS] : undefined;
+  return code === undefined ? undefined : t(`import.errors.field.${code}`, { max });
 }
 
 /**
@@ -45,9 +46,9 @@ export function SourceStep({ form, errors, onChange, onContinue }: StepProps): R
         onContinue();
       }}
     >
-      <h2 className="data-section__title">{t("import.source.title")}</h2>
+      <h2 className="data-section__title" data-step-heading tabIndex={-1}>{t("import.source.title")}</h2>
       <FormField
-        label={t("import.source.pathLabel")}
+        name="path" label={t("import.source.pathLabel")}
         value={form.path}
         onValueChange={(value) => onChange("path", value)}
         hint={t("import.source.pathHint")}
@@ -82,7 +83,7 @@ function AdvancedSettings({ form, errors, onChange }: Pick<StepProps, "form" | "
     <details className="data-advanced" open={advancedHasError || undefined}>
       <summary>{t("import.settings.advanced")}</summary>
       <FormField
-        label={t("import.settings.everyNth")}
+        name="everyNth" label={t("import.settings.everyNth")}
         value={form.everyNth}
         onValueChange={(value) => onChange("everyNth", value)}
         hint={t("import.settings.everyNthHint")}
@@ -90,7 +91,7 @@ function AdvancedSettings({ form, errors, onChange }: Pick<StepProps, "form" | "
         inputMode="numeric"
       />
       <FormField
-        label={t("import.settings.maxFrames")}
+        name="maxFrames" label={t("import.settings.maxFrames")}
         value={form.maxFrames}
         onValueChange={(value) => onChange("maxFrames", value)}
         hint={t("import.settings.maxFramesHint")}
@@ -110,7 +111,7 @@ function AdvancedSettings({ form, errors, onChange }: Pick<StepProps, "form" | "
         </select>
       </div>
       <FormField
-        label={t("import.settings.nearDuplicate")}
+        name="nearDuplicateDistance" label={t("import.settings.nearDuplicate")}
         value={form.nearDuplicateDistance}
         onValueChange={(value) => onChange("nearDuplicateDistance", value)}
         hint={t("import.settings.nearDuplicateHint")}
@@ -137,9 +138,9 @@ export function SettingsStep({ form, errors, onChange, onContinue, backTo }: Ste
         onContinue();
       }}
     >
-      <h2 className="data-section__title">{t("import.settings.title")}</h2>
+      <h2 className="data-section__title" data-step-heading tabIndex={-1}>{t("import.settings.title")}</h2>
       <FormField
-        label={t("import.settings.name")}
+        name="name" label={t("import.settings.name")}
         value={form.name}
         onValueChange={(value) => onChange("name", value)}
         hint={t("import.settings.nameHint")}
@@ -147,7 +148,7 @@ export function SettingsStep({ form, errors, onChange, onContinue, backTo }: Ste
         autoComplete="off"
       />
       <FormField
-        label={t("import.settings.jobSize")}
+        name="jobSize" label={t("import.settings.jobSize")}
         value={form.jobSize}
         onValueChange={(value) => onChange("jobSize", value)}
         hint={t("import.settings.jobSizeHint")}
@@ -161,7 +162,7 @@ export function SettingsStep({ form, errors, onChange, onContinue, backTo }: Ste
       <fieldset className="data-fieldset">
         <legend>{t("import.settings.video")}</legend>
         <FormField
-          label={t("import.settings.targetFps")}
+          name="targetFps" label={t("import.settings.targetFps")}
           value={form.targetFps}
           onValueChange={(value) => onChange("targetFps", value)}
           hint={t("import.settings.targetFpsHint")}

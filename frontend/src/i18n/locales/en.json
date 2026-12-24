@@ -529,9 +529,10 @@
     "import": "Import",
     "retry": "Try again",
     "pager": {
-      "summary": "Showing {count, number} of {total, number}{estimate, select, yes {+} other {}}",
+      "summary": "{from, number}–{to, number} of {total, plural, one {# result} other {# results}}{estimate, select, yes {+} other {}}",
       "first": "First page",
-      "next": "Next page"
+      "next": "Next page",
+      "total": "{total, plural, one {# result} other {# results}}{estimate, select, yes {+} other {}}"
     },
     "sources": {
       "folder": "Folder",
@@ -561,7 +562,8 @@
       "purposeLoading": "Loading the task.",
       "purpose": "From {source}: {items, plural, one {# item} other {# items}}, up to {size, number} per job.",
       "notFound": "This task does not exist in this project.",
-      "loadError": "Could not load this task."
+      "loadError": "Could not load this task.",
+      "purposeMissing": "Nothing to show here."
     },
     "jobs": {
       "title": "Annotation jobs",
@@ -571,7 +573,7 @@
       "range": "{first, number}–{last, number} ({count, plural, one {# item} other {# items}})",
       "unassigned": "Unassigned",
       "viewItems": "View items",
-      "viewItemsOf": "View the items of job {sequence, number}",
+      "viewItemsOf": "View items of job {sequence, number}",
       "empty": "This task has no jobs.",
       "emptyFiltered": "No job matches these filters.",
       "loadError": "Could not load the jobs.",
@@ -617,7 +619,8 @@
         "frame": "Frame"
       },
       "frameIndex": "frame {index, number}"
-    }
+    },
+    "loading": "Loading…"
   },
   "import": {
     "stepsLabel": "Import steps",
@@ -680,7 +683,10 @@
       "fixSource": "Fix the path",
       "fixSettings": "Fix the settings",
       "incomplete": "Some values are missing or not valid. Go back to Source or Settings to fix them.",
-      "goToSource": "Go to Source"
+      "goToSource": "Go to Source",
+      "truncated": "This estimate covers only part of the source, so the real numbers may be larger.",
+      "running": "Import running",
+      "viewProgress": "View progress"
     },
     "progress": {
       "title": "Importing",
@@ -692,7 +698,15 @@
       "cancelled": "The import was cancelled.",
       "again": "Start a new import",
       "notFound": "This import was not found. It may have been removed.",
-      "loadError": "Could not read the progress of the import."
+      "loadError": "Could not read the progress of the import.",
+      "status": {
+        "waiting": "Waiting for its turn in the queue.",
+        "running": "Importing the files.",
+        "done": "The import finished."
+      },
+      "interrupted": "The import was interrupted before it finished. Check the tasks, then start it again if needed.",
+      "noTask": "The import finished but did not report a task. Check the task list or start a new import.",
+      "allTasks": "All tasks"
     },
     "errors": {
       "path_unsafe": "This path is not allowed. Use an absolute path inside the folders the app may read, without \"..\".",
@@ -707,7 +721,9 @@
         "positive": "Enter a number above zero.",
         "nonNegative": "Enter zero or more.",
         "pathUnsafe": "This path is not allowed or is outside the folders the app may read.",
-        "server": "The server did not accept this value."
+        "server": "The server did not accept this value.",
+        "max": "Enter {max, number} or less.",
+        "tooLong": "Use at most {max, number} characters."
       }
     }
   }

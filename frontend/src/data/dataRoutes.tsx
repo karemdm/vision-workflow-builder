@@ -1,7 +1,6 @@
 import type { ReactNode } from "react";
 import type { RouteObject } from "react-router";
 import type { PageId } from "../navigation/pages";
-import "./data.css";
 import { ImportPage } from "./ImportPage";
 import { TaskPage } from "./TaskPage";
 import { TasksPage } from "./TasksPage";

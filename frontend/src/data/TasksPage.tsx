@@ -9,11 +9,12 @@ import { Tabs } from "../components/Tabs";
 import { useProjectId } from "../navigation/useProjectId";
 import { buildPageTabs } from "../navigation/pageTabs";
 import { PageHeader } from "../pages/PageHeader";
-import { CursorPager } from "./CursorPager";
+import { ScrollRegion } from "./ScrollRegion";
+import { CursorPager, isStaleCursor } from "./CursorPager";
 import type { SourceKind, Task } from "./dataApi";
 import { TASKS_CURSOR } from "./dataParams";
 import { dataPaths } from "./dataPaths";
-import { useJobCount, useTasksPage } from "./useData";
+import { useTasksPage } from "./useData";
 
 /** Icon of each source kind. */
 export const SOURCE_ICONS: Readonly<Record<SourceKind, LucideIcon>> = {
@@ -21,21 +22,6 @@ export const SOURCE_ICONS: Readonly<Record<SourceKind, LucideIcon>> = {
   upload: Upload,
   video: FileVideo,
 };
-
-/**
- * Jobs done (accepted) over total jobs of a task, from two one-item requests; a dash while loading or on failure.
- * @param props - The task.
- * @returns The text.
- */
-function JobsProgress({ task }: { task: Task }): ReactNode {
-  const { t } = useTranslation();
-  const total = useJobCount(task.id);
-  const done = useJobCount(task.id, "accepted");
-  if (total.data === undefined || done.data === undefined) {
-    return <span aria-busy={total.isPending || done.isPending}>{t("data.tasks.unknown")}</span>;
-  }
-  return <span>{t("data.tasks.jobsProgress", { done: done.data, total: total.data })}</span>;
-}
 
 /**
  * One row of the task table.
@@ -59,7 +45,7 @@ function TaskRow({ projectId, task }: { projectId: string; task: Task }): ReactN
       </td>
       <td className="data-table__number">{t("data.tasks.itemCount", { count: task.item_count })}</td>
       <td className="data-table__number">
-        <JobsProgress task={task} />
+        {t("data.tasks.jobsProgress", { done: task.jobs_accepted, total: task.job_count })}
       </td>
       <td>
         <time dateTime={task.created_at}>{new Date(task.created_at).toLocaleDateString(i18n.language)}</time>
@@ -81,6 +67,7 @@ export function TasksPage(): ReactNode {
   const query = useTasksPage(projectId, cursor);
   const tabs = buildPageTabs("dataItems", { pid: projectId }, search, t);
   const page = query.data;
+  const busy = query.isPending || query.isPlaceholderData;
   const isEmpty = page !== undefined && page.items.length === 0 && cursor === null;
   return (
     <div className="page">
@@ -93,7 +80,8 @@ export function TasksPage(): ReactNode {
           </ButtonLink>
         </div>
       )}
-      {query.isError && (
+      {query.isPending && <p role="status" className="data-muted">{t("data.loading")}</p>}
+      {query.isError && !isStaleCursor(cursor, query) && (
         <div className="data-alert" role="alert">
           <p>{t("data.tasks.loadError")}</p>
           <Button onClick={() => void query.refetch()}>{t("data.retry")}</Button>
@@ -111,8 +99,8 @@ export function TasksPage(): ReactNode {
         />
       )}
       {page !== undefined && page.items.length > 0 && (
-        <>
-          <div className="data-table-wrap">
+        <div aria-busy={busy}>
+          <ScrollRegion label={t("data.tasks.caption")}>
             <table className="data-table">
               <caption className="data-sr-only">{t("data.tasks.caption")}</caption>
               <thead>
@@ -130,18 +118,10 @@ export function TasksPage(): ReactNode {
                 ))}
               </tbody>
             </table>
-          </div>
-          <CursorPager
-            label={t("data.tasks.pager")}
-            param={TASKS_CURSOR}
-            cursor={cursor}
-            nextCursor={page.next_cursor}
-            count={page.items.length}
-            total={page.total}
-            totalIsEstimate={page.total_is_estimate}
-          />
-        </>
+          </ScrollRegion>
+        </div>
       )}
+      <CursorPager label={t("data.tasks.pager")} param={TASKS_CURSOR} cursor={cursor} query={query} />
     </div>
   );
 }

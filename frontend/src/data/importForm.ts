@@ -24,7 +24,26 @@ export interface ImportForm {
 export type ImportField = keyof ImportForm;
 
 /** Error codes of a field, translated as `import.errors.field.<code>`. */
-export type FieldErrorCode = "required" | "integer" | "positive" | "nonNegative" | "pathUnsafe" | "server";
+export type FieldErrorCode =
+  | "required"
+  | "integer"
+  | "positive"
+  | "nonNegative"
+  | "max"
+  | "tooLong"
+  | "pathUnsafe"
+  | "server";
+
+/** Largest value (or longest text) the server accepts for each bounded field (`import_schemas.py`). */
+export const LIMITS = {
+  path: 4096,
+  name: 200,
+  jobSize: 1000,
+  targetFps: 1000,
+  everyNth: 1_000_000_000,
+  maxFrames: 1_000_000_000,
+  nearDuplicateDistance: 64,
+} as const;
 
 /** Error of each field that has one. */
 export type FieldErrors = Partial<Record<ImportField, FieldErrorCode>>;
@@ -96,36 +115,54 @@ export function validateForm(form: ImportForm): FieldErrors {
   const errors: FieldErrors = {};
   if (form.path.trim() === "") {
     errors.path = "required";
+  } else if (form.path.trim().length > LIMITS.path) {
+    errors.path = "tooLong";
   }
-  const jobSize = wholeNumber(form.jobSize);
-  if (jobSize === null) {
-    errors.jobSize = "required";
-  } else if (Number.isNaN(jobSize)) {
-    errors.jobSize = "integer";
-  } else if (jobSize < 1) {
-    errors.jobSize = "positive";
+  if (form.name.trim().length > LIMITS.name) {
+    errors.name = "tooLong";
+  }
+  const whole: [ImportField & keyof typeof LIMITS, number, boolean][] = [
+    ["jobSize", 1, true],
+    ["nearDuplicateDistance", 0, true],
+    ["everyNth", 1, false],
+    ["maxFrames", 1, false],
+  ];
+  for (const [field, min, required] of whole) {
+    const code = wholeError(wholeNumber(form[field]), min, LIMITS[field], required);
+    if (code !== null) {
+      errors[field] = code;
+    }
   }
   const fps = decimalNumber(form.targetFps);
   if (fps === null) {
     errors.targetFps = "required";
   } else if (Number.isNaN(fps) || fps <= 0) {
     errors.targetFps = "positive";
-  }
-  for (const field of ["everyNth", "maxFrames"] as const) {
-    const value = wholeNumber(form[field]);
-    if (value !== null && (Number.isNaN(value) || value < 1)) {
-      errors[field] = Number.isNaN(value) ? "integer" : "positive";
-    }
-  }
-  const distance = wholeNumber(form.nearDuplicateDistance);
-  if (distance === null) {
-    errors.nearDuplicateDistance = "required";
-  } else if (Number.isNaN(distance)) {
-    errors.nearDuplicateDistance = "integer";
-  } else if (distance < 0) {
-    errors.nearDuplicateDistance = "nonNegative";
+  } else if (fps > LIMITS.targetFps) {
+    errors.targetFps = "max";
   }
   return errors;
+}
+
+/**
+ * Checks one whole-number field against its bounds.
+ * @param value - The parsed value: `null` when empty, `NaN` when not a whole number.
+ * @param min - Smallest accepted value.
+ * @param max - Largest accepted value.
+ * @param required - Whether an empty field is an error.
+ * @returns The error code, or `null` when the value is fine.
+ */
+function wholeError(value: number | null, min: number, max: number, required: boolean): FieldErrorCode | null {
+  if (value === null) {
+    return required ? "required" : null;
+  }
+  if (Number.isNaN(value)) {
+    return "integer";
+  }
+  if (value < min) {
+    return min === 0 ? "nonNegative" : "positive";
+  }
+  return value > max ? "max" : null;
 }
 
 /**
@@ -157,6 +194,9 @@ export function fieldOfError(error: unknown): ImportField | null {
   if (!(error instanceof ApiError)) {
     return null;
   }
+  if (error.code === "path_unsafe") {
+    return "path";
+  }
   const named = error.params.field;
   if (typeof named === "string") {
     return SERVER_FIELDS[named] ?? null;
@@ -181,6 +221,25 @@ export function serverFieldErrors(error: unknown): FieldErrors {
     return {};
   }
   return { [field]: error instanceof ApiError && error.code === "path_unsafe" ? "pathUnsafe" : "server" };
+}
+
+/** The part of `Storage` the saved form uses. */
+export type FormStorage = Pick<Storage, "getItem" | "setItem" | "removeItem">;
+
+/** Storage that keeps nothing, for when the browser refuses access to `sessionStorage`. */
+const NO_STORAGE: FormStorage = { getItem: () => null, setItem: () => undefined, removeItem: () => undefined };
+
+/**
+ * Gets the storage that keeps the form for this tab. Merely reading `window.sessionStorage` throws when the browser
+ * blocks storage, so every use goes through this getter.
+ * @returns `sessionStorage`, or a storage that keeps nothing when it is not available.
+ */
+export function sessionForms(): FormStorage {
+  try {
+    return window.sessionStorage;
+  } catch {
+    return NO_STORAGE;
+  }
 }
 
 /**

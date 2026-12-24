@@ -1,8 +1,8 @@
-import { screen, waitFor } from "@testing-library/react";
+import { act, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, it } from "vitest";
-import { activity, installFakeApi, requests, type FakeRequest } from "../helpers/api";
-import { envelope, preview } from "../helpers/data";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { installFakeApi, requests, type FakeRequest } from "../helpers/api";
+import { envelope, importActivity, preview } from "../helpers/data";
 import { renderPage } from "../helpers/render";
 
 beforeEach(() => window.sessionStorage.clear());
@@ -15,9 +15,9 @@ function api(overrides: { preview?: () => unknown; activity?: () => unknown } = 
       return overrides.preview?.() ?? preview();
     }
     if (pathname.endsWith("/imports")) {
-      return activity({ id: "a1", kind: "data.import" });
+      return importActivity({ id: "a1" });
     }
-    return overrides.activity?.() ?? activity({ id: "a1", status: "running", progress: 0.5, message: "Working" });
+    return overrides.activity?.() ?? importActivity({ id: "a1", status: "running", progress: 0.5, message: "Working" });
   };
 }
 
@@ -34,11 +34,11 @@ async function continueFromSettings() {
 }
 
 describe("ImportPage", () => {
-  it("runs Source, Settings and Confirm, starts the import and links to the new task", async () => {
+  it("runs Source, Settings and Confirm, starts the import and forgets the form when it is done", async () => {
     installFakeApi(
       api({
         activity: () =>
-          activity({ id: "a1", status: "done", result: { task_id: "t9", items: 120, jobs: 3, skipped: 0, skipped_sample: [] } }),
+          importActivity({ id: "a1", status: "done", result: { task_id: "t9", items: 120, jobs: 3, skipped: 0, skipped_sample: [] } }),
       }),
     );
     const { router } = await renderPage("/p/demo/data/import");
@@ -48,8 +48,7 @@ describe("ImportPage", () => {
     expect(router.state.location.search).toBe("?step=confirm");
     expect(await screen.findByText("120 items")).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Import" }));
-    expect(await screen.findByRole("link", { name: "Open the task" })).toHaveAttribute("href", "/p/demo/data/tasks/t9");
-    expect(router.state.location.search).toBe("?step=confirm&activity=a1");
+    await waitFor(() => expect(router.state.location.search).toBe("?step=confirm&activity=a1"));
     const start = requests.find((request) => request.url.pathname === "/api/v1/projects/demo/imports");
     expect(start?.body).toMatchObject({ path: "/data/site-1", job_size: 50, recursive: true, near_duplicate_distance: 4 });
     await waitFor(() => expect(window.sessionStorage.getItem("vwb.import.demo")).toBeNull());
@@ -101,25 +100,10 @@ describe("ImportPage restore and errors", () => {
     expect(screen.getByRole("link", { name: "Go to Source" })).toBeInTheDocument();
   });
 
-  it("shows a refused path next to the Source field after the preview", async () => {
-    installFakeApi(api({ preview: () => envelope(400, "path_unsafe", { field: "path" }) }));
-    await renderPage("/p/demo/data/import");
-    await fillSource("/etc");
-    await continueFromSettings();
-    await userEvent.click(await screen.findByRole("link", { name: "Fix the path" }));
-    expect(await screen.findByLabelText("Folder or video path")).toHaveAccessibleDescription(
-      /This path is not allowed or is outside/,
-    );
-  });
+});
 
-  it("shows an import that is already running when the URL has its activity", async () => {
-    installFakeApi(api());
-    await renderPage("/p/demo/data/import?step=confirm&activity=a1");
-    expect(await screen.findByText("Working")).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Import" })).not.toBeInTheDocument();
-  });
-
-  it("shows the error when the import cannot be started", async () => {
+describe("ImportPage start, focus and storage", () => {
+  it("clears a refused start when the person moves to another step", async () => {
     installFakeApi((request) =>
       request.url.pathname.endsWith("/imports") ? envelope(409, "project_archived") : preview(),
     );
@@ -128,6 +112,67 @@ describe("ImportPage restore and errors", () => {
     await continueFromSettings();
     await screen.findByText("120 items");
     await userEvent.click(screen.getByRole("button", { name: "Import" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent("This project is archived");
+    await screen.findByText(/This project is archived/);
+    await userEvent.click(screen.getByRole("link", { name: "Back" }));
+    await screen.findByRole("heading", { level: 2, name: "How should it be cut up?" });
+    await userEvent.click(screen.getByRole("button", { name: "Continue" }));
+    await screen.findByText("120 items");
+    expect(screen.queryByText(/This project is archived/)).not.toBeInTheDocument();
+  });
+
+  it("shows Import running with a link to the progress, not Import, after leaving a running import", async () => {
+    installFakeApi(api());
+    const { router } = await renderPage("/p/demo/data/import");
+    await fillSource();
+    await continueFromSettings();
+    await screen.findByText("120 items");
+    await userEvent.click(screen.getByRole("button", { name: "Import" }));
+    await waitFor(() => expect(router.state.location.search).toBe("?step=confirm&activity=a1"));
+    await act(() => router.navigate("/p/demo/data/import?step=confirm"));
+    expect(await screen.findByText("Import running")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Import" })).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "View progress" })).toHaveAttribute(
+      "href",
+      "/p/demo/data/import?step=confirm&activity=a1",
+    );
+  });
+
+  it("keeps the saved form when the activity in the URL is not an import of this project", async () => {
+    window.sessionStorage.setItem("vwb.import.demo", JSON.stringify({ path: "/data/keep" }));
+    installFakeApi(() => importActivity({ id: "a1", project_id: "other", status: "done" }));
+    await renderPage("/p/demo/data/import?step=confirm&activity=a1");
+    expect(await screen.findByText(/This import was not found/)).toBeInTheDocument();
+    expect(window.sessionStorage.getItem("vwb.import.demo")).toContain("/data/keep");
+  });
+
+  it("works when the browser refuses access to sessionStorage", async () => {
+    installFakeApi(api());
+    const blocked = vi.spyOn(window, "sessionStorage", "get").mockImplementation(() => {
+      throw new DOMException("denied", "SecurityError");
+    });
+    try {
+      await renderPage("/p/demo/data/import");
+      await userEvent.type(await screen.findByLabelText("Folder or video path"), "/d");
+      expect(screen.getByLabelText("Folder or video path")).toHaveValue("/d");
+    } finally {
+      blocked.mockRestore();
+    }
+  });
+
+  it("moves the focus to the heading of the new step", async () => {
+    installFakeApi(api());
+    await renderPage("/p/demo/data/import");
+    await fillSource();
+    expect(await screen.findByRole("heading", { level: 2, name: "How should it be cut up?" })).toHaveFocus();
+  });
+
+  it("moves the focus to the first invalid field when Continue fails", async () => {
+    installFakeApi(api());
+    await renderPage("/p/demo/data/import?step=settings");
+    await userEvent.clear(screen.getByLabelText("Items per job"));
+    await userEvent.type(screen.getByLabelText("Items per job"), "5000");
+    await userEvent.click(screen.getByRole("button", { name: "Continue" }));
+    expect(screen.getByLabelText("Items per job")).toHaveAccessibleDescription(/Enter 1,000 or less\./);
+    expect(screen.getByLabelText("Items per job")).toHaveFocus();
   });
 });

@@ -48,8 +48,27 @@ describe("JobsSection", () => {
   it("links each job to its items", async () => {
     installFakeApi(() => paged([job({ id: "j7", sequence: 7 })]));
     const { router } = renderInRouter(<JobsSection taskId="t1" />, { path: "/?icursor=x" });
-    await userEvent.click(await screen.findByRole("link", { name: "View the items of job 7" }));
+    const link = await screen.findByRole("link", { name: "View items of job 7" });
+    expect(link).toHaveTextContent("View items");
+    await userEvent.click(link);
     expect(router.state.location.search).toBe("?job=j7");
+  });
+
+  it("keeps the table in a named, keyboard-reachable region inside a section that is busy while loading", async () => {
+    installFakeApi(() => paged([job()]));
+    renderInRouter(<JobsSection taskId="t1" />);
+    const region = await screen.findByRole("region", { name: "Annotation jobs of the task" });
+    expect(region).toHaveAttribute("tabindex", "0");
+    expect(screen.getByRole("region", { name: "Annotation jobs" })).toHaveAttribute("aria-busy", "false");
+  });
+
+  it("goes back to the first page when the job cursor is no longer valid", async () => {
+    installFakeApi((request) =>
+      request.url.searchParams.has("cursor") ? envelope(400, "bad_request") : paged([job()]),
+    );
+    const { router } = renderInRouter(<JobsSection taskId="t1" />, { path: "/?stage=accepted&jcursor=old&jcursor_n=20" });
+    await screen.findByRole("row", { name: /Job 1/ });
+    expect(router.state.location.search).toBe("?stage=accepted");
   });
 
   it.each([

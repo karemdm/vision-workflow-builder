@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { useLocation, useSearchParams } from "react-router";
 import { Film, Image as ImageIcon, X } from "lucide-react";
 import { Button, ButtonLink } from "../components/Button";
-import { CursorPager } from "./CursorPager";
+import { CursorPager, isStaleCursor } from "./CursorPager";
 import { itemImageUrl, type Item } from "./dataApi";
 import { ITEMS_CURSOR, JOB_PARAM, patchSearch } from "./dataParams";
 import { useItemsPage } from "./useData";
@@ -61,8 +61,9 @@ export function ItemsGrid({ taskId }: ItemsGridProps): ReactNode {
   const jobId = params.get(JOB_PARAM) ?? undefined;
   const query = useItemsPage(taskId, cursor, jobId);
   const page = query.data;
+  const busy = query.isPending || query.isPlaceholderData;
   return (
-    <section className="data-section" aria-labelledby="task-items-title">
+    <section className="data-section" aria-labelledby="task-items-title" aria-busy={busy}>
       <h2 id="task-items-title" className="data-section__title">
         {t("data.items.title")}
       </h2>
@@ -74,7 +75,12 @@ export function ItemsGrid({ taskId }: ItemsGridProps): ReactNode {
           </ButtonLink>
         </p>
       )}
-      {query.isError && (
+      {query.isPending && (
+        <p role="status" className="data-muted">
+          {t("data.loading")}
+        </p>
+      )}
+      {query.isError && !isStaleCursor(cursor, query) && (
         <div className="data-alert" role="alert">
           <p>{t("data.items.loadError")}</p>
           <Button onClick={() => void query.refetch()}>{t("data.retry")}</Button>
@@ -82,23 +88,13 @@ export function ItemsGrid({ taskId }: ItemsGridProps): ReactNode {
       )}
       {page !== undefined && page.items.length === 0 && <p className="data-muted">{t("data.items.empty")}</p>}
       {page !== undefined && page.items.length > 0 && (
-        <>
-          <ul className="item-grid" aria-label={t("data.items.title")}>
-            {page.items.map((item) => (
-              <ItemTile key={item.id} item={item} />
-            ))}
-          </ul>
-          <CursorPager
-            label={t("data.items.pager")}
-            param={ITEMS_CURSOR}
-            cursor={cursor}
-            nextCursor={page.next_cursor}
-            count={page.items.length}
-            total={page.total}
-            totalIsEstimate={page.total_is_estimate}
-          />
-        </>
+        <ul className="item-grid" aria-label={t("data.items.title")}>
+          {page.items.map((item) => (
+            <ItemTile key={item.id} item={item} />
+          ))}
+        </ul>
       )}
+      <CursorPager label={t("data.items.pager")} param={ITEMS_CURSOR} cursor={cursor} query={query} />
     </section>
   );
 }

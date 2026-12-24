@@ -3,7 +3,8 @@ import { useTranslation } from "react-i18next";
 import { useLocation, useNavigate, useSearchParams } from "react-router";
 import { Badge, type BadgeTone } from "../components/Badge";
 import { Button, ButtonLink } from "../components/Button";
-import { CursorPager } from "./CursorPager";
+import { ScrollRegion } from "./ScrollRegion";
+import { CursorPager, isStaleCursor } from "./CursorPager";
 import { JOB_STAGES, JOB_STATES, type Job, type JobFilters, type JobState } from "./dataApi";
 import { ITEMS_CURSOR, JOBS_CURSOR, JOB_PARAM, filtersPatch, hasJobFilters, patchSearch, readJobFilters } from "./dataParams";
 import { useJobsPage } from "./useData";
@@ -133,13 +134,19 @@ export function JobsSection({ taskId }: JobsSectionProps): ReactNode {
   const cursor = params.get(JOBS_CURSOR);
   const query = useJobsPage(taskId, filters, cursor);
   const page = query.data;
+  const busy = query.isPending || query.isPlaceholderData;
   return (
-    <section className="data-section" aria-labelledby="task-jobs-title">
+    <section className="data-section" aria-labelledby="task-jobs-title" aria-busy={busy}>
       <h2 id="task-jobs-title" className="data-section__title">
         {t("data.jobs.title")}
       </h2>
       <JobFilterForm filters={filters} />
-      {query.isError && (
+      {query.isPending && (
+        <p role="status" className="data-muted">
+          {t("data.loading")}
+        </p>
+      )}
+      {query.isError && !isStaleCursor(cursor, query) && (
         <div className="data-alert" role="alert">
           <p>{t("data.jobs.loadError")}</p>
           <Button onClick={() => void query.refetch()}>{t("data.retry")}</Button>
@@ -149,40 +156,30 @@ export function JobsSection({ taskId }: JobsSectionProps): ReactNode {
         <p className="data-muted">{t(hasJobFilters(filters) ? "data.jobs.emptyFiltered" : "data.jobs.empty")}</p>
       )}
       {page !== undefined && page.items.length > 0 && (
-        <>
-          <div className="data-table-wrap">
-            <table className="data-table">
-              <caption className="data-sr-only">{t("data.jobs.caption")}</caption>
-              <thead>
-                <tr>
-                  <th scope="col">{t("data.jobs.columns.job")}</th>
-                  <th scope="col">{t("data.jobs.columns.items")}</th>
-                  <th scope="col">{t("data.jobs.columns.stage")}</th>
-                  <th scope="col">{t("data.jobs.columns.state")}</th>
-                  <th scope="col">{t("data.jobs.columns.assignee")}</th>
-                  <th scope="col">
-                    <span className="data-sr-only">{t("data.jobs.columns.actions")}</span>
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {page.items.map((job) => (
-                  <JobRow key={job.id} job={job} />
-                ))}
-              </tbody>
-            </table>
-          </div>
-          <CursorPager
-            label={t("data.jobs.pager")}
-            param={JOBS_CURSOR}
-            cursor={cursor}
-            nextCursor={page.next_cursor}
-            count={page.items.length}
-            total={page.total}
-            totalIsEstimate={page.total_is_estimate}
-          />
-        </>
+        <ScrollRegion label={t("data.jobs.caption")}>
+          <table className="data-table">
+            <caption className="data-sr-only">{t("data.jobs.caption")}</caption>
+            <thead>
+              <tr>
+                <th scope="col">{t("data.jobs.columns.job")}</th>
+                <th scope="col">{t("data.jobs.columns.items")}</th>
+                <th scope="col">{t("data.jobs.columns.stage")}</th>
+                <th scope="col">{t("data.jobs.columns.state")}</th>
+                <th scope="col">{t("data.jobs.columns.assignee")}</th>
+                <th scope="col">
+                  <span className="data-sr-only">{t("data.jobs.columns.actions")}</span>
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {page.items.map((job) => (
+                <JobRow key={job.id} job={job} />
+              ))}
+            </tbody>
+          </table>
+        </ScrollRegion>
       )}
+      <CursorPager label={t("data.jobs.pager")} param={JOBS_CURSOR} cursor={cursor} query={query} />
     </section>
   );
 }

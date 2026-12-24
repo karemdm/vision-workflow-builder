@@ -12,6 +12,30 @@ export const JOBS_CURSOR = "jcursor";
 /** Query parameter of the job whose items the grid shows. */
 export const JOB_PARAM = "job";
 
+/**
+ * Names the query parameter that holds how many rows come before the page of a cursor.
+ * @param cursorParam - The cursor parameter.
+ * @returns The offset parameter.
+ */
+export function offsetParamOf(cursorParam: string): string {
+  return `${cursorParam}_n`;
+}
+
+/**
+ * Reads how many rows come before the page on screen; cursors are opaque, so the count travels in the URL.
+ * @param params - The query parameters.
+ * @param cursorParam - The cursor parameter of the list.
+ * @param cursor - The cursor on screen, `null` on the first page.
+ * @returns 0 on the first page, the number in the URL on later ones, `null` when it is missing or not valid.
+ */
+export function readOffset(params: URLSearchParams, cursorParam: string, cursor: string | null): number | null {
+  if (cursor === null) {
+    return 0;
+  }
+  const raw = params.get(offsetParamOf(cursorParam)) ?? "";
+  return /^\d{1,12}$/.test(raw) ? Number(raw) : null;
+}
+
 /** Changes to apply to a query string: a value sets the parameter, `null` removes it. */
 export type SearchPatch = Readonly<Record<string, string | null>>;
 

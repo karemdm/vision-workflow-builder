@@ -1,5 +1,6 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import type { Activity } from "../activity/activityApi";
+import { isFinalStatus, type Activity } from "../activity/activityApi";
+import { ApiError } from "../api/client";
 import {
   getActivity,
   getTask,
@@ -13,7 +14,6 @@ import {
   type Item,
   type Job,
   type JobFilters,
-  type JobStage,
   type Paged,
   type Task,
 } from "./dataApi";
@@ -50,16 +50,16 @@ export const dataKeys = {
   activity: (activityId: string) => ["data", "activity", activityId] as const,
 };
 
-/** Statuses after which an activity does not change any more. */
-const FINAL_STATUSES: readonly Activity["status"][] = ["done", "failed", "cancelled"];
-
 /**
- * Tells whether an activity has finished for good (an interrupted one can still be resumed).
- * @param activity - The activity, if loaded.
- * @returns True when it is done, failed or cancelled.
+ * Retry policy of the data queries: one retry, except for answers the server will not change (4xx, such as a stale
+ * cursor or a missing task).
+ * @param count - Retries so far.
+ * @param error - The error of the last attempt.
+ * @returns True to try again.
  */
-export function isFinal(activity: Activity | undefined): boolean {
-  return activity !== undefined && FINAL_STATUSES.includes(activity.status);
+export function retryUnlessRefused(count: number, error: unknown): boolean {
+  const refused = error instanceof ApiError && error.status >= 400 && error.status < 500;
+  return !refused && count < 1;
 }
 
 /**
@@ -73,19 +73,7 @@ export function useTasksPage(projectId: string, cursor: string | null) {
     queryKey: [...dataKeys.tasks(projectId), "page", cursor],
     queryFn: () => listTasks(projectId, cursor, TASK_PAGE_SIZE),
     placeholderData: keepPreviousData,
-  });
-}
-
-/**
- * Counts the jobs of a task, optionally of one stage, with a one-item request that only reads the total.
- * @param taskId - The task.
- * @param stage - Only the jobs in this stage.
- * @returns The query; its data is the count.
- */
-export function useJobCount(taskId: string, stage?: JobStage) {
-  return useQuery<number>({
-    queryKey: ["data", "job-count", taskId, stage ?? "all"],
-    queryFn: async () => (await listJobs(taskId, stage === undefined ? {} : { stage }, null, 1)).total,
+    retry: retryUnlessRefused,
   });
 }
 
@@ -95,7 +83,7 @@ export function useJobCount(taskId: string, stage?: JobStage) {
  * @returns The query.
  */
 export function useTask(taskId: string) {
-  return useQuery<Task>({ queryKey: dataKeys.task(taskId), queryFn: () => getTask(taskId) });
+  return useQuery<Task>({ queryKey: dataKeys.task(taskId), queryFn: () => getTask(taskId), retry: retryUnlessRefused });
 }
 
 /**
@@ -110,6 +98,7 @@ export function useItemsPage(taskId: string, cursor: string | null, jobId: strin
     queryKey: ["data", "items", taskId, jobId ?? null, cursor],
     queryFn: () => listItems(taskId, cursor, ITEM_PAGE_SIZE, jobId),
     placeholderData: keepPreviousData,
+    retry: retryUnlessRefused,
   });
 }
 
@@ -125,6 +114,7 @@ export function useJobsPage(taskId: string, filters: JobFilters, cursor: string 
     queryKey: ["data", "jobs", taskId, filters, cursor],
     queryFn: () => listJobs(taskId, filters, cursor, JOB_PAGE_SIZE),
     placeholderData: keepPreviousData,
+    retry: retryUnlessRefused,
   });
 }
 
@@ -153,25 +143,48 @@ export function useStartImport(projectId: string) {
   return useMutation({ mutationFn: (request: ImportRequest) => startImport(projectId, request) });
 }
 
+/** Kind of the activities the import screen follows. */
+const IMPORT_KIND = "data.import";
+
 /**
- * Follows an import activity by asking for it every second until it has finished; the task list of the project is
- * refreshed when it is done.
- * @param projectId - The project.
+ * Reads an activity and refuses one that is not an import of this project, as if it did not exist.
+ * @param projectId - The project the import must belong to.
  * @param activityId - The activity.
+ * @returns The activity.
+ */
+async function readImportActivity(projectId: string, activityId: string): Promise<Activity> {
+  const activity = await getActivity(activityId);
+  if (activity.kind !== IMPORT_KIND || activity.project_id !== projectId) {
+    throw new ApiError(404, "activity_not_found", "Not an import of this project");
+  }
+  return activity;
+}
+
+/**
+ * Follows an import activity by asking for it every second until it is final (done, failed, cancelled or
+ * interrupted) or cannot be read; the task list of the project is refreshed when it is done. An activity that is not
+ * an import of the project is reported as not found.
+ * @param projectId - The project.
+ * @param activityId - The activity, or `null` to follow nothing.
  * @returns The query.
  */
-export function useImportActivity(projectId: string, activityId: string) {
+export function useImportActivity(projectId: string, activityId: string | null) {
   const queryClient = useQueryClient();
   return useQuery<Activity>({
-    queryKey: dataKeys.activity(activityId),
+    queryKey: dataKeys.activity(activityId ?? ""),
+    enabled: activityId !== null,
     queryFn: async () => {
-      const activity = await getActivity(activityId);
+      const activity = await readImportActivity(projectId, activityId ?? "");
       if (activity.status === "done") {
         await queryClient.invalidateQueries({ queryKey: dataKeys.tasks(projectId) });
       }
       return activity;
     },
-    refetchInterval: (query) => (isFinal(query.state.data) ? false : 1000),
+    retry: retryUnlessRefused,
+    refetchInterval: (query) => {
+      const status = query.state.data?.status;
+      return query.state.status === "error" || (status !== undefined && isFinalStatus(status)) ? false : 1000;
+    },
     staleTime: 0,
   });
 }
