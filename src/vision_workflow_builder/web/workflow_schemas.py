@@ -112,3 +112,59 @@ class ValidateResponse(StrictModel):
 
     valid: bool
     issues: list[IssueResponse]
+
+
+class BlockPortResponse(StrictModel):
+    """A port of a block in the catalog.
+
+    Attributes:
+        name: Port name, unique on its side of the block.
+        kind: Kind of payload (``image``, ``detections``...).
+        required: Whether an input must be connected (always true for outputs).
+    """
+
+    name: str
+    kind: str
+    required: bool
+
+
+class BlockTypeResponse(StrictModel):
+    """A block type of the catalog, with all the editor needs to draw and configure it.
+
+    Attributes:
+        ref: Pinned ``type@version``.
+        type: Block type name.
+        version: Block version.
+        category: Catalog category.
+        name_key: i18n key of the name.
+        help_key: i18n key of the one-line purpose.
+        icon: Icon name.
+        device: ``cpu``, ``gpu`` or ``any``.
+        class_slot: Whether the block owns a class set (a model slot).
+        inputs: Input ports, ending with the optional boolean ``when`` gate every block has.
+        outputs: Output ports.
+        params_schema: JSON Schema of the parameters, with defaults, bounds, enums and descriptions.
+    """
+
+    ref: str
+    type: str
+    version: int
+    category: str
+    name_key: str
+    help_key: str
+    icon: str
+    device: str
+    class_slot: bool
+    inputs: list[BlockPortResponse]
+    outputs: list[BlockPortResponse]
+    params_schema: dict[str, Any]
+
+
+class BlockCatalogResponse(StrictModel):
+    """The block catalog.
+
+    Attributes:
+        items: Every registered block type ordered by reference.
+    """
+
+    items: list[BlockTypeResponse]

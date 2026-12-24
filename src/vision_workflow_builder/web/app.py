@@ -20,6 +20,7 @@ from vision_workflow_builder.storage.pagination import InvalidCursorError, Inval
 from vision_workflow_builder.storage.writer import WriterClosedError
 from vision_workflow_builder.web import events, static
 from vision_workflow_builder.web.api import activities, imports, projects, system, tasks, workflow_versions
+from vision_workflow_builder.web.api import blocks as block_catalog
 from vision_workflow_builder.web.broker import EventBroker
 from vision_workflow_builder.web.guard import HostOriginGuard
 from vision_workflow_builder.web.runtime import WorkspaceRuntime
@@ -225,6 +226,7 @@ def create_app(
     app.include_router(tasks.router)
     app.include_router(imports.router)
     app.include_router(workflow_versions.router)
+    app.include_router(block_catalog.router)
     for extra in extra_routers:
         app.include_router(extra)
     app.include_router(static.router)
