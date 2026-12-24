@@ -13,6 +13,7 @@ from tests.fixtures.workflow.blocks import cascade_workflow, make_registry
 
 from vision_workflow_builder.core.config import Settings
 from vision_workflow_builder.web.app import create_app
+from vision_workflow_builder.workflow.blocks import builtin_registry
 from vision_workflow_builder.workflow.hashing import canonical_json
 from vision_workflow_builder.workflow.registry import BlockRegistry
 from vision_workflow_builder.workflow.serialization import load_workflow, workflow_hash, workflow_to_document
@@ -251,4 +252,4 @@ def test_validate_errors_use_the_envelope(client: TestClient) -> None:
 def test_default_registry_has_the_builtin_blocks(client: TestClient) -> None:
     """Without blocks passed to the app, the built-in blocks are known."""
     assert isinstance(client.app.state.blocks, BlockRegistry)  # type: ignore[attr-defined]
-    assert len(client.app.state.blocks) == 5  # type: ignore[attr-defined]
+    assert len(client.app.state.blocks) == len(builtin_registry())  # type: ignore[attr-defined]
