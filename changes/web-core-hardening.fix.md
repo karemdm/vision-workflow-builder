@@ -1,1 +1,0 @@
-The local server now accepts browser requests only from its own address and the frontend dev server, rejects websocket connections from other origins cleanly, saves files with the permissions the system normally gives, and shows the app for page addresses that contain a dot.

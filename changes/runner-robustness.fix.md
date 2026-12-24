@@ -1,1 +1,0 @@
-Background activities now survive heavy progress output and shutdowns more safely: progress is saved at most twice per second, workers no longer outlive a crashed server, and requests during shutdown answer "service unavailable" instead of an internal error.
