@@ -104,3 +104,30 @@ def audio_only_file(tmp_path: Path) -> Path:
         sound.setframerate(8000)
         sound.writeframes(b"\x00\x00" * 800)
     return path
+
+
+def write_image(
+    path: Path, block_x: int = 0, size: tuple[int, int] = VIDEO_SIZE, orientation: int | None = None
+) -> Path:
+    """Write a small image whose content depends on ``block_x``.
+
+    Blocks at nearby positions give near-identical perceptual hashes; far apart they differ clearly.
+
+    Args:
+        path: Output file; the extension selects the format.
+        block_x: Left edge of the bright block.
+        size: Width and height.
+        orientation: EXIF orientation to store (JPEG only), or ``None``.
+
+    Returns:
+        The written path.
+    """
+    image = Image.new("RGB", size, (20, 20, 20))
+    image.paste(Image.new("RGB", (size[0] // 4, size[1]), (235, 235, 235)), (block_x, 0))
+    if orientation is None:
+        image.save(path)
+    else:
+        exif = Image.Exif()
+        exif[0x0112] = orientation
+        image.save(path, exif=exif)
+    return path

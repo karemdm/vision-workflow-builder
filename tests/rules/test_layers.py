@@ -22,6 +22,7 @@ LAYERS: dict[str, int] = {
     "cli": 5,
 }
 WORKERS = "workers"
+WORKER_SHARED_LIBRARIES = frozenset({"media"})  # pure libraries (Pillow, PyAV): no database, no server
 TOP_LEVEL_MODULES = frozenset({"__init__", "__main__"})
 HEAVY_ML_MODULES = frozenset(
     {"torch", "torchvision", "ultralytics", "transformers", "timm", "onnxruntime", "cv2"}
@@ -74,7 +75,7 @@ def layer_violations(owner: str, imports: list[str]) -> list[str]:
     problems: list[str] = []
     for name in imports:
         target = subpackage_of(name)
-        if owner == WORKERS and target not in (None, WORKERS):
+        if owner == WORKERS and target not in (None, WORKERS, *WORKER_SHARED_LIBRARIES):
             problems.append(f"workers import {name}")
         elif owner != WORKERS and name.split(".")[0] in HEAVY_ML_MODULES:
             problems.append(f"server code imports {name}")
@@ -111,6 +112,21 @@ def test_workers_may_import_only_workers() -> None:
     """Workers may share helpers inside ``workers/`` but import no other project code."""
     assert layer_violations(WORKERS, [f"{PACKAGE_NAME}.workers.emit"]) == []
     assert layer_violations(WORKERS, [f"{PACKAGE_NAME}.core.paths"]) != []
+    assert layer_violations(WORKERS, [f"{PACKAGE_NAME}.storage.blobs"]) != []
+
+
+def test_worker_shared_libraries_stay_pure() -> None:
+    """Libraries that workers may import never import project code outside themselves."""
+    offenders: list[str] = []
+    for library in WORKER_SHARED_LIBRARIES:
+        for path in iter_python_files(SOURCE_ROOT / library):
+            offenders.extend(
+                f"{relative(path)}: imports {name}"
+                for name in imported_modules(parse_file(path))
+                if subpackage_of(name) not in (None, library)
+            )
+    assert offenders == []
+    assert layer_violations(WORKERS, [f"{PACKAGE_NAME}.media.frames"]) == []
 
 
 def test_upward_import_is_reported() -> None:

@@ -3,16 +3,31 @@
 import pytest
 
 from vision_workflow_builder.activities.errors import ActivityError, ActivityErrorCode
-from vision_workflow_builder.activities.kinds import DEBUG_SLEEP, DEBUG_SLEEP_KIND, KindRegistry, WorkerKind
+from vision_workflow_builder.activities.kinds import (
+    DATA_IMPORT,
+    DATA_IMPORT_KIND,
+    DEBUG_SLEEP,
+    DEBUG_SLEEP_KIND,
+    KindRegistry,
+    WorkerKind,
+)
+from vision_workflow_builder.activities.models import ResumeLevel
 from vision_workflow_builder.activities.queues import ActivityNeeds
 
 
 def test_builtin_kinds_are_registered() -> None:
     """The debug worker is available by default and runs as a module."""
     registry = KindRegistry()
-    assert registry.names() == [DEBUG_SLEEP_KIND]
+    assert registry.names() == [DATA_IMPORT_KIND, DEBUG_SLEEP_KIND]
     assert registry.get(DEBUG_SLEEP_KIND) is DEBUG_SLEEP
     assert DEBUG_SLEEP.entry == ("-m", "vision_workflow_builder.workers.debug_sleep")
+
+
+def test_import_kind_runs_in_the_io_queue_and_is_not_resumable() -> None:
+    """Imports share the single I/O queue and restart from scratch after an interruption."""
+    assert DATA_IMPORT.entry == ("-m", "vision_workflow_builder.workers.import_data")
+    assert DATA_IMPORT.needs is ActivityNeeds.IO
+    assert DATA_IMPORT.resumable is ResumeLevel.NO
 
 
 def test_register_replaces_and_unknown_is_refused() -> None:

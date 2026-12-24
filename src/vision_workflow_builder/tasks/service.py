@@ -70,6 +70,7 @@ class TaskService:
         items: Sequence[ItemSpec],
         videos: Sequence[VideoSpec] = (),
         job_size: int = JOB_SIZE,
+        task_id: str | None = None,
     ) -> NewTask:
         """Create a task with its items and split it into jobs.
 
@@ -84,6 +85,7 @@ class TaskService:
             items: Images and frames of the task.
             videos: Source videos referenced by the frames.
             job_size: Maximum items per job (default ``JOB_SIZE``).
+            task_id: Identifier to use instead of a random one (lets an import be applied once).
 
         Returns:
             The task and its jobs in order.
@@ -97,7 +99,7 @@ class TaskService:
         check_new_task(items, videos, job_size)
         now = self._clock()
         task = Task(
-            id=new_id(),
+            id=task_id or new_id(),
             project_id=project_id,
             name=clean,
             source_kind=source_kind.value,

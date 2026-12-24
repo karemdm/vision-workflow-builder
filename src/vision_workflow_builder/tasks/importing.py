@@ -1,0 +1,170 @@
+"""Submit a data import: validate what the user asked for and queue the ``data.import`` activity.
+
+The function here is what the import endpoint (and the ``vwb import`` command) calls. It checks the
+request and starts the worker; creating the task happens later, when the worker finishes (see
+``tasks/import_apply.py``).
+"""
+
+import math
+from collections.abc import Sequence
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
+
+from vision_workflow_builder.activities.kinds import DATA_IMPORT_KIND
+from vision_workflow_builder.activities.models import Activity, ActivityPriority
+from vision_workflow_builder.activities.runner import ActivityRunner
+from vision_workflow_builder.core.errors import AppError
+from vision_workflow_builder.core.paths import SEPARATORS
+from vision_workflow_builder.media.formats import MediaKind, classify_path
+from vision_workflow_builder.projects.validation import clean_name
+from vision_workflow_builder.tasks.errors import TaskError, TaskErrorCode
+from vision_workflow_builder.tasks.models import JOB_SIZE, MAX_JOB_SIZE
+
+MAX_TARGET_FPS = 1000.0
+MAX_NEAR_DUPLICATE_DISTANCE = 64
+DEFAULT_NEAR_DUPLICATE_DISTANCE = 4
+FRAME_FORMATS = ("jpg", "png")
+
+
+@dataclass(frozen=True)
+class ImportSpec:
+    """What to import.
+
+    Attributes:
+        path: Absolute path of a folder of images or of one video file.
+        name: Name of the new task; defaults to the folder or file name.
+        job_size: Items per annotation job.
+        recursive: Whether a folder is scanned including its sub-folders.
+        target_fps: Frames per second of video time to keep (video only).
+        every_nth: Keep every N-th frame instead of using ``target_fps`` (video only).
+        max_frames: Stop after this many frames (video only).
+        frame_format: ``jpg`` or ``png`` for extracted frames (video only).
+        near_duplicate_distance: Largest Hamming distance between perceptual hashes that groups two
+            items as near-duplicates; they then stay together when the data is split.
+    """
+
+    path: str
+    name: str | None = None
+    job_size: int = JOB_SIZE
+    recursive: bool = True
+    target_fps: float = 1.0
+    every_nth: int | None = None
+    max_frames: int | None = None
+    frame_format: str = "jpg"
+    near_duplicate_distance: int = DEFAULT_NEAR_DUPLICATE_DISTANCE
+
+
+def invalid(detail: str, field: str) -> TaskError:
+    """Build a validation error.
+
+    Args:
+        detail: What is wrong.
+        field: Offending field.
+
+    Returns:
+        The error, ready to raise.
+    """
+    return TaskError(TaskErrorCode.VALIDATION, detail, {"field": field})
+
+
+def resolve_source(raw: str, allowed_roots: Sequence[Path]) -> Path:
+    """Check the source path and resolve it.
+
+    Args:
+        raw: Path typed by the user.
+        allowed_roots: Folders the source must be inside; empty allows any folder (the design
+            defines no import roots: the server is local and single-user).
+
+    Returns:
+        The resolved path of an existing folder or supported video file.
+
+    Raises:
+        AppError: With ``path_unsafe`` for ``..`` segments, null bytes or a path outside the roots.
+        TaskError: With ``VALIDATION`` when it is relative, missing, or neither folder nor video.
+    """
+    if not raw.strip() or "\x00" in raw or ".." in SEPARATORS.split(raw):
+        raise AppError("path_unsafe", {"field": "path"}, "the path is empty or contains '..'")
+    path = Path(raw)
+    if not path.is_absolute():
+        raise invalid("the path must be absolute", "path")
+    if not path.exists():
+        raise invalid("the path does not exist", "path")
+    resolved = path.resolve()
+    if allowed_roots and not any(resolved.is_relative_to(root.resolve()) for root in allowed_roots):
+        raise AppError("path_unsafe", {"field": "path"}, "the path is outside the allowed folders")
+    if not resolved.is_dir() and classify_path(resolved) is not MediaKind.VIDEO:
+        raise invalid("the path must be a folder of images or a video file", "path")
+    return resolved
+
+
+def import_params(spec: ImportSpec, allowed_roots: Sequence[Path] = ()) -> dict[str, Any]:
+    """Validate an import request and build the parameters of the worker.
+
+    Args:
+        spec: The request.
+        allowed_roots: Folders the source must be inside; empty allows any.
+
+    Returns:
+        The ``params`` of the activity, with the resolved path.
+
+    Raises:
+        AppError: With ``path_unsafe`` when the path is unsafe.
+        TaskError: With ``VALIDATION`` when a value is not valid.
+        ProjectError: With ``VALIDATION`` when the name is invalid.
+    """
+    source = resolve_source(spec.path, allowed_roots)
+    if not 1 <= spec.job_size <= MAX_JOB_SIZE:
+        raise invalid(f"job_size must be between 1 and {MAX_JOB_SIZE}", "job_size")
+    if not (math.isfinite(spec.target_fps) and 0 < spec.target_fps <= MAX_TARGET_FPS):
+        raise invalid(f"target_fps must be above 0 and at most {MAX_TARGET_FPS:g}", "target_fps")
+    if spec.every_nth is not None and spec.every_nth < 1:
+        raise invalid("every_nth must be at least 1", "every_nth")
+    if spec.max_frames is not None and spec.max_frames < 1:
+        raise invalid("max_frames must be at least 1", "max_frames")
+    if spec.frame_format not in FRAME_FORMATS:
+        raise invalid(f"frame_format must be one of {', '.join(FRAME_FORMATS)}", "frame_format")
+    if not 0 <= spec.near_duplicate_distance <= MAX_NEAR_DUPLICATE_DISTANCE:
+        raise invalid(
+            f"near_duplicate_distance must be between 0 and {MAX_NEAR_DUPLICATE_DISTANCE}",
+            "near_duplicate_distance",
+        )
+    name = clean_name(spec.name if spec.name is not None else (source.stem or source.name), "task")
+    return {
+        "path": str(source),
+        "name": name,
+        "job_size": spec.job_size,
+        "recursive": spec.recursive,
+        "target_fps": spec.target_fps,
+        "every_nth": spec.every_nth,
+        "max_frames": spec.max_frames,
+        "frame_format": spec.frame_format,
+        "near_duplicate_distance": spec.near_duplicate_distance,
+    }
+
+
+def submit_import(
+    runner: ActivityRunner,
+    project_id: str,
+    spec: ImportSpec,
+    allowed_roots: Sequence[Path] = (),
+) -> Activity:
+    """Validate an import request and queue the activity that reads the source.
+
+    Args:
+        runner: Activity runner of the server.
+        project_id: Project that will own the task.
+        spec: The request.
+        allowed_roots: Folders the source must be inside; empty allows any.
+
+    Returns:
+        The waiting ``data.import`` activity. When it is done, pass its result to
+        ``finish_import`` to create the task.
+
+    Raises:
+        AppError: With ``path_unsafe`` when the path is unsafe.
+        TaskError: With ``VALIDATION`` when a value is not valid.
+        ProjectError: With ``VALIDATION`` when the name is invalid.
+    """
+    params = import_params(spec, allowed_roots)
+    return runner.submit(DATA_IMPORT_KIND, params, project_id=project_id, priority=ActivityPriority.NORMAL)
