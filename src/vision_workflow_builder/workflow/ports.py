@@ -228,6 +228,18 @@ class SubImage(FrozenModel):
     source_region_id: str | None = None
 
 
+class ClassScore(FrozenModel):
+    """One class and its score.
+
+    Attributes:
+        class_id: Id of the class in the project class catalog.
+        score: Confidence in ``[0, 1]``.
+    """
+
+    class_id: str
+    score: Score
+
+
 class Detection(FrozenModel):
     """One detected object.
 
@@ -238,6 +250,7 @@ class Detection(FrozenModel):
         region_id: Stable id of the region, used by crops and attached labels.
         track_id: Track identity in a video, if any.
         transform: Steps from the original image to the frame of ``box``.
+        labels: Second-stage classes attached by Attach labels, best first (empty until then).
     """
 
     box: BoxField
@@ -246,6 +259,7 @@ class Detection(FrozenModel):
     region_id: str | None = None
     track_id: int | None = None
     transform: ChainField = IDENTITY_CHAIN
+    labels: tuple[ClassScore, ...] = ()
 
     def to_original(self, clip_to: tuple[float, float] | None = None) -> "Detection | None":
         """Re-project the detection onto the original image.
@@ -375,18 +389,6 @@ class Instance(FrozenModel):
 
     detection: Detection
     mask: RleMask
-
-
-class ClassScore(FrozenModel):
-    """One class and its score.
-
-    Attributes:
-        class_id: Id of the class in the project class catalog.
-        score: Confidence in ``[0, 1]``.
-    """
-
-    class_id: str
-    score: Score
 
 
 class Classification(FrozenModel):

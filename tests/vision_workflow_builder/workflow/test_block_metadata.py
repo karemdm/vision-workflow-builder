@@ -30,7 +30,13 @@ def spec_of(block_type: str, category: BlockCategory) -> BlockSpec[EmptyParams]:
 
 @pytest.mark.parametrize(
     ("block_type", "icon"),
-    [("class_filter", "filter"), ("score_size_filter", "sliders-horizontal"), ("nms", "layers")],
+    [
+        ("class_filter", "filter"),
+        ("score_size_filter", "sliders-horizontal"),
+        ("nms", "layers"),
+        ("crop", "crop"),
+        ("attach_labels", "tags"),
+    ],
 )
 def test_builtin_overrides(block_type: str, icon: str) -> None:
     """Built-in blocks use their own icon and the type-based i18n keys."""
