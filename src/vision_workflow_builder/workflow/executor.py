@@ -19,7 +19,13 @@ from vision_workflow_builder.workflow.errors import WorkflowError, WorkflowError
 from vision_workflow_builder.workflow.graph import Workflow
 from vision_workflow_builder.workflow.hashing import hash_json
 from vision_workflow_builder.workflow.planning import ExecutionPlan, PlannedNode, plan_from_analysis
-from vision_workflow_builder.workflow.ports import BooleanValue, PortValueBase, adapt, empty_value
+from vision_workflow_builder.workflow.ports import (
+    BooleanValue,
+    PortValueBase,
+    adapt,
+    empty_value,
+    merge_values,
+)
 from vision_workflow_builder.workflow.registry import BlockRegistry
 from vision_workflow_builder.workflow.spec import BlockType, SkipPolicy
 from vision_workflow_builder.workflow.validation import ensure_valid
@@ -158,6 +164,9 @@ def gather_inputs(
 ) -> dict[str, PortValueBase]:
     """Collect a node's input values (gate included), adapted to each input's kind.
 
+    An input with several edges (a ``multiple`` port) gets one value that joins the items of its
+    edges in the planned order (sorted by the cache key of the upstream node).
+
     Args:
         planned: The planned node.
         block: Its block type.
@@ -166,13 +175,13 @@ def gather_inputs(
     Returns:
         Values by input port name.
     """
-    values: dict[str, PortValueBase] = {}
+    found: dict[str, list[PortValueBase]] = {}
     connected = (*planned.inputs, planned.gate) if planned.gate is not None else planned.inputs
     for item in connected:
         port = block.spec.input_port(item.port)
         value = outputs[item.source_node][item.source_port]
-        values[item.port] = adapt(value, port.kind) if port is not None else value
-    return values
+        found.setdefault(item.port, []).append(adapt(value, port.kind) if port is not None else value)
+    return {name: merge_values(values) for name, values in found.items()}
 
 
 def run_block(

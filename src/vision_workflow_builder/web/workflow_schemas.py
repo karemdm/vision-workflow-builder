@@ -124,11 +124,13 @@ class BlockPortResponse(StrictModel):
         name: Port name, unique on its side of the block.
         kind: Kind of payload (``image``, ``detections``...).
         required: Whether an input must be connected (always true for outputs).
+        multiple: Whether an input accepts several edges.
     """
 
     name: str
     kind: str
     required: bool
+    multiple: bool = False
 
 
 class BlockTypeResponse(StrictModel):

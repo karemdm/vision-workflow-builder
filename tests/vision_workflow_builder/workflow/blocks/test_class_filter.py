@@ -1,7 +1,7 @@
 """Tests for vision_workflow_builder.workflow.blocks.class_filter."""
 
 import pytest
-from tests.fixtures.workflow.blocks import FakeDetect, ImageInput, Slice, edge, make_catalog, node
+from tests.fixtures.workflow.blocks import FakeDetect, ImageInput, edge, make_catalog, node
 from tests.fixtures.workflow.detections import CONTEXT, det, value
 
 from vision_workflow_builder.workflow.blocks import builtin_registry
@@ -64,7 +64,7 @@ def test_class_missing_from_the_catalog_is_an_error_in_both_modes(mode: str) -> 
     simply absent from it, exactly like an id that never existed.
     """
     registry = builtin_registry()
-    for block in (ImageInput(), Slice(), FakeDetect()):
+    for block in (ImageInput(), FakeDetect()):
         registry.register(block)
     workflow = Workflow(
         nodes=(

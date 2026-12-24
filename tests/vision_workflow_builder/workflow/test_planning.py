@@ -3,6 +3,8 @@
 import pytest
 from tests.fixtures.workflow.blocks import (
     cascade_workflow,
+    fan_in_registry,
+    fan_in_workflow,
     gated_workflow,
     make_catalog,
     make_registry,
@@ -180,3 +182,16 @@ def test_model_slot_needs_a_model_version() -> None:
         plan_workflow(cascade_workflow(), make_registry(), make_catalog(), SOURCES, {"det": "model-v1"})
     assert caught.value.code is WorkflowErrorCode.MISSING_MODEL_VERSION
     assert caught.value.node_id == "cls"
+
+
+def test_edges_into_a_multiple_input_are_ordered_by_upstream_key() -> None:
+    """The saved edge order does not change the planned input order nor the cache key."""
+    versions = {"d1": "m", "d2": "m"}
+    plans = [
+        plan_workflow(fan_in_workflow(swap), fan_in_registry(), make_catalog(), SOURCES, versions)
+        for swap in (False, True)
+    ]
+    joined = [[(i.port, i.source_node) for i in p.node("join").inputs] for p in plans]
+    assert joined[0] == joined[1]
+    assert plans[0].cache_keys == plans[1].cache_keys
+    assert [port for port, _ in joined[0]].count("detections") == 2

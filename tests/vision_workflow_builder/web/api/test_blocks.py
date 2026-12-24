@@ -38,9 +38,17 @@ def test_item_describes_ports_and_schema(block: Any) -> None:
     assert item["type"] == spec.ref.type
     assert item["version"] == spec.ref.version
     assert item["category"] == spec.category.value
-    assert item["outputs"] == [{"name": p.name, "kind": p.kind.value, "required": True} for p in spec.outputs]
-    declared = [{"name": p.name, "kind": p.kind.value, "required": p.required} for p in spec.inputs]
-    assert item["inputs"] == [*declared, {"name": "when", "kind": "boolean", "required": False}]
+    assert item["outputs"] == [
+        {"name": p.name, "kind": p.kind.value, "required": True, "multiple": False} for p in spec.outputs
+    ]
+    declared = [
+        {"name": p.name, "kind": p.kind.value, "required": p.required, "multiple": p.multiple}
+        for p in spec.inputs
+    ]
+    assert item["inputs"] == [
+        *declared,
+        {"name": "when", "kind": "boolean", "required": False, "multiple": False},
+    ]
     assert item["params_schema"] == spec.params_schema()
     assert item["name_key"].endswith(f"{spec.ref.type}.name")
     assert item["help_key"].endswith(f"{spec.ref.type}.help")

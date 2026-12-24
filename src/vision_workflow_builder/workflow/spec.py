@@ -15,7 +15,7 @@ from typing import Any
 from pydantic import BaseModel, JsonValue
 
 from vision_workflow_builder.workflow.errors import ValidationIssue, WorkflowError, WorkflowErrorCode
-from vision_workflow_builder.workflow.ports import PortKind, PortValueBase
+from vision_workflow_builder.workflow.ports import MERGEABLE_KINDS, PortKind, PortValueBase
 
 BLOCK_TYPE_PATTERN = re.compile(r"^[a-z][a-z0-9_]*$")
 """Block type names: lowercase ASCII, digits and underscores, starting with a letter."""
@@ -109,11 +109,14 @@ class PortSpec:
         name: Port name, unique on its side of the block.
         kind: Kind of payload.
         required: Whether an input must be connected (ignored for outputs).
+        multiple: Whether an input accepts several edges (their items are concatenated in a stable
+            order before the block runs); only inputs of a list kind (see ``MERGEABLE_KINDS``).
     """
 
     name: str
     kind: PortKind
     required: bool = True
+    multiple: bool = False
 
 
 def check_ports(ref: BlockRef, side: str, ports: tuple[PortSpec, ...]) -> None:
@@ -135,6 +138,12 @@ def check_ports(ref: BlockRef, side: str, ports: tuple[PortSpec, ...]) -> None:
             )
     if len(set(names)) != len(names):
         raise WorkflowError(WorkflowErrorCode.INVALID_BLOCK_SPEC, f"{ref}: duplicated {side} port names")
+    for port in ports:
+        if port.multiple and (side != "input" or port.kind not in MERGEABLE_KINDS):
+            raise WorkflowError(
+                WorkflowErrorCode.INVALID_BLOCK_SPEC,
+                f"{ref}: port {port.name!r} cannot take several edges (only list-kind inputs can)",
+            )
 
 
 @dataclass(frozen=True)

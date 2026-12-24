@@ -4,6 +4,7 @@ from collections.abc import Mapping
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from vision_workflow_builder.workflow.blocks import builtin_registry
 from vision_workflow_builder.workflow.classes import ClassCatalog, ProjectClass
 from vision_workflow_builder.workflow.errors import ValidationIssue, WorkflowError, WorkflowErrorCode
 from vision_workflow_builder.workflow.geometry import Box, crop_step, tile_grid
@@ -514,5 +515,41 @@ def gated_workflow(gate_class: str = "person") -> Workflow:
             edge("e4", "slice.tiles", "det2.tiles"),
             edge("e5", "cond.signal", "det2.when"),
             edge("e6", "det2.detections", "out.detections"),
+        ),
+    )
+
+
+def fan_in_registry() -> BlockRegistry:
+    """Build a registry with the built-in blocks plus the fake input and detector."""
+    registry = builtin_registry()
+    registry.register(ImageInput())
+    registry.register(FakeDetect())
+    return registry
+
+
+def fan_in_workflow(swap_edges: bool = False) -> Workflow:
+    """Build a workflow whose Stitch takes the detections of two detectors on one input.
+
+    Args:
+        swap_edges: Save the two edges into Stitch in the opposite order.
+
+    Returns:
+        Input, Slice (tile 50, overlap 0.2), two fake detectors and Stitch (with its ``tiles`` input).
+    """
+    joins = [edge("e4", "d1.detections", "join.detections"), edge("e5", "d2.detections", "join.detections")]
+    return Workflow(
+        nodes=(
+            node("in", "image_input@1"),
+            node("cut", "slice@1", {"tile_size": 50, "overlap_ratio": 0.2}),
+            node("d1", "fake_detect@1", {"box": [1, 1, 11, 11], "score": 0.9}, ("car",)),
+            node("d2", "fake_detect@1", {"box": [1, 1, 11, 11], "score": 0.5}, ("car",)),
+            node("join", "stitch@1"),
+        ),
+        edges=(
+            edge("e1", "in.image", "cut.image"),
+            edge("e2", "cut.tiles", "d1.tiles"),
+            edge("e3", "cut.tiles", "d2.tiles"),
+            *(reversed(joins) if swap_edges else joins),
+            edge("e6", "cut.tiles", "join.tiles"),
         ),
     )
