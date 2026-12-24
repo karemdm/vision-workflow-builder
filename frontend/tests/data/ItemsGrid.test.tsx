@@ -1,0 +1,52 @@
+import { screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { describe, expect, it } from "vitest";
+import { ItemTile, ItemsGrid } from "../../src/data/ItemsGrid";
+import { installFakeApi, requests } from "../helpers/api";
+import { envelope, item, paged } from "../helpers/data";
+import { renderInRouter } from "../helpers/render";
+
+describe("ItemTile", () => {
+  it("shows a placeholder with the name and the kind while there is no image URL", () => {
+    const { container } = renderInRouter(
+      <ul>
+        <ItemTile item={item({ kind: "frame", source_name: "clip.mp4", frame_index: 1200 })} />
+      </ul>,
+    );
+    expect(screen.getByText("clip.mp4")).toBeInTheDocument();
+    expect(screen.getByText("Frame · frame 1,200")).toBeInTheDocument();
+    expect(container.querySelector("img")).toBeNull();
+  });
+});
+
+describe("ItemsGrid", () => {
+  it("shows the first page and pages through the URL cursor", async () => {
+    installFakeApi(() => paged([item(), item({ id: "i2", source_name: "b.jpg" })], { next_cursor: "n1", total: 50 }));
+    const { router } = renderInRouter(<ItemsGrid taskId="t1" />);
+    expect(await screen.findByText("b.jpg")).toBeInTheDocument();
+    expect(requests[0]?.url.search).toBe("?limit=24");
+    await userEvent.click(screen.getByRole("link", { name: "Next page" }));
+    expect(router.state.location.search).toBe("?icursor=n1");
+  });
+
+  it("filters by job from the URL and clears the filter", async () => {
+    installFakeApi(() => paged([item()]));
+    const { router } = renderInRouter(<ItemsGrid taskId="t1" />, { path: "/?job=j9&icursor=x&stage=accepted" });
+    await screen.findByText("a.jpg");
+    expect(requests[0]?.url.search).toBe("?limit=24&cursor=x&job_id=j9");
+    await userEvent.click(screen.getByRole("link", { name: "Show all items" }));
+    expect(router.state.location.search).toBe("?stage=accepted");
+  });
+
+  it("says when there are no items", async () => {
+    installFakeApi(() => paged([]));
+    renderInRouter(<ItemsGrid taskId="t1" />);
+    expect(await screen.findByText("No items to show.")).toBeInTheDocument();
+  });
+
+  it("shows a load error", async () => {
+    installFakeApi(() => envelope(500, "boom"));
+    renderInRouter(<ItemsGrid taskId="t1" />);
+    expect(await screen.findByText("Could not load the items.", {}, { timeout: 4000 })).toBeInTheDocument();
+  });
+});

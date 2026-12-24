@@ -1,0 +1,64 @@
+import { screen } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
+import { ImportProgress, readResult } from "../../src/data/ImportProgress";
+import { activity, installFakeApi } from "../helpers/api";
+import { envelope } from "../helpers/data";
+import { renderInRouter } from "../helpers/render";
+
+/** Renders the progress of activity a1 with a spy for `onDone`. */
+function show(onDone = vi.fn()) {
+  renderInRouter(<ImportProgress projectId="demo" activityId="a1" onDone={onDone} restartTo={{ search: "?step=source" }} />);
+  return onDone;
+}
+
+describe("ImportProgress", () => {
+  it("shows the progress and message of a running import", async () => {
+    installFakeApi(() => activity({ kind: "data.import", status: "running", progress: 0.4, message: "Reading images" }));
+    show();
+    expect(await screen.findByText("Reading images")).toBeInTheDocument();
+    expect(screen.getByText("Running")).toBeInTheDocument();
+    expect(screen.getByRole("progressbar", { name: "Import progress" })).toHaveAttribute("value", "0.4");
+  });
+
+  it("links to the new task when done and reports it once", async () => {
+    const result = { task_id: "t9", items: 120, jobs: 3, skipped: 2, skipped_sample: [] };
+    installFakeApi(() => activity({ status: "done", progress: 1, result }));
+    const onDone = show();
+    expect(await screen.findByText("Imported 120 items in 3 jobs.")).toBeInTheDocument();
+    expect(screen.getByText("2 files were skipped.")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Open the task" })).toHaveAttribute("href", "/p/demo/data/tasks/t9");
+    expect(onDone).toHaveBeenCalledOnce();
+  });
+
+  it.each([
+    ["failed", "The import failed and nothing was added."],
+    ["cancelled", "The import was cancelled."],
+  ] as const)("says when the import %s and offers a new one", async (status, text) => {
+    installFakeApi(() => activity({ status }));
+    show();
+    expect(await screen.findByRole("alert")).toHaveTextContent(text);
+    expect(screen.getByRole("link", { name: "Start a new import" })).toHaveAttribute("href", "/?step=source");
+  });
+
+  it("says when the activity does not exist", async () => {
+    installFakeApi(() => envelope(404, "activity_not_found"));
+    show();
+    expect(await screen.findByText(/This import was not found/, {}, { timeout: 4000 })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Try again" })).not.toBeInTheDocument();
+  });
+
+  it("offers Try again when the progress cannot be read", async () => {
+    installFakeApi(() => envelope(500, "boom"));
+    show();
+    expect(await screen.findByText("Could not read the progress of the import.", {}, { timeout: 4000 })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Try again" })).toBeInTheDocument();
+  });
+});
+
+describe("readResult", () => {
+  it("accepts a result with a task and refuses anything else", () => {
+    expect(readResult({ task_id: "t1" })?.task_id).toBe("t1");
+    expect(readResult({ items: 1 })).toBeNull();
+    expect(readResult(null)).toBeNull();
+  });
+});
