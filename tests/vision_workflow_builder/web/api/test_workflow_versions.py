@@ -158,7 +158,7 @@ def test_validate_errors_use_the_envelope(client: TestClient) -> None:
     assert unknown.status_code == 404 and unknown.json()["code"] == "project_not_found"
 
 
-def test_default_registry_is_empty(client: TestClient) -> None:
-    """Without blocks passed to the app every block is unknown."""
+def test_default_registry_has_the_builtin_blocks(client: TestClient) -> None:
+    """Without blocks passed to the app, the built-in blocks are known."""
     assert isinstance(client.app.state.blocks, BlockRegistry)  # type: ignore[attr-defined]
-    assert len(client.app.state.blocks) == 0  # type: ignore[attr-defined]
+    assert len(client.app.state.blocks) == 3  # type: ignore[attr-defined]

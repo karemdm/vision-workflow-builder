@@ -43,6 +43,7 @@ from vision_workflow_builder.workers.emit import (
     cancel_requested,
     read_spec,
 )
+from vision_workflow_builder.workflow.blocks import builtin_registry
 from vision_workflow_builder.workflow.classes import ClassCatalog, ProjectClass
 from vision_workflow_builder.workflow.errors import WorkflowError
 from vision_workflow_builder.workflow.executor import ExecutionResult, Outputs, execute
@@ -78,10 +79,10 @@ def build_registry() -> BlockRegistry:
     """Build the registry of block types the worker can run.
 
     Returns:
-        The registry. Pure CPU blocks and model block executors are registered here as they
-        are added (design 07); none exist yet.
+        The registry with the built-in pure CPU blocks; model block executors are registered
+        here as they are added (design 07).
     """
-    return BlockRegistry()
+    return builtin_registry()
 
 
 def load_run_workflow(params: Mapping[str, Any]) -> Workflow:
