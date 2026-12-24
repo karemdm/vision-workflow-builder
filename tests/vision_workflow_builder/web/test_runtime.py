@@ -141,10 +141,11 @@ def test_start_recovers_and_stop_closes_the_workspace(
     runtime.start()
     try:
         assert runtime.store is not None and runtime.runner is not None
+        assert runtime.blobs is not None and (tmp_path / "blobs").is_dir()
         assert runtime.store.get(activity_id).status is ActivityStatus.INTERRUPTED
         events, _ = broker.events_after(0)
         assert [event.type for event in events] == ["activity.interrupted"]
     finally:
         runtime.stop()
     runtime.stop()
-    assert runtime.runner is None and runtime.store is not None
+    assert runtime.runner is None and runtime.blobs is None and runtime.store is not None

@@ -3,25 +3,29 @@
 import logging
 import os
 from collections.abc import Sequence
+from functools import partial
 from pathlib import Path
 
 from sqlalchemy import Engine
 from sqlalchemy.orm import Session, sessionmaker
 
 import vision_workflow_builder
-from vision_workflow_builder.activities.kinds import KindRegistry
+from vision_workflow_builder.activities.kinds import DATA_IMPORT_KIND, KindRegistry
 from vision_workflow_builder.activities.runner import ActivityRunner, EventSink, RunnerOptions
 from vision_workflow_builder.activities.scheduler import Scheduler
 from vision_workflow_builder.activities.sql_store import SqlActivityStore, SqlEventLog
 from vision_workflow_builder.core.config import Settings
 from vision_workflow_builder.core.devices import get_devices
 from vision_workflow_builder.storage import migrate
+from vision_workflow_builder.storage.blobs import BlobStore
 from vision_workflow_builder.storage.engine import create_session_factory, create_workspace_engine, sqlite_url
 from vision_workflow_builder.storage.writer import WriterQueue
+from vision_workflow_builder.tasks.import_apply import finalise_import
 
 LOGGER = logging.getLogger(__name__)
 DATABASE_FILE_NAME = "workspace.db"
 ACTIVITIES_DIR_NAME = "activities"
+BLOBS_DIR_NAME = "blobs"
 
 
 def package_parent() -> Path:
@@ -88,6 +92,7 @@ class WorkspaceRuntime:
         self.writer: WriterQueue | None = None
         self.session_factory: sessionmaker[Session] | None = None
         self.store: SqlActivityStore | None = None
+        self.blobs: BlobStore | None = None
         self.runner: ActivityRunner | None = None
 
     @property
@@ -129,6 +134,10 @@ class WorkspaceRuntime:
             recorder=SqlEventLog(self._writer),
             options=self._options,
         )
+        self.blobs = BlobStore(self.settings.workspace_dir / BLOBS_DIR_NAME)
+        self.runner.register_finaliser(
+            DATA_IMPORT_KIND, partial(finalise_import, self._writer, self.blobs, self.activities_dir)
+        )
         recovered = self.runner.start()
         if recovered:
             LOGGER.warning("%d activities were interrupted by the last shutdown", len(recovered))
@@ -138,6 +147,7 @@ class WorkspaceRuntime:
         if self.runner is not None:
             self.runner.stop()
             self.runner = None
+        self.blobs = None
         if self._writer is not None:
             self._writer.shutdown()
             self._writer = None

@@ -6,6 +6,7 @@ import time
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
@@ -44,6 +45,7 @@ from vision_workflow_builder.tasks.import_apply import (
     MANIFEST_VERSION,
     STAGING_NAME,
     apply_import,
+    finalise_import,
     finish_import,
     load_manifest,
     store_blobs,
@@ -385,6 +387,27 @@ def no_subprocess_coverage(monkeypatch: pytest.MonkeyPatch) -> None:
     for name in list(os.environ):
         if name.startswith("COV_CORE_"):
             monkeypatch.delenv(name)
+
+
+def test_finalise_import_builds_the_stored_result(workspace: Workspace, tmp_path: Path) -> None:
+    """The finaliser applies the result and reports the task, its counts and a sample of skipped files."""
+    source = make_photos(tmp_path / "photos", [0, 24, 40])
+    (source / "notes.txt").write_text("x", encoding="utf-8")
+    result = run_worker(workspace, source)
+    activity = SimpleNamespace(id=workspace.activity_dir.name, project_id=workspace.project_id)
+    stored = finalise_import(
+        workspace.writer, workspace.blobs, workspace.activity_dir.parent, activity, result
+    )  # type: ignore[arg-type]
+    assert stored == {
+        "task_id": activity.id,
+        "items": 3,
+        "jobs": 1,
+        "skipped": 1,
+        "skipped_sample": [{"path": str(source / "notes.txt"), "reason": "unsupported"}],
+    }
+    orphan = SimpleNamespace(id=activity.id, project_id=None)
+    with pytest.raises(TaskError):
+        finalise_import(workspace.writer, workspace.blobs, tmp_path, orphan, result)  # type: ignore[arg-type]
 
 
 @pytest.mark.usefixtures("no_subprocess_coverage")
