@@ -52,12 +52,12 @@ describe("Tooltip", () => {
     expect(screen.getByRole("tooltip", { hidden: true })).toHaveClass("tooltip--bottom");
   });
 
-  it("opens toward the left edge with the bottom-end placement", () => {
+  it.each(["bottom-end", "top"] as const)("takes the %s placement", (placement) => {
     render(
-      <Tooltip label="App menu" placement="bottom-end">
+      <Tooltip label="App menu" placement={placement}>
         <button type="button">Menu</button>
       </Tooltip>,
     );
-    expect(screen.getByRole("tooltip", { hidden: true })).toHaveClass("tooltip--bottom-end");
+    expect(screen.getByRole("tooltip", { hidden: true })).toHaveClass(`tooltip--${placement}`);
   });
 });

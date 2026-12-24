@@ -726,5 +726,122 @@
         "tooLong": "Use at most {max, number} characters."
       }
     }
+  },
+  "workflowEditor": {
+    "toolbar": {
+      "label": "Editor tools",
+      "versionPicker": "Version",
+      "version": "Version {number}",
+      "versionLatest": "Version {number} (latest)",
+      "fit": "Fit to screen",
+      "zoom": "Zoom {percent}",
+      "zoomIn": "Zoom in",
+      "zoomOut": "Zoom out",
+      "listView": "List view",
+      "canvasView": "Canvas view"
+    },
+    "regions": {
+      "palette": "Blocks",
+      "canvas": "Workflow canvas",
+      "showPalette": "Show the blocks",
+      "hidePalette": "Hide the blocks"
+    },
+    "palette": {
+      "search": "Search blocks",
+      "noResults": "No block matches “{query}”.",
+      "needsGpu": "Needs GPU",
+      "needsGpuReason": "Runs only on a machine with a GPU.",
+      "addLater": "Adding blocks arrives in the next update."
+    },
+    "categories": {
+      "input": "Input",
+      "preprocess": "Pre-process",
+      "models": "Models",
+      "logic": "Logic",
+      "regions": "Regions",
+      "video": "Video",
+      "output": "Output",
+      "other": "Other"
+    },
+    "kinds": {
+      "image": "the whole image",
+      "tiles": "pieces of the image, cut to find small objects",
+      "crops": "parts of the image cut around detections",
+      "detections": "boxes with class and score",
+      "instances": "boxes with a mask for each object",
+      "semantic_mask": "a class for every pixel",
+      "classifications": "classes with a score for an image or a region",
+      "scalars": "numbers, such as a count",
+      "boolean": "yes or no, to run a block or skip it",
+      "report": "a summary kept as the result",
+      "unknown": "a kind this block does not declare"
+    },
+    "canvas": {
+      "roleDescription": "workflow canvas",
+      "help": "Tab moves through the blocks. Left and right arrows move between the ports of a block. On the empty canvas, arrows pan. Plus and minus zoom, 0 is 100 %, 1 fits the workflow.",
+      "nodeHelp": "Left and right arrows move between the ports of this block.",
+      "zoomControls": "Zoom"
+    },
+    "node": {
+      "aria": "{title}, {type}",
+      "meta": "{type} · {category}",
+      "version": "v{version}",
+      "newerVersion": "Version {version} of this block exists",
+      "unknownBlock": "Unknown block: {ref}",
+      "classes": "classes: {list}",
+      "moreClasses": "+{count}",
+      "optional": "optional"
+    },
+    "port": {
+      "tooltip": "{kind} — {description}.",
+      "required": "Required.",
+      "optional": "Optional.",
+      "connected": "{port} {side, select, input {input} other {output}} ({kind}), connected to {targets}",
+      "free": "{port} {side, select, input {input} other {output}} ({kind}), not connected",
+      "target": "{block} › {port}"
+    },
+    "list": {
+      "title": "Blocks in run order",
+      "heading": "{index}. {title} — {type}",
+      "inputs": "Inputs: {list}.",
+      "outputs": "Outputs: {list}.",
+      "from": "{port} from {source}",
+      "to": "{port} to {target}",
+      "free": "{port} not connected",
+      "none": "none",
+      "params": "Params",
+      "defaults": "Every parameter has its default value."
+    },
+    "empty": {
+      "pending": "No workflow yet. The editor arrives in the next update."
+    },
+    "loading": "Loading the workflow…",
+    "loadingSlow": "This is taking longer than usual.",
+    "loadError": "The workflow could not be loaded.",
+    "retry": "Try again",
+    "errors": {
+      "versionMissing": "Version {number} of this workflow does not exist.",
+      "network": "The server could not be reached.",
+      "catalog": "The list of blocks could not be loaded."
+    },
+    "readOnly": {
+      "older": "You are looking at version {number}. Version {latest} is the latest.",
+      "openLatest": "Open latest",
+      "phone": "Open on a larger screen to edit this workflow."
+    },
+    "blocks": {
+      "class_filter": {
+        "name": "Class filter",
+        "help": "Keeps or drops the detections of the classes you choose."
+      },
+      "score_size_filter": {
+        "name": "Score and size filter",
+        "help": "Drops detections with a low score or a box that is too small or too large."
+      },
+      "nms": {
+        "name": "NMS",
+        "help": "Removes duplicate boxes of the same object and keeps the one with the highest score."
+      }
+    }
   }
 }

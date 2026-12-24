@@ -95,6 +95,12 @@ describe("Dialog", () => {
     expect(onPrimary).not.toHaveBeenCalled();
   });
 
+  it("opens as a drawer on the start side", () => {
+    renderWithProviders(<Dialog open onClose={vi.fn()} title="T" variant="drawer-start" />);
+    expect(screen.getByRole("dialog")).toHaveClass("dialog--drawer-start");
+    expect(screen.getByRole("dialog").parentElement).toHaveClass("dialog-backdrop--drawer-start");
+  });
+
   it("shows a footer without actions", () => {
     renderWithProviders(<Dialog open onClose={vi.fn()} title="T" footer={<span>extra</span>} variant="sheet" />);
     expect(screen.getByText("extra")).toBeInTheDocument();

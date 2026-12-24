@@ -21,9 +21,10 @@ export interface TooltipTriggerProps {
 
 /**
  * Side where the bubble appears. `bottom-end` aligns its end edge with the trigger, for triggers at the end of
- * the screen, so the bubble never sticks out of the viewport.
+ * the screen, so the bubble never sticks out of the viewport. `top` is for triggers at the bottom of a clipped area,
+ * such as the zoom control of the workflow canvas.
  */
-export type TooltipPlacement = "right" | "bottom" | "bottom-end";
+export type TooltipPlacement = "right" | "bottom" | "bottom-end" | "top";
 
 /** Props of {@link Tooltip}. */
 export interface TooltipProps {

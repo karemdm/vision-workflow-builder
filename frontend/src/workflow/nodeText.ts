@@ -1,0 +1,120 @@
+import type { TFunction } from "i18next";
+import { blockName, categoryKey } from "./blockCatalog";
+import { UNKNOWN_KIND, type NodeView, type PortLink, type PortView } from "./graphModel";
+
+/** Prefix of the editor's translation keys. */
+export const K = "workflowEditor";
+
+/** Side of a port on its node. */
+export type PortSide = "input" | "output";
+
+/** Kinds with a translated description (port kind names themselves stay in English). */
+const KNOWN_KINDS = new Set([
+  "image",
+  "tiles",
+  "crops",
+  "detections",
+  "instances",
+  "semantic_mask",
+  "classifications",
+  "scalars",
+  "boolean",
+  "report",
+]);
+
+/**
+ * Names the block type of a node for people.
+ * @param node - The node.
+ * @param t - The translation function.
+ * @returns The translated block name, or "Unknown block: ref" for a block that is not installed.
+ */
+export function blockTypeName(node: NodeView, t: TFunction): string {
+  return node.block === undefined ? t(`${K}.node.unknownBlock`, { ref: node.ref }) : blockName(node.block, t);
+}
+
+/**
+ * The title of a node: the user's label, or the translated block name.
+ * @param node - The node.
+ * @param t - The translation function.
+ * @returns The title.
+ */
+export function nodeTitle(node: NodeView, t: TFunction): string {
+  return node.label ?? (node.block === undefined ? node.type : blockName(node.block, t));
+}
+
+/**
+ * Names the palette heading of a node's block.
+ * @param node - The node.
+ * @param t - The translation function.
+ * @returns The translated category.
+ */
+export function categoryName(node: NodeView, t: TFunction): string {
+  return t(`${K}.categories.${categoryKey(node.block?.category ?? "")}`);
+}
+
+/**
+ * The titles of every node, to name the far end of a connection.
+ * @param nodes - The nodes.
+ * @param t - The translation function.
+ * @returns The title of each node id.
+ */
+export function titlesOf(nodes: readonly NodeView[], t: TFunction): Record<string, string> {
+  return Object.fromEntries(nodes.map((node) => [node.id, nodeTitle(node, t)]));
+}
+
+/**
+ * Names the far end of a connection: "Block › port".
+ * @param link - The other end.
+ * @param titles - Titles of the nodes.
+ * @param t - The translation function.
+ * @returns The text.
+ */
+export function linkText(link: PortLink, titles: Record<string, string>, t: TFunction): string {
+  return t(`${K}.port.target`, { block: titles[link.node] ?? link.node, port: link.port });
+}
+
+/**
+ * Joins texts as a list in the interface language: "a, b and c", or "a, b, c" for a plain enumeration.
+ * @param items - The texts.
+ * @param language - The interface language.
+ * @param type - "conjunction" (with "and") or "unit" (commas only).
+ * @returns The joined text.
+ */
+export function joinList(items: readonly string[], language: string, type: "conjunction" | "unit" = "conjunction"): string {
+  return new Intl.ListFormat(language, { type, style: type === "unit" ? "short" : "long" }).format(items);
+}
+
+/**
+ * The tooltip of a port: kind, its description and whether it must be connected.
+ * @param port - The port.
+ * @param side - Its side.
+ * @param t - The translation function.
+ * @returns The text, such as "detections — boxes with class and score. Required."
+ */
+export function portTooltip(port: PortView, side: PortSide, t: TFunction): string {
+  const kind = KNOWN_KINDS.has(port.kind) ? port.kind : UNKNOWN_KIND;
+  const description = t(`${K}.port.tooltip`, { kind: port.kind, description: t(`${K}.kinds.${kind}`) });
+  const need = side === "output" ? "" : ` ${t(port.required ? `${K}.port.required` : `${K}.port.optional`)}`;
+  return `${description}${need}`;
+}
+
+/**
+ * The accessible name of a port (screen spec §8.3): name, side, kind and where it is connected.
+ * @param port - The port.
+ * @param side - Its side.
+ * @param titles - Titles of the nodes.
+ * @param t - The translation function.
+ * @param language - The interface language.
+ * @returns The text.
+ */
+export function portLabel(port: PortView, side: PortSide, titles: Record<string, string>, t: TFunction, language: string): string {
+  const values = { port: port.name, side, kind: port.kind };
+  if (port.links.length === 0) {
+    return t(`${K}.port.free`, values);
+  }
+  const targets = joinList(
+    port.links.map((link) => linkText(link, titles, t)),
+    language,
+  );
+  return t(`${K}.port.connected`, { ...values, targets });
+}

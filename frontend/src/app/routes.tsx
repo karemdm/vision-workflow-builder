@@ -10,11 +10,12 @@ import { PlaceholderPage } from "../pages/PlaceholderPage";
 import { RouteErrorPage } from "../pages/RouteErrorPage";
 import { NewProjectPage } from "../projects/NewProjectPage";
 import { ProjectsPage } from "../projects/ProjectsPage";
+import { WORKFLOW_ROUTES } from "../workflow/workflowRoutes";
 import { projectLoader } from "./projectLoader";
 import { RedirectKeepingLocation } from "./RedirectKeepingLocation";
 
 /** Pages that have their real screen and so no placeholder. */
-export const BUILT_PAGES: readonly PageId[] = ["projects", "wizard"];
+export const BUILT_PAGES: readonly PageId[] = ["projects", "wizard", "workflowEditor"];
 
 /**
  * Builds the route of one catalog page.
@@ -65,6 +66,7 @@ export function createRoutes(): RouteObject[] {
           children: [
             ...scopeRoutes("project"),
             ...DATA_EXTRA_ROUTES,
+            ...WORKFLOW_ROUTES,
             { path: "label", element: <RedirectKeepingLocation to="annotate" /> },
             { path: "deploy", element: <RedirectKeepingLocation to="predict" /> },
             { path: "*", element: <NotFoundPage /> },

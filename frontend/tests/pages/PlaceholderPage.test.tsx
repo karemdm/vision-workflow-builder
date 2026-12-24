@@ -15,9 +15,9 @@ describe("PlaceholderPage", () => {
   });
 
   it("path tabs navigate and mark the current tab", async () => {
-    const { router } = await renderPage("/p/demo/workflow");
+    const { router } = await renderPage("/p/demo/workflow/test");
     const sections = screen.getByRole("navigation", { name: "Sections" });
-    expect(sections.querySelector('[aria-current="page"]')).toHaveTextContent("Editor");
+    expect(sections.querySelector('[aria-current="page"]')).toHaveTextContent("Test on a sample");
     await userEvent.click(screen.getByRole("link", { name: "Versions" }));
     expect(await screen.findByRole("heading", { level: 1, name: "Workflow versions" })).toBeInTheDocument();
     expect(router.state.location.pathname).toBe("/p/demo/workflow/versions");
