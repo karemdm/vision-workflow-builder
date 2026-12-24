@@ -2,8 +2,14 @@
 
 A version is the workflow document in its canonical form (current schema, migrated on save) with its
 content hash. Versions are numbered 1, 2, 3... per project and never change. Saving a document whose
-hash equals the latest version's returns that version instead of adding a duplicate.
+hash equals the latest version's returns that version instead of adding a duplicate. A save can name
+the version its draft started from (``base_number``) and is refused when a newer one exists, and can be
+checked against the block registry so that only valid graphs are stored. The checks and the insert run
+in one write transaction, so two saves from the same base cannot both win.
 """
+
+from enum import Enum
+from typing import Literal
 
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session, defer
@@ -11,13 +17,15 @@ from sqlalchemy.orm import Session, defer
 from vision_workflow_builder.projects.errors import ProjectError, ProjectErrorCode
 from vision_workflow_builder.projects.models import MAX_NOTE_LENGTH, Clock, WorkflowVersionView
 from vision_workflow_builder.projects.service import load_active_project, load_project, map_page
+from vision_workflow_builder.projects.workflow_validation import WorkflowValidationService
 from vision_workflow_builder.storage.base import utc_now
 from vision_workflow_builder.storage.ids import new_id
 from vision_workflow_builder.storage.pagination import DEFAULT_LIMIT, Page, paginate
 from vision_workflow_builder.storage.workflow_tables import WorkflowVersion
-from vision_workflow_builder.workflow.errors import WorkflowError
+from vision_workflow_builder.workflow.errors import ValidationIssue, WorkflowError
 from vision_workflow_builder.workflow.graph import Workflow
 from vision_workflow_builder.workflow.hashing import canonical_json
+from vision_workflow_builder.workflow.registry import BlockRegistry
 from vision_workflow_builder.workflow.serialization import (
     load_workflow,
     workflow_hash,
@@ -25,6 +33,31 @@ from vision_workflow_builder.workflow.serialization import (
 )
 
 SORT_KEYS = {"number": WorkflowVersion.number, "created_at": WorkflowVersion.created_at}
+
+
+class BaseCheck(Enum):
+    """Marker for a save that does not check which version its draft started from."""
+
+    SKIP = "skip"
+
+
+def issue_params(issue: ValidationIssue) -> dict[str, object]:
+    """Describe a validation issue with the keys of the validate endpoint's items.
+
+    Args:
+        issue: The issue.
+
+    Returns:
+        A JSON-ready dict with ``code``, ``message``, ``node_id``, ``edge_id``, ``port`` and ``params``.
+    """
+    return {
+        "code": issue.code.value,
+        "message": issue.message,
+        "node_id": issue.node_id,
+        "edge_id": issue.edge_id,
+        "port": issue.port,
+        "params": {},
+    }
 
 
 def to_view(row: WorkflowVersion, *, with_document: bool) -> WorkflowVersionView:
@@ -91,9 +124,17 @@ class WorkflowVersionService:
             clock: Source of the current time (replaceable in tests).
         """
         self._clock = clock
+        self._validation = WorkflowValidationService()
 
     def save(
-        self, session: Session, project_id: str, document: object, note: str | None = None
+        self,
+        session: Session,
+        project_id: str,
+        document: object,
+        note: str | None = None,
+        *,
+        base_number: int | Literal[BaseCheck.SKIP] | None = BaseCheck.SKIP,
+        registry: BlockRegistry | None = None,
     ) -> tuple[WorkflowVersionView, bool]:
         """Save a workflow document as the next version of an active project.
 
@@ -102,14 +143,20 @@ class WorkflowVersionService:
             project_id: Project identifier.
             document: Decoded workflow JSON document (older schema versions are migrated).
             note: Optional free-text note.
+            base_number: Number of the version the draft started from, or ``None`` when it started
+                from nothing (the first save). Leave it out to skip the check.
+            registry: Block registry to validate the graph against; leave it out to store any
+                document that parses.
 
         Returns:
             The version and whether it was created; ``False`` means the document equals the latest
-            version, which is returned unchanged (its note is kept).
+            version, which is returned unchanged (its note is kept) whatever ``base_number`` is.
 
         Raises:
-            ProjectError: With ``PROJECT_NOT_FOUND``, ``PROJECT_ARCHIVED`` or ``VALIDATION`` (the
-                document does not parse as a workflow, or the note is too long).
+            ProjectError: With ``PROJECT_NOT_FOUND``, ``PROJECT_ARCHIVED``, ``VALIDATION`` (the
+                document does not parse as a workflow, or the note is too long),
+                ``WORKFLOW_VERSION_CONFLICT`` (the latest version is not ``base_number``) or
+                ``WORKFLOW_INVALID`` (the graph has issues; they are in ``params["issues"]``).
         """
         load_active_project(session, project_id)
         clean_note = self._clean_note(note)
@@ -118,10 +165,25 @@ class WorkflowVersionService:
         latest = self._latest_row(session, project_id)
         if latest is not None and latest.content_hash == digest:
             return to_view(latest, with_document=True), False
+        latest_number = None if latest is None else latest.number
+        if base_number is not BaseCheck.SKIP and base_number != latest_number:
+            raise ProjectError(
+                ProjectErrorCode.WORKFLOW_VERSION_CONFLICT,
+                f"version {latest_number} was saved after version {base_number}",
+                {"project_id": project_id, "base_number": base_number, "latest_number": latest_number},
+            )
+        if registry is not None:
+            issues = self._validation.validate(session, project_id, document, registry)
+            if issues:
+                raise ProjectError(
+                    ProjectErrorCode.WORKFLOW_INVALID,
+                    f"the workflow has {len(issues)} issue(s) and cannot be saved",
+                    {"issues": [issue_params(issue) for issue in issues]},
+                )
         row = WorkflowVersion(
             id=new_id(),
             project_id=project_id,
-            number=1 if latest is None else latest.number + 1,
+            number=1 if latest_number is None else latest_number + 1,
             document=workflow_to_document(workflow),
             content_hash=digest,
             note=clean_note,

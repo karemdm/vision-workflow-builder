@@ -4,7 +4,7 @@ from typing import Any
 
 import pytest
 from sqlalchemy.orm import Session
-from tests.fixtures.workflow.blocks import cascade_workflow, gated_workflow
+from tests.fixtures.workflow.blocks import cascade_workflow, gated_workflow, make_registry
 from tests.vision_workflow_builder.conftest import FakeClock
 
 from vision_workflow_builder.projects.errors import ProjectError
@@ -110,3 +110,42 @@ def test_listing_pages_without_documents(session: Session, clock: FakeClock) -> 
     assert [item.number for item in ascending.items] == [1, 2]
     with pytest.raises(InvalidPageRequestError):
         service.list_versions(session, pid, sort="note")
+
+
+@pytest.mark.parametrize(
+    ("saved", "base_number", "conflict"),
+    [(0, None, False), (0, 1, True), (2, None, True), (2, 1, True), (2, 2, False)],
+)
+def test_base_number_must_be_the_latest(
+    session: Session, clock: FakeClock, saved: int, base_number: int | None, conflict: bool
+) -> None:
+    """The save is refused unless ``base_number`` is the latest number (``None`` for no version)."""
+    service, pid = setup(session, clock)
+    for workflow in (cascade_workflow(), gated_workflow())[:saved]:
+        service.save(session, pid, workflow_to_document(workflow))
+    document = workflow_to_document(cascade_workflow() if saved == 0 else gated_workflow("car"))
+    if not conflict:
+        assert service.save(session, pid, document, base_number=base_number)[1]
+        return
+    with pytest.raises(ProjectError) as caught:
+        service.save(session, pid, document, base_number=base_number)
+    assert caught.value.code == "workflow_version_conflict"
+    assert caught.value.params == {
+        "project_id": pid,
+        "base_number": base_number,
+        "latest_number": saved or None,
+    }
+    assert service.list_versions(session, pid).total == saved
+
+
+def test_registry_refuses_a_graph_with_issues(session: Session, clock: FakeClock) -> None:
+    """With a registry, unknown classes are refused with the issues; without it the document is stored."""
+    service, pid = setup(session, clock)
+    document = workflow_to_document(cascade_workflow())
+    with pytest.raises(ProjectError) as caught:
+        service.save(session, pid, document, registry=make_registry())
+    assert caught.value.code == "workflow_invalid"
+    issues = caught.value.params["issues"]
+    assert issues and set(issues[0]) == {"code", "message", "node_id", "edge_id", "port", "params"}
+    assert service.list_versions(session, pid).total == 0
+    assert service.save(session, pid, document)[1]

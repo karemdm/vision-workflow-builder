@@ -50,24 +50,29 @@ def version_response(view: WorkflowVersionView) -> WorkflowVersionResponse:
 
 @router.post("/versions", status_code=201)
 def save_version(
-    project_id: str, body: SaveVersionRequest, database: Database, response: Response
+    project_id: str, body: SaveVersionRequest, database: Database, blocks: Blocks, response: Response
 ) -> WorkflowVersionResponse:
     """Save a workflow document as the next version of an active project.
 
     Saving a document equal to the latest version adds nothing: that version is returned with 200
-    instead of 201.
+    instead of 201. Otherwise the latest version must be ``body.base_number`` (409
+    ``workflow_version_conflict``, with ``latest_number`` in the params) and the graph must have no
+    issue (422 ``workflow_invalid``, with the issues of ``/validate`` in ``params.issues``).
 
     Args:
         project_id: Identifier of the project.
-        body: The document and an optional note.
+        body: The document, the version it started from and an optional note.
         database: Workspace database.
+        blocks: Registry of block types and versions.
         response: Response, used to answer 200 when nothing was added.
 
     Returns:
         The new version, or the unchanged latest one.
     """
     view, created = database.write(
-        lambda session: VERSIONS.save(session, project_id, body.document, body.note)
+        lambda session: VERSIONS.save(
+            session, project_id, body.document, body.note, base_number=body.base_number, registry=blocks
+        )
     )
     if not created:
         response.status_code = 200

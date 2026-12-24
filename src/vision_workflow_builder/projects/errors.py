@@ -15,6 +15,8 @@ class ProjectErrorCode(StrEnum):
     CLASS_NOT_FOUND = "class_not_found"
     CLASS_NAME_TAKEN = "class_name_taken"
     WORKFLOW_VERSION_NOT_FOUND = "workflow_version_not_found"
+    WORKFLOW_VERSION_CONFLICT = "workflow_version_conflict"
+    WORKFLOW_INVALID = "workflow_invalid"
     VALIDATION = "validation_error"
 
 
