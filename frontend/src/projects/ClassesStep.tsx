@@ -4,6 +4,7 @@ import { Plus, Trash2 } from "lucide-react";
 import { Button } from "../components/Button";
 import { IconButton } from "../components/IconButton";
 import { Field } from "./Field";
+import { MAX_NAME_LENGTH } from "./projectsApi";
 import { classProblems, newClassKey, type WizardDraft } from "./wizardDraft";
 
 /** Props of {@link ClassesStep}. */
@@ -61,7 +62,7 @@ export function ClassesStep({ draft, onChange, showProblems, serverError }: Clas
                 label={t("wizard.classes.rowLabel", { number: index + 1 })}
                 value={row.name}
                 onChange={(name) => rename(row.key, name)}
-                error={showProblems && problem !== null ? t(`projects.errors.${problem}`) : null}
+                error={showProblems && problem !== null ? t(`projects.errors.${problem}`, { max: MAX_NAME_LENGTH }) : null}
                 onKeyDown={onEnter}
                 inputRef={(element) => {
                   if (element !== null && focusKey.current === row.key) {

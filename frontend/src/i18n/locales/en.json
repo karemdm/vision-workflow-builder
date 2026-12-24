@@ -399,6 +399,7 @@
     "unarchiveBody": "The project comes back to the list and can be opened again.",
     "archived": "{name} archived.",
     "unarchived": "{name} is back in the list.",
+    "cursorReset": "That page is no longer available, so the list went back to the first page.",
     "errors": {
       "generic": "Something went wrong. Try again in a moment.",
       "network": "The server cannot be reached. Check that the app is running and try again.",
@@ -411,7 +412,9 @@
       "nameTooLong": "The name can have at most {max} characters.",
       "descriptionTooLong": "The description can have at most {max} characters.",
       "classEmpty": "Type a name for this class or remove it.",
-      "classTwice": "This name repeats an earlier class."
+      "classTwice": "This name repeats an earlier class.",
+      "classTooLong": "A class name can have at most {max} characters.",
+      "classInvalid": "The class list is not valid. Check the class names."
     }
   },
   "wizard": {
@@ -425,7 +428,8 @@
       "name": "Project name",
       "nameHint": "Up to {max} characters. It must differ from your other active projects.",
       "description": "Description (optional)",
-      "descriptionHint": "Kept only in this browser for now: the server does not store descriptions yet."
+      "descriptionHint": "Kept only in this browser for now: the server does not store descriptions yet.",
+      "exists": "The project already exists on the server, so its name and description can no longer be changed here. Create only saves the classes again."
     },
     "template": {
       "title": "Pick a template",

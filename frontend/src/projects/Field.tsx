@@ -11,6 +11,8 @@ export interface FieldProps {
   error?: string | null;
   multiline?: boolean;
   required?: boolean;
+  /** Shows the value but does not let it change. */
+  readOnly?: boolean;
   maxLength?: number;
   inputRef?: Ref<HTMLInputElement & HTMLTextAreaElement>;
   /** Native autocomplete token; "off" by default because these are not personal data. */
@@ -31,6 +33,7 @@ export function Field({
   error = null,
   multiline = false,
   required = false,
+  readOnly = false,
   maxLength,
   inputRef,
   autoComplete = "off",
@@ -44,6 +47,7 @@ export function Field({
     id,
     value,
     required,
+    readOnly,
     maxLength,
     autoComplete,
     ref: inputRef,

@@ -1,3 +1,4 @@
+import { browserStorage } from "../storage/browserStorage";
 import type { TemplateId } from "./templates";
 
 /** Details of a project the server does not store yet; they stay in this browser, per project. */
@@ -24,7 +25,7 @@ export function metaKey(projectId: string): string {
  * @param meta - The details.
  * @param storage - Where to keep them.
  */
-export function saveProjectMeta(projectId: string, meta: ProjectMeta, storage: MetaStorage = window.localStorage): void {
+export function saveProjectMeta(projectId: string, meta: ProjectMeta, storage: MetaStorage = browserStorage()): void {
   try {
     storage.setItem(metaKey(projectId), JSON.stringify(meta));
   } catch {
@@ -38,7 +39,7 @@ export function saveProjectMeta(projectId: string, meta: ProjectMeta, storage: M
  * @param storage - Where the details are kept.
  * @returns The description, or an empty string when there is none or it cannot be read.
  */
-export function readProjectDescription(projectId: string, storage: MetaStorage = window.localStorage): string {
+export function readProjectDescription(projectId: string, storage: MetaStorage = browserStorage()): string {
   try {
     const raw = storage.getItem(metaKey(projectId));
     const parsed: unknown = raw === null ? null : JSON.parse(raw);

@@ -10,16 +10,20 @@ export interface DescribedError {
   message: string;
 }
 
+/** The call that failed: the project itself (create, rename) or the replacement of its class list. */
+export type ErrorContext = "project" | "classes";
+
 /**
- * Tells whether a 422 body names the `name` field (the server lists `loc` paths such as ["body", "name"]).
+ * Tells whether a 422 body has a problem whose `loc` path (such as ["body", "classes", 0, "name"]) contains a part.
  * @param params - Params of the error envelope.
- * @returns True when one problem points at `name`.
+ * @param part - The path part to look for.
+ * @returns True when one problem points at it.
  */
-function pointsAtName(params: Record<string, unknown>): boolean {
+function pointsAt(params: Record<string, unknown>, part: string): boolean {
   const problems = Array.isArray(params.errors) ? (params.errors as unknown[]) : [];
   return problems.some((problem) => {
     const loc = typeof problem === "object" && problem !== null && "loc" in problem ? problem.loc : null;
-    return Array.isArray(loc) && loc.includes("name");
+    return Array.isArray(loc) && loc.includes(part);
   });
 }
 
@@ -27,9 +31,10 @@ function pointsAtName(params: Record<string, unknown>): boolean {
  * Turns an API failure into a translated message and the field it belongs to.
  * @param error - The thrown value.
  * @param t - The translation function.
+ * @param context - The call that failed; a name problem of the classes call belongs to the classes, not the project.
  * @returns The field and the message.
  */
-export function describeError(error: unknown, t: TFunction): DescribedError {
+export function describeError(error: unknown, t: TFunction, context: ErrorContext = "project"): DescribedError {
   if (!(error instanceof ApiError)) {
     return { field: null, message: t("projects.errors.generic") };
   }
@@ -46,9 +51,9 @@ export function describeError(error: unknown, t: TFunction): DescribedError {
     case "network_error":
       return { field: null, message: t("projects.errors.network") };
     case "validation_error":
-      return validationError(error, t);
+      return validationError(error, t, context);
     default:
-      return { field: null, message: t("projects.errors.generic") };
+      return error.status === 422 ? validationError(error, t, context) : { field: null, message: t("projects.errors.generic") };
   }
 }
 
@@ -56,11 +61,18 @@ export function describeError(error: unknown, t: TFunction): DescribedError {
  * Describes a `validation_error`: an empty or too long name, or another invalid value.
  * @param error - The error.
  * @param t - The translation function.
+ * @param context - The call that failed.
  * @returns The field and the message.
  */
-function validationError(error: ApiError, t: TFunction): DescribedError {
-  if (error.params.field === "name" || pointsAtName(error.params)) {
-    const max = typeof error.params.max === "number" ? error.params.max : null;
+function validationError(error: ApiError, t: TFunction, context: ErrorContext): DescribedError {
+  const max = typeof error.params.max === "number" ? error.params.max : null;
+  if (context === "classes" || pointsAt(error.params, "classes")) {
+    return {
+      field: "classes",
+      message: max === null ? t("projects.errors.classInvalid") : t("projects.errors.classTooLong", { max }),
+    };
+  }
+  if (error.params.field === "name" || pointsAt(error.params, "name")) {
     return {
       field: "name",
       message: max === null ? t("projects.errors.nameInvalid") : t("projects.errors.nameTooLong", { max }),

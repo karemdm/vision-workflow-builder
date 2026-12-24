@@ -37,6 +37,7 @@ function StepBody({ wizard }: StepBodyProps): ReactNode {
           draft={draft}
           onChange={change}
           nameError={attempted && problems.name !== null ? t(`projects.errors.${problems.name}`, { max: MAX_NAME_LENGTH }) : nameFailure}
+          locked={wizard.projectId !== null}
           descriptionError={attempted && problems.description !== null ? t("projects.errors.descriptionTooLong", { max: MAX_DESCRIPTION_LENGTH }) : null}
         />
       );
@@ -49,7 +50,7 @@ function StepBody({ wizard }: StepBodyProps): ReactNode {
         <ReviewStep
           draft={draft}
           blocked={wizard.blocked}
-          created={wizard.created}
+          created={wizard.projectId !== null}
           error={failure !== null && failure.field === null ? failure.message : null}
         />
       );

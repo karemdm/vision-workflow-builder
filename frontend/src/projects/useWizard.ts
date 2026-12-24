@@ -1,12 +1,14 @@
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useBlocker, useLocation, useNavigate, useSearchParams } from "react-router";
+import { useLocation, useNavigate, useSearchParams } from "react-router";
+import { ApiError } from "../api/client";
 import { pickTab, withSearchParam } from "../navigation/paths";
 import { describeError, type DescribedError } from "./apiErrors";
 import { saveProjectMeta } from "./projectMeta";
 import { useCreateProject } from "./useCreateProject";
+import { useLeaveGuard, type LeaveGuard } from "./useLeaveGuard";
 import { useWizardDraft } from "./useWizardDraft";
-import { checkDraft, isDraftEmpty, type DraftProblems, type WizardDraft } from "./wizardDraft";
+import { checkDraft, type DraftProblems, type WizardDraft } from "./wizardDraft";
 
 /** The steps of the wizard, in order; the URL holds the current one as `?step=`. */
 export const WIZARD_STEPS = ["basics", "template", "classes", "review"] as const;
@@ -48,13 +50,14 @@ export interface Wizard {
   /** The step is blocked by a problem the person must fix first. */
   blocked: boolean;
   pending: boolean;
-  created: ReturnType<typeof useCreateProject>["created"];
+  /** Id of the project an earlier try created (its classes still need saving), or null. */
+  projectId: string | null;
   failure: DescribedError | null;
   change: (change: Partial<WizardDraft>) => void;
   goTo: (step: WizardStep) => void;
   next: () => void;
   submit: () => void;
-  leave: { open: boolean; stay: () => void; keep: () => void; discard: () => void };
+  leave: LeaveGuard;
 }
 
 /**
@@ -69,13 +72,9 @@ export function useWizard(): Wizard {
   const [params] = useSearchParams();
   const step = stepFrom(params.get("step"));
   const { draft, restored, update, discard } = useWizardDraft();
-  const { mutation, created } = useCreateProject();
+  const { mutation, stage, stageNow } = useCreateProject((id) => update({ projectId: id }));
   const [attempted, setAttempted] = useState(false);
-  const leaving = useRef(false);
-  const blocker = useBlocker(
-    ({ currentLocation, nextLocation }) =>
-      !leaving.current && !isDraftEmpty(draft) && currentLocation.pathname !== nextLocation.pathname,
-  );
+  const { leave, leaving } = useLeaveGuard(draft, discard);
   const problems = checkDraft(draft);
   const goTo = (target: WizardStep): void => void navigate({ search: withSearchParam(search, "step", target) });
   const blocked = problems.name !== null || problems.description !== null || problems.classes !== null;
@@ -87,22 +86,28 @@ export function useWizard(): Wizard {
     goTo(WIZARD_STEPS[Math.min(WIZARD_STEPS.indexOf(step) + 1, WIZARD_STEPS.length - 1)] ?? "review");
   };
   const submit = (): void => {
+    if (mutation.isPending) {
+      return;
+    }
     if (blocked) {
       setAttempted(true);
       goTo(problems.classes !== null && problems.name === null && problems.description === null ? "classes" : "basics");
       return;
     }
     mutation.mutate(
-      { draft, existing: created },
+      { draft, existingId: draft.projectId },
       {
-        onSuccess: (project) => {
-          saveProjectMeta(project.id, { description: draft.description.trim(), template: draft.template });
+        onSuccess: (id) => {
+          saveProjectMeta(id, { description: draft.description.trim(), template: draft.template });
           leaving.current = true;
           discard();
-          void navigate(`/p/${encodeURIComponent(project.id)}`);
+          void navigate(`/p/${encodeURIComponent(id)}`);
         },
         onError: (error) => {
-          const { field } = describeError(error, t);
+          if (error instanceof ApiError && (error.code === "project_not_found" || error.code === "project_archived")) {
+            update({ projectId: null });
+          }
+          const { field } = describeError(error, t, stageNow());
           if (field === "name") {
             goTo("basics");
           } else if (field === "classes") {
@@ -120,8 +125,8 @@ export function useWizard(): Wizard {
     attempted,
     blocked,
     pending: mutation.isPending,
-    created,
-    failure: mutation.error === null ? null : describeError(mutation.error, t),
+    projectId: draft.projectId,
+    failure: mutation.error === null ? null : describeError(mutation.error, t, stage),
     change: (change) => {
       mutation.reset();
       update(change);
@@ -129,14 +134,6 @@ export function useWizard(): Wizard {
     goTo,
     next,
     submit,
-    leave: {
-      open: blocker.state === "blocked",
-      stay: () => blocker.reset?.(),
-      keep: () => blocker.proceed?.(),
-      discard: () => {
-        discard();
-        blocker.proceed?.();
-      },
-    },
+    leave,
   };
 }

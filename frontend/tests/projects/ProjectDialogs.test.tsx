@@ -30,6 +30,33 @@ describe("ProjectDialogs", () => {
     expect(screen.getByText("Renamed to Dock.")).toBeInTheDocument();
   });
 
+});
+
+describe("ProjectDialogs while working", () => {
+  it("focuses the name field when the rename dialog opens", () => {
+    installFakeApi();
+    open("rename");
+    expect(screen.getByLabelText("Project name")).toHaveFocus();
+  });
+
+  it.each([
+    ["rename", "Rename"],
+    ["archive", "Archive"],
+  ] as const)("%s sends one request however often it is submitted while pending", async (kind, button) => {
+    let release: (value: unknown) => void = () => undefined;
+    installFakeApi(() => new Promise((resolve) => (release = resolve)));
+    open(kind);
+    const primary = screen.getByRole("button", { name: button });
+    await userEvent.click(primary);
+    await waitFor(() => expect(primary).toBeDisabled());
+    await userEvent.click(primary);
+    if (kind === "rename") {
+      await userEvent.type(screen.getByLabelText("Project name"), "{Enter}");
+    }
+    expect(requests).toHaveLength(1);
+    release(project());
+  });
+
   it("refuses an empty name without calling the server", async () => {
     installFakeApi();
     open("rename");

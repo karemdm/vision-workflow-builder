@@ -11,6 +11,7 @@ import { ProjectDialogs, type ProjectDialogState } from "./ProjectDialogs";
 import { ProjectToolbar } from "./ProjectToolbar";
 import type { ProjectPage, ProjectQuery } from "./projectsApi";
 import { buildProjectSearch, parseProjectQuery } from "./projectsQuery";
+import { useFirstPageFallback } from "./useFirstPageFallback";
 import { useFocusOnChange } from "./useFocusOnChange";
 import { useProjectList } from "./useProjects";
 
@@ -47,7 +48,8 @@ function Pager({ query, page }: PagerProps): ReactNode {
 }
 
 /**
- * The Projects home: the paged list with sort, archived toggle, rename and archive.
+ * The Projects home: the paged list with sort, archived toggle, rename and archive. A cursor that the server rejects,
+ * or that leads to an empty page (the last card was archived), sends the person back to the first page.
  * @returns The screen.
  */
 export function ProjectsPage(): ReactNode {
@@ -58,9 +60,11 @@ export function ProjectsPage(): ReactNode {
   const [dialog, setDialog] = useState<ProjectDialogState | null>(null);
   const headingRef = useFocusOnChange<HTMLHeadingElement>(query.cursor);
   const page = list.data;
+  const { badCursor, notice } = useFirstPageFallback(query, { error: list.error, page, placeholder: list.isPlaceholderData });
   const isEmpty = page !== undefined && page.items.length === 0 && query.cursor === null;
-  const change = (next: Partial<ProjectQuery>): void =>
-    setParams(new URLSearchParams(buildProjectSearch({ ...query, cursor: null, ...next })));
+  const change = (next: Partial<ProjectQuery>): void => {
+    setParams(new URLSearchParams(buildProjectSearch({ ...query, cursor: null, ...next })), { replace: true });
+  };
   const newProject = (
     <ButtonLink variant="primary" icon={Plus} to="/projects/new">
       {t("pages.projects.action")}
@@ -75,7 +79,12 @@ export function ProjectsPage(): ReactNode {
         {t("projects.listHeading")}
       </h2>
       {list.isPending && <p role="status">{t("projects.loading")}</p>}
-      {list.isError && (
+      {notice && (
+        <p role="status" className="notice">
+          {t("projects.cursorReset")}
+        </p>
+      )}
+      {list.isError && !badCursor && (
         <div role="alert" className="notice notice--danger">
           <p>{describeError(list.error, t).message}</p>
           <Button onClick={() => void list.refetch()}>{t("projects.retry")}</Button>
@@ -86,7 +95,6 @@ export function ProjectsPage(): ReactNode {
           icon={FolderKanban}
           message={t(query.archived ? "projects.emptyArchived" : "pages.projects.empty")}
           action={newProject}
-          link={{ label: t("pages.projects.link"), to: "/p/sample" }}
         />
       )}
       {page !== undefined && page.items.length > 0 && (
@@ -94,7 +102,7 @@ export function ProjectsPage(): ReactNode {
           <p className="muted" role="status">
             {t(page.total_is_estimate ? "projects.totalMore" : "projects.total", { count: page.total })}
           </p>
-          <ul className="project-list">
+          <ul className="project-list" aria-busy={list.isPlaceholderData}>
             {page.items.map((project) => (
               <ProjectCard
                 key={project.id}

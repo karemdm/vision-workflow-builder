@@ -1,43 +1,61 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { createProject, saveClasses, type Project } from "./projectsApi";
+import type { ErrorContext } from "./apiErrors";
+import { createProject, saveClasses } from "./projectsApi";
 import { projectKeys } from "./useProjects";
 import type { WizardDraft } from "./wizardDraft";
 
 /** Variables of the create mutation. */
 interface CreateVariables {
   draft: WizardDraft;
-  /** A project an earlier try already created; only its classes are saved again. */
-  existing: Project | null;
+  /** Id of a project an earlier try already created; only its classes are saved again. */
+  existingId: string | null;
 }
 
 /**
  * Creates the project, then replaces its class list. If saving the classes fails the project stays created and the
  * next try only repeats the classes.
- * @param variables - The draft and the project created before, if any.
- * @param onCreated - Called as soon as the project exists.
- * @returns The project.
+ * @param variables - The draft and the id of the project created before, if any.
+ * @param onCreated - Called as soon as the project exists, with its id.
+ * @param onStage - Called with the call about to run, so a failure can be told apart.
+ * @returns The id of the project.
  */
-async function createWithClasses(variables: CreateVariables, onCreated: (project: Project) => void): Promise<Project> {
-  const project = variables.existing ?? (await createProject(variables.draft.name.trim()));
-  onCreated(project);
+async function createWithClasses(
+  variables: CreateVariables,
+  onCreated: (id: string) => void,
+  onStage: (stage: ErrorContext) => void,
+): Promise<string> {
+  let id = variables.existingId;
+  if (id === null) {
+    onStage("project");
+    id = (await createProject(variables.draft.name.trim())).id;
+    onCreated(id);
+  }
   const classes = variables.draft.classes.map((row) => ({ name: row.name.trim() }));
   if (classes.length > 0) {
-    await saveClasses(project.id, classes);
+    onStage("classes");
+    await saveClasses(id, classes);
   }
-  return project;
+  return id;
 }
 
 /**
  * The create step of the wizard.
- * @returns `submit`, the mutation state, and the project when it was created but its classes failed.
+ * @param onCreated - Called as soon as the project exists, so its id can be kept in the draft.
+ * @returns The mutation, the call (project or classes) that ran last as state for rendering, and `stageNow`, the same
+ * value read at once from a callback (state in a closure would be stale there).
  */
-export function useCreateProject() {
+export function useCreateProject(onCreated: (id: string) => void) {
   const queryClient = useQueryClient();
-  const [created, setCreated] = useState<Project | null>(null);
+  const [stage, setStage] = useState<ErrorContext>("project");
+  const latest = useRef<ErrorContext>("project");
+  const onStage = (next: ErrorContext): void => {
+    latest.current = next;
+    setStage(next);
+  };
   const mutation = useMutation({
-    mutationFn: (variables: CreateVariables) => createWithClasses(variables, setCreated),
+    mutationFn: (variables: CreateVariables) => createWithClasses(variables, onCreated, onStage),
     onSettled: () => queryClient.invalidateQueries({ queryKey: projectKeys.all }),
   });
-  return { mutation, created };
+  return { mutation, stage, stageNow: () => latest.current };
 }

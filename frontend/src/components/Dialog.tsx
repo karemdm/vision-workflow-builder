@@ -10,6 +10,8 @@ export interface DialogAction {
   label: string;
   onClick: () => void;
   variant?: "primary" | "danger";
+  /** Disables the button, e.g. while the action is running, so it cannot be sent twice. */
+  disabled?: boolean;
 }
 
 /** Props of {@link Dialog}. */
@@ -25,15 +27,18 @@ export interface DialogProps {
   footer?: ReactNode;
   /** "center" for a modal dialog, "drawer" for a side panel, "sheet" for a bottom sheet. */
   variant?: "center" | "drawer" | "sheet";
+  /** The element to focus when the dialog opens; by default the first focusable one. */
+  initialFocusRef?: RefObject<HTMLElement | null>;
 }
 
 /**
  * Restores focus to the element that had it when the dialog opened.
  * @param open - Whether the dialog is open.
  * @param panel - The dialog panel, focused (or its first control) on open.
+ * @param initial - The element to focus instead of the first control, when given and mounted.
  * @returns Nothing.
  */
-function useFocusReturn(open: boolean, panel: RefObject<HTMLDivElement | null>): void {
+function useFocusReturn(open: boolean, panel: RefObject<HTMLDivElement | null>, initial?: RefObject<HTMLElement | null>): void {
   useEffect(() => {
     if (!open) {
       return undefined;
@@ -41,10 +46,10 @@ function useFocusReturn(open: boolean, panel: RefObject<HTMLDivElement | null>):
     const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     const element = panel.current;
     if (element !== null) {
-      (getFocusable(element)[0] ?? element).focus();
+      (initial?.current ?? getFocusable(element)[0] ?? element).focus();
     }
     return () => previous?.focus();
-  }, [open, panel]);
+  }, [open, panel, initial]);
 }
 
 /**
@@ -62,12 +67,13 @@ export function Dialog({
   primaryAction,
   footer,
   variant = "center",
+  initialFocusRef,
 }: DialogProps): ReactNode {
   const { t } = useTranslation();
   const titleId = useId();
   const descriptionId = useId();
   const panel = useRef<HTMLDivElement>(null);
-  useFocusReturn(open, panel);
+  useFocusReturn(open, panel, initialFocusRef);
   if (!open) {
     return null;
   }
@@ -113,7 +119,7 @@ export function Dialog({
             {primaryAction !== undefined && (
               <>
                 <Button onClick={onClose}>{t("common.cancel")}</Button>
-                <Button variant={primaryAction.variant ?? "primary"} onClick={primaryAction.onClick}>
+                <Button variant={primaryAction.variant ?? "primary"} onClick={primaryAction.onClick} disabled={primaryAction.disabled}>
                   {primaryAction.label}
                 </Button>
               </>

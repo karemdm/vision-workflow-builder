@@ -13,6 +13,8 @@ export interface WizardDraft {
   description: string;
   template: TemplateId | null;
   classes: DraftClass[];
+  /** Id of the project an earlier try created, when saving its classes failed; the next try reuses it. */
+  projectId: string | null;
 }
 
 /** Key of the draft in local storage. */
@@ -36,7 +38,7 @@ export interface DraftProblems {
  * @returns The empty draft.
  */
 export function emptyDraft(): WizardDraft {
-  return { name: "", description: "", template: null, classes: [] };
+  return { name: "", description: "", template: null, classes: [], projectId: null };
 }
 
 /**
@@ -45,7 +47,7 @@ export function emptyDraft(): WizardDraft {
  * @returns True when every field is blank.
  */
 export function isDraftEmpty(draft: WizardDraft): boolean {
-  return draft.name.trim() === "" && draft.description.trim() === "" && draft.template === null && draft.classes.length === 0;
+  return draft.name.trim() === "" && draft.description.trim() === "" && draft.template === null && draft.classes.length === 0 && draft.projectId === null;
 }
 
 /**
@@ -86,6 +88,7 @@ export function draftFrom(value: unknown): WizardDraft {
     description: typeof record.description === "string" ? record.description : "",
     template: isTemplateId(record.template) ? record.template : null,
     classes: rows.map(toDraftClass).filter((row): row is DraftClass => row !== null),
+    projectId: typeof record.projectId === "string" && record.projectId !== "" ? record.projectId : null,
   };
 }
 
@@ -121,19 +124,24 @@ export function saveDraft(storage: DraftStorage, draft: WizardDraft): void {
 }
 
 /** Problem of one class row. */
-export type ClassProblem = "classEmpty" | "classTwice";
+export type ClassProblem = "classEmpty" | "classTooLong" | "classTwice";
 
 /**
- * Finds the problem of each class row: blank names, and names that repeat an earlier row (ignoring case).
+ * Finds the problem of each class row: blank names, names longer than the server accepts, and names that repeat an
+ * earlier row (ignoring case).
  * @param classes - The rows.
  * @returns One entry per row: its problem, or null.
  */
 export function classProblems(classes: readonly DraftClass[]): (ClassProblem | null)[] {
   const seen = new Set<string>();
   return classes.map((row) => {
-    const name = row.name.trim().toLowerCase();
+    const trimmed = row.name.trim();
+    const name = trimmed.toLowerCase();
     if (name === "") {
       return "classEmpty";
+    }
+    if (trimmed.length > MAX_NAME_LENGTH) {
+      return "classTooLong";
     }
     const twice = seen.has(name);
     seen.add(name);

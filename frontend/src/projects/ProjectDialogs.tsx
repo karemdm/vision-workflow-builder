@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Dialog } from "../components/Dialog";
 import { useToast } from "../components/ToastContext";
@@ -29,9 +29,13 @@ function RenameDialog({ project, onClose }: DialogProps): ReactNode {
   const { showToast } = useToast();
   const rename = useRenameProject();
   const [name, setName] = useState(project.name);
+  const inputRef = useRef<HTMLInputElement & HTMLTextAreaElement>(null);
   const [localError, setLocalError] = useState<string | null>(null);
   const failure = rename.error === null ? null : describeError(rename.error, t);
   const submit = (): void => {
+    if (rename.isPending) {
+      return;
+    }
     const trimmed = name.trim();
     if (trimmed === "") {
       setLocalError(t("projects.errors.nameEmpty"));
@@ -49,7 +53,13 @@ function RenameDialog({ project, onClose }: DialogProps): ReactNode {
     );
   };
   return (
-    <Dialog open onClose={onClose} title={t("projects.renameTitle")} primaryAction={{ label: t("projects.rename"), onClick: submit }}>
+    <Dialog
+      open
+      onClose={onClose}
+      title={t("projects.renameTitle")}
+      primaryAction={{ label: t("projects.rename"), onClick: submit, disabled: rename.isPending }}
+      initialFocusRef={inputRef}
+    >
       <form
         onSubmit={(event) => {
           event.preventDefault();
@@ -65,6 +75,7 @@ function RenameDialog({ project, onClose }: DialogProps): ReactNode {
             rename.reset();
           }}
           error={localError ?? (failure?.field === "name" ? failure.message : null)}
+          inputRef={inputRef}
           required
         />
         {failure !== null && failure.field !== "name" && (
@@ -88,6 +99,9 @@ function ArchiveDialog({ project, onClose, archive }: DialogProps & { archive: b
   const mutation = useArchiveProject();
   const failure = mutation.error === null ? null : describeError(mutation.error, t);
   const confirm = (): void => {
+    if (mutation.isPending) {
+      return;
+    }
     mutation.mutate(
       { id: project.id, archive },
       {
@@ -108,6 +122,7 @@ function ArchiveDialog({ project, onClose, archive }: DialogProps & { archive: b
         label: t(archive ? "projects.archive" : "projects.unarchive"),
         onClick: confirm,
         variant: archive ? "danger" : "primary",
+        disabled: mutation.isPending,
       }}
     >
       {failure !== null && (

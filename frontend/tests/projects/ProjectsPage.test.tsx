@@ -31,6 +31,13 @@ describe("ProjectsPage", () => {
     );
   });
 
+  it("has no link to a sample project in the empty state", async () => {
+    installFakeApi(listing({}));
+    await renderPage("/");
+    await screen.findByText(/No projects yet/);
+    expect(screen.queryByRole("link", { name: /sample/i })).not.toBeInTheDocument();
+  });
+
   it("asks the server with the sort, order and archived flag of the URL", async () => {
     installFakeApi(listing({ "": projectPage([project()]) }));
     await renderPage("/?sort=name&order=asc&archived=1");
@@ -47,6 +54,60 @@ describe("ProjectsPage", () => {
     expect(router.state.location.search).toBe("?sort=name");
     await userEvent.click(screen.getByRole("checkbox", { name: "Show archived" }));
     expect(router.state.location.search).toBe("?sort=name&archived=1");
+  });
+
+});
+
+describe("ProjectsPage paging", () => {
+  beforeEach(() => window.localStorage.clear());
+
+  it("replaces the history entry for toolbar changes", async () => {
+    installFakeApi(listing({ "": projectPage([project()]) }));
+    const { router } = await renderPage("/");
+    await screen.findByRole("link", { name: "Street cameras" });
+    await userEvent.selectOptions(screen.getByLabelText("Sort by"), "name");
+    expect(router.state.historyAction).toBe("REPLACE");
+  });
+
+  it.each(["invalid_cursor", "bad_request"])("goes back to the first page with a notice on %s instead of a retry", async (code) => {
+    installFakeApi((request) =>
+      request.url.searchParams.get("cursor") === "old" ? envelope(400, code) : projectPage([project()]),
+    );
+    const { router } = await renderPage("/?cursor=old");
+    expect(await screen.findByRole("link", { name: "Street cameras" })).toBeInTheDocument();
+    expect(router.state.location.search).toBe("");
+    expect(router.state.historyAction).toBe("REPLACE");
+    expect(screen.getByText(/no longer available/)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Try again" })).not.toBeInTheDocument();
+  });
+
+  it("goes to the first page when a page with a cursor comes back empty", async () => {
+    installFakeApi(listing({ "": projectPage([project()]), gone: projectPage([]) }));
+    const { router } = await renderPage("/?cursor=gone");
+    expect(await screen.findByRole("link", { name: "Street cameras" })).toBeInTheDocument();
+    expect(router.state.location.search).toBe("");
+  });
+
+});
+
+describe("ProjectsPage while loading and after changes", () => {
+  beforeEach(() => window.localStorage.clear());
+
+  it("marks the list busy and keeps the old cards while the next page loads", async () => {
+    let release: (value: unknown) => void = () => undefined;
+    installFakeApi((request) => {
+      if (request.url.searchParams.get("cursor") === "c2") {
+        return new Promise((resolve) => (release = resolve));
+      }
+      return projectPage([project()], { next_cursor: "c2", total: 2 });
+    });
+    await renderPage("/");
+    await userEvent.click(await screen.findByRole("link", { name: "Next page" }));
+    await waitFor(() => expect(screen.getByRole("list")).toHaveAttribute("aria-busy", "true"));
+    expect(screen.getByRole("link", { name: "Street cameras" })).toBeInTheDocument();
+    release(projectPage([project({ id: "p2", name: "Dock" })], { total: 2 }));
+    expect(await screen.findByRole("link", { name: "Dock" })).toBeInTheDocument();
+    expect(screen.getByRole("list")).toHaveAttribute("aria-busy", "false");
   });
 
   it("pages by cursor in the URL, so Back returns to the first page", async () => {

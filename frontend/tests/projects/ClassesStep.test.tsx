@@ -25,6 +25,11 @@ describe("ClassesStep", () => {
     expect(screen.getByLabelText("Class 1")).toHaveFocus();
   });
 
+  it("flags a class name longer than the server accepts", () => {
+    renderWithProviders(<Harness initial={withClasses("x".repeat(201))} showProblems />);
+    expect(screen.getByLabelText("Class 1")).toHaveAccessibleDescription("A class name can have at most 200 characters.");
+  });
+
   it("Enter in a row adds the next one", async () => {
     renderWithProviders(<Harness initial={withClasses("car")} />);
     await userEvent.type(screen.getByLabelText("Class 1"), "{Enter}");

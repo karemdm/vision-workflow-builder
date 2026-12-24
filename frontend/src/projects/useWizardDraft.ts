@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { browserStorage } from "../storage/browserStorage";
 import { DRAFT_STORAGE_KEY, emptyDraft, isDraftEmpty, loadDraft, saveDraft, type DraftStorage, type WizardDraft } from "./wizardDraft";
 
 /** What {@link useWizardDraft} gives the wizard. */
@@ -14,10 +15,10 @@ export interface WizardDraftState {
 
 /**
  * Keeps the wizard draft in state and in local storage, so a refresh or a later visit finds it again.
- * @param storage - Where to keep it (the browser's local storage by default).
+ * @param storage - Where to keep it (the browser's local storage by default, or memory when it is blocked).
  * @returns The draft and the functions that change it.
  */
-export function useWizardDraft(storage: DraftStorage = window.localStorage): WizardDraftState {
+export function useWizardDraft(storage: DraftStorage = browserStorage()): WizardDraftState {
   const [initial] = useState(() => loadDraft(storage));
   const [draft, setDraft] = useState(initial);
   const [restored] = useState(() => !isDraftEmpty(initial));

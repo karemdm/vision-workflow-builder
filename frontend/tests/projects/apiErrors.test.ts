@@ -16,10 +16,20 @@ describe("describeError", () => {
     [apiError(400, "validation_error", { field: "name" }), "name", "projects.errors.nameInvalid"],
     [apiError(400, "validation_error", { field: "name", max: 200 }), "name", 'projects.errors.nameTooLong{"max":200}'],
     [apiError(422, "validation_error", { errors: [{ loc: ["body", "name"] }] }), "name", "projects.errors.nameInvalid"],
-    [apiError(422, "validation_error", { errors: [{ loc: ["body", "classes"] }, "x"] }), null, "projects.errors.generic"],
+    [apiError(422, "validation_error", { errors: [{ loc: ["body", "other"] }, "x"] }), null, "projects.errors.generic"],
     [apiError(500, "boom"), null, "projects.errors.generic"],
     [new Error("x"), null, "projects.errors.generic"],
+    [apiError(422, "validation_error", { errors: [{ loc: ["body", "classes", 0, "name"] }] }), "classes", "projects.errors.classInvalid"],
+    [apiError(422, "http_422"), null, "projects.errors.generic"],
   ])("describes %j", (error, field, message) => {
     expect(describeError(error, t)).toEqual({ field, message });
+  });
+
+  it.each([
+    [apiError(400, "validation_error", { field: "name", max: 200 }), 'projects.errors.classTooLong{"max":200}'],
+    [apiError(400, "validation_error", { field: "name" }), "projects.errors.classInvalid"],
+    [apiError(422, "http_422", { errors: [{ loc: ["body", "classes", 1, "name"] }] }), "projects.errors.classInvalid"],
+  ])("never shows a problem of the classes call as a project-name error: %j", (error, message) => {
+    expect(describeError(error, t, "classes")).toEqual({ field: "classes", message });
   });
 });
