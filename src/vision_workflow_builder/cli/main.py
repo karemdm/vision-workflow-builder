@@ -5,7 +5,7 @@ from collections.abc import Sequence
 
 from pydantic import ValidationError
 
-from vision_workflow_builder.cli.server import port_in_use, run_server
+from vision_workflow_builder.cli.server import browser_url, port_in_use, run_server
 from vision_workflow_builder.core.config import load_settings, with_overrides
 from vision_workflow_builder.core.logging import setup_logging
 from vision_workflow_builder.core.version import resolve_version
@@ -29,6 +29,12 @@ def build_parser() -> argparse.ArgumentParser:
     serve.add_argument("--port", type=int, help="TCP port (default 8765)")
     serve.add_argument("--workspace", help="Workspace folder")
     serve.add_argument("--log-level", help="CRITICAL, ERROR, WARNING, INFO or DEBUG")
+    serve.add_argument(
+        "--open",
+        action=argparse.BooleanOptionalAction,
+        default=True,
+        help="Open the app in the default browser once the server is ready (default: on)",
+    )
     serve.add_argument(
         "--access-log",
         action="store_const",
@@ -69,6 +75,7 @@ def run_serve(arguments: argparse.Namespace) -> int:
     setup_logging(settings.log_level, json_lines=settings.log_json)
     run_server(
         create_app(settings, runtime=True),
+        open_url=browser_url(settings.host, settings.port) if arguments.open else None,
         host=settings.host,
         port=settings.port,
         log_level=settings.log_level.lower(),
