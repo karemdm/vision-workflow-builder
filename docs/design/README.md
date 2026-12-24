@@ -32,6 +32,7 @@ a **database** for pagination at scale, a **reorderable activity queue**, and a 
 | [04-ml.md](04-ml.md) | Annotation with SAM, pre-annotation, review, active and continual learning, training, evaluation, versioning, video, export/convert |
 | [05-engineering.md](05-engineering.md) | Repository layout, code rules, tests, CI/CD, releases, dependencies, team and phases |
 | [06-requirements.md](06-requirements.md) | The original requirements and where each one is answered |
+| [07-block-execution.md](07-block-execution.md) | Decision: workers import the pure `workflow/` library; model block executors live in workers |
 
 ## 3. Design principles
 

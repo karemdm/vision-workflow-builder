@@ -22,7 +22,8 @@ LAYERS: dict[str, int] = {
     "cli": 5,
 }
 WORKERS = "workers"
-WORKER_SHARED_LIBRARIES = frozenset({"media"})  # pure libraries (Pillow, PyAV): no database, no server
+# Pure libraries workers may import: no database, no server (docs/design/07-block-execution.md).
+WORKER_SHARED_LIBRARIES = frozenset({"media", "workflow"})
 TOP_LEVEL_MODULES = frozenset({"__init__", "__main__"})
 HEAVY_ML_MODULES = frozenset(
     {"torch", "torchvision", "ultralytics", "transformers", "timm", "onnxruntime", "cv2"}
@@ -127,6 +128,7 @@ def test_worker_shared_libraries_stay_pure() -> None:
             )
     assert offenders == []
     assert layer_violations(WORKERS, [f"{PACKAGE_NAME}.media.frames"]) == []
+    assert layer_violations(WORKERS, [f"{PACKAGE_NAME}.workflow.executor"]) == []
 
 
 def test_upward_import_is_reported() -> None:

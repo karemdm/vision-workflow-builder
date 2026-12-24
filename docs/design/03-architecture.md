@@ -39,7 +39,7 @@ flowchart TB
 | storage | `storage/` | SQLAlchemy models, write queue, migrations, repositories, cursor pagination, blob store |
 | activities | `activities/` | Activity model (processing queue), scheduler, queues, persistence, worker launcher (resolves the interpreter of the activity's ML env), event log |
 | domain | `projects/`, `media/`, `labels/`, `workflow/`, `curation/`, `datasets/`, `training/`, `models/`, `exchange/` | Business rules |
-| workers | `workers/` | Entry scripts run in subprocesses; import only stdlib, numpy, ML libs and the pure `media/` library (Pillow, PyAV), never the server; **never open the DB** |
+| workers | `workers/` | Entry scripts run in subprocesses; import only stdlib, numpy, ML libs and the pure `media/` and `workflow/` libraries (see [07-block-execution.md](07-block-execution.md)), never the server; **never open the DB** |
 | web | `web/` | FastAPI app, routers (no logic), SSE, static frontend, localhost guard |
 | cli | `cli/` | `vwb` command: serve, import, predict, export, train (same domain calls as the API) |
 
