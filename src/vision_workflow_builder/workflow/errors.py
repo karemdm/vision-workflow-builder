@@ -22,6 +22,7 @@ class WorkflowErrorCode(StrEnum):
     UNKNOWN_PORT = "workflow_unknown_port"
     KIND_MISMATCH = "workflow_kind_mismatch"
     INPUT_ALREADY_CONNECTED = "workflow_input_already_connected"
+    DUPLICATE_CONNECTION = "workflow_duplicate_connection"
     REQUIRED_INPUT_MISSING = "workflow_required_input_missing"
     INVALID_PARAMS = "workflow_invalid_params"
     CYCLE = "workflow_cycle"

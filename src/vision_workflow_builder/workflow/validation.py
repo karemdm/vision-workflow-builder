@@ -1,9 +1,10 @@
 """Workflow validation (docs/design/02-workflow-engine.md §5, §7): every problem, with node and edge ids.
 
 Checks: unique ids, known blocks, valid parameters, known ports, port kind compatibility (or an
-adapter), one edge per input, required inputs, acyclicity, class sets against the project catalog,
-classes referenced by parameters reaching the node, and each block's own rules. Validation collects
-every issue instead of stopping at the first, so the editor can show them all at once.
+adapter), one edge per input (a ``multiple`` input takes several, never twice from the same source
+port), required inputs, acyclicity, class sets against the project catalog, classes referenced by
+parameters reaching the node, and each block's own rules. Validation collects every issue instead of
+stopping at the first, so the editor can show them all at once.
 """
 
 from collections.abc import Iterable
@@ -206,6 +207,7 @@ def check_edges(workflow: Workflow, nodes: dict[str, Node], analysis: WorkflowAn
     """
     seen_ids: set[str] = set()
     fed: set[tuple[str, str]] = set()
+    linked: set[tuple[str, str, str, str]] = set()
     for edge in workflow.edges:
         if edge.id in seen_ids:
             analysis.issues.append(
@@ -232,6 +234,20 @@ def check_edges(workflow: Workflow, nodes: dict[str, Node], analysis: WorkflowAn
                 )
             )
             continue
+        pair = (edge.source.node, edge.source.port, *target)
+        if pair in linked:
+            analysis.issues.append(
+                ValidationIssue(
+                    Code.DUPLICATE_CONNECTION,
+                    f"{edge.source.node}.{edge.source.port} is already connected to "
+                    f"{edge.target.node}.{edge.target.port}",
+                    node_id=edge.target.node,
+                    edge_id=edge.id,
+                    port=edge.target.port,
+                )
+            )
+            continue
+        linked.add(pair)
         fed.add(target)
         analysis.edges.append(edge)
 

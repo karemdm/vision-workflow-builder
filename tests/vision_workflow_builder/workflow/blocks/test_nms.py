@@ -7,7 +7,7 @@ import pydantic
 import pytest
 from tests.fixtures.workflow.detections import CONTEXT, det, value
 
-from vision_workflow_builder.workflow.blocks.nms import Nms, NmsParams, suppress
+from vision_workflow_builder.workflow.blocks.nms import Nms, NmsParams, rect_of, suppress, tie_key
 from vision_workflow_builder.workflow.geometry import Box, TransformChain, crop_step, resize_step
 from vision_workflow_builder.workflow.ports import Detection, DetectionsValue
 
@@ -58,6 +58,17 @@ def test_threshold_extremes() -> None:
 def test_ties_keep_the_earlier_detection() -> None:
     """Equal scores: the first in the input survives."""
     assert kept({}, det(BASE, score=0.7, region="first"), det(BASE, score=0.7, region="second")) == ["first"]
+
+
+@pytest.mark.parametrize("first_to_arrive", [0, 1])
+def test_equal_score_ties_do_not_depend_on_the_input_order(first_to_arrive: int) -> None:
+    """Equal scores: the box with the smaller coordinates (then class) survives, whichever came first."""
+    left, right = det(BASE, score=0.7, region="left"), det((1, 0, 11, 10), score=0.7, region="right")
+    ordered = [left, right] if first_to_arrive == 0 else [right, left]
+    assert kept({}, *ordered) == ["left"]
+    car, bus = det(BASE, "car", 0.7, "car"), det(BASE, "bus", 0.7, "bus")
+    ordered = [car, bus] if first_to_arrive == 0 else [bus, car]
+    assert kept({"class_agnostic": True}, *ordered) == ["bus"]
 
 
 def test_class_aware_versus_agnostic() -> None:
@@ -116,7 +127,7 @@ def test_huge_boxes_outside_the_grid_still_suppress_each_other() -> None:
 def reference(items: tuple[Detection, ...], params: NmsParams) -> list[int]:
     """Brute-force greedy NMS with ``Box.iou``; returns the kept indices in input order."""
     kept: list[int] = []
-    for index in sorted(range(len(items)), key=lambda i: -items[i].score):
+    for index in sorted(range(len(items)), key=lambda i: tie_key(items[i], rect_of(items[i].box))):
         if all(
             items[index].box.iou(items[other].box) <= params.iou_threshold
             for other in kept

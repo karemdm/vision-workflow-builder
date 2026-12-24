@@ -6,7 +6,8 @@ every side, optionally made square, and clipped to the image. The window is roun
 pixels (a square one keeps its integer side). A square window that would stick out of the image is
 shifted back inside when the image is large enough, so the object is not cut off centre; only when
 the image is smaller than the square is it clipped. Detections without a ``region_id`` (nothing to
-link the crop back to) and detections that fall outside the image are skipped.
+link the crop back to) and detections whose box lies outside the image (padding does not bring it
+back) are skipped.
 The block makes no pixels (``workflow/`` is pure): like Slice, each crop is a virtual sub-image whose
 ``content_hash`` is derived from its parent and window, and whose ``transform`` is the image's chain
 followed by the crop offset; the runner cuts the pixels. No code was copied from karemdm/activelabel
@@ -101,11 +102,12 @@ def window_of(box: Box, params: CropParams, width: int, height: int) -> Window |
         height: Input image height.
 
     Returns:
-        The integer window, or ``None`` when the box leaves no area inside the image.
+        The integer window, or ``None`` when the box itself (before padding) leaves no area inside
+        the image.
     """
-    grown = padded(box, params)
-    if grown.clip(width, height) is None:
+    if box.clip(width, height) is None:
         return None
+    grown = padded(box, params)
     if params.square:
         side = math.ceil(max(grown.width, grown.height))
         x0, x1 = square_span(grown.x0, grown.x1, side, width)

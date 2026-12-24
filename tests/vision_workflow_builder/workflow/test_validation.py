@@ -245,3 +245,12 @@ def test_multiple_input_takes_several_edges_but_other_inputs_do_not() -> None:
     assert summary(validate_workflow(extra, fan_in_registry(), make_catalog())) == [
         ("workflow_input_already_connected", "join", "x", "tiles")
     ]
+
+
+def test_the_same_source_port_cannot_feed_an_input_twice() -> None:
+    """A multi-edge input refuses a repeated (source port, target port) pair, one issue per extra edge."""
+    workflow = fan_in_workflow()
+    twice = changed(workflow, edges=(edge("x", "d1.detections", "join.detections"),))
+    assert summary(validate_workflow(twice, fan_in_registry(), make_catalog())) == [
+        ("workflow_duplicate_connection", "join", "x", "detections")
+    ]

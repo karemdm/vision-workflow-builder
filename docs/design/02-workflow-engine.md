@@ -118,7 +118,17 @@ flowchart LR
   multiplies the inverse chain. Masks are re-projected by warping their RLE with nearest-neighbour
   and rounding by "pixel centre inside the polygon".
 - Stitch: per-class NMS (IoU threshold param) across tiles, with optional "drop boxes cut by a tile
-  border when a fuller one exists"; with *include full image* both sources join the same NMS.
+  border when a fuller one exists"; with *include full image* both sources join the same NMS. A box
+  touching an inner side of its tile is replaced only by a larger box of its class that covers it
+  (`cut_overlap`), scores at least `cut_score_ratio` times its score and reaches past that side; a
+  box that merely contains it never replaces it. Equal-score ties (here and in NMS) are broken by
+  box coordinates, then class, so results do not depend on upstream hashes.
+- **Detector contract for tiles:** a detection made in a tile carries a `transform` that *starts
+  with* the tile's chain (`tile.transform`); a detector may append its own steps (resize, letterbox)
+  after it. Stitch finds the tile as the longest tile chain that is a prefix of the detection's
+  chain; a detection that matches no tile is never treated as cut.
+- A multi-edge input takes several edges but never the same (source node.port, target node.port)
+  pair twice (`workflow_duplicate_connection`).
 - **Golden tests** (fixed images + expected JSON) cover slice→stitch, crop→classify→attach,
   pad/resize, masks through chains. Any change to geometry code must keep them green.
 
