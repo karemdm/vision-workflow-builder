@@ -33,6 +33,7 @@ a **database** for pagination at scale, a **reorderable activity queue**, and a 
 | [05-engineering.md](05-engineering.md) | Repository layout, code rules, tests, CI/CD, releases, dependencies, team and phases |
 | [06-requirements.md](06-requirements.md) | The original requirements and where each one is answered |
 | [07-block-execution.md](07-block-execution.md) | Decision: workers import the pure `workflow/` library; model block executors live in workers |
+| [screens/workflow-editor.md](screens/workflow-editor.md) | Workflow editor screen spec: layout per breakpoint, states, interactions, copy, accessibility, PR split |
 
 ## 3. Design principles
 
