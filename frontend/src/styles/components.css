@@ -118,7 +118,9 @@
   background: var(--text);
   color: var(--bg-surface);
   font-size: var(--text-xs);
-  white-space: nowrap;
+  inline-size: max-content;
+  max-inline-size: min(20rem, 80vw);
+  white-space: normal;
   pointer-events: none;
 }
 
@@ -132,6 +134,11 @@
 .tooltip--top {
   top: auto;
   bottom: calc(100% + var(--space-1));
+}
+
+.tooltip--top-start {
+  bottom: calc(100% + var(--space-1));
+  left: 0;
 }
 
 .tooltip--bottom-end {

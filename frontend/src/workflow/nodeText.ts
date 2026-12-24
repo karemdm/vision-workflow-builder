@@ -81,7 +81,8 @@ export function linkText(link: PortLink, titles: Record<string, string>, t: TFun
  * @returns The joined text.
  */
 export function joinList(items: readonly string[], language: string, type: "conjunction" | "unit" = "conjunction"): string {
-  return new Intl.ListFormat(language, { type, style: type === "unit" ? "short" : "long" }).format(items);
+  // Intl's "unit" style still puts "e" between items in pt, so a plain enumeration is joined with commas here.
+  return type === "unit" ? items.join(", ") : new Intl.ListFormat(language, { type, style: "long" }).format(items);
 }
 
 /**

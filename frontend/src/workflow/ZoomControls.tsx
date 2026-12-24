@@ -14,10 +14,10 @@ export const FIT_OPTIONS = { padding: "32px", maxZoom: 1 } as const;
 /**
  * The current zoom as a percent, for the toolbar and the floating controls. Below 60 %, where blocks show only their
  * titles, a tooltip suggests the list view (screen spec §8.4).
- * @param props - Where the tooltip opens.
+ * @param props - Where the tooltip opens: aligned to the value's end in the toolbar, to its start in the canvas, so the canvas never clips it.
  * @returns The text, such as "100 %".
  */
-export function ZoomValue({ placement = "bottom" }: { placement?: TooltipPlacement }): ReactNode {
+export function ZoomValue({ placement = "bottom-end" }: { placement?: TooltipPlacement }): ReactNode {
   const { t, i18n } = useTranslation();
   const { zoom } = useViewport();
   const value = <span className="wf-zoom__value">{zoomPercent(zoom, i18n.language)}</span>;
@@ -48,7 +48,7 @@ export function ZoomControls(): ReactNode {
         disabled={zoom <= MIN_ZOOM}
         onClick={() => void flow.zoomOut()}
       />
-      <ZoomValue placement="top" />
+      <ZoomValue placement="top-start" />
       <IconButton label={t(`${K}.toolbar.zoomIn`)} icon={ZoomIn} tooltipPlacement="top" disabled={zoom >= MAX_ZOOM} onClick={() => void flow.zoomIn()} />
       <IconButton label={t(`${K}.toolbar.fit`)} icon={Maximize} tooltipPlacement="top" onClick={() => void flow.fitView(FIT_OPTIONS)} />
     </div>
