@@ -18,10 +18,13 @@ class SaveVersionRequest(StrictModel):
     Attributes:
         document: The workflow JSON document (the engine checks and migrates it).
         note: Optional free-text note (the service trims it and enforces its length).
+        base_number: Number of the version the draft started from; ``null`` or absent when the
+            project has no version yet. A newer latest version answers 409 ``workflow_version_conflict``.
     """
 
     document: dict[str, Any]
     note: Annotated[str, Field(max_length=NOTE_CAP)] | None = None
+    base_number: Annotated[int, Field(ge=1, le=2**31 - 1)] | None = None
 
 
 class WorkflowVersionSummary(StrictModel):

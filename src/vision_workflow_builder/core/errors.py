@@ -22,6 +22,8 @@ ERROR_STATUS: dict[str, int] = {
     "label_conflict": 409,
     "project_name_taken": 409,
     "project_archived": 409,
+    "workflow_version_conflict": 409,
+    "workflow_invalid": 422,
     "class_name_taken": 409,
     "job_invalid_transition": 409,
     "validation_error": 422,

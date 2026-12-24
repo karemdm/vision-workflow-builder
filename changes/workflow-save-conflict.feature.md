@@ -1,0 +1,1 @@
+Saving a workflow version now takes `base_number` and answers 409 `workflow_version_conflict` (with `latest_number`) when a newer version exists, and refuses graphs with issues with 422 `workflow_invalid` (the `/validate` issues in `params.issues`); the check and the insert are atomic on the single writer.
