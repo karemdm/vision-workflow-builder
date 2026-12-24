@@ -17,6 +17,7 @@ from typing import Any
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from vision_workflow_builder.activities.models import Activity
 from vision_workflow_builder.storage.blobs import BlobStore
 from vision_workflow_builder.storage.ids import new_id
 from vision_workflow_builder.storage.project_tables import Item, ItemGroup, ItemGroupMember, Job, Task, Video
@@ -33,6 +34,7 @@ VIDEO_KEY = "video"
 NEAR_DUPLICATE_KIND = "near_duplicate"
 VIDEO_GROUP_KIND = "video"
 WRITE_TIMEOUT_SECONDS = 300.0
+SKIPPED_SAMPLE_SIZE = 20
 
 
 @dataclass(frozen=True)
@@ -341,3 +343,41 @@ def finish_import(
     shutil.rmtree(activity_dir / STAGING_NAME, ignore_errors=True)
     skipped = tuple(manifest["skipped"] + problems)
     return AppliedImport(was_new, created, skipped)
+
+
+def finalise_import(
+    writer: WriterQueue, blobs: BlobStore, activities_dir: Path, activity: Activity, result: dict[str, Any]
+) -> dict[str, Any]:
+    """Apply a done ``data.import`` activity and build the result the activity stores.
+
+    This is the runner's finaliser of the kind (bind the first three arguments with ``functools.partial``).
+
+    Args:
+        writer: The single writer of the server.
+        blobs: Blob store.
+        activities_dir: Parent folder of the activity folders.
+        activity: The activity whose worker said ``done``.
+        result: Result the worker sent (``manifest`` names the manifest file).
+
+    Returns:
+        ``{"task_id", "items", "jobs", "skipped", "skipped_sample"}``.
+
+    Raises:
+        TaskError: With ``VALIDATION`` when the activity has no project or the manifest is unusable.
+        ProjectError: When the project is missing or archived.
+    """
+    if activity.project_id is None:
+        raise invalid("the import activity has no project")
+    applied = finish_import(
+        writer, blobs, activity.project_id, activity.id, activities_dir / activity.id, result
+    )
+    return {
+        "task_id": applied.task.task.id,
+        "items": applied.task.task.item_count,
+        "jobs": len(applied.task.jobs),
+        "skipped": len(applied.skipped),
+        "skipped_sample": [
+            {"path": entry["path"], "reason": entry["reason"]}
+            for entry in applied.skipped[:SKIPPED_SAMPLE_SIZE]
+        ],
+    }

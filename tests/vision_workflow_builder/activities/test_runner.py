@@ -21,6 +21,7 @@ from vision_workflow_builder.activities.runner import (
     DONE,
     EVENT_TYPES,
     FAILED,
+    FINALISE_FAILED,
     INTERRUPTED,
     LOG,
     MOVED,
@@ -41,6 +42,7 @@ from vision_workflow_builder.activities.runner import (
 from vision_workflow_builder.activities.scheduler import Scheduler
 from vision_workflow_builder.activities.settings import STDERR_FILE_NAME, LauncherSettings
 from vision_workflow_builder.activities.store import InMemoryActivityStore
+from vision_workflow_builder.core.errors import AppError
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 WAIT_SECONDS = 30.0
@@ -667,3 +669,90 @@ def test_activity_ended_elsewhere_is_not_started_and_late_writes_are_ignored(tmp
     worker.exit(0)
     assert runner.get(activity.id).status is ActivityStatus.FAILED
     assert DONE not in sink.types(activity.id) and runner.running_ids == []
+
+
+def test_finaliser_replaces_the_result_before_the_activity_is_done(tmp_path: Path) -> None:
+    """The finaliser of the kind sees the activity and the worker result; its return value is stored."""
+    launcher = FakeLauncher()
+    runner, sink = make_runner(tmp_path, launcher)
+    seen: list[tuple[str, dict[str, Any], ActivityStatus]] = []
+
+    def finalise(activity: Any, result: dict[str, Any]) -> dict[str, Any]:
+        seen.append((activity.id, result, runner.get(activity.id).status))
+        return {"stored": True, "token": FAKE_TOKEN}
+
+    runner.register_finaliser("light", finalise)
+    activity = runner.submit("light", project_id="p")
+    runner.start_runnable()
+    worker = launcher.workers[activity.id]
+    worker.send(MessageType.RESULT, result={"manifest": "m.json"})
+    worker.send(MessageType.DONE)
+    worker.exit(0)
+    assert seen == [(activity.id, {"manifest": "m.json"}, ActivityStatus.RUNNING)]
+    done = runner.get(activity.id)
+    assert done.status is ActivityStatus.DONE and done.result is not None
+    assert done.result["stored"] is True and FAKE_TOKEN not in str(done.result)
+    assert sink.types(activity.id)[-1] == DONE
+
+
+@pytest.mark.parametrize(
+    ("raised", "code"),
+    [
+        (AppError("validation_error", {"field": "manifest"}, f"bad {FAKE_TOKEN}"), "validation_error"),
+        (RuntimeError(f"disk {FAKE_TOKEN}"), FINALISE_FAILED),
+    ],
+)
+def test_finaliser_failure_ends_the_activity_failed_with_a_masked_error(
+    tmp_path: Path, raised: Exception, code: str
+) -> None:
+    """A finaliser that raises fails the activity with a coded error; no secret reaches the store."""
+    launcher = FakeLauncher()
+    runner, sink = make_runner(tmp_path, launcher)
+
+    def finalise(activity: Any, result: dict[str, Any]) -> dict[str, Any]:
+        raise raised
+
+    runner.register_finaliser("light", finalise)
+    activity = runner.submit("light")
+    runner.start_runnable()
+    worker = launcher.workers[activity.id]
+    worker.send(MessageType.DONE)
+    worker.exit(0)
+    failed = runner.get(activity.id)
+    assert failed.status is ActivityStatus.FAILED and failed.error is not None
+    assert failed.error["code"] == code and FAKE_TOKEN not in str(failed.error)
+    assert DONE not in sink.types(activity.id) and FAILED in sink.types(activity.id)
+    assert runner.running_ids == []
+
+
+def test_stop_waits_for_a_finaliser_that_is_running(tmp_path: Path) -> None:
+    """An activity being finalised when the runner stops ends done instead of interrupted."""
+    launcher = FakeLauncher()
+    runner, sink = make_runner(tmp_path, launcher)
+    entered, release = threading.Event(), threading.Event()
+
+    def finalise(activity: Any, result: dict[str, Any]) -> dict[str, Any]:
+        entered.set()
+        assert release.wait(WAIT_SECONDS)
+        return {"applied": True}
+
+    runner.register_finaliser("light", finalise)
+    runner.start()
+    activity = runner.submit("light")
+    sink.wait_for(STARTED, activity.id)
+    worker = launcher.workers[activity.id]
+    worker.send(MessageType.DONE)
+    ending = threading.Thread(target=worker.exit)
+    ending.start()
+    assert entered.wait(WAIT_SECONDS)
+    interrupted: list[Any] = []
+    stopping = threading.Thread(target=lambda: interrupted.extend(runner.stop()))
+    stopping.start()
+    stopping.join(0.3)
+    assert stopping.is_alive()
+    release.set()
+    stopping.join(WAIT_SECONDS)
+    ending.join(WAIT_SECONDS)
+    assert interrupted == []
+    done = runner.get(activity.id)
+    assert done.status is ActivityStatus.DONE and done.result == {"applied": True}
