@@ -7,6 +7,7 @@ from typing import Any
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
+from tests.vision_workflow_builder.media.conftest import make_video
 
 from vision_workflow_builder.core.config import Settings
 from vision_workflow_builder.projects.service import ProjectService
@@ -15,6 +16,7 @@ from vision_workflow_builder.tasks.service import TaskService
 from vision_workflow_builder.web.app import create_app
 
 HASH = "d" * 64
+__all__ = ["app", "client", "make_video", "seed_project", "seed_task"]
 
 
 @pytest.fixture

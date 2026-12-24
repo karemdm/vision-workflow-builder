@@ -84,20 +84,25 @@ def test_workers_import_the_installed_copy_of_the_package(tmp_path: Path) -> Non
     assert Path(server.stdout.strip()).resolve().is_relative_to(installed.resolve())
 
 
+class FakeGpu:
+    """A CUDA device as the device report lists it."""
+
+    index = 3
+
+
+class FakeReport:
+    """A device report with one GPU."""
+
+    cuda_gpus = (FakeGpu(),)
+
+
 def test_detected_gpu_indices_reads_the_device_report(monkeypatch: pytest.MonkeyPatch) -> None:
     """GPU indices come from the cached device report.
 
     Args:
         monkeypatch: Pytest helper.
     """
-
-    class Gpu:
-        index = 3
-
-    class Report:
-        cuda_gpus = (Gpu(),)
-
-    monkeypatch.setattr(runtime_module, "get_devices", lambda: Report())
+    monkeypatch.setattr(runtime_module, "get_devices", lambda: FakeReport())
     assert detected_gpu_indices() == (3,)
 
 
@@ -141,10 +146,11 @@ def test_start_recovers_and_stop_closes_the_workspace(
     runtime.start()
     try:
         assert runtime.store is not None and runtime.runner is not None
+        assert runtime.blobs is not None and (tmp_path / "blobs").is_dir()
         assert runtime.store.get(activity_id).status is ActivityStatus.INTERRUPTED
         events, _ = broker.events_after(0)
         assert [event.type for event in events] == ["activity.interrupted"]
     finally:
         runtime.stop()
     runtime.stop()
-    assert runtime.runner is None and runtime.store is not None
+    assert runtime.runner is None and runtime.blobs is None and runtime.store is not None

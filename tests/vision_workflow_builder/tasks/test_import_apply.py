@@ -6,12 +6,13 @@ import time
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session, sessionmaker
-from tests.vision_workflow_builder.media.conftest import write_image
+from tests.vision_workflow_builder.media.conftest import make_photos, write_image
 from tests.vision_workflow_builder.workers.conftest import ACTIVITY_ID, result_of, run_import_worker
 
 from vision_workflow_builder.activities.kinds import KindRegistry
@@ -44,6 +45,7 @@ from vision_workflow_builder.tasks.import_apply import (
     MANIFEST_VERSION,
     STAGING_NAME,
     apply_import,
+    finalise_import,
     finish_import,
     load_manifest,
     store_blobs,
@@ -90,22 +92,6 @@ def workspace(tmp_path: Path) -> Iterator[Workspace]:
     yield Workspace(factory, writer, BlobStore(tmp_path / "blobs"), project_id, tmp_path / "act")
     writer.shutdown()
     engine.dispose()
-
-
-def make_photos(folder: Path, blocks: list[int]) -> Path:
-    """Write one image per block position.
-
-    Args:
-        folder: Folder to fill (created).
-        blocks: Block position of each image, in file-name order.
-
-    Returns:
-        The folder.
-    """
-    folder.mkdir(parents=True, exist_ok=True)
-    for number, block in enumerate(blocks):
-        write_image(folder / f"img{number:03d}.png", block)
-    return folder
 
 
 def run_worker(workspace: Workspace, source: Path, **params: Any) -> dict[str, Any]:
@@ -385,6 +371,27 @@ def no_subprocess_coverage(monkeypatch: pytest.MonkeyPatch) -> None:
     for name in list(os.environ):
         if name.startswith("COV_CORE_"):
             monkeypatch.delenv(name)
+
+
+def test_finalise_import_builds_the_stored_result(workspace: Workspace, tmp_path: Path) -> None:
+    """The finaliser applies the result and reports the task, its counts and a sample of skipped files."""
+    source = make_photos(tmp_path / "photos", [0, 24, 40])
+    (source / "notes.txt").write_text("x", encoding="utf-8")
+    result = run_worker(workspace, source)
+    activity = SimpleNamespace(id=workspace.activity_dir.name, project_id=workspace.project_id)
+    stored = finalise_import(
+        workspace.writer, workspace.blobs, workspace.activity_dir.parent, activity, result
+    )  # type: ignore[arg-type]
+    assert stored == {
+        "task_id": activity.id,
+        "items": 3,
+        "jobs": 1,
+        "skipped": 1,
+        "skipped_sample": [{"path": str(source / "notes.txt"), "reason": "unsupported"}],
+    }
+    orphan = SimpleNamespace(id=activity.id, project_id=None)
+    with pytest.raises(TaskError):
+        finalise_import(workspace.writer, workspace.blobs, tmp_path, orphan, result)  # type: ignore[arg-type]
 
 
 @pytest.mark.usefixtures("no_subprocess_coverage")

@@ -11,7 +11,36 @@ from vision_workflow_builder.activities.models import Activity
 from vision_workflow_builder.core.errors import AppError
 from vision_workflow_builder.projects.errors import ProjectError
 from vision_workflow_builder.tasks.errors import TaskError
-from vision_workflow_builder.tasks.importing import ImportSpec, import_params, resolve_source, submit_import
+from vision_workflow_builder.tasks.importing import (
+    ImportSpec,
+    import_params,
+    is_reserved_name,
+    resolve_source,
+    submit_import,
+)
+
+
+class RecordingRunner:
+    """Records what is submitted."""
+
+    def __init__(self) -> None:
+        """Start with no submissions."""
+        self.calls: list[tuple[str, dict[str, Any], str | None]] = []
+
+    def submit(self, kind: str, params: dict[str, Any], *, project_id: str, priority: object) -> str:
+        """Record a submission.
+
+        Args:
+            kind: Activity kind.
+            params: Worker parameters.
+            project_id: Project.
+            priority: Priority (ignored).
+
+        Returns:
+            A stand-in for the activity.
+        """
+        self.calls.append((kind, params, project_id))
+        return "queued"
 
 
 @pytest.fixture
@@ -73,12 +102,56 @@ def test_blank_task_name_is_refused(folder: Path) -> None:
         import_params(ImportSpec(str(folder), name="   "))
 
 
-@pytest.mark.parametrize("raw", ["", "  ", "C:/data/../secret", "../up", "/data/a\x00b"])
+@pytest.mark.parametrize(
+    "raw",
+    [
+        "",
+        "  ",
+        "C:/data/../secret",
+        "../up",
+        "/data/a\x00b",
+        "\\\\server\\share\\folder",
+        "//server/share/folder",
+        "\\\\?\\C:\\data",
+        "//?/C:/data",
+        "\\\\.\\PhysicalDrive0",
+        "//./pipe/name",
+        "C:data",
+        "c:",
+        "C:\\data\\CON",
+        "C:/data/nul.txt",
+        "/data/COM1",
+        "D:/x/lpt9.log/y",
+        "C:/data/aux ",
+    ],
+    ids=lambda raw: repr(raw),
+)
 def test_unsafe_paths_are_refused(raw: str) -> None:
-    """Empty paths, traversal segments and null bytes raise ``path_unsafe``."""
+    """Empty, traversing, UNC, device, drive-relative and reserved-name paths are refused.
+
+    The check is on the text, so it gives the same answer on every operating system.
+    """
     with pytest.raises(AppError) as raised:
         resolve_source(raw, ())
     assert raised.value.code == "path_unsafe"
+
+
+@pytest.mark.parametrize(
+    ("component", "reserved"),
+    [
+        ("CON", True),
+        ("nul.txt", True),
+        ("Com1 .log", True),
+        ("lpt9", True),
+        ("COM0", False),
+        ("COM10", False),
+        ("console", False),
+        ("a.nul", False),
+    ],
+)
+def test_reserved_device_names(component: str, reserved: bool) -> None:
+    """Only the device name (before the first dot) counts, whatever its case or extension."""
+    assert is_reserved_name(component) is reserved
 
 
 def test_relative_missing_and_wrong_type_paths_are_refused(tmp_path: Path) -> None:
@@ -101,31 +174,35 @@ def test_allowed_roots_limit_the_source(tmp_path: Path, folder: Path) -> None:
     assert raised.value.code == "path_unsafe"
 
 
+def test_roots_are_checked_before_the_file_system_is_touched(tmp_path: Path) -> None:
+    """A missing path outside the roots is unsafe, not merely missing."""
+    allowed = tmp_path / "allowed"
+    allowed.mkdir()
+    with pytest.raises(AppError) as raised:
+        resolve_source(str(tmp_path / "elsewhere" / "missing"), [allowed])
+    assert raised.value.code == "path_unsafe"
+
+
+def test_a_symlink_that_leaves_the_roots_is_refused(tmp_path: Path) -> None:
+    """A path inside a root that resolves outside it is refused after resolving."""
+    allowed, outside = tmp_path / "allowed", tmp_path / "outside"
+    allowed.mkdir()
+    outside.mkdir()
+    try:
+        (allowed / "link").symlink_to(outside, target_is_directory=True)
+    except OSError:
+        pytest.skip("symlinks are not available")
+    with pytest.raises(AppError) as raised:
+        resolve_source(str(allowed / "link"), [allowed])
+    assert raised.value.code == "path_unsafe"
+
+
 def test_submit_queues_the_import_activity(folder: Path) -> None:
     """The activity gets the import kind, the project and the checked parameters."""
-    calls: list[tuple[str, dict[str, Any], str | None]] = []
-
-    class Runner:
-        """Records what is submitted."""
-
-        def submit(self, kind: str, params: dict[str, Any], *, project_id: str, priority: object) -> str:
-            """Record a submission.
-
-            Args:
-                kind: Activity kind.
-                params: Worker parameters.
-                project_id: Project.
-                priority: Priority (ignored).
-
-            Returns:
-                A stand-in for the activity.
-            """
-            calls.append((kind, params, project_id))
-            return "queued"
-
-    activity: Activity | str = submit_import(Runner(), "p1", ImportSpec(str(folder), job_size=10))  # type: ignore[arg-type]
+    runner = RecordingRunner()
+    activity: Activity | str = submit_import(runner, "p1", ImportSpec(str(folder), job_size=10))  # type: ignore[arg-type]
     assert activity == "queued"
-    kind, params, project = calls[0]
+    kind, params, project = runner.calls[0]
     assert (kind, project, params["job_size"], params["name"]) == (
         DATA_IMPORT_KIND,
         "p1",

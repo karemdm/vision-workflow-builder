@@ -25,6 +25,37 @@ def test_natural_order() -> None:
     assert sorted(names, key=natural_key) == ["a/img3.png", "img1.png", "IMG2.png", "img10.png"]
 
 
+class StopAfter:
+    """Stop callback that says stop on the call after the first ``allowed`` ones."""
+
+    def __init__(self, allowed: int) -> None:
+        """Set the number of calls answered with ``False``.
+
+        Args:
+            allowed: Calls before it says stop.
+        """
+        self.allowed = allowed
+        self.calls = 0
+
+    def __call__(self) -> bool:
+        """Count the call.
+
+        Returns:
+            ``True`` once more than ``allowed`` calls were made.
+        """
+        self.calls += 1
+        return self.calls > self.allowed
+
+
+def test_list_folder_stops_when_asked(tmp_path: Path) -> None:
+    """A scan that is told to stop returns the images found so far; one never told to stop sees all."""
+    for name in ("a.png", "b.png", "c.png"):
+        write_image(tmp_path / name)
+    assert len(list_folder(tmp_path, True, ImportBatch(), StopAfter(100))) == 3
+    stopper = StopAfter(2)
+    assert len(list_folder(tmp_path, True, ImportBatch(), stopper)) == 2 and stopper.calls == 3
+
+
 def test_list_folder_filters_and_orders(tmp_path: Path) -> None:
     """Images come in natural order; hidden files are ignored; other files are reported."""
     for name in ("b10.png", "b2.PNG", ".hidden.png"):
