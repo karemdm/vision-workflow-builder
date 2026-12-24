@@ -104,6 +104,17 @@ def test_run_server_passes_options_to_uvicorn(monkeypatch: pytest.MonkeyPatch) -
     assert [expected] == RUNS
 
 
+def interrupt_run(self: StreamClosingServer) -> None:
+    """Stand in for ``uvicorn.Server.run`` re-raising Ctrl+C after its graceful shutdown."""
+    raise KeyboardInterrupt
+
+
+def test_run_server_ends_quietly_after_ctrl_c(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The Ctrl+C uvicorn raises again after shutting down does not escape ``run_server``."""
+    monkeypatch.setattr(StreamClosingServer, "run", interrupt_run)
+    assert run_server(create_app(), port=9301) is None
+
+
 @pytest.mark.parametrize(
     ("host", "url"),
     [

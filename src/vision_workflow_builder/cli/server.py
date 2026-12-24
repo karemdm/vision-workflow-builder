@@ -113,4 +113,9 @@ def run_server(app: FastAPI, open_url: str | None = None, **options: Any) -> Non
         **options: ``uvicorn.Config`` options such as host, port and log level.
     """
     config = uvicorn.Config(app, **options)
-    StreamClosingServer(config, app.state.events, open_url).run()
+    try:
+        StreamClosingServer(config, app.state.events, open_url).run()
+    except KeyboardInterrupt:
+        # uvicorn raises the captured Ctrl+C again after its graceful shutdown; the
+        # server has already stopped cleanly, so end quietly instead of a traceback.
+        return
