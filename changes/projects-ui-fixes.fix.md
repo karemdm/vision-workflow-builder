@@ -1,1 +1,0 @@
-Projects UI: class errors no longer show as project-name errors, a half-created project is reused after a reload, a stale list cursor returns to the first page, and storage failures no longer break the wizard.

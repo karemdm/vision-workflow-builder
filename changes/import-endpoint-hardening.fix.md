@@ -1,1 +1,0 @@
-A finaliser that fails now returns a fixed message, import previews are bounded (`truncated`), import paths are checked as text (UNC, device, drive-relative, reserved names), and a cancel while the result is being applied answers `activity_finishing`.

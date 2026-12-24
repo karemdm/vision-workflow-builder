@@ -1,1 +1,0 @@
-The import can be started and previewed from the API (`POST /api/v1/projects/{id}/imports` and `/imports/preview`); the server applies the worker result and creates the task before the activity is marked done.
