@@ -1,0 +1,49 @@
+"""Tests for vision_workflow_builder.workflow.block_metadata."""
+
+import pytest
+from pydantic import BaseModel
+
+from vision_workflow_builder.workflow.block_metadata import BlockDevice, metadata_for
+from vision_workflow_builder.workflow.blocks import builtin_registry
+from vision_workflow_builder.workflow.ports import PortKind
+from vision_workflow_builder.workflow.spec import BlockCategory, BlockRef, BlockSpec, PortSpec
+
+
+class EmptyParams(BaseModel):
+    """Parameters of the stand-in block."""
+
+
+def spec_of(block_type: str, category: BlockCategory) -> BlockSpec[EmptyParams]:
+    """Build a minimal spec.
+
+    Args:
+        block_type: Block type name.
+        category: Category.
+
+    Returns:
+        The spec.
+    """
+    return BlockSpec(
+        BlockRef(block_type, 1), category, EmptyParams, outputs=(PortSpec("out", PortKind.IMAGE),)
+    )
+
+
+@pytest.mark.parametrize(
+    ("block_type", "icon"),
+    [("class_filter", "filter"), ("score_size_filter", "sliders-horizontal"), ("nms", "layers")],
+)
+def test_builtin_overrides(block_type: str, icon: str) -> None:
+    """Built-in blocks use their own icon and the type-based i18n keys."""
+    block = next(b for b in builtin_registry() if b.spec.ref.type == block_type)
+    meta = metadata_for(block.spec)
+    assert meta.icon == icon
+    assert meta.device is BlockDevice.CPU
+    assert meta.name_key == f"workflowEditor.blocks.{block_type}.name"
+    assert meta.help_key == f"workflowEditor.blocks.{block_type}.help"
+
+
+def test_defaults_come_from_the_category() -> None:
+    """Without an override the icon follows the category and model blocks run on any device."""
+    model = metadata_for(spec_of("detect", BlockCategory.MODEL))
+    assert (model.icon, model.device) == ("scan-search", BlockDevice.ANY)
+    assert metadata_for(spec_of("source", BlockCategory.INPUT)).icon == "image"
