@@ -101,6 +101,64 @@ export function moveInNode(event: KeyboardEvent<HTMLElement>): boolean {
   return true;
 }
 
+/** The blocks and the connections of the canvas, as React Flow draws them. */
+const CANVAS_ITEM = ".react-flow__node, .react-flow__edge";
+
+/**
+ * Finds the drawn block of a node id.
+ * @param canvas - The canvas.
+ * @param id - The node id.
+ * @returns The block element, or undefined when it is not drawn (yet).
+ */
+function blockElement(canvas: HTMLElement, id: string): HTMLElement | undefined {
+  return Array.from(canvas.querySelectorAll<HTMLElement>(".react-flow__node")).find((element) => element.dataset.id === id);
+}
+
+/**
+ * Moves Tab and Shift+Tab through the canvas in the order of screen spec §8.1: the canvas itself, the blocks in run
+ * order, then the connections, then the zoom controls. React Flow draws the connections before the blocks, so the
+ * browser alone would visit them first. From a port, Tab goes on from its block; past either end the browser takes
+ * over and focus leaves the canvas.
+ * @param event - The keydown event of the canvas.
+ * @param nodeIds - The node ids in run order.
+ * @returns True when the key was handled.
+ */
+export function moveInCanvas(event: KeyboardEvent<HTMLElement>, nodeIds: readonly string[]): boolean {
+  if (event.key !== "Tab" || event.ctrlKey || event.metaKey || event.altKey) {
+    return false;
+  }
+  const canvas = event.currentTarget;
+  const blocks = nodeIds.map((id) => blockElement(canvas, id)).filter((element): element is HTMLElement => element !== undefined);
+  const edges = Array.from(canvas.querySelectorAll<HTMLElement>(".react-flow__edge")).filter((element) => element.tabIndex >= 0);
+  const rest = getFocusable(canvas).filter((element) => element.tabIndex >= 0 && element.closest(CANVAS_ITEM) === null);
+  const order = [canvas, ...blocks, ...edges, ...rest];
+  const target = event.target as HTMLElement;
+  const index = order.indexOf(target.closest<HTMLElement>(CANVAS_ITEM) ?? target);
+  const next = index < 0 ? undefined : order[index + (event.shiftKey ? -1 : 1)];
+  if (next === undefined) {
+    return false;
+  }
+  event.preventDefault();
+  next.focus();
+  return true;
+}
+
+/**
+ * Focuses a block once it is drawn: React Flow draws a new node a frame or two after the editor adds it, so this
+ * tries again on the next animation frames.
+ * @param canvas - The canvas.
+ * @param id - The node id.
+ * @param frames - How many more frames to wait at most.
+ */
+export function focusBlock(canvas: HTMLElement, id: string, frames = 10): void {
+  const element = blockElement(canvas, id);
+  if (element !== undefined) {
+    element.focus();
+  } else if (frames > 0) {
+    requestAnimationFrame(() => focusBlock(canvas, id, frames - 1));
+  }
+}
+
 /** What the canvas shortcuts act on (a subset of the React Flow instance, so tests can pass a fake). */
 export interface CanvasControls {
   zoomIn: () => void;

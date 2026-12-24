@@ -1,4 +1,4 @@
-/* Dialog component: modal, side drawers (end and start side) and bottom sheet. Tokens only. */
+/* Dialog component: modal (normal or wide), side drawers (end and start side) and bottom sheet. Tokens only. */
 
 /* ---------- dialog ---------- */
 .dialog-backdrop {
@@ -46,6 +46,10 @@
 .dialog--drawer-start {
   width: min(100%, var(--drawer-w));
   border-radius: 0;
+}
+
+.dialog--wide {
+  width: min(100%, var(--measure));
 }
 
 .dialog--sheet {

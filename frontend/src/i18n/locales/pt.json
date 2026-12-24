@@ -803,7 +803,9 @@
       "unknownBlock": "Bloco desconhecido: {ref}",
       "classes": "classes: {list}",
       "moreClasses": "+{count}",
-      "optional": "opcional"
+      "optional": "opcional",
+      "copy": "{title} (cópia)",
+      "copyNumber": "{title} (cópia {number})"
     },
     "port": {
       "tooltip": "{kind} — {description}.",
@@ -880,7 +882,8 @@
       "done": "{source} conectada a {target}.",
       "disconnect": "Desconectar",
       "current": "Conexões atuais",
-      "none": "Nenhuma porta de outro bloco combina com esta."
+      "none": "Nenhuma porta de outro bloco combina com esta.",
+      "hideOthers": "{count, plural, one {Ocultar a outra} other {Ocultar as outras}}"
     },
     "history": {
       "add": "adicionar {block}",
@@ -895,7 +898,11 @@
       "added": "{block} adicionado.",
       "disconnected": "{source} desconectada de {target}.",
       "deletedEdges": "{count, plural, one {# conexão excluída.} other {# conexões excluídas.}}",
-      "duplicated": "{count, plural, one {# bloco duplicado.} other {# blocos duplicados.}}"
+      "duplicated": "{count, plural, one {# bloco duplicado.} other {# blocos duplicados.}}",
+      "moved": "{count, plural, one {# bloco movido.} other {# blocos movidos.}}",
+      "tidied": "Blocos organizados.",
+      "undone": "Desfeito: {action}.",
+      "redone": "Refeito: {action}."
     },
     "deleted": "{count, plural, one {# bloco excluído.} other {# blocos excluídos.}}",
     "shortcuts": {

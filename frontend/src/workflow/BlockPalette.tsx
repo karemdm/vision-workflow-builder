@@ -1,11 +1,10 @@
-import { createElement, useId, useState, type ReactNode, type RefObject } from "react";
+import { createElement, useId, useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 import { Search } from "lucide-react";
 import { Badge } from "../components/Badge";
-import { Tooltip } from "../components/Tooltip";
+import { Tooltip, type TooltipPlacement } from "../components/Tooltip";
 import { blockHelp, blockIcon, blockName, searchCatalog } from "./blockCatalog";
 import { REGION_ATTRIBUTE } from "./editorKeys";
-
 import { K } from "./nodeText";
 import type { BlockType } from "./workflowApi";
 
@@ -21,23 +20,25 @@ export interface BlockPaletteProps {
   after?: string;
   /** Receives the search field, so a dialog that shows the palette can start in it. */
   searchRef?: RefObject<HTMLInputElement | null>;
+  /** Where row tooltips open: beside the rows in the side panel, below them in a dialog (so they stay inside it). */
+  tooltipPlacement?: TooltipPlacement;
 }
 
 /**
  * One palette row: icon, name, one-line purpose (full text in the tooltip) and the "Needs GPU" badge. In an editable
  * workflow a click or Enter adds the block and the row can be dragged onto the canvas; otherwise the row is a
  * disabled button that still takes focus for its tooltip.
- * @param props - The block and the add handler.
+ * @param props - The block, the add handler and where its tooltip opens.
  * @returns The row.
  */
-function PaletteRow({ block, onAdd }: { block: BlockType; onAdd?: (block: BlockType) => void }): ReactNode {
+function PaletteRow({ block, onAdd, placement }: { block: BlockType; onAdd?: (block: BlockType) => void; placement: TooltipPlacement }): ReactNode {
   const { t } = useTranslation();
   const help = blockHelp(block, t);
   const gpu = block.device === "gpu";
   const tooltip = [help, gpu ? t(`${K}.palette.needsGpuReason`) : ""].filter(Boolean).join(" ");
   return (
     <li>
-      <Tooltip label={tooltip === "" ? blockName(block, t) : tooltip} placement="right">
+      <Tooltip label={tooltip === "" ? blockName(block, t) : tooltip} placement={placement}>
         <button
           type="button"
           className="wf-palette__row"
@@ -63,18 +64,34 @@ function PaletteRow({ block, onAdd }: { block: BlockType; onAdd?: (block: BlockT
 
 /**
  * The block palette (screen spec §4.1): a search over names, purposes and port kinds, and the blocks grouped by
- * category. Rows add their block (click, Enter or drag onto the canvas); Enter in the search adds the first match.
+ * category. Rows add their block (click, Enter or drag onto the canvas); Enter in the search adds the first match and
+ * Down arrow moves to it.
  * With one block selected the palette says the new block goes after it. Quick add reuses it in a dialog.
  * @param props - The block catalog, the add handler and the selected block.
  * @returns The palette navigation region.
  */
-export function BlockPalette({ blocks, onAdd, after, searchRef }: BlockPaletteProps): ReactNode {
+export function BlockPalette({ blocks, onAdd, after, searchRef, tooltipPlacement = "right" }: BlockPaletteProps): ReactNode {
   const { t } = useTranslation();
   const [query, setQuery] = useState("");
   const searchId = useId();
+  const root = useRef<HTMLElement>(null);
   const groups = searchCatalog(blocks, query, t);
+  const onSearchKey = (event: KeyboardEvent<HTMLInputElement>): void => {
+    const first = groups[0]?.blocks[0];
+    if (event.key === "Enter" && onAdd !== undefined && first !== undefined) {
+      event.preventDefault();
+      onAdd(first);
+    } else if (event.key === "ArrowDown") {
+      // Down arrow leaves the search for the first result (quick add, screen spec §4.1).
+      const row = root.current?.querySelector<HTMLElement>(".wf-palette__row");
+      if (row !== null && row !== undefined) {
+        event.preventDefault();
+        row.focus();
+      }
+    }
+  };
   return (
-    <nav className="wf-palette" aria-label={t(`${K}.regions.palette`)} {...{ [REGION_ATTRIBUTE]: "palette" }}>
+    <nav ref={root} className="wf-palette" aria-label={t(`${K}.regions.palette`)} {...{ [REGION_ATTRIBUTE]: "palette" }}>
       <div className="wf-palette__search">
         <Search aria-hidden="true" className="wf-palette__search-icon" />
         <label htmlFor={searchId} className="visually-hidden">
@@ -88,13 +105,7 @@ export function BlockPalette({ blocks, onAdd, after, searchRef }: BlockPalettePr
           placeholder={t(`${K}.palette.search`)}
           value={query}
           onChange={(event) => setQuery(event.target.value)}
-          onKeyDown={(event) => {
-            const first = groups[0]?.blocks[0];
-            if (event.key === "Enter" && onAdd !== undefined && first !== undefined) {
-              event.preventDefault();
-              onAdd(first);
-            }
-          }}
+          onKeyDown={onSearchKey}
         />
       </div>
       {onAdd !== undefined && after !== undefined && <p className="wf-palette__after">{t(`${K}.palette.addAfter`, { block: after })}</p>}
@@ -110,7 +121,7 @@ export function BlockPalette({ blocks, onAdd, after, searchRef }: BlockPalettePr
             </h3>
             <ul className="wf-palette__list">
               {inGroup.map((block) => (
-                <PaletteRow key={block.ref} block={block} onAdd={onAdd} />
+                <PaletteRow key={block.ref} block={block} onAdd={onAdd} placement={tooltipPlacement} />
               ))}
             </ul>
           </section>

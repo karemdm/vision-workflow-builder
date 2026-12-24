@@ -145,10 +145,10 @@ export function savedPosition(ui: Record<string, unknown>): { x: number; y: numb
 
 /**
  * Estimates the drawn height of a node, so the automatic layout leaves room between rows.
- * @param node - The node.
+ * @param node - The node, or the ports of a block about to be added.
  * @returns The height in canvas units.
  */
-export function nodeHeight(node: Pick<NodeView, "inputs" | "outputs" | "classSet">): number {
+export function nodeHeight(node: { inputs: readonly unknown[]; outputs: readonly unknown[]; classSet: readonly string[] | null }): number {
   const rows = Math.max(node.inputs.length, node.outputs.length);
   return NODE_HEAD + rows * PORT_ROW + (node.classSet === null ? 0 : CLASSES_LINE);
 }

@@ -1,17 +1,15 @@
 import { useMemo, useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
-import { Link, useSearchParams } from "react-router";
+import { useSearchParams } from "react-router";
 import { ReactFlowProvider, useReactFlow } from "@xyflow/react";
-import { Blocks, Info, PanelLeftClose, PanelLeftOpen } from "lucide-react";
+import { Blocks } from "lucide-react";
 import { Button } from "../components/Button";
-import { Dialog } from "../components/Dialog";
-import { IconButton } from "../components/IconButton";
-import { pageHref } from "../navigation/pages";
 import { useProjectId } from "../navigation/useProjectId";
 import { useProject } from "../projects/useProjects";
 import { BlockPalette, type BlockPaletteProps } from "./BlockPalette";
 import { ConnectDialog, type ConnectTarget } from "./ConnectDialog";
 import { cycleRegion, editorShortcut } from "./editorKeys";
+import { EditorBanners, PaletteDialogs, PalettePanel, versionQuery } from "./EditorPanels";
 import { EditorToolbar, type ToolbarEditing } from "./EditorToolbar";
 import { GraphListView } from "./GraphListView";
 import { GATE_PORT, indexByRef } from "./blockCatalog";
@@ -20,9 +18,9 @@ import { NODE_WIDTH } from "./graphModel";
 import { K, titlesOf } from "./nodeText";
 import { PortActionsContext, type PortActions } from "./NodePort";
 import { ShortcutsDialog } from "./ShortcutsDialog";
-import { useGraphEditor, type EditAction, type GraphEditor } from "./useGraphEditor";
+import { actionText, useGraphEditor, type GraphEditor } from "./useGraphEditor";
 import { PHONE_QUERY, TABLET_QUERY, useMediaQuery } from "./useMediaQuery";
-import { PARAMS, withoutView } from "./viewport";
+import { PARAMS } from "./viewport";
 import type { BlockType, WorkflowVersion, WorkflowVersionSummary } from "./workflowApi";
 import { WorkflowCanvas } from "./WorkflowCanvas";
 
@@ -35,83 +33,6 @@ export interface WorkflowEditorProps {
   /** The saved versions, newest first (may still be loading: empty). */
   versions: readonly WorkflowVersionSummary[];
   blocks: readonly BlockType[];
-}
-
-/**
- * An information banner at the top of the editor: icon, sentence and an optional action.
- * @param props - The message and the action.
- * @returns The banner.
- */
-export function EditorBanner({ message, action }: { message: string; action?: ReactNode }): ReactNode {
-  return (
-    <div className="wf-banner" role="status">
-      <Info aria-hidden="true" className="wf-banner__icon" />
-      <p>{message}</p>
-      {action}
-    </div>
-  );
-}
-
-/**
- * The palette beside the canvas on desktops, with its hide button in the header; it collapses to a rail that only holds the button to open it again.
- * @param props - The palette.
- * @returns The side panel.
- */
-function PalettePanel({ palette }: { palette: ReactNode }): ReactNode {
-  const { t } = useTranslation();
-  const [open, setOpen] = useState(true);
-  const toggle = (
-    <IconButton
-      label={t(open ? `${K}.regions.hidePalette` : `${K}.regions.showPalette`)}
-      icon={open ? PanelLeftClose : PanelLeftOpen}
-      aria-expanded={open}
-      tooltipPlacement={open ? "bottom-end" : "right"}
-      onClick={() => setOpen(!open)}
-    />
-  );
-  return open ? (
-    <div className="wf-side">
-      <div className="wf-side__panel">
-        <div className="wf-side__head">
-          <span className="wf-side__title" aria-hidden="true">
-            {t(`${K}.regions.palette`)}
-          </span>
-          {toggle}
-        </div>
-        {palette}
-      </div>
-    </div>
-  ) : (
-    <div className="wf-side wf-side--rail">{toggle}</div>
-  );
-}
-
-/**
- * Builds the URL query that opens a version: the newest one opens as "latest" (no number), and the view of the
- * previous graph is dropped so the new one fits the screen.
- * @param current - The current query.
- * @param number - The version to open.
- * @param newest - The newest version number.
- * @returns The new query.
- */
-export function versionQuery(current: URLSearchParams, number: number, newest: number): URLSearchParams {
-  const next = withoutView(current);
-  if (number === newest) {
-    next.delete(PARAMS.version);
-  } else {
-    next.set(PARAMS.version, String(number));
-  }
-  return next;
-}
-
-/**
- * Names an edit for the undo and redo tooltips.
- * @param action - The edit, or undefined.
- * @param t - The translation function.
- * @returns The text, or undefined when there is no edit.
- */
-function actionText(action: EditAction | undefined, t: ReturnType<typeof useTranslation>["t"]): string | undefined {
-  return action === undefined ? undefined : t(`${K}.history.${action.kind}`, action.values);
 }
 
 /**
@@ -267,7 +188,7 @@ function EditorBody({ version, versions, blocks }: WorkflowEditorProps): ReactNo
           onToggleListView={toggleList}
           listOnly={phone}
           editing={toolbarEditing(editor, t)}
-          onShowShortcuts={() => setShortcuts(true)}
+          onShowShortcuts={phone ? undefined : () => setShortcuts(true)}
           compact={tablet}
         />
         <div className="wf-editor__body">
@@ -298,90 +219,5 @@ function EditorBody({ version, versions, blocks }: WorkflowEditorProps): ReactNo
         <ShortcutsDialog open={shortcuts} onClose={() => setShortcuts(false)} />
       </div>
     </PortActionsContext.Provider>
-  );
-}
-
-/** Props of {@link PaletteDialogs}. */
-interface PaletteDialogsProps {
-  /** The palette both dialogs show. */
-  palette: BlockPaletteProps;
-  /** Whether the tablet blocks drawer is open. */
-  drawer: boolean;
-  /** Whether quick add is open. */
-  quickAdd: boolean;
-  /** Closes whichever is open. */
-  onClose: () => void;
-}
-
-/**
- * The tablet blocks drawer and quick add. Both show the palette and open with the focus in its search, so typing
- * filters at once and Enter adds the first match (screen spec §4.1).
- * @param props - The palette and the open state of each dialog.
- * @returns The two dialogs.
- */
-function PaletteDialogs(props: PaletteDialogsProps): ReactNode {
-  const { palette: paletteProps, drawer, quickAdd, onClose } = props;
-  const { t } = useTranslation();
-  const search = useRef<HTMLInputElement>(null);
-  const palette = <BlockPalette {...paletteProps} searchRef={search} />;
-  return (
-    <>
-      <Dialog
-        open={drawer}
-        onClose={onClose}
-        title={t(`${K}.regions.palette`)}
-        variant="drawer-start"
-        initialFocusRef={search}
-      >
-        {palette}
-      </Dialog>
-      <Dialog open={quickAdd} onClose={onClose} title={t(`${K}.quickAdd.title`)} initialFocusRef={search}>
-        {palette}
-      </Dialog>
-    </>
-  );
-}
-
-/** Props of {@link EditorBanners}. */
-interface EditorBannersProps {
-  phone: boolean;
-  archived: boolean;
-  number: number;
-  newest: number;
-  projectId: string;
-}
-
-/**
- * The read-only banners (screen spec §3.4): phone, archived project, older version.
- * @param props - Why the workflow is read-only.
- * @returns The banners.
- */
-function EditorBanners({ phone, archived, number, newest, projectId }: EditorBannersProps): ReactNode {
-  const { t } = useTranslation();
-  const [params] = useSearchParams();
-  return (
-    <>
-      {phone && <EditorBanner message={t(`${K}.readOnly.phone`)} />}
-      {archived && (
-        <EditorBanner
-          message={t(`${K}.readOnly.archived`)}
-          action={
-            <Link className="link" to={pageHref("projectSettings", { pid: projectId })}>
-              {t(`${K}.readOnly.openSettings`)}
-            </Link>
-          }
-        />
-      )}
-      {number < newest && (
-        <EditorBanner
-          message={t(`${K}.readOnly.older`, { number, latest: newest })}
-          action={
-            <Link className="link" to={{ search: versionQuery(params, newest, newest).toString() }}>
-              {t(`${K}.readOnly.openLatest`)}
-            </Link>
-          }
-        />
-      )}
-    </>
   );
 }

@@ -36,7 +36,11 @@ describe("NodePort", () => {
     const gates = screen.getAllByRole("button", { name: "when input (boolean), not connected", hidden: true });
     expect(gates).toHaveLength(3);
     expect(gates[0]).toHaveTextContent("when (optional)");
-    expect(screen.getByRole("button", { name: "detections output (detections), not connected", hidden: true })).not.toHaveTextContent("optional");
+    const output = screen.getByRole("button", { name: "detections output (detections), not connected", hidden: true });
+    expect(output).not.toHaveTextContent("optional");
+    // Tooltips grow away from the nearest canvas edge, so the canvas does not cut them off.
+    expect(document.getElementById(connected.getAttribute("aria-describedby") ?? "")).toHaveClass("tooltip--bottom-start");
+    expect(document.getElementById(output.getAttribute("aria-describedby") ?? "")).toHaveClass("tooltip--bottom-end");
   });
 
   it("opens the connect list from a port name when editable, and not while read-only", async () => {

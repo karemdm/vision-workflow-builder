@@ -28,6 +28,29 @@ describe("WorkflowCanvas", () => {
     ]);
   });
 
+  it("tabs through the blocks in run order, then the connections, then the zoom control", async () => {
+    renderCanvas();
+    await screen.findByText("NMS", { selector: ".wf-node__title" });
+    const tab = (shiftKey = false) => {
+      fireEvent.keyDown(document.activeElement as HTMLElement, { key: "Tab", shiftKey });
+      return document.activeElement?.getAttribute("aria-label") ?? document.activeElement?.textContent;
+    };
+    canvas().focus();
+    expect([tab(), tab(), tab(), tab(), tab(), tab()]).toEqual([
+      "Class filter",
+      "Score and size filter",
+      "NMS",
+      "Class filter › detections to Score and size filter › detections",
+      "Score and size filter › detections to NMS › detections",
+      "Zoom out",
+    ]);
+    expect(tab(true)).toBe("Score and size filter › detections to NMS › detections");
+    const block = screen.getByRole("group", { name: "NMS", hidden: true });
+    block.focus();
+    fireEvent.keyDown(block, { key: "ArrowRight" });
+    expect(tab()).toBe("Class filter › detections to Score and size filter › detections");
+  });
+
   it("hides the React Flow attribution (credited in the app menu)", async () => {
     renderCanvas();
     await screen.findByText("NMS", { selector: ".wf-node__title" });
@@ -46,7 +69,9 @@ describe("WorkflowCanvas", () => {
     fireEvent.focus(canvas());
     expect(help).toHaveClass("visually-hidden");
   });
+});
 
+describe("WorkflowCanvas keyboard", () => {
   it("opens at the view of the URL and zooms with the keyboard", async () => {
     renderCanvas(undefined, { path: "/?zoom=1.5&x=100&y=50" });
     await screen.findByText("NMS", { selector: ".wf-node__title" });
@@ -112,6 +137,32 @@ describe("WorkflowCanvas editing", () => {
     fireEvent.drop(container.querySelector(".wf-canvas") as HTMLElement, { dataTransfer: { getData }, clientX: 10, clientY: 20 });
     expect(onDropBlock).toHaveBeenCalledTimes(calls);
     expect(onDropBlock.mock.calls.map((call: unknown[]) => call[0])).toEqual(Array.from({ length: calls }, () => "nms@1"));
+  });
+
+  it("moves the focus to the first copy after Ctrl+D, titled so it can be told from the original", async () => {
+    renderCanvas(undefined, { editable: true });
+    await screen.findByText("NMS", { selector: ".wf-node__title" });
+    act(() => {
+      lastEditor.current?.setSelection({ nodes: new Set(["n"]), edges: new Set() });
+    });
+    const node = screen.getByRole("group", { name: "NMS", hidden: true });
+    node.focus();
+    fireEvent.keyDown(node, { key: "d", code: "KeyD", ctrlKey: true });
+    await waitFor(() => expect(document.activeElement).toHaveAttribute("data-id", "n_2"));
+    expect(document.activeElement).toHaveAccessibleName("NMS (copy), NMS");
+  });
+
+  it("announces a keyboard move politely, never through React Flow's own English message", async () => {
+    renderCanvas(undefined, { editable: true });
+    await screen.findByText("NMS", { selector: ".wf-node__title" });
+    act(() => {
+      lastEditor.current?.setSelection({ nodes: new Set(["n"]), edges: new Set() });
+    });
+    const node = screen.getByRole("group", { name: "NMS", hidden: true });
+    node.focus();
+    fireEvent.keyDown(node, { key: "ArrowDown" });
+    await waitFor(() => expect(lastEditor.current?.announcement).toBe("Moved 1 block."));
+    expect(document.querySelector("[aria-live='assertive']")?.textContent).toBe("");
   });
 
   it("leaves the editing keys alone while read-only", async () => {

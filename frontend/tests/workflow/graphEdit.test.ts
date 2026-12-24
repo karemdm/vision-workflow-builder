@@ -108,19 +108,24 @@ describe("snap and freeSpot", () => {
     expect(snap({ x: 13, y: -3 })).toEqual({ x: 16, y: -0 });
   });
 
-  it("moves off spots that are taken", () => {
-    expect(freeSpot(DOC, { x: 2, y: 1 })).toEqual({ x: 24, y: 24 });
-    expect(freeSpot(DOC, { x: 100, y: 100 })).toEqual({ x: 104, y: 104 });
+  it.each([
+    ["is free", { x: 248, y: 2 }, { x: 248, y: 0 }],
+    ["starts on a block", { x: 2, y: 1 }, { x: 144, y: 144 }],
+    ["only overlaps a block's box", { x: 100, y: 100 }, { x: 128, y: 128 }],
+  ])("keeps a spot that %s clear of the other blocks' boxes", (_case, point, spot) => {
+    // NMS at (0, 0) is 240 × 128 units: a new NMS moves down and right by 24 until its box clears that one.
+    const single = workflowDocument([node("a", "nms@1", { ui: { position: { x: 0, y: 0 } } })]);
+    expect(freeSpot(single, CATALOG, point, block())).toEqual(spot);
   });
 });
 
 describe("addNode", () => {
   it("adds a block with a free id at a free spot, with no class for a class slot", () => {
-    const { document, id } = addNode(DOC, SEGMENT, { x: 320, y: 0 });
+    const { document, id } = addNode(DOC, BLOCKS, SEGMENT, { x: 0, y: 400 });
     expect(id).toBe("segment");
-    expect(document.nodes.at(-1)).toEqual({ id: "segment", block: "segment@1", params: {}, class_set: [], ui: { position: { x: 344, y: 24 } } });
-    expect(addNode(document, SEGMENT, { x: 0, y: 400 }).id).toBe("segment_2");
-    expect(addNode(DOC, IMAGE, { x: 0, y: 400 }).document.nodes.at(-1)?.class_set).toBeNull();
+    expect(document.nodes.at(-1)).toEqual({ id: "segment", block: "segment@1", params: {}, class_set: [], ui: { position: { x: 0, y: 400 } } });
+    expect(addNode(document, BLOCKS, SEGMENT, { x: 0, y: 800 }).id).toBe("segment_2");
+    expect(addNode(DOC, BLOCKS, IMAGE, { x: 0, y: 400 }).document.nodes.at(-1)?.class_set).toBeNull();
   });
 });
 
@@ -143,7 +148,8 @@ describe("duplicateNodes", () => {
       ["g_2", { x: 344, y: 24 }],
     ]);
     expect(document.edges.at(-1)).toEqual({ id: "i-g_copy", source: { node: "i_2", port: "image" }, target: { node: "g_2", port: "image" } });
-    expect(duplicateNodes(CHAIN, new Set(["n"])).document.nodes.at(-1)?.ui.position).toEqual({ x: 24, y: 24 });
+    expect(document.nodes.at(-1)?.ui.label).toBeUndefined();
+    expect(duplicateNodes(CHAIN, new Set(["n"]), new Map([["n", "NMS (copy)"]])).document.nodes.at(-1)?.ui).toEqual({ position: { x: 24, y: 24 }, label: "NMS (copy)" });
   });
 });
 
@@ -166,12 +172,12 @@ describe("addAfter", () => {
   it("places the block to the right and connects the one free compatible pair", () => {
     const result = addAfter(DOC, BLOCKS, block({ type: "class_filter" }), "g");
     expect(result.connected).toBe(true);
-    expect(result.document.nodes.at(-1)?.ui.position).toEqual({ x: 664, y: 24 });
+    expect(result.document.nodes.at(-1)?.ui.position).toEqual({ x: 784, y: 144 });
     expect(result.document.edges.at(-1)).toMatchObject({ source: { node: "g", port: "instances" }, target: { node: result.id, port: "detections" } });
   });
 
   it("leaves the block unconnected without exactly one pair", () => {
     expect(addAfter(DOC, BLOCKS, IMAGE, "n").connected).toBe(false);
-    expect(addAfter(DOC, BLOCKS, IMAGE, "ghost").document.nodes.at(-1)?.ui.position).toEqual({ x: 344, y: 24 });
+    expect(addAfter(DOC, BLOCKS, IMAGE, "ghost").document.nodes.at(-1)?.ui.position).toEqual({ x: 464, y: 144 });
   });
 });

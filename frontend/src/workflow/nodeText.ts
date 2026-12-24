@@ -64,6 +64,29 @@ export function titlesOf(nodes: readonly NodeView[], t: TFunction): Record<strin
 }
 
 /**
+ * The titles of the copies of some nodes, so a screen reader can tell each copy from its original: "NMS (copy)", then
+ * "NMS (copy 2)" when that title is taken.
+ * @param nodes - Every node.
+ * @param ids - The nodes being copied.
+ * @param t - The translation function.
+ * @returns The title of each copy, by the id of its original.
+ */
+export function copyLabels(nodes: readonly NodeView[], ids: ReadonlySet<string>, t: TFunction): Map<string, string> {
+  const taken = new Set(nodes.map((node) => nodeTitle(node, t)));
+  const labels = new Map<string, string>();
+  for (const node of nodes.filter((candidate) => ids.has(candidate.id))) {
+    const title = nodeTitle(node, t);
+    let label = t(`${K}.node.copy`, { title });
+    for (let number = 2; taken.has(label); number += 1) {
+      label = t(`${K}.node.copyNumber`, { title, number });
+    }
+    taken.add(label);
+    labels.set(node.id, label);
+  }
+  return labels;
+}
+
+/**
  * Names the far end of a connection: "Block › port".
  * @param link - The other end.
  * @param titles - Titles of the nodes.

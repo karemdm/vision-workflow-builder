@@ -1,7 +1,18 @@
 import { describe, expect, it } from "vitest";
 import { createI18n } from "../../src/i18n/i18n";
 import { buildGraph, type PortView } from "../../src/workflow/graphModel";
-import { blockTypeName, categoryName, connectReason, joinList, linkText, nodeTitle, portLabel, portTooltip, titlesOf } from "../../src/workflow/nodeText";
+import {
+  blockTypeName,
+  categoryName,
+  connectReason,
+  copyLabels,
+  joinList,
+  linkText,
+  nodeTitle,
+  portLabel,
+  portTooltip,
+  titlesOf,
+} from "../../src/workflow/nodeText";
 import { CATALOG, node, workflowDocument } from "../helpers/workflow";
 
 const en = createI18n("en").t;
@@ -27,6 +38,11 @@ describe("node names", () => {
 
   it("lists every title by node id", () => {
     expect(titlesOf([known, labelled].filter((view) => view !== undefined), en)).toEqual({ k: "NMS", l: "Cars only" });
+  });
+
+  it("titles copies after their original, numbered when the title is taken", () => {
+    const views = buildGraph(workflowDocument([node("a", "nms@1"), node("b", "nms@1", { ui: { label: "NMS (copy)" } }), node("c", "class_filter@1")]), CATALOG).nodes;
+    expect(copyLabels(views, new Set(["a", "c"]), en)).toEqual(new Map([["a", "NMS (copy 2)"], ["c", "Class filter (copy)"]]));
   });
 });
 

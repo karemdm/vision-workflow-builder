@@ -31,6 +31,11 @@
   cursor: pointer;
 }
 
+/* ---------- canvas: Shift+click selects blocks, never the page text ---------- */
+.wf-canvas {
+  user-select: none;
+}
+
 /* ---------- edges: focus and selection (screen spec §5) ---------- */
 .wf-canvas .react-flow__edge:focus-visible .react-flow__edge-path {
   stroke: var(--focus-ring);
@@ -50,6 +55,11 @@
 
 .wf-palette__row[draggable="true"] {
   cursor: grab;
+}
+
+/* In the drawer and quick add, row tooltips open below the rows and never get wider than them (no side scroll). */
+.wf-palette .tooltip--bottom-start {
+  max-width: 100%;
 }
 
 /* ---------- "More actions" menu of the toolbar on tablets ---------- */
@@ -88,8 +98,9 @@
   cursor: pointer;
 }
 
+/* :focus too: a click on the menu button focuses the first item by script, which :focus-visible does not match. */
 .wf-more__item:hover,
-.wf-more__item:focus-visible {
+.wf-more__item:focus {
   background: var(--bg-hover);
 }
 
@@ -155,6 +166,12 @@
 
 .wf-connect__other {
   color: var(--text-2);
+}
+
+.wf-connect__heading {
+  margin: 0 0 var(--space-1);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
 }
 
 .wf-connect__toggle {

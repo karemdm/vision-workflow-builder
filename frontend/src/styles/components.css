@@ -141,6 +141,11 @@
   left: 0;
 }
 
+.tooltip--bottom-start {
+  top: calc(100% + var(--space-1));
+  left: 0;
+}
+
 .tooltip--bottom-end {
   top: calc(100% + var(--space-1));
   right: 0;
