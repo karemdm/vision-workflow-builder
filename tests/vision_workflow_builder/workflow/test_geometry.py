@@ -176,6 +176,27 @@ def test_box_measures_and_overlaps() -> None:
     assert first.intersection_over_smaller(Box(10, 0, 20, 10)) == 0.0
 
 
+@pytest.mark.parametrize(
+    ("first", "second", "expected"),
+    [
+        ((0, 0, 10, 10), (0, 0, 10, 10), 1.0),
+        ((0, 0, 10, 10), (10, 0, 20, 10), 0.0),
+        ((0, 0, 10, 10), (10, 10, 20, 20), 0.0),
+        ((0, 0, 10, 10), (30, 30, 40, 40), 0.0),
+        ((0, 0, 10, 10), (2, 2, 7, 7), 0.25),
+        ((0, 0, 10, 10), (5, 5, 5, 5), 0.0),
+        ((5, 5, 5, 5), (5, 5, 5, 5), 0.0),
+        ((0, 0, 10, 10), (5, 0, 15, 10), 50 / 150),
+    ],
+)
+def test_box_iou_is_symmetric_and_handles_degenerate_boxes(
+    first: tuple[float, ...], second: tuple[float, ...], expected: float
+) -> None:
+    """Identical, touching, disjoint, contained and zero-area boxes, in both argument orders."""
+    assert Box(*first).iou(Box(*second)) == pytest.approx(expected)
+    assert Box(*second).iou(Box(*first)) == pytest.approx(expected)
+
+
 def test_box_rejects_inverted_and_bad_sequences() -> None:
     """Inverted boxes and wrong lengths are refused; touching boxes do not intersect."""
     with pytest.raises(GeometryError):

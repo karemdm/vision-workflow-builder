@@ -5,6 +5,7 @@ import pytest
 from tests.fixtures.workflow.detections import CONTEXT, det, value
 
 from vision_workflow_builder.workflow.blocks.score_size_filter import ScoreSizeFilter
+from vision_workflow_builder.workflow.geometry import TransformChain, resize_step
 from vision_workflow_builder.workflow.ports import DetectionsValue
 
 BLOCK = ScoreSizeFilter()
@@ -33,7 +34,11 @@ def kept(params: dict[str, float], *items: object) -> list[str | None]:
         ({"min_area": 100}, (0, 0, 10, 9), 1.0, False),
         ({"max_area": 100}, (0, 0, 10, 10), 1.0, True),
         ({"max_area": 100}, (0, 0, 11, 10), 1.0, False),
-        ({"max_area": 0}, (5, 5, 5, 5), 1.0, True),
+        ({"max_area": 0, "drop_empty": False}, (5, 5, 5, 5), 1.0, True),
+        ({"max_area": 0}, (5, 5, 5, 5), 1.0, False),
+        ({}, (5, 5, 5, 9), 1.0, False),
+        ({}, (5, 5, 9, 5), 1.0, False),
+        ({"drop_empty": False}, (5, 5, 5, 5), 1.0, True),
     ],
 )
 def test_every_bound_is_inclusive(
@@ -68,3 +73,14 @@ def test_bad_parameters_are_refused(params: dict[str, float]) -> None:
     """Out-of-range or unknown parameters fail validation."""
     with pytest.raises(pydantic.ValidationError):
         BLOCK.parse_params(params)
+
+
+@pytest.mark.parametrize(("measure_in", "expected"), [("original", ["x"]), ("box", []), (None, ["x"])])
+def test_sizes_are_measured_in_the_chosen_frame(measure_in: str | None, expected: list[str]) -> None:
+    """A 10x10 box in a half-size frame is 20x20 (area 400) in the original; original is the default."""
+    half = TransformChain((resize_step(100, 100, 50, 50),))
+    item = det((0, 0, 10, 10), region="x").model_copy(update={"transform": half})
+    params: dict[str, object] = {"min_area": 300, "min_width": 15, "min_height": 15}
+    if measure_in is not None:
+        params["measure_in"] = measure_in
+    assert kept(params, item) == expected  # type: ignore[arg-type]

@@ -1,0 +1,1 @@
+NMS is much faster on thousands of boxes and compares boxes of different tiles in the original frame; the score/size filter measures in the original frame by default (`measure_in`) and drops zero-area boxes by default (`drop_empty`).

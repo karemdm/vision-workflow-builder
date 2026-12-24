@@ -1,10 +1,14 @@
 """Tests for vision_workflow_builder.workflow.blocks.class_filter."""
 
 import pytest
+from tests.fixtures.workflow.blocks import FakeDetect, ImageInput, Slice, edge, make_catalog, node
 from tests.fixtures.workflow.detections import CONTEXT, det, value
 
+from vision_workflow_builder.workflow.blocks import builtin_registry
 from vision_workflow_builder.workflow.blocks.class_filter import ClassFilter
+from vision_workflow_builder.workflow.graph import Workflow
 from vision_workflow_builder.workflow.ports import DetectionsValue
+from vision_workflow_builder.workflow.validation import validate_workflow
 
 BLOCK = ClassFilter()
 ITEMS = (det(class_id="car", region="a"), det(class_id="person", region="b"), det(class_id="car", region="c"))
@@ -50,3 +54,31 @@ def test_empty_selection_is_a_rule_violation() -> None:
     """At least one class must be chosen."""
     assert BLOCK.validate(BLOCK.parse_params({}), CONTEXT)[0].message == "choose at least one class"
     assert BLOCK.validate(BLOCK.parse_params({"classes": ["car"]}), CONTEXT) == []
+
+
+@pytest.mark.parametrize("mode", ["keep", "drop"])
+def test_class_missing_from_the_catalog_is_an_error_in_both_modes(mode: str) -> None:
+    """An unknown or archived class id is reported by validation, never silently matched.
+
+    The project catalog handed to validation lists active classes only, so an archived id is
+    simply absent from it, exactly like an id that never existed.
+    """
+    registry = builtin_registry()
+    for block in (ImageInput(), Slice(), FakeDetect()):
+        registry.register(block)
+    workflow = Workflow(
+        nodes=(
+            node("in", "image_input@1"),
+            node("slice", "slice@1"),
+            node("det", "fake_detect@1", class_set=("car", "person")),
+            node("cf", "class_filter@1", {"classes": ["car", "archived"], "mode": mode}),
+        ),
+        edges=(
+            edge("e1", "in.image", "slice.image"),
+            edge("e2", "slice.tiles", "det.tiles"),
+            edge("e3", "det.detections", "cf.detections"),
+        ),
+    )
+    issues = validate_workflow(workflow, registry, make_catalog())
+    assert [(issue.code.value, issue.node_id) for issue in issues] == [("workflow_unknown_class", "cf")]
+    assert "'archived'" in issues[0].message

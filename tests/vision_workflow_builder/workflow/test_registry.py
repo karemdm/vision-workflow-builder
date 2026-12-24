@@ -117,7 +117,11 @@ def test_registry_lists_the_builtin_blocks_and_is_independent() -> None:
 
 
 def test_blocks_run_in_the_engine() -> None:
-    """A chain of the blocks runs and thins the detections."""
+    """A chain of the blocks runs; the fake detector's one box per tile lands in four distinct places.
+
+    The box is the same in every tile frame, so NMS in the tile frame would keep one of them; in the
+    original image the four boxes do not overlap and all stay.
+    """
     registry = builtin_registry()
     for block in (ImageInput(), Slice(), FakeDetect()):
         registry.register(block)
@@ -126,7 +130,7 @@ def test_blocks_run_in_the_engine() -> None:
         workflow, registry, make_catalog(), {"in": image_source()}, model_versions=model_versions(workflow)
     )
     out = result.outputs["nms"]["detections"]
-    assert isinstance(out, DetectionsValue) and len(out.items) == 1
+    assert isinstance(out, DetectionsValue) and len(out.items) == 4
     assert out.items[0].class_id == "car"
 
 
