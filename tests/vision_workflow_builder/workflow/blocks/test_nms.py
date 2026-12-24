@@ -1,11 +1,15 @@
 """Tests for vision_workflow_builder.workflow.blocks.nms."""
 
+import random
+import time
+
 import pydantic
 import pytest
 from tests.fixtures.workflow.detections import CONTEXT, det, value
 
-from vision_workflow_builder.workflow.blocks.nms import Nms
-from vision_workflow_builder.workflow.ports import DetectionsValue
+from vision_workflow_builder.workflow.blocks.nms import Nms, NmsParams, suppress
+from vision_workflow_builder.workflow.geometry import Box, TransformChain, crop_step, resize_step
+from vision_workflow_builder.workflow.ports import Detection, DetectionsValue
 
 BLOCK = Nms()
 BASE = (0, 0, 10, 10)
@@ -78,3 +82,62 @@ def test_bad_parameters_are_refused(params: dict[str, float]) -> None:
     """Out-of-range or unknown parameters fail validation."""
     with pytest.raises(pydantic.ValidationError):
         BLOCK.parse_params(params)
+
+
+def test_boxes_of_different_frames_are_compared_in_the_original_image() -> None:
+    """The same tile-frame box in two tiles does not collide; the same place in the original does."""
+    tile = TransformChain((crop_step(100, 0),))
+    in_tile = det(BASE, score=0.9, region="tile").model_copy(update={"transform": tile})
+    same_pixels_elsewhere = det(BASE, score=0.8, region="origin")
+    same_place = det((100, 0, 110, 10), score=0.7, region="dup")
+    assert kept({}, in_tile, same_pixels_elsewhere, same_place) == ["tile", "origin"]
+
+
+def test_scaled_frames_are_compared_in_the_original_image() -> None:
+    """A half-size frame box of 5x5 covers the same original area as a 10x10 box."""
+    small = det((0, 0, 5, 5), score=0.9, region="small").model_copy(
+        update={"transform": TransformChain((resize_step(10, 10, 5, 5),))}
+    )
+    assert kept({}, small, det(BASE, score=0.8, region="big")) == ["small"]
+
+
+def test_huge_boxes_outside_the_grid_still_suppress_each_other() -> None:
+    """Boxes far larger than the typical one are checked against every other box."""
+    specks = [det((x * 5, 0, x * 5 + 1, 1), score=0.1, region=f"s{x}") for x in range(100)]
+    big, near_copy = (
+        det((0, 0, 2000, 2000), score=0.9, region="big"),
+        det((0, 0, 1990, 1990), score=0.8, region="copy"),
+    )
+    result = kept({}, *specks, near_copy, big)
+    assert result[-1] == "big"
+    assert "copy" not in result
+
+
+def reference(items: tuple[Detection, ...], params: NmsParams) -> list[int]:
+    """Brute-force greedy NMS with ``Box.iou``; returns the kept indices in input order."""
+    kept: list[int] = []
+    for index in sorted(range(len(items)), key=lambda i: -items[i].score):
+        if all(
+            items[index].box.iou(items[other].box) <= params.iou_threshold
+            for other in kept
+            if params.class_agnostic or items[other].class_id == items[index].class_id
+        ):
+            kept.append(index)
+    return sorted(kept)
+
+
+@pytest.mark.parametrize("params", [NmsParams(), NmsParams(class_agnostic=True, iou_threshold=0.3)])
+def test_thousands_of_random_boxes_match_brute_force_and_stay_fast(params: NmsParams) -> None:
+    """3,000 boxes (tied scores, zero-area and a few huge boxes) keep the brute-force set, under 2 s."""
+    rng = random.Random(7)
+    items = []
+    for number in range(3000):
+        x, y = rng.uniform(0, 2000), rng.uniform(0, 2000)
+        side = rng.uniform(300, 900) if number % 150 == 0 else rng.uniform(0, 80)
+        box = Box(x, y, x + side, y + rng.uniform(0, 80) * (number % 97 != 0))
+        items.append(Detection(box=box, class_id=rng.choice("abc"), score=round(rng.random(), 2)))
+    found = tuple(items)
+    start = time.perf_counter()
+    result = suppress(found, params)
+    assert time.perf_counter() - start < 2.0
+    assert list(result) == [found[index] for index in reference(found, params)]

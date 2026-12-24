@@ -51,6 +51,9 @@ class ClassFilter(BlockType[ClassFilterParams]):
     def referenced_classes(self, params: ClassFilterParams) -> frozenset[str]:
         """Return the chosen classes, which must reach the block.
 
+        Validation refuses ids missing from the project catalog (unknown or archived) in both
+        modes, so ``run`` never has to guess what such an id means.
+
         Args:
             params: Validated parameters.
 

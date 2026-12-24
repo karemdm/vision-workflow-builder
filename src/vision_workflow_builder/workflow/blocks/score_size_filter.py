@@ -1,14 +1,19 @@
 """Score, size and area filter block: drop weak, tiny or huge detections.
 
-Sizes are measured in the frame of each detection's box (a tile frame before Stitch, the original
-image after it), in pixels of that frame.
+Sizes are measured in pixels of the original image by default (``measure_in: original``), so the
+same object passes or fails the same way before and after Stitch; ``box`` measures in the frame of
+each detection's box (a tile frame before Stitch). Degenerate boxes (zero width or height) are
+dropped unless ``drop_empty`` is off.
 """
 
 from collections.abc import Mapping
+from enum import StrEnum
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from vision_workflow_builder.workflow.blocks.frames import original_boxes
 from vision_workflow_builder.workflow.errors import ValidationIssue, WorkflowErrorCode
+from vision_workflow_builder.workflow.geometry import Box
 from vision_workflow_builder.workflow.ports import Detection, DetectionsValue, PortKind, PortValueBase
 from vision_workflow_builder.workflow.spec import (
     BlockCategory,
@@ -18,6 +23,13 @@ from vision_workflow_builder.workflow.spec import (
     BlockType,
     PortSpec,
 )
+
+
+class MeasureIn(StrEnum):
+    """The frame in which width, height and area are measured."""
+
+    BOX = "box"
+    ORIGINAL = "original"
 
 
 class ScoreSizeFilterParams(BaseModel):
@@ -31,6 +43,10 @@ class ScoreSizeFilterParams(BaseModel):
         max_height: Tallest box kept; ``None`` for no limit.
         min_area: Smallest box area kept.
         max_area: Largest box area kept; ``None`` for no limit.
+        measure_in: ``original`` measures width, height and area in pixels of the original image
+            (the box mapped back through its transform); ``box`` measures in the box's own frame.
+        drop_empty: Drop boxes with zero width or height, which carry no object; on by default so
+            the all-default filter does not pass degenerate boxes. Turn it off to keep them.
     """
 
     model_config = ConfigDict(extra="forbid")
@@ -41,6 +57,8 @@ class ScoreSizeFilterParams(BaseModel):
     max_height: float | None = Field(default=None, ge=0.0)
     min_area: float = Field(default=0.0, ge=0.0)
     max_area: float | None = Field(default=None, ge=0.0)
+    measure_in: MeasureIn = MeasureIn.ORIGINAL
+    drop_empty: bool = True
 
 
 def within(value: float, low: float, high: float | None) -> bool:
@@ -57,19 +75,20 @@ def within(value: float, low: float, high: float | None) -> bool:
     return value >= low and (high is None or value <= high)
 
 
-def passes(item: Detection, params: ScoreSizeFilterParams) -> bool:
+def passes(item: Detection, box: Box, params: ScoreSizeFilterParams) -> bool:
     """Tell whether a detection satisfies every bound.
 
     Args:
-        item: Detection to test.
+        item: Detection to test (its score is used).
+        box: The detection's box in the frame chosen by ``measure_in``.
         params: Validated parameters.
 
     Returns:
         ``True`` when the detection is kept.
     """
-    box = item.box
     return (
         item.score >= params.min_score
+        and not (params.drop_empty and (box.width == 0.0 or box.height == 0.0))
         and within(box.width, params.min_width, params.max_width)
         and within(box.height, params.min_height, params.max_height)
         and within(box.area, params.min_area, params.max_area)
@@ -125,6 +144,9 @@ class ScoreSizeFilter(BlockType[ScoreSizeFilterParams]):
         """
         found = inputs["detections"]
         assert isinstance(found, DetectionsValue)
-        return {
-            "detections": DetectionsValue(items=tuple(item for item in found.items if passes(item, params)))
-        }
+        if params.measure_in is MeasureIn.ORIGINAL:
+            boxes = original_boxes(found.items)
+        else:
+            boxes = [item.box for item in found.items]
+        kept = tuple(item for item, box in zip(found.items, boxes, strict=True) if passes(item, box, params))
+        return {"detections": DetectionsValue(items=kept)}
