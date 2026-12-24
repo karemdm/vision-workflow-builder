@@ -3,9 +3,9 @@
 import argparse
 from collections.abc import Sequence
 
-import uvicorn
 from pydantic import ValidationError
 
+from vision_workflow_builder.cli.server import port_in_use, run_server
 from vision_workflow_builder.core.config import load_settings, with_overrides
 from vision_workflow_builder.core.logging import setup_logging
 from vision_workflow_builder.core.version import resolve_version
@@ -29,6 +29,12 @@ def build_parser() -> argparse.ArgumentParser:
     serve.add_argument("--port", type=int, help="TCP port (default 8765)")
     serve.add_argument("--workspace", help="Workspace folder")
     serve.add_argument("--log-level", help="CRITICAL, ERROR, WARNING, INFO or DEBUG")
+    serve.add_argument(
+        "--access-log",
+        action="store_const",
+        const=True,
+        help="Log every HTTP request (off by default; also VWB_ACCESS_LOG=1)",
+    )
     serve.set_defaults(handler=run_serve)
     return parser
 
@@ -49,16 +55,24 @@ def run_serve(arguments: argparse.Namespace) -> int:
             port=arguments.port,
             workspace_dir=arguments.workspace,
             log_level=arguments.log_level,
+            access_log=arguments.access_log,
         )
     except ValidationError as error:
         print(f"Invalid settings: {error}")
         return 2
+    if port_in_use(settings.host, settings.port):
+        print(
+            f"Port {settings.port} is already in use on {settings.host}: another server may still be "
+            "running. Stop it or choose another port with --port."
+        )
+        return 2
     setup_logging(settings.log_level, json_lines=settings.log_json)
-    uvicorn.run(
+    run_server(
         create_app(settings, runtime=True),
         host=settings.host,
         port=settings.port,
         log_level=settings.log_level.lower(),
+        access_log=settings.access_log,
         timeout_graceful_shutdown=SHUTDOWN_GRACE_SECONDS,
     )
     return 0

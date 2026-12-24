@@ -128,6 +128,11 @@
   transform: translateX(-50%);
 }
 
+.tooltip--bottom-end {
+  top: calc(100% + var(--space-1));
+  right: 0;
+}
+
 .tooltip--right {
   left: calc(100% + var(--space-2));
   top: 50%;

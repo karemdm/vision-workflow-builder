@@ -1,6 +1,6 @@
 import type { ButtonHTMLAttributes, ReactNode } from "react";
 import type { LucideIcon } from "lucide-react";
-import { Tooltip } from "./Tooltip";
+import { Tooltip, type TooltipPlacement } from "./Tooltip";
 
 /** Props of {@link IconButton}. */
 export interface IconButtonProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, "children" | "aria-label"> {
@@ -9,7 +9,7 @@ export interface IconButtonProps extends Omit<ButtonHTMLAttributes<HTMLButtonEle
   icon: LucideIcon;
   /** Show the label as a tooltip on hover and focus (default true). */
   showTooltip?: boolean;
-  tooltipPlacement?: "right" | "bottom";
+  tooltipPlacement?: TooltipPlacement;
   /** Extra content drawn over the icon, such as a count badge. */
   adornment?: ReactNode;
 }

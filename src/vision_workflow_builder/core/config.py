@@ -10,6 +10,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 APP_NAME = "vision-workflow-builder"
 ENV_PREFIX = "VWB_"
+TRUE_WORDS = frozenset({"1", "true", "yes", "on"})
 DEFAULT_HOST = "127.0.0.1"
 DEFAULT_PORT = 8765
 LOCAL_HOSTS: tuple[str, ...] = ("localhost", "127.0.0.1", "::1")
@@ -54,6 +55,7 @@ class Settings(BaseModel):
         allowed_hosts: Host names accepted by the host/origin guard.
         log_level: Minimum log level.
         log_json: Write logs as JSON lines.
+        access_log: Log every HTTP request (off by default).
     """
 
     model_config = ConfigDict(frozen=True, extra="forbid")
@@ -64,6 +66,7 @@ class Settings(BaseModel):
     allowed_hosts: tuple[str, ...] = LOCAL_HOSTS
     log_level: LogLevel = "INFO"
     log_json: bool = False
+    access_log: bool = False
 
     @field_validator("log_level", mode="before")
     @classmethod
@@ -199,9 +202,10 @@ def load_settings(environ: Mapping[str, str] | None = None) -> Settings:
     hosts = variables.get(f"{ENV_PREFIX}ALLOWED_HOSTS")
     if hosts:
         values["allowed_hosts"] = tuple(item.strip() for item in hosts.split(",") if item.strip())
-    flag = variables.get(f"{ENV_PREFIX}LOG_JSON")
-    if flag:
-        values["log_json"] = flag.strip().lower() in {"1", "true", "yes", "on"}
+    for field in ("log_json", "access_log"):
+        flag = variables.get(f"{ENV_PREFIX}{field.upper()}")
+        if flag:
+            values[field] = flag.strip().lower() in TRUE_WORDS
     return Settings.model_validate(values)
 
 
