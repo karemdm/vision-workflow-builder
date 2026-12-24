@@ -512,7 +512,7 @@ The **Test on a sample** tab of the bottom panel:
 
 ## 7. Copy (en / pt)
 
-pt keeps English technical terms untranslated: workflow, block, NMS, SAHI, crop, embedding, score,
+pt keeps English technical terms untranslated ("block" is "bloco" in pt, see §13): workflow, NMS, SAHI, crop, embedding, score,
 port kind names. Keys live under
 `workflowEditor.*` in `frontend/src/i18n/locales/{en,pt}.json`. Placeholders use ICU.
 
@@ -826,19 +826,16 @@ Common to every PR:
 Also noted from 01-product §7: drag-to-connect with compatibility checks (Roboflow, NVIDIA Graph
 Composer).
 
-## 13. Open questions for the product owner
+## 13. Product decisions (2026-12-24)
 
-- **Q1** pt glossary: the current pt strings say "bloco/blocos" (9 places); this spec writes
-  "block" untranslated as asked. Keep "block" and change the existing strings, or keep "bloco"?
-- **Q2** Saving an invalid graph: this spec refuses it (every saved version can run; the device
-  draft keeps work in progress). Alternative: allow saving with a "has issues" mark.
-- **Q3** Save conflict needs `base_number` in the save request and a `409 workflow_version_conflict`
-  answer (small backend change in #63).
-- **Q4** Test on a sample of an **unsaved** draft: the runner today runs saved versions. Allow the
-  server to validate and send an unsaved document with its hash (07-block-execution allows it), or
-  require saving before testing (simpler, but many throwaway versions)? The spec assumes the first.
-- **Q5** The *Test on a sample* tab: make it open the editor with the test panel (one place, as
-  here), or keep a separate page for testing several items?
-- **Q6** Graph library: D3 names React Flow (`@xyflow/react`, MIT) but it is not installed; adding it
-  (and a layout library for Tidy up, e.g. `@dagrejs/dagre`, MIT, or ELK, EPL-2.0) needs approval.
-- **Q7** Block catalog endpoint for #62 (§10) — add it inside #62 or as its own small backend issue?
+- **Q1** pt copy says **"bloco/blocos"** (a common word, not a technical term). Technical terms stay
+  in English: workflow, NMS, SAHI, crop, embedding, score. Where this spec writes "block" in pt copy,
+  read "bloco".
+- **Q2** Saving an invalid graph is **refused** until the issues are fixed; the browser draft keeps the work.
+- **Q3** Save sends `base_number`; a newer version answers `409 workflow_version_conflict` (backend part of #63).
+- **Q4** Test on a sample **may run an unsaved draft**: the server validates it and sends the document
+  and its hash to the worker (07-block-execution.md); no version is created.
+- **Q5** The *Test on a sample* tab opens the editor with the test panel (one place).
+- **Q6** Approved: React Flow (`@xyflow/react`, MIT) for the canvas and `@dagrejs/dagre` (MIT) for
+  Tidy up, with bounded versions.
+- **Q7** The block catalog endpoint is its own backend issue, #80, and lands before the canvas uses it.
