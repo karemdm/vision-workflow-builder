@@ -1,11 +1,11 @@
 import { fireEvent, screen, within } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
-import { BlockPalette } from "../../src/workflow/BlockPalette";
+import { describe, expect, it, vi } from "vitest";
+import { BLOCK_DRAG_TYPE, BlockPalette } from "../../src/workflow/BlockPalette";
 import { renderWithProviders } from "../helpers/render";
 import { CATALOG, block } from "../helpers/workflow";
 
 describe("BlockPalette", () => {
-  it("groups the blocks by category with their purpose, as rows that cannot add yet", () => {
+  it("groups the blocks by category with their purpose, as rows that cannot add while read-only", () => {
     renderWithProviders(<BlockPalette blocks={CATALOG} />, { language: "pt" });
     const palette = screen.getByRole("navigation", { name: "Blocos" });
     expect(palette).toHaveAttribute("data-wf-region", "palette");
@@ -13,7 +13,28 @@ describe("BlockPalette", () => {
     const rows = within(logic).getAllByRole("button");
     expect(rows.map((row) => row.querySelector(".wf-palette__name")?.textContent)).toEqual(["Filtro de classe", "NMS", "Filtro de score e tamanho"]);
     expect(rows[0]).toHaveAttribute("aria-disabled", "true");
-    expect(rows[0]).toHaveAccessibleDescription(/^Mantém ou descarta .* Adicionar blocos chega/);
+    expect(rows[0]).toHaveAccessibleDescription(/^Mantém ou descarta /);
+    expect(rows[0]).toHaveAttribute("draggable", "false");
+  });
+
+  it("adds a block by click, by Enter in the search, and by dragging it", () => {
+    const onAdd = vi.fn();
+    renderWithProviders(<BlockPalette blocks={CATALOG} onAdd={onAdd} after="Detect" />);
+    expect(screen.getByText("Add after Detect")).toBeInTheDocument();
+    const row = screen.getByRole("button", { name: /^NMS/ });
+    expect(row).toHaveAttribute("aria-disabled", "false");
+    fireEvent.click(row);
+    expect(onAdd).toHaveBeenLastCalledWith(CATALOG[1]);
+    const search = screen.getByRole("searchbox", { name: "Search blocks" });
+    fireEvent.change(search, { target: { value: "Score and size" } });
+    fireEvent.keyDown(search, { key: "Enter" });
+    expect(onAdd).toHaveBeenLastCalledWith(CATALOG[2]);
+    const data = { setData: vi.fn(), effectAllowed: "" };
+    fireEvent.dragStart(screen.getByRole("button", { name: /Score and size/ }), { dataTransfer: data });
+    expect(data.setData).toHaveBeenCalledWith(BLOCK_DRAG_TYPE, "score_size_filter@1");
+    fireEvent.change(search, { target: { value: "zebra" } });
+    fireEvent.keyDown(search, { key: "Enter" });
+    expect(onAdd).toHaveBeenCalledTimes(2);
   });
 
   it("marks a block that needs a GPU", () => {

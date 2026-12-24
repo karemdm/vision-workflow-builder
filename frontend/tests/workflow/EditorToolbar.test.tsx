@@ -1,7 +1,7 @@
 import { fireEvent, screen, within } from "@testing-library/react";
 import { ReactFlowProvider } from "@xyflow/react";
 import { describe, expect, it, vi } from "vitest";
-import { EditorToolbar, type EditorToolbarProps } from "../../src/workflow/EditorToolbar";
+import { EditorToolbar, type EditorToolbarProps, type ToolbarEditing } from "../../src/workflow/EditorToolbar";
 import { renderWithProviders } from "../helpers/render";
 import { versionPage } from "../helpers/workflow";
 
@@ -23,6 +23,9 @@ function renderToolbar(overrides: Partial<EditorToolbarProps> = {}) {
   );
   return props;
 }
+
+/** Editing items with spies. */
+const editing = (undoLabel?: string, redoLabel?: string): ToolbarEditing => ({ undoLabel, redoLabel, onUndo: vi.fn(), onRedo: vi.fn(), onTidy: vi.fn() });
 
 /** The text of every version option. */
 const options = () => within(screen.getByRole("combobox", { name: "Version" })).getAllByRole("option").map((option) => option.textContent);
@@ -64,5 +67,33 @@ describe("EditorToolbar", () => {
     screen.getByRole("combobox").focus();
     fireEvent.keyDown(screen.getByRole("combobox"), { key: "ArrowRight" });
     expect(screen.getByRole("button", { name: "Fit to screen" })).toHaveFocus();
+  });
+
+  it("names what undo and redo would do, and disables them when there is nothing", () => {
+    const items = editing("add NMS");
+    const props = renderToolbar({ editing: items, onShowShortcuts: vi.fn() });
+    fireEvent.click(screen.getByRole("button", { name: "Undo: add NMS" }));
+    expect(items.onUndo).toHaveBeenCalledTimes(1);
+    const redo = screen.getByRole("button", { name: "Nothing to redo" });
+    expect(redo).toHaveAttribute("aria-disabled", "true");
+    fireEvent.click(redo);
+    expect(items.onRedo).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Tidy up" }));
+    expect(items.onTidy).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByRole("button", { name: "Keyboard shortcuts" }));
+    expect(props.onShowShortcuts).toHaveBeenCalledTimes(1);
+  });
+
+  it("on tablets moves Tidy up, Fit, the view switch and the shortcuts into the More actions menu", () => {
+    const items = editing(undefined, "add NMS");
+    const props = renderToolbar({ editing: items, onShowShortcuts: vi.fn(), compact: true });
+    expect(screen.queryByRole("button", { name: "Tidy up" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Redo: add NMS" }));
+    expect(items.onRedo).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByRole("button", { name: "More actions" }));
+    const menu = screen.getByRole("menu");
+    expect(within(menu).getAllByRole("menuitem").map((item) => item.textContent)).toEqual(["Tidy up", "Fit to screen", "List view", "Keyboard shortcuts"]);
+    fireEvent.click(within(menu).getByRole("menuitem", { name: "List view" }));
+    expect(props.onToggleListView).toHaveBeenCalledTimes(1);
   });
 });

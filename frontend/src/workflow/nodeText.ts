@@ -1,5 +1,6 @@
 import type { TFunction } from "i18next";
 import { blockName, categoryKey } from "./blockCatalog";
+import type { ConnectCheck } from "./graphEdit";
 import { UNKNOWN_KIND, type NodeView, type PortLink, type PortView } from "./graphModel";
 
 /** Prefix of the editor's translation keys. */
@@ -128,4 +129,17 @@ export function portLabel(port: PortView, side: PortSide, titles: Record<string,
     language,
   );
   return t(`${K}.port.connected`, { ...values, targets });
+}
+
+/**
+ * Says why a connection is refused (screen spec §4.2).
+ * @param check - The refused check.
+ * @param t - The translation function.
+ * @returns The reason, such as "Needs detections; this is image."
+ */
+export function connectReason(check: ConnectCheck, t: TFunction): string {
+  if (check.problem === "kind") {
+    return t(`${K}.connect.incompatible`, { expected: check.targetKind, actual: check.sourceKind });
+  }
+  return t(`${K}.connect.${check.problem ?? "unknown"}`);
 }

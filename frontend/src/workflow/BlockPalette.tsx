@@ -5,29 +5,48 @@ import { Badge } from "../components/Badge";
 import { Tooltip } from "../components/Tooltip";
 import { blockHelp, blockIcon, blockName, searchCatalog } from "./blockCatalog";
 import { REGION_ATTRIBUTE } from "./editorKeys";
+
 import { K } from "./nodeText";
 import type { BlockType } from "./workflowApi";
+
+/** Data type of a palette row dragged onto the canvas; the data is the block reference. */
+export const BLOCK_DRAG_TYPE = "application/x-vwb-block";
 
 /** Props of {@link BlockPalette}. */
 export interface BlockPaletteProps {
   blocks: readonly BlockType[];
+  /** Adds a block (click, Enter, or Enter in the search for the first match); absent while read-only. */
+  onAdd?: (block: BlockType) => void;
+  /** Title of the only selected block: the palette then says "Add after {block}". */
+  after?: string;
 }
 
 /**
- * One palette row: icon, name, one-line purpose (full text in the tooltip) and the "Needs GPU" badge. Adding a block
- * arrives with the editing update, so the row is a disabled button that still takes focus for its tooltip.
- * @param props - The block.
+ * One palette row: icon, name, one-line purpose (full text in the tooltip) and the "Needs GPU" badge. In an editable
+ * workflow a click or Enter adds the block and the row can be dragged onto the canvas; otherwise the row is a
+ * disabled button that still takes focus for its tooltip.
+ * @param props - The block and the add handler.
  * @returns The row.
  */
-function PaletteRow({ block }: { block: BlockType }): ReactNode {
+function PaletteRow({ block, onAdd }: { block: BlockType; onAdd?: (block: BlockType) => void }): ReactNode {
   const { t } = useTranslation();
   const help = blockHelp(block, t);
   const gpu = block.device === "gpu";
-  const tooltip = [help, gpu ? t(`${K}.palette.needsGpuReason`) : "", t(`${K}.palette.addLater`)].filter(Boolean).join(" ");
+  const tooltip = [help, gpu ? t(`${K}.palette.needsGpuReason`) : ""].filter(Boolean).join(" ");
   return (
     <li>
-      <Tooltip label={tooltip} placement="right">
-        <button type="button" className="wf-palette__row" aria-disabled="true">
+      <Tooltip label={tooltip === "" ? blockName(block, t) : tooltip} placement="right">
+        <button
+          type="button"
+          className="wf-palette__row"
+          aria-disabled={onAdd === undefined}
+          draggable={onAdd !== undefined}
+          onDragStart={(event) => {
+            event.dataTransfer.setData(BLOCK_DRAG_TYPE, block.ref);
+            event.dataTransfer.effectAllowed = "copy";
+          }}
+          onClick={() => onAdd?.(block)}
+        >
           {createElement(blockIcon(block.icon), { "aria-hidden": true, className: "wf-palette__icon" })}
           <span className="wf-palette__text">
             <span className="wf-palette__name">{blockName(block, t)}</span>
@@ -42,11 +61,12 @@ function PaletteRow({ block }: { block: BlockType }): ReactNode {
 
 /**
  * The block palette (screen spec §4.1): a search over names, purposes and port kinds, and the blocks grouped by
- * category. Display only for now; adding blocks arrives with the editing update.
- * @param props - The block catalog.
+ * category. Rows add their block (click, Enter or drag onto the canvas); Enter in the search adds the first match.
+ * With one block selected the palette says the new block goes after it. Quick add reuses it in a dialog.
+ * @param props - The block catalog, the add handler and the selected block.
  * @returns The palette navigation region.
  */
-export function BlockPalette({ blocks }: BlockPaletteProps): ReactNode {
+export function BlockPalette({ blocks, onAdd, after }: BlockPaletteProps): ReactNode {
   const { t } = useTranslation();
   const [query, setQuery] = useState("");
   const searchId = useId();
@@ -65,8 +85,16 @@ export function BlockPalette({ blocks }: BlockPaletteProps): ReactNode {
           placeholder={t(`${K}.palette.search`)}
           value={query}
           onChange={(event) => setQuery(event.target.value)}
+          onKeyDown={(event) => {
+            const first = groups[0]?.blocks[0];
+            if (event.key === "Enter" && onAdd !== undefined && first !== undefined) {
+              event.preventDefault();
+              onAdd(first);
+            }
+          }}
         />
       </div>
+      {onAdd !== undefined && after !== undefined && <p className="wf-palette__after">{t(`${K}.palette.addAfter`, { block: after })}</p>}
       {groups.length === 0 ? (
         <p className="wf-palette__empty" role="status">
           {t(`${K}.palette.noResults`, { query: query.trim() })}
@@ -79,7 +107,7 @@ export function BlockPalette({ blocks }: BlockPaletteProps): ReactNode {
             </h3>
             <ul className="wf-palette__list">
               {inGroup.map((block) => (
-                <PaletteRow key={block.ref} block={block} />
+                <PaletteRow key={block.ref} block={block} onAdd={onAdd} />
               ))}
             </ul>
           </section>

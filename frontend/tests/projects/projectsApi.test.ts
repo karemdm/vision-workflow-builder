@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import {
   createProject,
+  getProject,
   listProjects,
   renameProject,
   saveClasses,
@@ -29,6 +30,7 @@ describe("projectsApi", () => {
   });
 
   it.each([
+    ["loads one", () => getProject("p 1"), "GET", "/api/v1/projects/p%201", undefined],
     ["creates", () => createProject("A"), "POST", "/api/v1/projects", { name: "A" }],
     ["renames", () => renameProject("p 1", "B"), "PATCH", "/api/v1/projects/p%201", { name: "B" }],
     ["archives", () => setProjectArchived("p1", true), "POST", "/api/v1/projects/p1/archive", undefined],

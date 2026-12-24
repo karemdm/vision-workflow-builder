@@ -34,4 +34,9 @@ describe("ZoomControls", () => {
     fireEvent.click(controls().getByRole("button", { name: "Fit to screen" }));
     expect(controls().getByRole("button", { name: "Fit to screen" })).toBeEnabled();
   });
+
+  it("lets the keyboard reach the zoom value and its tooltip", async () => {
+    renderCanvas(undefined, { path: "/?zoom=1&x=0&y=0" });
+    await waitFor(() => expect(controls().getByText("100%")).toHaveAttribute("tabindex", "0"));
+  });
 });

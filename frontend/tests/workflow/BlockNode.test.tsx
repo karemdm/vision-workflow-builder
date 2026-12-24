@@ -73,4 +73,11 @@ describe("BlockNode", () => {
     expect(nodeOf("NMS")).toHaveClass("wf-node--selected");
     expect(nodeOf("Class filter")).not.toHaveClass("wf-node--selected");
   });
+
+  it("shows the full title in a tooltip instead of a native title", async () => {
+    renderCanvas(workflowDocument([node("a", "nms@1", { ui: { label: "Merge the overlapping boxes of every camera" } })]));
+    const title = await screen.findByText("Merge the overlapping boxes of every camera", { selector: ".wf-node__title" });
+    expect(title).not.toHaveAttribute("title");
+    expect(title.closest("[aria-describedby]")).toHaveAccessibleDescription("Merge the overlapping boxes of every camera");
+  });
 });

@@ -740,7 +740,13 @@
       "zoomOut": "Zoom out",
       "zoomList": "At this zoom blocks show only their titles. Try the list view.",
       "listView": "List view",
-      "canvasView": "Canvas view"
+      "canvasView": "Canvas view",
+      "undo": "Undo: {action}",
+      "redo": "Redo: {action}",
+      "undoNothing": "Nothing to undo",
+      "redoNothing": "Nothing to redo",
+      "tidy": "Tidy up",
+      "more": "More actions"
     },
     "regions": {
       "palette": "Blocks",
@@ -753,7 +759,8 @@
       "noResults": "No block matches “{query}”.",
       "needsGpu": "Needs GPU",
       "needsGpuReason": "Runs only on a machine with a GPU.",
-      "addLater": "Adding blocks arrives in the next update."
+      "addBlock": "Add block",
+      "addAfter": "Add after {block}"
     },
     "categories": {
       "input": "Input",
@@ -780,9 +787,13 @@
     },
     "canvas": {
       "roleDescription": "workflow canvas",
-      "help": "Tab moves through the blocks. Left and right arrows move between the ports of a block. On the empty canvas, arrows pan. Plus and minus zoom, 0 is 100 %, 1 fits the workflow.",
-      "nodeHelp": "Left and right arrows move between the ports of this block.",
-      "zoomControls": "Zoom"
+      "help": "Tab moves through the blocks, then the connections. Enter or Space selects; arrows then move the selected blocks. Left and right arrows move between the ports of a block, and Enter on a port lists where it can connect. Delete removes the selection, slash adds a block, question mark lists every shortcut. On the empty canvas, arrows pan. Plus and minus zoom, 0 is 100 %, 1 fits the workflow.",
+      "nodeHelp": "Enter or Space selects this block; arrows then move it. Left and right arrows move between its ports.",
+      "zoomControls": "Zoom",
+      "helpReadOnly": "Tab moves through the blocks. Left and right arrows move between the ports of a block. On the empty canvas, arrows pan. Plus and minus zoom, 0 is 100 %, 1 fits the workflow.",
+      "nodeHelpReadOnly": "Left and right arrows move between the ports of this block.",
+      "edgeHelp": "Enter or Space selects this connection; Delete then removes it.",
+      "edgeHelpReadOnly": "Enter or Space selects this connection."
     },
     "node": {
       "aria": "{title}, {type}",
@@ -834,7 +845,10 @@
     "readOnly": {
       "older": "You are looking at version {number}. Version {latest} is the latest.",
       "openLatest": "Open latest",
-      "phone": "Open on a larger screen to edit this workflow."
+      "phone": "Open on a larger screen to edit this workflow.",
+      "archived": "This project is archived. Unarchive it to edit the workflow.",
+      "openSettings": "Open project settings",
+      "announce": "This workflow is read-only."
     },
     "blocks": {
       "class_filter": {
@@ -848,6 +862,124 @@
       "nms": {
         "name": "NMS",
         "help": "Removes duplicate boxes of the same object and keeps the one with the highest score."
+      }
+    },
+    "quickAdd": {
+      "title": "Add a block"
+    },
+    "connect": {
+      "title": "Connect {port} ({block}) to…",
+      "option": "{target} ({kind})",
+      "replaces": "replaces {source}",
+      "showOthers": "{count, plural, one {Show the other one (#)} other {Show the others (#)}}",
+      "incompatible": "Needs {expected}; this is {actual}.",
+      "loop": "This would make a loop.",
+      "self": "A block cannot connect to itself.",
+      "unknown": "The block catalog does not know this port.",
+      "adapter": "adapter: masks are dropped",
+      "done": "Connected {source} to {target}.",
+      "disconnect": "Disconnect",
+      "current": "Current connections",
+      "none": "No port of another block fits this one."
+    },
+    "history": {
+      "add": "add {block}",
+      "connect": "connect {source} to {target}",
+      "disconnect": "disconnect {source} from {target}",
+      "delete": "delete {count, plural, one {# item} other {# items}}",
+      "move": "move {count, plural, one {# block} other {# blocks}}",
+      "duplicate": "duplicate {count, plural, one {# block} other {# blocks}}",
+      "tidy": "tidy up"
+    },
+    "announce": {
+      "added": "Added {block}.",
+      "disconnected": "Disconnected {source} from {target}.",
+      "deletedEdges": "{count, plural, one {Deleted # connection.} other {Deleted # connections.}}",
+      "duplicated": "{count, plural, one {Duplicated # block.} other {Duplicated # blocks.}}"
+    },
+    "deleted": "{count, plural, one {Deleted # block.} other {Deleted # blocks.}}",
+    "shortcuts": {
+      "title": "Keyboard shortcuts",
+      "intro": "Single-key shortcuts work when the canvas has focus, never in a text field.",
+      "keys": "Keys",
+      "action": "Action",
+      "where": "Where",
+      "rows": {
+        "help": {
+          "keys": "?",
+          "action": "Show these shortcuts",
+          "where": "Editor, outside fields"
+        },
+        "regions": {
+          "keys": "F6 / Shift+F6",
+          "action": "Next / previous region",
+          "where": "Editor"
+        },
+        "quickAdd": {
+          "keys": "/ or A",
+          "action": "Add a block (quick add)",
+          "where": "Canvas"
+        },
+        "tab": {
+          "keys": "Tab / Shift+Tab",
+          "action": "Next / previous block, then connections",
+          "where": "Canvas"
+        },
+        "enter": {
+          "keys": "Enter or Space",
+          "action": "Select the block or connection; on a port, list where it can connect",
+          "where": "Canvas"
+        },
+        "ports": {
+          "keys": "← / →",
+          "action": "Move between the ports of a block",
+          "where": "Block"
+        },
+        "escape": {
+          "keys": "Esc",
+          "action": "Leave the port, then clear the selection",
+          "where": "Canvas"
+        },
+        "arrows": {
+          "keys": "Arrows (Shift: farther)",
+          "action": "Move the selected blocks; with nothing selected, pan",
+          "where": "Canvas"
+        },
+        "delete": {
+          "keys": "Delete / Backspace",
+          "action": "Delete the selection",
+          "where": "Canvas"
+        },
+        "selectAll": {
+          "keys": "Ctrl/⌘+A",
+          "action": "Select every block",
+          "where": "Canvas"
+        },
+        "undo": {
+          "keys": "Ctrl/⌘+Z",
+          "action": "Undo",
+          "where": "Editor"
+        },
+        "redo": {
+          "keys": "Ctrl/⌘+Shift+Z · Ctrl+Y",
+          "action": "Redo",
+          "where": "Editor"
+        },
+        "duplicate": {
+          "keys": "Ctrl/⌘+D",
+          "action": "Duplicate the selected blocks",
+          "where": "Canvas"
+        },
+        "zoom": {
+          "keys": "+ / - / 0 / 1",
+          "action": "Zoom in / out / 100 % / fit",
+          "where": "Canvas"
+        },
+        "tidy": {
+          "keys": "Shift+L",
+          "action": "Tidy up",
+          "where": "Canvas"
+        }
       }
     }
   }

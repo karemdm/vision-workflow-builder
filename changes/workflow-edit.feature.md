@@ -1,0 +1,1 @@
+The workflow editor now edits the graph in the browser: add blocks (palette drag or click, quick add, add after), connect ports by drag or from a keyboard connect list, select, move, delete, duplicate, undo and redo, and tidy up with dagre; a shortcuts dialog lists the keys. Older versions and archived projects open read-only.

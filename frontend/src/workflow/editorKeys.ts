@@ -75,6 +75,10 @@ export function moveInToolbar(event: KeyboardEvent<HTMLElement>): boolean {
  * @returns True when the key was handled.
  */
 export function moveInNode(event: KeyboardEvent<HTMLElement>): boolean {
+  if (event.defaultPrevented) {
+    // React Flow already moved the selected blocks with this arrow.
+    return false;
+  }
   const target = event.target as HTMLElement;
   const node = target.closest<HTMLElement>(".react-flow__node");
   if (node === null) {
@@ -126,7 +130,7 @@ const ARROW_PANS: Readonly<Record<string, readonly [number, number]>> = {
  */
 export function canvasShortcut(event: KeyboardEvent<HTMLElement>, controls: CanvasControls): boolean {
   const target = event.target as HTMLElement;
-  if (event.ctrlKey || event.metaKey || event.altKey || target.closest("input, textarea, select") !== null) {
+  if (event.ctrlKey || event.metaKey || event.altKey || inField(event)) {
     return false;
   }
   const actions: Record<string, () => void> = {
@@ -138,6 +142,89 @@ export function canvasShortcut(event: KeyboardEvent<HTMLElement>, controls: Canv
   };
   const pan = ARROW_PANS[event.key];
   const action = pan !== undefined && target === event.currentTarget ? () => controls.panBy(pan[0] * PAN_STEP, pan[1] * PAN_STEP) : actions[event.key];
+  if (action === undefined) {
+    return false;
+  }
+  event.preventDefault();
+  action();
+  return true;
+}
+
+/**
+ * Tells whether a key was typed in a text field, where shortcuts must not act.
+ * @param event - The keydown event.
+ * @returns True inside an input, a text area, a select or editable text.
+ */
+export function inField(event: KeyboardEvent<HTMLElement>): boolean {
+  return (event.target as HTMLElement).closest("input, textarea, select, [contenteditable='true']") !== null;
+}
+
+/** What the editing shortcuts of the canvas act on. */
+export interface EditControls {
+  deleteSelection: () => void;
+  duplicate: () => void;
+  selectAll: () => void;
+  clearSelection: () => void;
+  tidy: () => void;
+  quickAdd: () => void;
+}
+
+/**
+ * Runs the editing shortcuts of the canvas (screen spec §8.2), by physical key: Delete or Backspace deletes the
+ * selection, Ctrl/⌘+A selects every block, Ctrl/⌘+D duplicates, Shift+L tidies up, `/` or `A` opens quick add and
+ * Esc clears the selection. Keys typed in a field are left alone.
+ * @param event - The keydown event of the canvas.
+ * @param controls - The editing actions.
+ * @returns True when the key was handled.
+ */
+export function editShortcut(event: KeyboardEvent<HTMLElement>, controls: EditControls): boolean {
+  if (event.altKey || inField(event)) {
+    return false;
+  }
+  const command = event.ctrlKey || event.metaKey;
+  const plain = !command && !event.shiftKey;
+  const actions: [boolean, () => void][] = [
+    [plain && (event.key === "Delete" || event.key === "Backspace"), controls.deleteSelection],
+    [command && !event.shiftKey && event.code === "KeyA", controls.selectAll],
+    [command && !event.shiftKey && event.code === "KeyD", controls.duplicate],
+    [!command && event.shiftKey && event.code === "KeyL", controls.tidy],
+    [plain && (event.code === "Slash" || event.code === "KeyA"), controls.quickAdd],
+    [plain && event.key === "Escape", controls.clearSelection],
+  ];
+  const action = actions.find(([matches]) => matches)?.[1];
+  if (action === undefined) {
+    return false;
+  }
+  event.preventDefault();
+  action();
+  return true;
+}
+
+/** What the editor-wide shortcuts act on. */
+export interface EditorControls {
+  undo: () => void;
+  redo: () => void;
+  showShortcuts: () => void;
+}
+
+/**
+ * Runs the editor-wide shortcuts (screen spec §8.2): Ctrl/⌘+Z undoes, Ctrl/⌘+Shift+Z and Ctrl+Y redo, and `?` shows
+ * the shortcuts. In a text field they are left to the field (its own undo).
+ * @param event - The keydown event of the editor.
+ * @param controls - The actions.
+ * @returns True when the key was handled.
+ */
+export function editorShortcut(event: KeyboardEvent<HTMLElement>, controls: EditorControls): boolean {
+  if (event.altKey || inField(event)) {
+    return false;
+  }
+  const command = event.ctrlKey || event.metaKey;
+  const actions: [boolean, () => void][] = [
+    [command && !event.shiftKey && event.code === "KeyZ", controls.undo],
+    [command && ((event.shiftKey && event.code === "KeyZ") || (event.ctrlKey && event.code === "KeyY")), controls.redo],
+    [!command && event.key === "?", controls.showShortcuts],
+  ];
+  const action = actions.find(([matches]) => matches)?.[1];
   if (action === undefined) {
     return false;
   }

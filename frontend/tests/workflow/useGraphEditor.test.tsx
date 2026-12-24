@@ -1,0 +1,98 @@
+import { act, renderHook } from "@testing-library/react";
+import { describe, expect, it } from "vitest";
+import { savedPosition } from "../../src/workflow/graphModel";
+import { useGraphEditor } from "../../src/workflow/useGraphEditor";
+import type { WorkflowDocument } from "../../src/workflow/workflowApi";
+import { Providers } from "../helpers/render";
+import { CATALOG, CHAIN, block, node, workflowDocument } from "../helpers/workflow";
+
+/** Renders the editor of a document. */
+function renderEditor(document: WorkflowDocument = CHAIN, readOnly = false) {
+  return renderHook(() => useGraphEditor(document, CATALOG, readOnly), { wrapper: Providers });
+}
+
+/** NMS alone, placed. */
+const SINGLE = workflowDocument([node("a", "nms@1", { ui: { position: { x: 0, y: 0 } } })]);
+
+describe("useGraphEditor", () => {
+  it("tidies a document without positions once, and keeps a placed one as it is", () => {
+    expect(renderEditor().result.current.document.nodes.every((entry) => savedPosition(entry.ui) !== undefined)).toBe(true);
+    expect(renderEditor(SINGLE).result.current.document).toBe(SINGLE);
+  });
+
+  it("adds, connects and disconnects, announcing each, with undo and redo", () => {
+    const { result } = renderEditor(SINGLE);
+    act(() => void result.current.add(block({ type: "class_filter" }), { x: 400, y: 0 }));
+    expect(result.current.announcement).toBe("Added Class filter.");
+    expect([...result.current.selection.nodes]).toEqual(["class_filter"]);
+    act(() => result.current.connect({ node: "a", port: "detections" }, { node: "class_filter", port: "detections" }));
+    expect(result.current.announcement).toBe("Connected NMS › detections to Class filter › detections.");
+    expect(result.current.undoAction).toEqual({ kind: "connect", values: { source: "NMS › detections", target: "Class filter › detections" } });
+    const edgeId = result.current.document.edges[0]?.id ?? "";
+    act(() => result.current.disconnect(edgeId));
+    act(() => result.current.disconnect("missing"));
+    expect(result.current.document.edges).toEqual([]);
+    expect(result.current.announcement).toBe("Disconnected NMS › detections from Class filter › detections.");
+    act(() => result.current.undo());
+    expect(result.current.document.edges).toHaveLength(1);
+    expect(result.current.redoAction?.kind).toBe("disconnect");
+    act(() => result.current.redo());
+    expect(result.current.document.edges).toEqual([]);
+  });
+
+  it("adds after a block, connecting the one free pair", () => {
+    const { result } = renderEditor(SINGLE);
+    let added: ReturnType<typeof result.current.add>;
+    act(() => {
+      added = result.current.add(block({ type: "class_filter" }), { x: 0, y: 0 }, "a");
+    });
+    expect(added).toEqual({ id: "class_filter", connected: true });
+  });
+
+  it("duplicates, deletes, selects all, moves and tidies the selection", () => {
+    const { result } = renderEditor(SINGLE);
+    act(() => result.current.duplicateSelection());
+    expect(result.current.document.nodes).toHaveLength(1);
+    act(() => result.current.selectAll());
+    act(() => result.current.duplicateSelection());
+    expect(result.current.announcement).toBe("Duplicated 1 block.");
+    expect([...result.current.selection.nodes]).toEqual(["a_2"]);
+    act(() => result.current.move(new Map([["a_2", { x: 800, y: 0 }]])));
+    expect(result.current.undoAction).toEqual({ kind: "move", values: { count: 1 } });
+    act(() => result.current.selectAll());
+    act(() => result.current.tidy());
+    expect(result.current.document.nodes.map((entry) => savedPosition(entry.ui)?.x)).toEqual([0, 0]);
+    act(() => result.current.deleteSelection());
+    expect(result.current.document.nodes).toEqual([]);
+    expect(result.current.announcement).toBe("Deleted 2 blocks.");
+    act(() => result.current.deleteSelection());
+    expect(result.current.undoAction?.values).toEqual({ count: 2 });
+  });
+
+  it("deletes selected connections and says so", () => {
+    const { result } = renderEditor();
+    act(() => result.current.setSelection({ nodes: new Set(), edges: new Set(["f-s"]) }));
+    act(() => result.current.deleteSelection());
+    expect(result.current.document.edges.map((entry) => entry.id)).toEqual(["s-n"]);
+    expect(result.current.announcement).toBe("Deleted 1 connection.");
+  });
+
+  it("lists connect options and checks connections", () => {
+    const { result } = renderEditor();
+    expect(result.current.check({ node: "n", port: "detections" }, { node: "f", port: "detections" }).problem).toBe("loop");
+    expect(result.current.options({ node: "f", port: "detections" }, "output").filter((option) => option.check.ok)).toHaveLength(2);
+  });
+
+  it("refuses every edit while read-only and says so once", () => {
+    const { result } = renderEditor(SINGLE, true);
+    act(() => result.current.selectAll());
+    act(() => void result.current.add(block(), { x: 0, y: 0 }));
+    expect(result.current.announcement).toBe("This workflow is read-only.");
+    act(() => result.current.announce(""));
+    act(() => result.current.deleteSelection());
+    act(() => result.current.undo());
+    expect(result.current.announcement).toBe("");
+    expect(result.current.document).toBe(SINGLE);
+    expect(result.current.undoAction).toBeUndefined();
+  });
+});

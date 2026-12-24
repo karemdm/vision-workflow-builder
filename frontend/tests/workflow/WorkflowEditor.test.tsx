@@ -1,6 +1,8 @@
-import { fireEvent, screen } from "@testing-library/react";
+import { fireEvent, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { WorkflowEditor, versionQuery } from "../../src/workflow/WorkflowEditor";
+import { installFakeApi } from "../helpers/api";
+import { project } from "../helpers/projects";
 import { renderInRouter } from "../helpers/render";
 import { CATALOG, stubFlowDom, stubScreen, versionPage, workflowVersion } from "../helpers/workflow";
 
@@ -10,6 +12,9 @@ function renderEditor(number: number, size: "phone" | "tablet" | "desktop", path
   stubScreen(size);
   return renderInRouter(<WorkflowEditor version={workflowVersion(number)} versions={versionPage(3, 2, 1).items} blocks={CATALOG} />, { path });
 }
+
+/** The titles of the drawn blocks. */
+const titles = () => Array.from(document.querySelectorAll(".wf-node__title")).map((title) => title.textContent);
 
 describe("versionQuery", () => {
   it.each([
@@ -32,11 +37,13 @@ describe("WorkflowEditor", () => {
     expect(screen.getByRole("button", { name: "Show the blocks" })).toHaveAttribute("aria-expanded", "false");
   });
 
-  it("opens the palette as a drawer on a tablet", async () => {
+  it("opens the palette as a drawer on a tablet, with the other tools in the More actions menu", async () => {
     renderEditor(3, "tablet");
     await screen.findByRole("application", { name: "Workflow canvas" });
     expect(screen.queryByRole("navigation", { name: "Blocks" })).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Blocks" }));
+    expect(screen.queryByRole("button", { name: "Tidy up" })).toBeNull();
+    expect(screen.getByRole("button", { name: "More actions" })).toHaveAttribute("aria-haspopup", "menu");
+    fireEvent.click(screen.getByRole("button", { name: "Add block" }));
     expect(screen.getByRole("dialog", { name: "Blocks" })).toBeInTheDocument();
     expect(screen.getByRole("navigation", { name: "Blocks" })).toBeInTheDocument();
     fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });
@@ -79,5 +86,53 @@ describe("WorkflowEditor", () => {
     expect(screen.getByRole("searchbox", { name: "Search blocks" })).toHaveFocus();
     fireEvent.keyDown(document.activeElement as HTMLElement, { key: "F6" });
     expect(canvas).toHaveFocus();
+  });
+});
+
+describe("WorkflowEditor editing", () => {
+  it("adds a block from the palette, then undoes and redoes it", async () => {
+    renderEditor(3, "desktop");
+    const canvas = await screen.findByRole("application", { name: "Workflow canvas" });
+    await screen.findByText("NMS", { selector: ".wf-node__title" });
+    fireEvent.click(within(screen.getByRole("navigation", { name: "Blocks" })).getByRole("button", { name: /^NMS/ }));
+    expect(await screen.findByText("Added NMS.")).toHaveAttribute("role", "status");
+    expect(titles().filter((title) => title === "NMS")).toHaveLength(2);
+    fireEvent.keyDown(canvas, { key: "z", code: "KeyZ", ctrlKey: true });
+    expect(titles().filter((title) => title === "NMS")).toHaveLength(1);
+    fireEvent.click(screen.getByRole("button", { name: "Redo: add NMS" }));
+    expect(titles().filter((title) => title === "NMS")).toHaveLength(2);
+  });
+
+  it("opens quick add from the canvas and the shortcuts with ?", async () => {
+    renderEditor(3, "desktop");
+    const canvas = await screen.findByRole("application", { name: "Workflow canvas" });
+    fireEvent.keyDown(canvas, { key: "/", code: "Slash" });
+    const quickAdd = screen.getByRole("dialog", { name: "Add a block" });
+    fireEvent.click(within(quickAdd).getByRole("button", { name: /^Class filter/ }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(titles().filter((title) => title === "Class filter")).toHaveLength(2);
+    fireEvent.keyDown(canvas, { key: "?", code: "Slash", shiftKey: true });
+    expect(screen.getByRole("dialog", { name: "Keyboard shortcuts" })).toBeInTheDocument();
+  });
+
+  it("keeps an older version read-only: no palette, no undo, and quick add only says so", async () => {
+    renderEditor(1, "desktop", "/?v=1");
+    const canvas = await screen.findByRole("application", { name: "Workflow canvas" });
+    expect(screen.queryByRole("navigation", { name: "Blocks" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Nothing to undo" })).toBeNull();
+    fireEvent.keyDown(canvas, { key: "/", code: "Slash" });
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(screen.getByText("This workflow is read-only.")).toHaveAttribute("role", "status");
+  });
+
+  it("keeps an archived project read-only and links to its settings", async () => {
+    installFakeApi(() => project({ archived: true }));
+    stubFlowDom();
+    stubScreen("desktop");
+    renderInRouter(<WorkflowEditor version={workflowVersion(3)} versions={versionPage(3, 2, 1).items} blocks={CATALOG} />, { path: "/p/p1/workflow" });
+    const banner = (await screen.findByText("This project is archived. Unarchive it to edit the workflow.")).closest(".wf-banner");
+    expect(banner).toHaveAttribute("role", "status");
+    expect(within(banner as HTMLElement).getByRole("link", { name: "Open project settings" })).toHaveAttribute("href", expect.stringContaining("/p/p1/"));
+    expect(screen.queryByRole("navigation", { name: "Blocks" })).toBeNull();
   });
 });

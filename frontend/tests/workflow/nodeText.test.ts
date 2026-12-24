@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { createI18n } from "../../src/i18n/i18n";
 import { buildGraph, type PortView } from "../../src/workflow/graphModel";
-import { blockTypeName, categoryName, joinList, linkText, nodeTitle, portLabel, portTooltip, titlesOf } from "../../src/workflow/nodeText";
+import { blockTypeName, categoryName, connectReason, joinList, linkText, nodeTitle, portLabel, portTooltip, titlesOf } from "../../src/workflow/nodeText";
 import { CATALOG, node, workflowDocument } from "../helpers/workflow";
 
 const en = createI18n("en").t;
@@ -71,5 +71,16 @@ describe("portLabel", () => {
     [port({ links }), "output", "detections output (detections), connected to Class filter › detections and NMS › detections"],
   ] as const)("names %j as %s", (value, side, text) => {
     expect(portLabel(value, side, titles, en, "en")).toBe(text);
+  });
+});
+
+describe("connectReason", () => {
+  it.each([
+    [{ ok: false, problem: "kind", sourceKind: "image", targetKind: "detections" }, "Needs detections; this is image."],
+    [{ ok: false, problem: "loop" }, "This would make a loop."],
+    [{ ok: false, problem: "self" }, "A block cannot connect to itself."],
+    [{ ok: false }, "The block catalog does not know this port."],
+  ] as const)("explains %j", (check, text) => {
+    expect(connectReason(check, en)).toBe(text);
   });
 });

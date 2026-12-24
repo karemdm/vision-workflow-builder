@@ -1,21 +1,52 @@
+import { useEffect, type ReactNode } from "react";
 import { ReactFlowProvider } from "@xyflow/react";
-import { buildGraph } from "../../src/workflow/graphModel";
-import { WorkflowCanvas } from "../../src/workflow/WorkflowCanvas";
+import { vi } from "vitest";
+import { PortActionsContext } from "../../src/workflow/NodePort";
+import { useGraphEditor, type GraphEditor } from "../../src/workflow/useGraphEditor";
+import { WorkflowCanvas, type WorkflowCanvasProps } from "../../src/workflow/WorkflowCanvas";
 import type { BlockType, WorkflowDocument } from "../../src/workflow/workflowApi";
 import { renderInRouter, type RenderOptions } from "./render";
 import { CATALOG, CHAIN, stubFlowDom } from "./workflow";
 
+/** The editor of the last rendered canvas, for tests that check its state. */
+export const lastEditor: { current: GraphEditor | null } = { current: null };
+
+/** Options of {@link renderCanvas}. */
+export interface CanvasOptions extends RenderOptions {
+  path?: string;
+  catalog?: BlockType[];
+  /** Whether the workflow can be edited (default false, the read-only canvas of #62). */
+  editable?: boolean;
+  onQuickAdd?: WorkflowCanvasProps["onQuickAdd"];
+  onDropBlock?: WorkflowCanvasProps["onDropBlock"];
+  openConnect?: () => void;
+}
+
+/** A canvas with its own editor state, as the editor page builds it. */
+function CanvasWithEditor({ document, options }: { document: WorkflowDocument; options: CanvasOptions }): ReactNode {
+  const editor = useGraphEditor(document, options.catalog ?? CATALOG, options.editable !== true);
+  useEffect(() => {
+    lastEditor.current = editor;
+  });
+  const actions = options.editable === true ? { check: editor.check, openConnect: options.openConnect ?? vi.fn() } : null;
+  return (
+    <PortActionsContext.Provider value={actions}>
+      <WorkflowCanvas editor={editor} onQuickAdd={options.onQuickAdd ?? vi.fn()} onDropBlock={options.onDropBlock ?? vi.fn()} />
+    </PortActionsContext.Provider>
+  );
+}
+
 /**
- * Renders the read-only canvas of a document at a URL, with React Flow's jsdom stubs.
+ * Renders the canvas of a document at a URL, with React Flow's jsdom stubs; read-only unless asked.
  * @param document - The workflow document; the class filter, score filter and NMS chain by default.
- * @param options - The URL path, the catalog and the render options.
+ * @param options - The URL path, the catalog, whether it is editable and the render options.
  * @returns The render result and the router.
  */
-export function renderCanvas(document: WorkflowDocument = CHAIN, options: RenderOptions & { path?: string; catalog?: BlockType[] } = {}) {
+export function renderCanvas(document: WorkflowDocument = CHAIN, options: CanvasOptions = {}) {
   stubFlowDom();
   return renderInRouter(
     <ReactFlowProvider>
-      <WorkflowCanvas graph={buildGraph(document, options.catalog ?? CATALOG)} />
+      <CanvasWithEditor document={document} options={options} />
     </ReactFlowProvider>,
     options,
   );
