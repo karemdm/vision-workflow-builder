@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { fireEvent, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
@@ -17,6 +17,16 @@ function Harness(props: Partial<DialogProps>): ReactNode {
         <input aria-label="name" />
       </Dialog>
     </>
+  );
+}
+
+/** A dialog whose input takes the initial focus. */
+function WithInitialFocus(): ReactNode {
+  const input = useRef<HTMLInputElement>(null);
+  return (
+    <Dialog open onClose={vi.fn()} title="T" initialFocusRef={input}>
+      <input aria-label="name" ref={input} />
+    </Dialog>
   );
 }
 
@@ -70,6 +80,19 @@ describe("Dialog", () => {
     expect(screen.getByRole("dialog")).toBeInTheDocument();
     fireEvent.click(dialog.parentElement as HTMLElement);
     expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("focuses the element given as initialFocusRef instead of the first control", () => {
+    renderWithProviders(<WithInitialFocus />);
+    expect(screen.getByRole("textbox", { name: "name" })).toHaveFocus();
+  });
+
+  it("disables the primary action when asked", async () => {
+    const onPrimary = vi.fn();
+    renderWithProviders(<Dialog open onClose={vi.fn()} title="T" primaryAction={{ label: "Go", onClick: onPrimary, disabled: true }} />);
+    expect(screen.getByRole("button", { name: "Go" })).toBeDisabled();
+    await userEvent.click(screen.getByRole("button", { name: "Go" }));
+    expect(onPrimary).not.toHaveBeenCalled();
   });
 
   it("shows a footer without actions", () => {

@@ -33,7 +33,7 @@ export function useRenameProject() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: ({ id, name }: { id: string; name: string }): Promise<Project> => renameProject(id, name),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: projectKeys.all }),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: projectKeys.all }),
   });
 }
 
@@ -45,6 +45,6 @@ export function useArchiveProject() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: ({ id, archive }: { id: string; archive: boolean }): Promise<Project> => setProjectArchived(id, archive),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: projectKeys.all }),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: projectKeys.all }),
   });
 }

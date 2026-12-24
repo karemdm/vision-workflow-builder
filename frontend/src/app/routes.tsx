@@ -14,7 +14,7 @@ import { projectLoader } from "./projectLoader";
 import { RedirectKeepingLocation } from "./RedirectKeepingLocation";
 
 /** Pages that have their real screen and so no placeholder. */
-const BUILT_PAGES: readonly PageId[] = ["projects", "wizard"];
+export const BUILT_PAGES: readonly PageId[] = ["projects", "wizard"];
 
 /**
  * Builds the route of one catalog page.

@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useMemo, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { Archive, ArchiveRestore, Pencil } from "lucide-react";
@@ -33,7 +33,7 @@ export function formatDate(iso: string, language: string): string {
  */
 export function ProjectCard({ project, onRename, onArchive, onUnarchive }: ProjectCardProps): ReactNode {
   const { t, i18n } = useTranslation();
-  const description = readProjectDescription(project.id);
+  const description = useMemo(() => readProjectDescription(project.id), [project.id]);
   return (
     <li className="project-card">
       <div className="project-card__main">

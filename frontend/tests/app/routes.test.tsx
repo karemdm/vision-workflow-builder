@@ -1,6 +1,6 @@
 import { screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { pageRoute } from "../../src/app/routes";
+import { BUILT_PAGES, pageRoute } from "../../src/app/routes";
 import { PAGE_IDS, pageHref } from "../../src/navigation/pages";
 import { renderPage } from "../helpers/render";
 
@@ -12,7 +12,7 @@ describe("routes", () => {
     expect(pageRoute("dataItem").path).toBe("data/items/:itemId");
   });
 
-  it.each(PAGE_IDS)("%s renders its placeholder in English and Portuguese", async (id) => {
+  it.each(PAGE_IDS.filter((id) => !BUILT_PAGES.includes(id)))("%s renders its placeholder in English and Portuguese", async (id) => {
     const href = pageHref(id, PARAMS);
     const english = await renderPage(href);
     expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);

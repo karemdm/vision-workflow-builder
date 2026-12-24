@@ -50,6 +50,12 @@
   margin: 0;
   padding: 0;
   list-style: none;
+  transition: opacity var(--dur-fast) var(--ease-out);
+}
+
+/* A new page, sort or filter is loading: the previous cards stay, dimmed like a disabled control. */
+.project-list[aria-busy="true"] {
+  opacity: 0.6;
 }
 
 .project-card {

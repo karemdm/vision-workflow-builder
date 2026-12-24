@@ -399,6 +399,7 @@
     "unarchiveBody": "O projeto volta à lista e pode ser aberto de novo.",
     "archived": "{name} foi arquivado.",
     "unarchived": "{name} voltou à lista.",
+    "cursorReset": "Essa página não está mais disponível; a lista voltou para a primeira página.",
     "errors": {
       "generic": "Algo deu errado. Tente de novo em instantes.",
       "network": "Não foi possível falar com o servidor. Confira se o app está em execução e tente de novo.",
@@ -411,7 +412,9 @@
       "nameTooLong": "O nome pode ter no máximo {max} caracteres.",
       "descriptionTooLong": "A descrição pode ter no máximo {max} caracteres.",
       "classEmpty": "Digite um nome para esta classe ou remova-a.",
-      "classTwice": "Este nome repete uma classe anterior."
+      "classTwice": "Este nome repete uma classe anterior.",
+      "classTooLong": "O nome de uma classe pode ter no máximo {max} caracteres.",
+      "classInvalid": "A lista de classes não é válida. Confira os nomes das classes."
     }
   },
   "wizard": {
@@ -425,7 +428,8 @@
       "name": "Nome do projeto",
       "nameHint": "Até {max} caracteres. Deve ser diferente dos outros projetos ativos.",
       "description": "Descrição (opcional)",
-      "descriptionHint": "Guardada só neste navegador por enquanto: o servidor ainda não armazena descrições."
+      "descriptionHint": "Guardada só neste navegador por enquanto: o servidor ainda não armazena descrições.",
+      "exists": "O projeto já existe no servidor, então o nome e a descrição não podem mais ser alterados aqui. Criar só salva as classes novamente."
     },
     "template": {
       "title": "Escolha um modelo",

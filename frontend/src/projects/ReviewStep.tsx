@@ -1,7 +1,6 @@
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
-import type { Project } from "./projectsApi";
 import type { WizardDraft } from "./wizardDraft";
 
 /** Props of {@link ReviewStep}. */
@@ -9,15 +8,15 @@ export interface ReviewStepProps {
   draft: WizardDraft;
   /** Whether the draft has problems that block creating. */
   blocked: boolean;
-  /** A project an earlier try created whose classes were not saved. */
-  created: Project | null;
+  /** Whether an earlier try already created the project (its classes were not saved). */
+  created: boolean;
   /** Translated error of the last try that has no field to sit next to. */
   error: string | null;
 }
 
 /**
  * Step 4: a summary of what will be created, a reminder that everything can change later and the template note.
- * @param props - The draft, whether it is blocked, the half-created project and the last error.
+ * @param props - The draft, whether it is blocked, whether the project is half-created and the last error.
  * @returns The step body.
  */
 export function ReviewStep({ draft, blocked, created, error }: ReviewStepProps): ReactNode {
@@ -52,7 +51,7 @@ export function ReviewStep({ draft, blocked, created, error }: ReviewStepProps):
           {t("wizard.review.blocked")} <Link to={{ search: "?step=basics" }}>{t("wizard.review.fix")}</Link>
         </p>
       )}
-      {created !== null && <p role="status">{t("wizard.review.created", { name: created.name })}</p>}
+      {created && <p role="status">{t("wizard.review.created", { name: draft.name.trim() })}</p>}
       {error !== null && (
         <p role="alert" className="field__error">
           {error}

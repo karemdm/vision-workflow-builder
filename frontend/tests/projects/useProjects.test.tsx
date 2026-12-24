@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { projectKeys, useArchiveProject, useProjectList, useRenameProject } from "../../src/projects/useProjects";
 import { installFakeApi, requests } from "../helpers/api";
 import { Providers } from "../helpers/render";
-import { project, projectPage } from "../helpers/projects";
+import { envelope, project, projectPage } from "../helpers/projects";
 
 const QUERY = { sort: "name" as const, order: "asc" as const, archived: false, cursor: null };
 
@@ -25,6 +25,16 @@ describe("useProjects", () => {
     result.current.rename.mutate({ id: "p1", name: "New" });
     await waitFor(() => expect(requests.filter((request) => request.method === "GET")).toHaveLength(2));
     expect(requests.find((request) => request.method === "PATCH")?.body).toEqual({ name: "New" });
+  });
+
+  it("reloads the lists even when a rename fails", async () => {
+    installFakeApi((request) => (request.method === "GET" ? projectPage([project()]) : envelope(409, "project_name_taken", { name: "x" })));
+    const { result } = renderHook(() => ({ list: useProjectList(QUERY), rename: useRenameProject(), archive: useArchiveProject() }), { wrapper: Providers });
+    await waitFor(() => expect(result.current.list.isSuccess).toBe(true));
+    result.current.rename.mutate({ id: "p1", name: "x" });
+    await waitFor(() => expect(requests.filter((request) => request.method === "GET")).toHaveLength(2));
+    result.current.archive.mutate({ id: "p1", archive: true });
+    await waitFor(() => expect(requests.filter((request) => request.method === "GET")).toHaveLength(3));
   });
 
   it("archives and unarchives", async () => {

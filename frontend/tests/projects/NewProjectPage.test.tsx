@@ -1,6 +1,6 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { metaKey } from "../../src/projects/projectMeta";
 import { DRAFT_STORAGE_KEY } from "../../src/projects/wizardDraft";
 import { installFakeApi, requests, type FakeHandler } from "../helpers/api";
@@ -124,6 +124,58 @@ describe("NewProjectPage creating and leaving", () => {
     expect(requests.filter((request) => is(request, "POST", "/projects"))).toHaveLength(1);
   });
 
+});
+
+describe("NewProjectPage partial create", () => {
+  beforeEach(() => {
+    window.localStorage.clear();
+    installFakeApi(accepting);
+  });
+
+  it("shows a name problem of the classes call on the Classes step, not on Basics", async () => {
+    installFakeApi((request) => (is(request, "POST", "/projects") ? project() : envelope(422, "validation_error", { field: "name", max: 200 })));
+    const { router } = await renderPage("/projects/new");
+    await reachReview();
+    await userEvent.click(screen.getByRole("button", { name: "Create project" }));
+    await waitFor(() => expect(router.state.location.search).toBe("?step=classes"));
+    expect(await screen.findByRole("alert")).toHaveTextContent("A class name can have at most 200 characters.");
+    await userEvent.click(screen.getByRole("link", { name: "Basics" }));
+    expect(screen.getByLabelText("Project name")).not.toHaveAccessibleDescription(/at most/);
+  });
+
+  it("reuses the created project after a reload: Basics is read-only and Create only retries the classes", async () => {
+    let failing = true;
+    installFakeApi((request) => {
+      if (is(request, "POST", "/projects")) {
+        return project();
+      }
+      return failing ? envelope(500, "boom") : [];
+    });
+    const first = await renderPage("/projects/new");
+    await reachReview();
+    await userEvent.click(screen.getByRole("button", { name: "Create project" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Something went wrong");
+    expect(JSON.parse(window.localStorage.getItem(DRAFT_STORAGE_KEY) ?? "{}")).toMatchObject({ projectId: "p1" });
+    first.unmount();
+    failing = false;
+    const { router } = await renderPage("/projects/new");
+    expect(screen.getByLabelText("Project name")).toHaveAttribute("readonly");
+    expect(screen.getByText(/already exists on the server/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("link", { name: "Review" }));
+    await userEvent.click(screen.getByRole("button", { name: "Create project" }));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/p/p1"));
+    expect(requests.filter((request) => is(request, "POST", "/projects"))).toHaveLength(1);
+  });
+
+  it("starts over when the half-created project is gone", async () => {
+    installFakeApi((request) => (is(request, "POST", "/projects") ? project() : envelope(404, "project_not_found")));
+    await renderPage("/projects/new");
+    await reachReview();
+    await userEvent.click(screen.getByRole("button", { name: "Create project" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("no longer exists");
+    await waitFor(() => expect(JSON.parse(window.localStorage.getItem(DRAFT_STORAGE_KEY) ?? "{}")).toMatchObject({ projectId: null }));
+  });
+
   it("shows an error that has no field on the Review step", async () => {
     installFakeApi(() => envelope(500, "boom"));
     await renderPage("/projects/new?step=review");
@@ -145,6 +197,32 @@ describe("NewProjectPage creating and leaving", () => {
     await userEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Keep draft and leave" }));
     await waitFor(() => expect(router.state.location.pathname).toBe("/"));
     expect(window.localStorage.getItem(DRAFT_STORAGE_KEY)).toContain("Draft");
+  });
+});
+
+describe("NewProjectPage with a storage that throws", () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  it.each([
+    ["the lookup of localStorage", () => vi.spyOn(window, "localStorage", "get").mockImplementation(() => {
+      throw new DOMException("blocked", "SecurityError");
+    })],
+    ["every storage method", () => {
+      const fail = (): never => {
+        throw new DOMException("blocked", "SecurityError");
+      };
+      vi.spyOn(Storage.prototype, "getItem").mockImplementation(fail);
+      vi.spyOn(Storage.prototype, "setItem").mockImplementation(fail);
+      vi.spyOn(Storage.prototype, "removeItem").mockImplementation(fail);
+    }],
+  ])("still creates the project and opens it when %s throws", async (_name, block) => {
+    installFakeApi(accepting);
+    block();
+    const { router } = await renderPage("/projects/new");
+    await userEvent.type(screen.getByLabelText("Project name"), "Cars");
+    await userEvent.click(screen.getByRole("link", { name: "Review" }));
+    await userEvent.click(screen.getByRole("button", { name: "Create project" }));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/p/p1"));
   });
 });
 

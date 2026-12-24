@@ -36,6 +36,7 @@ describe("wizardDraft", () => {
     expect(isDraftEmpty({ ...emptyDraft(), name: "  " })).toBe(true);
     expect(isDraftEmpty({ ...emptyDraft(), template: "blank" })).toBe(false);
     expect(isDraftEmpty({ ...emptyDraft(), classes: [row("")] })).toBe(false);
+    expect(isDraftEmpty({ ...emptyDraft(), projectId: "p1" })).toBe(false);
   });
 
   it("makes different row keys", () => {
@@ -44,7 +45,7 @@ describe("wizardDraft", () => {
 
   it("saves a draft, reads it back and forgets it when it becomes empty", () => {
     const storage = memory();
-    const draft = { name: "Cars", description: "d", template: "detect" as const, classes: [row("car")] };
+    const draft = { name: "Cars", description: "d", template: "detect" as const, classes: [row("car")], projectId: "p1" };
     saveDraft(storage, draft);
     expect(loadDraft(storage)).toEqual(draft);
     saveDraft(storage, emptyDraft());
@@ -57,6 +58,9 @@ describe("wizardDraft", () => {
     expect(draft.classes).toEqual([{ key: "k", name: "a" }]);
     expect(draftFrom({ classes: [{ name: "b" }] }).classes[0]?.key).toMatch(/^c/);
     expect(draftFrom("text")).toEqual(emptyDraft());
+    expect(draftFrom({ projectId: "p9" }).projectId).toBe("p9");
+    expect(draftFrom({ projectId: 9 }).projectId).toBeNull();
+    expect(draftFrom({ projectId: "" }).projectId).toBeNull();
   });
 
   it("loads an empty draft when storage is empty, broken or throws", () => {
@@ -77,8 +81,9 @@ describe("wizardDraft", () => {
     expect(() => saveDraft(throwing, { ...emptyDraft(), name: "x" })).not.toThrow();
   });
 
-  it("finds blank and repeated class names, ignoring case and spaces", () => {
+  it("finds blank, too long and repeated class names, ignoring case and spaces", () => {
     expect(classProblems([row("car"), row(" "), row("Car ", "k3"), row("bus")])).toEqual([null, "classEmpty", "classTwice", null]);
+    expect(classProblems([row("x".repeat(200)), row(` ${"y".repeat(201)} `)])).toEqual([null, "classTooLong"]);
   });
 
   it.each([

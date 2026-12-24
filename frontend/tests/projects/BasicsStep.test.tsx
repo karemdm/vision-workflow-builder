@@ -15,6 +15,13 @@ describe("BasicsStep", () => {
     expect(screen.getByLabelText("Description (optional)")).toHaveAccessibleDescription(/only in this browser/);
   });
 
+  it("shows both fields read-only with a note once the project exists", () => {
+    renderWithProviders(<BasicsStep draft={{ ...emptyDraft(), name: "A" }} onChange={vi.fn()} nameError={null} descriptionError={null} locked />);
+    expect(screen.getByLabelText("Project name")).toHaveAttribute("readonly");
+    expect(screen.getByLabelText("Description (optional)")).toHaveAttribute("readonly");
+    expect(screen.getByText(/already exists on the server/)).toBeInTheDocument();
+  });
+
   it("shows the errors next to their fields", () => {
     renderWithProviders(<BasicsStep draft={emptyDraft()} onChange={vi.fn()} nameError="Bad name" descriptionError="Too long" />);
     expect(screen.getByLabelText("Project name")).toHaveAccessibleDescription(/Bad name/);

@@ -1,10 +1,11 @@
 import { useEffect } from "react";
-import { act, screen } from "@testing-library/react";
+import { act, screen, waitFor } from "@testing-library/react";
 import { RouterProvider, createMemoryRouter } from "react-router";
 import { beforeEach, describe, expect, it } from "vitest";
 import { stepFrom, useWizard, type Wizard } from "../../src/projects/useWizard";
-import { installFakeApi } from "../helpers/api";
+import { installFakeApi, requests } from "../helpers/api";
 import { renderWithProviders } from "../helpers/render";
+import { project } from "../helpers/projects";
 
 /** Holds the wizard of the last render, for the tests to read and call. */
 const latest: { current: Wizard | null } = { current: null };
@@ -80,6 +81,19 @@ describe("useWizard", () => {
     act(() => wizardNow().submit());
     expect(router.state.location.search).toBe("?step=classes");
     expect(wizardNow().blocked).toBe(true);
+  });
+
+  it("ignores a second submit while the first is running", async () => {
+    let release: (value: unknown) => void = () => undefined;
+    installFakeApi((request) => (request.method === "POST" ? new Promise((resolve) => (release = resolve)) : []));
+    mount("?step=review");
+    act(() => wizardNow().change({ name: "Cars" }));
+    act(() => wizardNow().submit());
+    await waitFor(() => expect(wizardNow().pending).toBe(true));
+    act(() => wizardNow().submit());
+    expect(requests.filter((request) => request.method === "POST")).toHaveLength(1);
+    release(project({ name: "Cars" }));
+    await waitFor(() => expect(wizardNow().pending).toBe(false));
   });
 
   it("asks before leaving with a draft and lets the person stay", async () => {

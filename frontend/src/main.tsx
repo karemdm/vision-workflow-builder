@@ -6,6 +6,7 @@ import { createQueryClient } from "./app/queryClient";
 import { createRoutes } from "./app/routes";
 import { createI18n } from "./i18n/i18n";
 import { applyPreferences, loadPreferences } from "./preferences/preferences";
+import { browserStorage } from "./storage/browserStorage";
 import "./styles/tokens.css";
 import "./styles/base.css";
 import "./styles/components.css";
@@ -18,7 +19,7 @@ import "./styles/projects.css";
  * @returns Nothing.
  */
 export function startApp(container: HTMLElement): void {
-  const storage = window.localStorage;
+  const storage = browserStorage();
   const preferences = loadPreferences(storage, navigator.language);
   applyPreferences(document.documentElement, preferences);
   const router = createBrowserRouter(createRoutes());
