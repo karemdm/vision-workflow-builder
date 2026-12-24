@@ -15,7 +15,7 @@ from tests.vision_workflow_builder.conftest import FakeClock
 from vision_workflow_builder.storage import project_tables
 from vision_workflow_builder.storage.base import NAMING_CONVENTION, Base
 from vision_workflow_builder.storage.engine import sqlite_url
-from vision_workflow_builder.storage.migrate import build_config, current_revision, upgrade
+from vision_workflow_builder.storage.migrate import build_config, current_revision, head_revision, upgrade
 from vision_workflow_builder.storage.project_tables import (
     Item,
     ItemGroup,
@@ -73,7 +73,11 @@ def test_migration_matches_the_models(tmp_path: Path) -> None:
     upgrade(url)
     declared = MetaData(naming_convention=NAMING_CONVENTION)
     for table in Base.metadata.sorted_tables:
-        if table.name in NEW_TABLES | {"activity_records", "events"}:  # other tests add tables to Base
+        if table.name in NEW_TABLES | {
+            "activity_records",
+            "events",
+            "workflow_versions",
+        }:  # other tests add tables to Base
             table.to_metadata(declared)
     engine = create_engine(url, poolclass=NullPool)
     with engine.connect() as connection:
@@ -87,12 +91,12 @@ def test_downgrade_and_upgrade_again(tmp_path: Path) -> None:
     url = sqlite_url(tmp_path / "db.sqlite")
     upgrade(url)
     assert table_names(url) >= NEW_TABLES
-    run_command(url, "downgrade", "0001")
+    run_command(url, "downgrade", "0001")  # also drops r0003 above it
     assert current_revision(url) == "0001"
     remaining = table_names(url)
     assert NEW_TABLES.isdisjoint(remaining) and {"activity_records", "events"} <= remaining
     run_command(url, "upgrade", "head")
-    assert current_revision(url) == "0002"
+    assert current_revision(url) == head_revision()
     assert table_names(url) >= NEW_TABLES
 
 

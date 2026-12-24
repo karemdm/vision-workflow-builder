@@ -14,6 +14,7 @@ class ProjectErrorCode(StrEnum):
     PROJECT_ARCHIVED = "project_archived"
     CLASS_NOT_FOUND = "class_not_found"
     CLASS_NAME_TAKEN = "class_name_taken"
+    WORKFLOW_VERSION_NOT_FOUND = "workflow_version_not_found"
     VALIDATION = "validation_error"
 
 

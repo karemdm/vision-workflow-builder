@@ -3,9 +3,11 @@
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime
+from typing import Any
 
 MAX_NAME_LENGTH = 200
 MAX_COLOR_LENGTH = 16
+MAX_NOTE_LENGTH = 1000
 
 Clock = Callable[[], datetime]
 
@@ -40,3 +42,16 @@ class ClassSpec:
     name: str
     color: str | None = None
     id: str | None = None
+
+
+@dataclass(frozen=True)
+class WorkflowVersionView:
+    """A saved workflow version; ``document`` is ``None`` in list summaries."""
+
+    id: str
+    project_id: str
+    number: int
+    content_hash: str
+    note: str | None
+    created_at: datetime
+    document: dict[str, Any] | None = None

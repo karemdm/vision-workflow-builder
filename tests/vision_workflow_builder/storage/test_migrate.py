@@ -19,7 +19,7 @@ def test_upgrade_from_empty_creates_tables(tmp_path: Path) -> None:
     url = sqlite_url(tmp_path / "ws" / "db.sqlite")
     result = upgrade(url)
     assert (result.from_revision, result.to_revision, result.backup_path) == (None, head_revision(), None)
-    assert current_revision(url) == head_revision() == "0002"
+    assert current_revision(url) == head_revision() == "0003"
     engine = create_engine(url)
     assert {"activity_records", "events", "alembic_version"} <= set(inspect(engine).get_table_names())
     engine.dispose()

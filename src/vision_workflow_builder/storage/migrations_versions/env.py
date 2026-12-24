@@ -3,10 +3,10 @@
 from alembic import context
 from sqlalchemy import Connection
 
-from vision_workflow_builder.storage import project_tables, tables
+from vision_workflow_builder.storage import project_tables, tables, workflow_tables
 from vision_workflow_builder.storage.base import Base
 
-TABLES_MODULES = (tables, project_tables)
+TABLES_MODULES = (tables, project_tables, workflow_tables)
 
 
 def run_migrations(connection: Connection) -> None:
