@@ -99,15 +99,18 @@ def test_boxes_in_another_frame_are_mapped_through_the_original_image() -> None:
     assert window(first) == window(second) == (40, 20, 60, 30)
 
 
-def test_unlinked_and_outside_detections_are_skipped_and_order_is_kept() -> None:
-    """No region id or no area inside the image gives no crop; the rest keep their order."""
+def test_outside_detections_are_skipped_and_id_less_ones_get_an_id() -> None:
+    """No area inside the image gives no crop; a detection without an id is cropped with a derived one."""
     found = value(
         det((10, 10, 20, 20), region="a"),
         det((10, 10, 20, 20), region=None),
         det((200, 200, 210, 210), region="far"),
         det((5, 5, 15, 15), region="b"),
     )
-    assert [item.source_region_id for item in crops(found, pad_ratio=0.0)] == ["a", "b"]
+    ids = [item.source_region_id for item in crops(found, pad_ratio=0.0)]
+    assert ids[0] == "a" and ids[2] == "b"
+    assert ids[1] is not None and ids[1].startswith("r-")
+    assert len(ids) == 3
 
 
 def test_a_box_outside_the_image_is_not_cropped_even_when_padding_reaches_in() -> None:

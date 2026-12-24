@@ -332,3 +332,18 @@ def test_workflow_with_two_detection_edges_into_one_input() -> None:
     assert isinstance(out, DetectionsValue)
     assert len(out.items) == 6
     assert {item.score for item in out.items} == {0.9}
+
+
+def test_region_ids_are_unique_after_stitch_even_when_every_tile_numbers_det_0() -> None:
+    """Tile-local ids (``det-0`` in each tile) are renumbered, so Attach labels cannot mix regions up."""
+    tiles = slice_tiles(tile_size=50, overlap_ratio=0.0)
+    items = tuple(
+        in_tile(tile, box).model_copy(update={"region_id": "det-0"})
+        for tile, box in zip(tiles.items, [(5, 5, 15, 15), (60, 10, 70, 20)], strict=False)
+    )
+    out = STITCH.run({"detections": DetectionsValue(items=items)}, STITCH.parse_params({}), CONTEXT)[
+        "detections"
+    ]  # type: ignore[arg-type]
+    assert isinstance(out, DetectionsValue)
+    ids = [item.region_id for item in out.items]
+    assert len(ids) == 2 and len(set(ids)) == 2 and "det-0" not in ids

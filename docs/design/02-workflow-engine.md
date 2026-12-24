@@ -127,6 +127,18 @@ flowchart LR
   with* the tile's chain (`tile.transform`); a detector may append its own steps (resize, letterbox)
   after it. Stitch finds the tile as the longest tile chain that is a prefix of the detection's
   chain; a detection that matches no tile is never treated as cut.
+- **Region ids** link a detection to its crop and to the classification Attach labels writes back,
+  so they must be unique among the regions of one item's run. Scheme (`assign_region_ids`,
+  `workflow/blocks/region_ids.py`): `r-` + the first 12 hex digits of SHA-256 of
+  `namespace|class|box`, the box in the original image rounded to 0.01 px. Same input, same ids, in
+  any edge order (cache keys stay stable); regions sharing the whole key get `-1`, `-2`... by
+  descending score. **Stitch** renumbers every output region (namespace = node id), because ids a
+  detector gave per tile (`det-0` in each tile) collide once tiles merge. **Crop** and **Attach
+  labels** keep an id that is unique in their input and derive one (namespace `auto`, identically in
+  both) for detections without an id or sharing one, so no region is dropped. **Contract for
+  detector blocks:** set `region_id` on every detection, unique within the block's output (a
+  per-tile counter is not enough; prefix it with the tile); duplicates and missing ids are resolved
+  downstream as above, but a detector's own ids are only kept when they are unique.
 - A multi-edge input takes several edges but never the same (source node.port, target node.port)
   pair twice (`workflow_duplicate_connection`).
 - **Golden tests** (fixed images + expected JSON) cover slice→stitch, crop→classify→attach,

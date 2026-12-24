@@ -20,7 +20,9 @@ box is then still expressed in a frame derived from the tile. The tile is the on
 longest prefix of the detection's chain; a detection that matches no tile is never treated as cut.
 The input ``detections`` accepts several edges (their items are joined in a stable order), so the
 results of a tile detector and of a full-image detector can both be stitched. Weighted boxes fusion
-is not implemented. The merge rules follow docs/design/02-workflow-engine.md section 6; no code was
+is not implemented. Region ids are renumbered on the output (``assign_region_ids``, namespaced by
+the node id), because ids a detector gave per tile (``det-0`` in every tile) are not unique once the
+tiles are merged. The merge rules follow docs/design/02-workflow-engine.md section 6; no code was
 copied from karemdm/activelabel or karemdm/continuous-learning, which have no stitching.
 """
 
@@ -37,6 +39,7 @@ from vision_workflow_builder.workflow.blocks.nms import (
     rect_of,
     suppress,
 )
+from vision_workflow_builder.workflow.blocks.region_ids import assign_region_ids
 from vision_workflow_builder.workflow.geometry import (
     IDENTITY_CHAIN,
     Affine,
@@ -286,7 +289,7 @@ def dropped_pieces(
 
 
 def stitch(
-    items: Sequence[Detection], tiles: TilesValue | None, params: StitchParams
+    items: Sequence[Detection], tiles: TilesValue | None, params: StitchParams, namespace: str
 ) -> tuple[Detection, ...]:
     """Map detections to the original image and merge duplicates.
 
@@ -294,9 +297,10 @@ def stitch(
         items: Detections of every source, each in its own frame.
         tiles: The slicing, when known.
         params: Validated parameters.
+        namespace: Node id, which namespaces the region ids given to the output.
 
     Returns:
-        The merged detections in the original frame, in input order.
+        The merged detections in the original frame, in input order, each with a unique region id.
     """
     boxes = original_boxes(items)
     dropped = dropped_pieces(items, boxes, tiles, params) if params.drop_cut_boxes and tiles else set()
@@ -306,7 +310,7 @@ def stitch(
         if index not in dropped
     )
     nms = NmsParams(iou_threshold=params.iou_threshold, class_agnostic=params.class_agnostic)
-    return suppress(mapped, nms)
+    return assign_region_ids(suppress(mapped, nms), namespace, keep_unique=False)
 
 
 class Stitch(BlockType[StitchParams]):
@@ -346,4 +350,4 @@ class Stitch(BlockType[StitchParams]):
             return {"detections": DetectionsValue(skipped_by=found.skipped_by)}
         tiles = inputs.get("tiles")
         known = tiles if isinstance(tiles, TilesValue) and not tiles.is_skipped else None
-        return {"detections": DetectionsValue(items=stitch(found.items, known, params))}
+        return {"detections": DetectionsValue(items=stitch(found.items, known, params, context.node_id))}

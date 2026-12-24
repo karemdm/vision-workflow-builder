@@ -16,6 +16,7 @@ from tests.fixtures.workflow.detections import CONTEXT, det, value
 
 from vision_workflow_builder.workflow.blocks import builtin_registry
 from vision_workflow_builder.workflow.blocks.attach_labels import AttachLabels
+from vision_workflow_builder.workflow.blocks.region_ids import AUTO_NAMESPACE, assign_region_ids
 from vision_workflow_builder.workflow.executor import NodeStatus, execute
 from vision_workflow_builder.workflow.geometry import IDENTITY_CHAIN, Box, crop_step, tile_grid
 from vision_workflow_builder.workflow.graph import Workflow
@@ -45,7 +46,13 @@ def attach(
         CONTEXT,
     )["detections"]
     assert isinstance(out, DetectionsValue)
-    return tuple((item.region_id, tuple(score.class_id for score in item.labels)) for item in out.items)
+    return tuple(
+        (
+            None if (item.region_id or "").startswith("r-") else item.region_id,
+            tuple(s.class_id for s in item.labels),
+        )
+        for item in out.items
+    )
 
 
 REGIONS = value(det(region="a"), det(region="b"), det(region=None))
@@ -87,6 +94,26 @@ def test_labels_go_to_the_region_they_name_and_the_rest_pass_through(
     assert attach(REGIONS, *items, **params) == expected
 
 
+def test_regions_sharing_an_id_or_lacking_one_are_labelled_one_by_one() -> None:
+    """Labels land on exactly the region a classification names, even when ids were missing or shared."""
+    first, second = det((0, 0, 10, 10)), det((50, 0, 60, 10))
+    ids = [r.region_id for r in assign_region_ids((first, second), AUTO_NAMESPACE)]
+    out = BLOCK.run(
+        {
+            "detections": value(
+                first, second, det((0, 20, 10, 30), region="d"), det((0, 40, 10, 50), region="d")
+            ),
+            "classifications": ClassificationsValue(items=(label(ids[1], ("x", 0.9)),)),
+        },
+        BLOCK.parse_params({}),
+        CONTEXT,
+    )["detections"]
+    assert isinstance(out, DetectionsValue)
+    assert [bool(item.labels) for item in out.items] == [False, True, False, False]
+    assert len({item.region_id for item in out.items}) == 4
+    assert out.items[1].region_id == ids[1]
+
+
 def test_a_region_without_a_usable_classification_keeps_its_own_labels() -> None:
     """Regions that already carry labels (e.g. from an earlier Attach labels) are not wiped."""
     own = (ClassScore(class_id="old", score=0.8),)
@@ -108,7 +135,8 @@ def test_a_skipped_classification_branch_passes_the_regions_through() -> None:
         CONTEXT,
     )["detections"]
     assert isinstance(out, DetectionsValue)
-    assert out == REGIONS and out.skipped_by is None
+    assert out.items[:2] == REGIONS.items[:2] and out.skipped_by is None
+    assert out.items[2] == REGIONS.items[2].model_copy(update={"region_id": out.items[2].region_id})
 
 
 def test_skipped_regions_stay_skipped_with_their_gate() -> None:

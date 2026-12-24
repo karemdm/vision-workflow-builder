@@ -5,9 +5,10 @@ frame of the input image, grown by ``pad_ratio`` of its own width and height plu
 every side, optionally made square, and clipped to the image. The window is rounded outwards to whole
 pixels (a square one keeps its integer side). A square window that would stick out of the image is
 shifted back inside when the image is large enough, so the object is not cut off centre; only when
-the image is smaller than the square is it clipped. Detections without a ``region_id`` (nothing to
-link the crop back to) and detections whose box lies outside the image (padding does not bring it
-back) are skipped.
+the image is smaller than the square is it clipped. A detection without a ``region_id`` (or sharing
+one) gets a content-derived id (``assign_region_ids``) that Attach labels derives the same way, so no
+region is dropped for lacking one. Detections whose box lies outside the image (padding does not
+bring it back) are skipped.
 The block makes no pixels (``workflow/`` is pure): like Slice, each crop is a virtual sub-image whose
 ``content_hash`` is derived from its parent and window, and whose ``transform`` is the image's chain
 followed by the crop offset; the runner cuts the pixels. No code was copied from karemdm/activelabel
@@ -20,6 +21,7 @@ from collections.abc import Mapping
 from pydantic import BaseModel, ConfigDict, Field
 
 from vision_workflow_builder.workflow.blocks.frames import original_boxes
+from vision_workflow_builder.workflow.blocks.region_ids import AUTO_NAMESPACE, assign_region_ids
 from vision_workflow_builder.workflow.geometry import Box, crop_step, map_box, round_half_up
 from vision_workflow_builder.workflow.ports import (
     CropsValue,
@@ -154,7 +156,7 @@ class Crop(BlockType[CropParams]):
     def run(
         self, inputs: Mapping[str, PortValueBase], params: CropParams, context: BlockContext
     ) -> Mapping[str, PortValueBase]:
-        """Crop every detection that has a region id and lies inside the image.
+        """Crop every detection that lies inside the image.
 
         Args:
             inputs: The ``image`` and ``detections`` inputs.
@@ -171,9 +173,9 @@ class Crop(BlockType[CropParams]):
             return {"crops": CropsValue()}
         forward = image.transform.forward()
         crops: list[SubImage] = []
-        for item, box in zip(found.items, original_boxes(found.items), strict=True):
-            if item.region_id is None:
-                continue
+        regions = assign_region_ids(found.items, AUTO_NAMESPACE)
+        for item, box in zip(regions, original_boxes(regions), strict=True):
+            assert item.region_id is not None
             window = window_of(map_box(forward, box), params, ref.width, ref.height)
             if window is not None:
                 crops.append(cut(image, ref, window, item.region_id))
