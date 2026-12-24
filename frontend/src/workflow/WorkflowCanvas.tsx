@@ -37,7 +37,7 @@ export function WorkflowCanvas({ graph }: WorkflowCanvasProps): ReactNode {
   const { initial, onMove } = useViewInUrl(region);
   const [nodes, , onNodesChange] = useNodesState<BlockFlowNode>(toFlowNodes(graph, t));
   const selected = useMemo(() => new Set(nodes.filter((node) => node.selected === true).map((node) => node.id)), [nodes]);
-  const edges = useMemo(() => toFlowEdges(graph, selected), [graph, selected]);
+  const edges = useMemo(() => toFlowEdges(graph, selected, t), [graph, selected, t]);
   const [hint, setHint] = useState<"unseen" | "shown" | "seen">("unseen");
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>): void => {
@@ -81,6 +81,7 @@ export function WorkflowCanvas({ graph }: WorkflowCanvasProps): ReactNode {
         fitViewOptions={FIT_OPTIONS}
         minZoom={MIN_ZOOM}
         maxZoom={MAX_ZOOM}
+        proOptions={{ hideAttribution: true }}
         nodesDraggable={false}
         nodesConnectable={false}
         edgesFocusable={false}

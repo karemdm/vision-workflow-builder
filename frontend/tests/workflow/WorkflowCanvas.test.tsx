@@ -19,6 +19,12 @@ describe("WorkflowCanvas", () => {
     expect(order).toEqual(["Class filter", "Score and size filter", "NMS", "Zoom"]);
   });
 
+  it("hides the React Flow attribution (credited in the app menu)", async () => {
+    renderCanvas();
+    await screen.findByText("NMS", { selector: ".wf-node__title" });
+    expect(document.querySelector(".react-flow__attribution")).toBeNull();
+  });
+
   it("shows the keyboard help on its first focus only", async () => {
     renderCanvas();
     await screen.findByText("NMS", { selector: ".wf-node__title" });

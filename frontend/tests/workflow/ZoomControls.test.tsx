@@ -15,6 +15,15 @@ describe("ZoomControls", () => {
     expect(controls().getByRole("button", { name: disabled })).toBeDisabled();
   });
 
+  it("suggests the list view in the zoom tooltip below 60 % only", async () => {
+    const { unmount } = renderCanvas(undefined, { path: "/?zoom=0.5&x=0&y=0" });
+    await waitFor(() => expect(controls().getByText("50%")).toHaveAccessibleDescription("At this zoom blocks show only their titles. Try the list view."));
+    unmount();
+    renderCanvas(undefined, { path: "/?zoom=0.6&x=0&y=0" });
+    await waitFor(() => expect(controls().getByText("60%")).toBeInTheDocument());
+    expect(controls().getByText("60%")).not.toHaveAccessibleDescription();
+  });
+
   it("zooms in, out and fits from its buttons", async () => {
     renderCanvas(undefined, { path: "/?zoom=1&x=0&y=0" });
     await waitFor(() => expect(controls().getByText("100%")).toBeInTheDocument());

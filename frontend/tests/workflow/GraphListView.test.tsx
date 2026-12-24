@@ -26,9 +26,9 @@ describe("GraphListView", () => {
     const list = screen.getByRole("region", { name: "Blocks in run order" });
     const items = within(list).getAllByRole("listitem");
     expect(items.map((item) => within(item).getByRole("heading", { level: 3 }).textContent)).toEqual([
-      "1. Class filter — Class filter",
-      "2. Score and size filter — Score and size filter",
-      "3. NMS — NMS",
+      "1. Class filter",
+      "2. Score and size filter",
+      "3. NMS",
     ]);
     const [first, middle, last] = items;
     expect(first).toHaveTextContent("Inputs: detections not connected.");

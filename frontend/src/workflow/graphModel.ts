@@ -32,7 +32,8 @@ export interface PortLink {
 export interface PortView {
   name: string;
   kind: string;
-  required: boolean;
+  /** Whether the port must be connected; null when the catalog does not declare the port (unknown). */
+  required: boolean | null;
   links: PortLink[];
 }
 
@@ -162,7 +163,7 @@ export function nodeHeight(node: Pick<NodeView, "inputs" | "outputs" | "classSet
 function portsOf(declared: readonly { name: string; kind: string; required: boolean }[], used: Map<string, PortLink[]>): PortView[] {
   const ports = declared.map((port) => ({ ...port, links: used.get(port.name) ?? [] }));
   const extra = [...used.keys()].filter((name) => !declared.some((port) => port.name === name));
-  return [...ports, ...extra.map((name) => ({ name, kind: UNKNOWN_KIND, required: false, links: used.get(name) ?? [] }))];
+  return [...ports, ...extra.map((name) => ({ name, kind: UNKNOWN_KIND, required: null, links: used.get(name) ?? [] }))];
 }
 
 /**

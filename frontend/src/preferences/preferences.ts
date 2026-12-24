@@ -11,7 +11,8 @@ export interface Preferences {
   theme: ThemePreference;
   contrast: ContrastPreference;
   language: Language;
-  sidebarCollapsed: boolean;
+  /** The person's choice; null until they toggle it, so the editor may collapse the sidebar on narrow screens. */
+  sidebarCollapsed: boolean | null;
 }
 
 /** Key of the preferences in local storage. */
@@ -35,14 +36,14 @@ export function isThemePreference(value: unknown): value is ThemePreference {
 /**
  * Builds the default preferences for a first visit.
  * @param navigatorLanguage - The browser language, such as "pt-BR".
- * @returns Defaults: system theme, standard contrast, expanded sidebar, the detected language.
+ * @returns Defaults: system theme, standard contrast, sidebar choice unset, the detected language.
  */
 export function defaultPreferences(navigatorLanguage: string): Preferences {
   return {
     theme: "system",
     contrast: "standard",
     language: detectLanguage(navigatorLanguage),
-    sidebarCollapsed: false,
+    sidebarCollapsed: null,
   };
 }
 
@@ -74,7 +75,7 @@ export function loadPreferences(storage: PreferenceStorage, navigatorLanguage: s
     theme: isThemePreference(stored.theme) ? stored.theme : defaults.theme,
     contrast: stored.contrast === "more" ? "more" : defaults.contrast,
     language: isLanguage(stored.language) ? stored.language : defaults.language,
-    sidebarCollapsed: stored.sidebarCollapsed === true,
+    sidebarCollapsed: typeof stored.sidebarCollapsed === "boolean" ? stored.sidebarCollapsed : defaults.sidebarCollapsed,
   };
 }
 

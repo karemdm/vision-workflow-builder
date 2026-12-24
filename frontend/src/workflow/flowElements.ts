@@ -2,7 +2,7 @@ import { MarkerType, type Edge } from "@xyflow/react";
 import type { TFunction } from "i18next";
 import type { BlockFlowNode } from "./BlockNode";
 import type { GraphView } from "./graphModel";
-import { K, blockTypeName, nodeTitle, titlesOf } from "./nodeText";
+import { K, blockTypeName, linkText, nodeTitle, titlesOf } from "./nodeText";
 
 /** Size of the arrowhead at the target end of an edge. */
 const ARROW_SIZE = 16;
@@ -38,9 +38,11 @@ export function toFlowNodes(graph: GraphView, t: TFunction): BlockFlowNode[] {
  * highlighted when one of its ends is selected.
  * @param graph - The graph.
  * @param selected - Ids of the selected nodes.
+ * @param t - The translation function, for the edges' accessible names ("Block › port to Block › port").
  * @returns The edges.
  */
-export function toFlowEdges(graph: GraphView, selected: ReadonlySet<string>): Edge[] {
+export function toFlowEdges(graph: GraphView, selected: ReadonlySet<string>, t: TFunction): Edge[] {
+  const titles = titlesOf(graph.nodes, t);
   return graph.edges.map((edge) => {
     const active = selected.has(edge.source.node) || selected.has(edge.target.node);
     return {
@@ -49,6 +51,7 @@ export function toFlowEdges(graph: GraphView, selected: ReadonlySet<string>): Ed
       sourceHandle: edge.source.port,
       target: edge.target.node,
       targetHandle: edge.target.port,
+      ariaLabel: t(`${K}.edge.aria`, { source: linkText(edge.source, titles, t), target: linkText(edge.target, titles, t) }),
       className: active ? "wf-edge wf-edge--active" : "wf-edge",
       markerEnd: {
         type: MarkerType.ArrowClosed,

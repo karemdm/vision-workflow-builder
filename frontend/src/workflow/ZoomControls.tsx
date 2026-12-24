@@ -3,6 +3,8 @@ import { useTranslation } from "react-i18next";
 import { useReactFlow, useViewport } from "@xyflow/react";
 import { Maximize, ZoomIn, ZoomOut } from "lucide-react";
 import { IconButton } from "../components/IconButton";
+import { Tooltip, type TooltipPlacement } from "../components/Tooltip";
+import { COMPACT_ZOOM } from "./BlockNode";
 import { K } from "./nodeText";
 import { MAX_ZOOM, MIN_ZOOM, zoomPercent } from "./viewport";
 
@@ -10,13 +12,22 @@ import { MAX_ZOOM, MIN_ZOOM, zoomPercent } from "./viewport";
 export const FIT_OPTIONS = { padding: "32px", maxZoom: 1 } as const;
 
 /**
- * The current zoom as a percent, for the toolbar and the floating controls.
+ * The current zoom as a percent, for the toolbar and the floating controls. Below 60 %, where blocks show only their
+ * titles, a tooltip suggests the list view (screen spec §8.4).
+ * @param props - Where the tooltip opens.
  * @returns The text, such as "100 %".
  */
-export function ZoomValue(): ReactNode {
-  const { i18n } = useTranslation();
+export function ZoomValue({ placement = "bottom" }: { placement?: TooltipPlacement }): ReactNode {
+  const { t, i18n } = useTranslation();
   const { zoom } = useViewport();
-  return <span className="wf-zoom__value">{zoomPercent(zoom, i18n.language)}</span>;
+  const value = <span className="wf-zoom__value">{zoomPercent(zoom, i18n.language)}</span>;
+  return zoom < COMPACT_ZOOM ? (
+    <Tooltip label={t(`${K}.toolbar.zoomList`)} placement={placement}>
+      {value}
+    </Tooltip>
+  ) : (
+    value
+  );
 }
 
 /**
@@ -37,7 +48,7 @@ export function ZoomControls(): ReactNode {
         disabled={zoom <= MIN_ZOOM}
         onClick={() => void flow.zoomOut()}
       />
-      <ZoomValue />
+      <ZoomValue placement="top" />
       <IconButton label={t(`${K}.toolbar.zoomIn`)} icon={ZoomIn} tooltipPlacement="top" disabled={zoom >= MAX_ZOOM} onClick={() => void flow.zoomIn()} />
       <IconButton label={t(`${K}.toolbar.fit`)} icon={Maximize} tooltipPlacement="top" onClick={() => void flow.fitView(FIT_OPTIONS)} />
     </div>

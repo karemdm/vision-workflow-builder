@@ -102,7 +102,7 @@ describe("buildGraph", () => {
     const graph = buildGraph(document, CATALOG);
     const unknown = graph.nodes[0];
     expect(unknown?.block).toBeUndefined();
-    expect(unknown?.outputs).toEqual([{ name: "tiles", kind: UNKNOWN_KIND, required: false, links: [{ node: "b", port: "detections" }] }]);
+    expect(unknown?.outputs).toEqual([{ name: "tiles", kind: UNKNOWN_KIND, required: null, links: [{ node: "b", port: "detections" }] }]);
     expect(graph.edges.map((entry) => entry.id)).toEqual(["a-b"]);
   });
 

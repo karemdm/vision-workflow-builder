@@ -81,7 +81,7 @@ export function NodePort({ port, side, titles }: NodePortProps): ReactNode {
           {...{ [PORT_ATTRIBUTE]: "" }}
         >
           {port.name}
-          {side === "input" && !port.required && <span className="wf-port__optional"> ({t(`${K}.node.optional`)})</span>}
+          {side === "input" && port.required === false && <span className="wf-port__optional"> ({t(`${K}.node.optional`)})</span>}
         </button>
       </Tooltip>
     </div>

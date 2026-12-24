@@ -50,7 +50,8 @@
     "language": "Language",
     "help": "Help",
     "appSettings": "App settings",
-    "systemHealth": "System health"
+    "systemHealth": "System health",
+    "credits": "Canvas: React Flow (MIT)"
   },
   "activity": {
     "title": "Activity",
@@ -737,6 +738,7 @@
       "zoom": "Zoom {percent}",
       "zoomIn": "Zoom in",
       "zoomOut": "Zoom out",
+      "zoomList": "At this zoom blocks show only their titles. Try the list view.",
       "listView": "List view",
       "canvasView": "Canvas view"
     },
@@ -798,11 +800,16 @@
       "optional": "Optional.",
       "connected": "{port} {side, select, input {input} other {output}} ({kind}), connected to {targets}",
       "free": "{port} {side, select, input {input} other {output}} ({kind}), not connected",
-      "target": "{block} › {port}"
+      "target": "{block} › {port}",
+      "unknownKind": "unknown type"
+    },
+    "edge": {
+      "aria": "{source} to {target}"
     },
     "list": {
       "title": "Blocks in run order",
       "heading": "{index}. {title} — {type}",
+      "headingPlain": "{index}. {title}",
       "inputs": "Inputs: {list}.",
       "outputs": "Outputs: {list}.",
       "from": "{port} from {source}",
