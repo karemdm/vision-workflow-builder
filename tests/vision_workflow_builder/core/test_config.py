@@ -32,6 +32,7 @@ def test_environment_overrides() -> None:
             "VWB_ALLOWED_HOSTS": "Example.com, [::1] ,",
             "VWB_LOG_LEVEL": "debug",
             "VWB_LOG_JSON": "yes",
+            "VWB_ACCESS_LOG": "on",
         }
     )
     assert settings.workspace_dir == Path("/data/ws")
@@ -40,6 +41,7 @@ def test_environment_overrides() -> None:
     assert "192.168.0.5" in settings.effective_allowed_hosts
     assert settings.log_level == "DEBUG"
     assert settings.log_json is True
+    assert settings.access_log is True
 
 
 def test_wildcard_bind_is_not_allowed_host() -> None:

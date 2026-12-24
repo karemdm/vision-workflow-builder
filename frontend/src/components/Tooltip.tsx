@@ -19,6 +19,12 @@ export interface TooltipTriggerProps {
   onKeyDown?: (event: KeyboardEvent<HTMLElement>) => void;
 }
 
+/**
+ * Side where the bubble appears. `bottom-end` aligns its end edge with the trigger, for triggers at the end of
+ * the screen, so the bubble never sticks out of the viewport.
+ */
+export type TooltipPlacement = "right" | "bottom" | "bottom-end";
+
 /** Props of {@link Tooltip}. */
 export interface TooltipProps {
   /** The tooltip text. */
@@ -26,7 +32,7 @@ export interface TooltipProps {
   /** One focusable element; it receives aria-describedby and the show/hide handlers. */
   children: ReactElement<TooltipTriggerProps>;
   /** Side where the bubble appears. */
-  placement?: "right" | "bottom";
+  placement?: TooltipPlacement;
 }
 
 /**

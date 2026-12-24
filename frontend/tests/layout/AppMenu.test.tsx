@@ -14,6 +14,7 @@ async function openMenu(): Promise<HTMLElement> {
 describe("AppMenu", () => {
   it("opens and closes with Esc, returning focus", async () => {
     renderInRouter(<AppMenu />);
+    expect(screen.getByRole("tooltip", { hidden: true })).toHaveClass("tooltip--bottom-end");
     const trigger = await openMenu();
     expect(trigger).toHaveAttribute("aria-expanded", "true");
     screen.getByRole("radio", { name: "Dark" }).focus();

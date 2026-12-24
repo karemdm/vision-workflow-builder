@@ -10,6 +10,8 @@ describe("ActivityButton", () => {
     renderWithProviders(<ActivityButton count={0} onOpen={onOpen} />);
     const button = screen.getByRole("button", { name: "Activity: no activities need attention" });
     expect(button.querySelector(".badge")).toBeNull();
+    // At the right edge of the top bar, so the tooltip opens leftward and never overflows the page.
+    expect(screen.getByRole("tooltip", { hidden: true })).toHaveClass("tooltip--bottom-end");
     await userEvent.click(button);
     expect(onOpen).toHaveBeenCalledOnce();
   });

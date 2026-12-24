@@ -25,6 +25,7 @@ export function ActivityButton({ count, onOpen }: ActivityButtonProps): ReactNod
       icon={Activity}
       onClick={onOpen}
       className="activity-btn"
+      tooltipPlacement="bottom-end"
       adornment={
         count > 0 ? (
           <span className="activity-btn__badge">

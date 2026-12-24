@@ -120,6 +120,7 @@ export function AppMenu(): ReactNode {
         label={t("menu.open")}
         icon={Menu}
         className="app-menu__trigger"
+        tooltipPlacement="bottom-end"
         aria-expanded={open}
         aria-controls={panelId}
         onClick={() => setOpen((value) => !value)}
