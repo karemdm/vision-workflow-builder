@@ -1,6 +1,7 @@
-import { fireEvent, screen, waitFor } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
-import { renderCanvas } from "../helpers/flow";
+import { act, fireEvent, screen, waitFor } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
+import { BLOCK_DRAG_TYPE } from "../../src/workflow/BlockPalette";
+import { lastEditor, renderCanvas } from "../helpers/flow";
 
 /** The canvas widget. */
 const canvas = () => screen.getByRole("application", { name: "Workflow canvas" });
@@ -9,14 +10,22 @@ const canvas = () => screen.getByRole("application", { name: "Workflow canvas" }
 const zoomText = () => screen.getByRole("group", { name: "Zoom" }).querySelector(".wf-zoom__value")?.textContent;
 
 describe("WorkflowCanvas", () => {
-  it("is one named canvas widget with its blocks in run order", async () => {
+  it("is one named canvas widget with its connections and blocks in run order", async () => {
     renderCanvas();
     await screen.findByText("NMS", { selector: ".wf-node__title" });
     expect(screen.getAllByRole("application")).toHaveLength(1);
     expect(canvas()).toHaveAttribute("aria-roledescription", "workflow canvas");
     expect(canvas()).toHaveAttribute("data-wf-region", "canvas");
     const order = screen.getAllByRole("group", { hidden: true }).flatMap((group) => group.getAttribute("aria-label") ?? []);
-    expect(order).toEqual(["Class filter", "Score and size filter", "NMS", "Zoom"]);
+    // React Flow draws the (focusable) connections before the blocks.
+    expect(order).toEqual([
+      "Class filter › detections to Score and size filter › detections",
+      "Score and size filter › detections to NMS › detections",
+      "Class filter",
+      "Score and size filter",
+      "NMS",
+      "Zoom",
+    ]);
   });
 
   it("hides the React Flow attribution (credited in the app menu)", async () => {
@@ -67,5 +76,48 @@ describe("WorkflowCanvas", () => {
     fireEvent.keyDown(block, { key: "ArrowRight" });
     expect(document.activeElement).toHaveTextContent("detections");
     expect(viewport()).toEqual([40, 0]);
+  });
+});
+
+describe("WorkflowCanvas editing", () => {
+  it("selects every block, clears the selection and deletes it from the keyboard when editable", async () => {
+    const onQuickAdd = vi.fn();
+    renderCanvas(undefined, { editable: true, onQuickAdd });
+    await screen.findByText("NMS", { selector: ".wf-node__title" });
+    fireEvent.keyDown(canvas(), { key: "a", code: "KeyA", ctrlKey: true });
+    expect([...(lastEditor.current?.selection.nodes ?? [])]).toEqual(["f", "s", "n"]);
+    fireEvent.keyDown(canvas(), { key: "Escape" });
+    expect([...(lastEditor.current?.selection.nodes ?? [])]).toEqual([]);
+    act(() => {
+      lastEditor.current?.setSelection({ nodes: new Set(["n"]), edges: new Set() });
+    });
+    fireEvent.keyDown(canvas(), { key: "Delete" });
+    await waitFor(() => expect(screen.queryByText("NMS", { selector: ".wf-node__title" })).toBeNull());
+    expect(lastEditor.current?.document.nodes.map((item) => item.id)).toEqual(["f", "s"]);
+    fireEvent.keyDown(canvas(), { key: "/", code: "Slash" });
+    expect(onQuickAdd).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    [true, 1],
+    [false, 0],
+  ])("adds a block dropped from the palette (editable: %s)", async (editable, calls) => {
+    const onDropBlock = vi.fn();
+    const { container } = renderCanvas(undefined, { editable, onDropBlock });
+    await screen.findByText("NMS", { selector: ".wf-node__title" });
+    const getData = (type: string) => (type === BLOCK_DRAG_TYPE ? "nms@1" : "");
+    fireEvent.drop(container.querySelector(".wf-canvas") as HTMLElement, { dataTransfer: { getData }, clientX: 10, clientY: 20 });
+    expect(onDropBlock).toHaveBeenCalledTimes(calls);
+    expect(onDropBlock.mock.calls.map((call: unknown[]) => call[0])).toEqual(Array.from({ length: calls }, () => "nms@1"));
+  });
+
+  it("leaves the editing keys alone while read-only", async () => {
+    renderCanvas();
+    await screen.findByText("NMS", { selector: ".wf-node__title" });
+    act(() => {
+      lastEditor.current?.setSelection({ nodes: new Set(["n"]), edges: new Set() });
+    });
+    fireEvent.keyDown(canvas(), { key: "Delete" });
+    expect(lastEditor.current?.document.nodes).toHaveLength(3);
   });
 });

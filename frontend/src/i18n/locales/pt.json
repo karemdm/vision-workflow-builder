@@ -740,7 +740,13 @@
       "zoomOut": "Diminuir o zoom",
       "zoomList": "Neste zoom os blocos mostram só o título. Experimente a lista.",
       "listView": "Ver como lista",
-      "canvasView": "Ver como diagrama"
+      "canvasView": "Ver como diagrama",
+      "undo": "Desfazer: {action}",
+      "redo": "Refazer: {action}",
+      "undoNothing": "Nada para desfazer",
+      "redoNothing": "Nada para refazer",
+      "tidy": "Organizar",
+      "more": "Mais ações"
     },
     "regions": {
       "palette": "Blocos",
@@ -753,7 +759,8 @@
       "noResults": "Nenhum bloco corresponde a “{query}”.",
       "needsGpu": "Precisa de GPU",
       "needsGpuReason": "Roda só em uma máquina com GPU.",
-      "addLater": "Adicionar blocos chega na próxima atualização."
+      "addBlock": "Adicionar bloco",
+      "addAfter": "Adicionar depois de {block}"
     },
     "categories": {
       "input": "Entrada",
@@ -780,9 +787,13 @@
     },
     "canvas": {
       "roleDescription": "diagrama do workflow",
-      "help": "Tab passa pelos blocos. As setas para a esquerda e a direita passam pelas portas de um bloco. No diagrama vazio, as setas movem a vista. Mais e menos mudam o zoom, 0 é 100 %, 1 ajusta o workflow à tela.",
-      "nodeHelp": "As setas para a esquerda e a direita passam pelas portas deste bloco.",
-      "zoomControls": "Zoom"
+      "help": "Tab passa pelos blocos e depois pelas conexões. Enter ou Espaço seleciona; as setas então movem os blocos selecionados. As setas para a esquerda e a direita passam pelas portas de um bloco, e Enter em uma porta lista onde ela pode se conectar. Delete remove a seleção, barra adiciona um bloco, ponto de interrogação lista todos os atalhos. No diagrama vazio, as setas movem a vista. Mais e menos mudam o zoom, 0 é 100 %, 1 ajusta o workflow à tela.",
+      "nodeHelp": "Enter ou Espaço seleciona este bloco; as setas então o movem. As setas para a esquerda e a direita passam pelas portas dele.",
+      "zoomControls": "Zoom",
+      "helpReadOnly": "Tab passa pelos blocos. As setas para a esquerda e a direita passam pelas portas de um bloco. No diagrama vazio, as setas movem a vista. Mais e menos mudam o zoom, 0 é 100 %, 1 ajusta o workflow à tela.",
+      "nodeHelpReadOnly": "As setas para a esquerda e a direita passam pelas portas deste bloco.",
+      "edgeHelp": "Enter ou Espaço seleciona esta conexão; Delete então a remove.",
+      "edgeHelpReadOnly": "Enter ou Espaço seleciona esta conexão."
     },
     "node": {
       "aria": "{title}, {type}",
@@ -834,7 +845,10 @@
     "readOnly": {
       "older": "Você está vendo a versão {number}. A versão {latest} é a mais recente.",
       "openLatest": "Abrir a mais recente",
-      "phone": "Abra em uma tela maior para editar este workflow."
+      "phone": "Abra em uma tela maior para editar este workflow.",
+      "archived": "Este projeto está arquivado. Desarquive-o para editar o workflow.",
+      "openSettings": "Abrir configurações do projeto",
+      "announce": "Este workflow é somente leitura."
     },
     "blocks": {
       "class_filter": {
@@ -848,6 +862,124 @@
       "nms": {
         "name": "NMS",
         "help": "Remove caixas repetidas do mesmo objeto e mantém a de maior score."
+      }
+    },
+    "quickAdd": {
+      "title": "Adicionar um bloco"
+    },
+    "connect": {
+      "title": "Conectar {port} ({block}) a…",
+      "option": "{target} ({kind})",
+      "replaces": "substitui {source}",
+      "showOthers": "{count, plural, one {Mostrar a outra (#)} other {Mostrar as outras (#)}}",
+      "incompatible": "Precisa de {expected}; esta é {actual}.",
+      "loop": "Isso criaria um ciclo.",
+      "self": "Um bloco não pode se conectar a si mesmo.",
+      "unknown": "O catálogo de blocos não conhece esta porta.",
+      "adapter": "adaptador: as máscaras são descartadas",
+      "done": "{source} conectada a {target}.",
+      "disconnect": "Desconectar",
+      "current": "Conexões atuais",
+      "none": "Nenhuma porta de outro bloco combina com esta."
+    },
+    "history": {
+      "add": "adicionar {block}",
+      "connect": "conectar {source} a {target}",
+      "disconnect": "desconectar {source} de {target}",
+      "delete": "excluir {count, plural, one {# item} other {# itens}}",
+      "move": "mover {count, plural, one {# bloco} other {# blocos}}",
+      "duplicate": "duplicar {count, plural, one {# bloco} other {# blocos}}",
+      "tidy": "organizar"
+    },
+    "announce": {
+      "added": "{block} adicionado.",
+      "disconnected": "{source} desconectada de {target}.",
+      "deletedEdges": "{count, plural, one {# conexão excluída.} other {# conexões excluídas.}}",
+      "duplicated": "{count, plural, one {# bloco duplicado.} other {# blocos duplicados.}}"
+    },
+    "deleted": "{count, plural, one {# bloco excluído.} other {# blocos excluídos.}}",
+    "shortcuts": {
+      "title": "Atalhos de teclado",
+      "intro": "Atalhos de uma tecla funcionam quando o diagrama tem o foco, nunca em um campo de texto.",
+      "keys": "Teclas",
+      "action": "Ação",
+      "where": "Onde",
+      "rows": {
+        "help": {
+          "keys": "?",
+          "action": "Mostrar estes atalhos",
+          "where": "Editor, fora dos campos"
+        },
+        "regions": {
+          "keys": "F6 / Shift+F6",
+          "action": "Próxima / anterior região",
+          "where": "Editor"
+        },
+        "quickAdd": {
+          "keys": "/ ou A",
+          "action": "Adicionar um bloco (adição rápida)",
+          "where": "Diagrama"
+        },
+        "tab": {
+          "keys": "Tab / Shift+Tab",
+          "action": "Próximo / anterior bloco, depois as conexões",
+          "where": "Diagrama"
+        },
+        "enter": {
+          "keys": "Enter ou Espaço",
+          "action": "Selecionar o bloco ou a conexão; em uma porta, listar onde ela pode se conectar",
+          "where": "Diagrama"
+        },
+        "ports": {
+          "keys": "← / →",
+          "action": "Passar pelas portas de um bloco",
+          "where": "Bloco"
+        },
+        "escape": {
+          "keys": "Esc",
+          "action": "Sair da porta, depois limpar a seleção",
+          "where": "Diagrama"
+        },
+        "arrows": {
+          "keys": "Setas (Shift: mais longe)",
+          "action": "Mover os blocos selecionados; sem seleção, mover a vista",
+          "where": "Diagrama"
+        },
+        "delete": {
+          "keys": "Delete / Backspace",
+          "action": "Excluir a seleção",
+          "where": "Diagrama"
+        },
+        "selectAll": {
+          "keys": "Ctrl/⌘+A",
+          "action": "Selecionar todos os blocos",
+          "where": "Diagrama"
+        },
+        "undo": {
+          "keys": "Ctrl/⌘+Z",
+          "action": "Desfazer",
+          "where": "Editor"
+        },
+        "redo": {
+          "keys": "Ctrl/⌘+Shift+Z · Ctrl+Y",
+          "action": "Refazer",
+          "where": "Editor"
+        },
+        "duplicate": {
+          "keys": "Ctrl/⌘+D",
+          "action": "Duplicar os blocos selecionados",
+          "where": "Diagrama"
+        },
+        "zoom": {
+          "keys": "+ / - / 0 / 1",
+          "action": "Aumentar / diminuir / 100 % / ajustar",
+          "where": "Diagrama"
+        },
+        "tidy": {
+          "keys": "Shift+L",
+          "action": "Organizar",
+          "where": "Diagrama"
+        }
       }
     }
   }

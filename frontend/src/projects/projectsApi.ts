@@ -88,6 +88,15 @@ export function listProjects(query: ProjectQuery, limit: number = PROJECT_PAGE_S
 }
 
 /**
+ * Loads one project.
+ * @param id - Project id.
+ * @returns The project.
+ */
+export function getProject(id: string): Promise<Project> {
+  return apiRequest<Project>(projectPath(id));
+}
+
+/**
  * Creates a project.
  * @param name - Its name.
  * @returns The new project.

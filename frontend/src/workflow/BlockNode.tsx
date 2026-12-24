@@ -5,6 +5,7 @@ import { Badge } from "../components/Badge";
 import { Tooltip } from "../components/Tooltip";
 import { blockIcon } from "./blockCatalog";
 import type { NodeView } from "./graphModel";
+import { moveInNode } from "./editorKeys";
 import { NodePort } from "./NodePort";
 import { K, blockTypeName, categoryName, joinList, nodeTitle } from "./nodeText";
 
@@ -77,7 +78,7 @@ function VersionBadge({ view }: { view: NodeView }): ReactNode {
  * @param props - React Flow node props with the node view and the titles.
  * @returns The node content.
  */
-export function BlockNode({ data, selected }: NodeProps<BlockFlowNode>): ReactNode {
+export function BlockNode({ id, data, selected }: NodeProps<BlockFlowNode>): ReactNode {
   const { t } = useTranslation();
   const { view, titles } = data;
   const title = nodeTitle(view, t);
@@ -93,23 +94,25 @@ export function BlockNode({ data, selected }: NodeProps<BlockFlowNode>): ReactNo
     <div className={classes.filter(Boolean).join(" ")}>
       <div className="wf-node__head">
         {createElement(blockIcon(view.block?.icon ?? ""), { "aria-hidden": true, className: "wf-node__icon" })}
-        <span className="wf-node__title" title={title}>
-          {title}
-        </span>
+        <Tooltip label={title}>
+          <span className="wf-node__title">{title}</span>
+        </Tooltip>
         <VersionBadge view={view} />
       </div>
       <p className="wf-node__meta">
         {view.block === undefined ? blockTypeName(view, t) : t(`${K}.node.meta`, { type: blockTypeName(view, t), category: categoryName(view, t) })}
       </p>
       <ClassesLine classes={view.classSet} />
-      <div className="wf-node__ports">
+      {/* The ports handle their arrow keys and Esc first, so React Flow does not move or unselect the block meanwhile. */}
+      {/* eslint-disable-next-line jsx-a11y/no-static-element-interactions */}
+      <div className="wf-node__ports" onKeyDown={(event) => moveInNode(event) && event.stopPropagation()}>
         {rows.map((row) => {
           const input = view.inputs[row];
           const output = view.outputs[row];
           return (
             <div key={row} className="wf-node__row">
-              {input === undefined ? <span /> : <NodePort port={input} side="input" titles={titles} />}
-              {output === undefined ? <span /> : <NodePort port={output} side="output" titles={titles} />}
+              {input === undefined ? <span /> : <NodePort nodeId={id} port={input} side="input" titles={titles} />}
+              {output === undefined ? <span /> : <NodePort nodeId={id} port={output} side="output" titles={titles} />}
             </div>
           );
         })}

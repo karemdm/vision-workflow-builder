@@ -1,5 +1,5 @@
-import { screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { fireEvent, screen } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
 import { PortGlyph } from "../../src/workflow/NodePort";
 import { renderCanvas } from "../helpers/flow";
 import { renderWithProviders } from "../helpers/render";
@@ -37,5 +37,18 @@ describe("NodePort", () => {
     expect(gates).toHaveLength(3);
     expect(gates[0]).toHaveTextContent("when (optional)");
     expect(screen.getByRole("button", { name: "detections output (detections), not connected", hidden: true })).not.toHaveTextContent("optional");
+  });
+
+  it("opens the connect list from a port name when editable, and not while read-only", async () => {
+    const openConnect = vi.fn();
+    const { unmount } = renderCanvas(undefined, { editable: true, openConnect });
+    const port = await screen.findByRole("button", { name: "detections output (detections), not connected", hidden: true });
+    expect(port).toHaveAttribute("aria-haspopup", "dialog");
+    fireEvent.click(port);
+    expect(openConnect).toHaveBeenCalledWith({ node: "n", port: "detections" }, "output");
+    unmount();
+    renderCanvas();
+    const readOnly = await screen.findByRole("button", { name: "detections output (detections), not connected", hidden: true });
+    expect(readOnly).not.toHaveAttribute("aria-haspopup");
   });
 });

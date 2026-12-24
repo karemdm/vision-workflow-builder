@@ -1,0 +1,66 @@
+import { act, fireEvent, screen } from "@testing-library/react";
+import { Maximize, List } from "lucide-react";
+import { describe, expect, it, vi } from "vitest";
+import { EditorMoreMenu } from "../../src/workflow/EditorMoreMenu";
+import { renderWithProviders } from "../helpers/render";
+
+/** Renders the menu with two actions; returns their handlers. */
+function renderMenu() {
+  const fit = vi.fn();
+  const list = vi.fn();
+  renderWithProviders(
+    <div>
+      <EditorMoreMenu
+        actions={[
+          { id: "fit", label: "Fit", icon: Maximize, onSelect: fit },
+          { id: "list", label: "List", icon: List, onSelect: list },
+        ]}
+      />
+      <button type="button">outside</button>
+    </div>,
+  );
+  return { fit, list };
+}
+
+/** Opens the menu and lets its first item take focus. */
+function open() {
+  vi.useFakeTimers({ toFake: ["requestAnimationFrame"] });
+  fireEvent.click(screen.getByRole("button", { name: "More actions" }));
+  act(() => {
+    vi.advanceTimersToNextFrame();
+  });
+  vi.useRealTimers();
+}
+
+describe("EditorMoreMenu", () => {
+  it("opens a menu whose arrows move between the items", () => {
+    renderMenu();
+    const button = screen.getByRole("button", { name: "More actions" });
+    expect(button).toHaveAttribute("aria-haspopup", "menu");
+    open();
+    expect(button).toHaveAttribute("aria-expanded", "true");
+    const [fit, list] = screen.getAllByRole("menuitem");
+    expect(fit).toHaveFocus();
+    fireEvent.keyDown(fit as HTMLElement, { key: "ArrowDown" });
+    expect(list).toHaveFocus();
+    fireEvent.keyDown(list as HTMLElement, { key: "ArrowDown" });
+    expect(fit).toHaveFocus();
+    fireEvent.keyDown(fit as HTMLElement, { key: "End" });
+    expect(list).toHaveFocus();
+    fireEvent.keyDown(list as HTMLElement, { key: "x" });
+    fireEvent.keyDown(list as HTMLElement, { key: "Escape" });
+    expect(screen.queryByRole("menu")).toBeNull();
+    expect(button).toHaveFocus();
+  });
+
+  it("runs an item and closes; leaving the menu closes it too", () => {
+    const { list } = renderMenu();
+    open();
+    fireEvent.click(screen.getByRole("menuitem", { name: "List" }));
+    expect(list).toHaveBeenCalled();
+    expect(screen.queryByRole("menu")).toBeNull();
+    open();
+    fireEvent.blur(screen.getByRole("menuitem", { name: "Fit" }), { relatedTarget: screen.getByRole("button", { name: "outside" }) });
+    expect(screen.queryByRole("menu")).toBeNull();
+  });
+});

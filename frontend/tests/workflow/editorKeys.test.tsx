@@ -8,9 +8,13 @@ import {
   TOOLBAR_ITEM_ATTRIBUTE,
   canvasShortcut,
   cycleRegion,
+  editShortcut,
+  editorShortcut,
   moveInNode,
   moveInToolbar,
   type CanvasControls,
+  type EditControls,
+  type EditorControls,
 } from "../../src/workflow/editorKeys";
 
 /** Records whether a handler took the key. */
@@ -212,5 +216,57 @@ describe("canvasShortcut", () => {
     fireEvent.keyDown(element, init);
     expect(handled).toEqual([false]);
     expect(Object.values(fake).every((spy) => (spy as ReturnType<typeof vi.fn>).mock.calls.length === 0)).toBe(true);
+  });
+});
+
+describe("editShortcut and editorShortcut", () => {
+  const editControls = (): EditControls => ({ deleteSelection: vi.fn(), duplicate: vi.fn(), selectAll: vi.fn(), clearSelection: vi.fn(), tidy: vi.fn(), quickAdd: vi.fn() });
+  const editorControls = (): EditorControls => ({ undo: vi.fn(), redo: vi.fn(), showShortcuts: vi.fn() });
+
+  /* eslint-disable jsx-a11y/no-static-element-interactions, jsx-a11y/no-noninteractive-tabindex -- test fixtures */
+  const renderBoth = (edit: EditControls, editor: EditorControls) =>
+    render(
+      <div tabIndex={0} aria-label="canvas" onKeyDown={track((event) => editShortcut(event, edit) || editorShortcut(event, editor))}>
+        <input aria-label="field" />
+      </div>,
+    );
+  /* eslint-enable jsx-a11y/no-static-element-interactions, jsx-a11y/no-noninteractive-tabindex */
+
+  it.each([
+    [{ key: "Delete" }, "deleteSelection"],
+    [{ key: "Backspace" }, "deleteSelection"],
+    [{ key: "a", code: "KeyA", ctrlKey: true }, "selectAll"],
+    [{ key: "d", code: "KeyD", metaKey: true }, "duplicate"],
+    [{ key: "L", code: "KeyL", shiftKey: true }, "tidy"],
+    [{ key: "/", code: "Slash" }, "quickAdd"],
+    [{ key: "a", code: "KeyA" }, "quickAdd"],
+    [{ key: "Escape" }, "clearSelection"],
+    [{ key: "z", code: "KeyZ", ctrlKey: true }, "undo"],
+    [{ key: "Z", code: "KeyZ", metaKey: true, shiftKey: true }, "redo"],
+    [{ key: "y", code: "KeyY", ctrlKey: true }, "redo"],
+    [{ key: "?", code: "Slash", shiftKey: true }, "showShortcuts"],
+  ])("%j calls %s", (init, action) => {
+    handled.length = 0;
+    const edit = editControls();
+    const editor = editorControls();
+    renderBoth(edit, editor);
+    fireEvent.keyDown(screen.getByLabelText("canvas"), init);
+    expect({ ...edit, ...editor }[action as keyof (EditControls & EditorControls)]).toHaveBeenCalledTimes(1);
+    expect(handled).toEqual([true]);
+  });
+
+  it.each([
+    ["a key in a field", "field", { key: "Delete" }],
+    ["undo in a field", "field", { key: "z", code: "KeyZ", ctrlKey: true }],
+    ["a key with Alt", "canvas", { key: "Delete", altKey: true }],
+    ["Meta+Y", "canvas", { key: "y", code: "KeyY", metaKey: true }],
+    ["another key", "canvas", { key: "q", code: "KeyQ" }],
+  ])("leaves %s alone", (_name, target, init) => {
+    handled.length = 0;
+    const edit = editControls();
+    const editor = editorControls();
+    renderBoth(edit, editor);
+    fireEvent.keyDown(target === "field" ? screen.getByRole("textbox") : screen.getByLabelText("canvas"), init);
+    expect(handled).toEqual([false]);
   });
 });

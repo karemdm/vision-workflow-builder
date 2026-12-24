@@ -1,11 +1,23 @@
-import { useId, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useId, useMemo, useRef, useState, type DragEvent, type KeyboardEvent, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { Background, BackgroundVariant, Panel, ReactFlow, useNodesState, useReactFlow, type NodeTypes } from "@xyflow/react";
+import {
+  Background,
+  BackgroundVariant,
+  Panel,
+  ReactFlow,
+  useReactFlow,
+  type Connection,
+  type EdgeChangeset,
+  type NodeChangeset,
+  type NodeTypes,
+} from "@xyflow/react";
 import { BlockNode, type BlockFlowNode } from "./BlockNode";
-import { REGION_ATTRIBUTE, canvasShortcut, moveInNode } from "./editorKeys";
-import { toFlowEdges, toFlowNodes } from "./flowElements";
-import type { GraphView } from "./graphModel";
+import { BLOCK_DRAG_TYPE } from "./BlockPalette";
+import { REGION_ATTRIBUTE, canvasShortcut, editShortcut, moveInNode } from "./editorKeys";
+import { mergeNodes, toFlowEdges, toFlowNodes } from "./flowElements";
+import { GRID, type Point } from "./graphEdit";
 import { K } from "./nodeText";
+import { NO_SELECTION, type GraphEditor } from "./useGraphEditor";
 import { useViewInUrl } from "./useViewInUrl";
 import { MAX_ZOOM, MIN_ZOOM } from "./viewport";
 import { FIT_OPTIONS, ZoomControls } from "./ZoomControls";
@@ -18,46 +30,148 @@ const GRID_GAP = 16;
 
 /** Props of {@link WorkflowCanvas}. */
 export interface WorkflowCanvasProps {
-  graph: GraphView;
+  editor: GraphEditor;
+  /** Opens quick add (`/` or `A`). */
+  onQuickAdd: () => void;
+  /** Adds the block of a dropped palette row at a canvas point. */
+  onDropBlock: (ref: string, point: Point) => void;
 }
 
 /**
- * The read-only workflow canvas (screen spec §2.1, §4.7, §5): blocks in topological Tab order, edges with
- * arrowheads, a dot grid, zoom 25 %–200 % with the view kept in the URL, the floating zoom control and the keyboard
- * shortcuts of §8.2. It must be inside a `ReactFlowProvider` (the toolbar shares it). Re-mount it (with a `key`) for
- * another graph or language.
- * @param props - The graph to draw.
- * @returns The canvas region.
+ * Turns a React Flow connection into its two ends.
+ * @param connection - The connection.
+ * @returns The output end and the input end.
  */
-export function WorkflowCanvas({ graph }: WorkflowCanvasProps): ReactNode {
-  const { t } = useTranslation();
-  const helpId = useId();
-  const region = useRef<HTMLDivElement>(null);
-  const flow = useReactFlow();
-  const { initial, onMove } = useViewInUrl(region);
-  const [nodes, , onNodesChange] = useNodesState<BlockFlowNode>(toFlowNodes(graph, t));
-  const selected = useMemo(() => new Set(nodes.filter((node) => node.selected === true).map((node) => node.id)), [nodes]);
-  const edges = useMemo(() => toFlowEdges(graph, selected, t), [graph, selected, t]);
-  const [hint, setHint] = useState<"unseen" | "shown" | "seen">("unseen");
+function endsOf(connection: Connection): [{ node: string; port: string }, { node: string; port: string }] {
+  return [
+    { node: connection.source, port: connection.sourceHandle ?? "" },
+    { node: connection.target, port: connection.targetHandle ?? "" },
+  ];
+}
 
+/**
+ * Applies select changes to a set of selected ids.
+ * @param current - The selected ids.
+ * @param picked - The select changes.
+ * @returns The new set.
+ */
+function toggled(current: ReadonlySet<string>, picked: readonly { id: string; selected: boolean }[]): Set<string> {
+  const next = new Set(current);
+  picked.forEach((change) => (change.selected ? next.add(change.id) : next.delete(change.id)));
+  return next;
+}
+
+/**
+ * The React Flow nodes and edges of the editor, kept in step with its document and selection: selecting changes the
+ * editor selection, and a position without "dragging" (a drag ends, an arrow key moves) becomes one undo step.
+ * @param editor - The graph editor.
+ * @returns The nodes, the edges and their change handlers.
+ */
+function useFlowState(editor: GraphEditor) {
+  const { t } = useTranslation();
+  const { graph, selection, readOnly, setSelection } = editor;
+  const flowNodes = useMemo(() => toFlowNodes(graph, t, readOnly), [graph, t, readOnly]);
+  const [nodes, setNodes] = useState(() => mergeNodes([], flowNodes, selection.nodes));
+  const [synced, setSynced] = useState({ flowNodes, selection });
+  if (synced.flowNodes !== flowNodes || synced.selection !== selection) {
+    setSynced({ flowNodes, selection });
+    setNodes(mergeNodes(nodes, flowNodes, selection.nodes));
+  }
+  const edges = useMemo(() => toFlowEdges(graph, selection, t), [graph, selection, t]);
+  const onNodesChange = (changes: NodeChangeset<BlockFlowNode>): void => {
+    const picked = changes.getByType("select");
+    if (picked.length > 0) {
+      setSelection((current) => ({ ...current, nodes: toggled(current.nodes, picked) }));
+    }
+    const moved = changes.getByType("position").flatMap((change) => (change.dragging !== true && change.position !== undefined ? [[change.id, change.position] as const] : []));
+    setNodes((current) => changes.applyTo(current));
+    if (moved.length > 0) {
+      editor.move(new Map(moved));
+    }
+  };
+  const onEdgesChange = (changes: EdgeChangeset): void => {
+    const picked = changes.getByType("select");
+    if (picked.length > 0) {
+      setSelection((current) => ({ ...current, edges: toggled(current.edges, picked) }));
+    }
+  };
+  return { nodes, edges, onNodesChange, onEdgesChange };
+}
+
+/**
+ * The keys and drops of the canvas: the walk through ports, the view shortcuts, the editing shortcuts, and palette
+ * rows dropped onto it.
+ * @param props - The editor and the add callbacks.
+ * @returns The key and drag handlers.
+ */
+function useCanvasInput({ editor, onQuickAdd, onDropBlock }: WorkflowCanvasProps) {
+  const flow = useReactFlow();
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>): void => {
-    if (!moveInNode(event)) {
-      canvasShortcut(event, {
-        zoomIn: () => void flow.zoomIn(),
-        zoomOut: () => void flow.zoomOut(),
-        zoomTo: (zoom) => void flow.zoomTo(zoom),
-        fitView: () => void flow.fitView(FIT_OPTIONS),
-        panBy: (dx, dy) => {
-          const view = flow.getViewport();
-          void flow.setViewport({ ...view, x: view.x + dx, y: view.y + dy });
-        },
+    if (moveInNode(event)) {
+      return;
+    }
+    const handled = canvasShortcut(event, {
+      zoomIn: () => void flow.zoomIn(),
+      zoomOut: () => void flow.zoomOut(),
+      zoomTo: (zoom) => void flow.zoomTo(zoom),
+      fitView: () => void flow.fitView(FIT_OPTIONS),
+      panBy: (dx, dy) => {
+        const view = flow.getViewport();
+        void flow.setViewport({ ...view, x: view.x + dx, y: view.y + dy });
+      },
+    });
+    if (!handled) {
+      editShortcut(event, {
+        deleteSelection: editor.deleteSelection,
+        duplicate: editor.duplicateSelection,
+        selectAll: editor.selectAll,
+        clearSelection: () => editor.setSelection(NO_SELECTION),
+        tidy: editor.tidy,
+        quickAdd: onQuickAdd,
       });
     }
   };
+  const onDragOver = (event: DragEvent<HTMLDivElement>): void => {
+    if (!editor.readOnly && event.dataTransfer.types.includes(BLOCK_DRAG_TYPE)) {
+      event.preventDefault();
+      event.dataTransfer.dropEffect = "copy";
+    }
+  };
+  const onDrop = (event: DragEvent<HTMLDivElement>): void => {
+    const ref = event.dataTransfer.getData(BLOCK_DRAG_TYPE);
+    if (!editor.readOnly && ref !== "") {
+      event.preventDefault();
+      onDropBlock(ref, flow.screenToFlowPosition({ x: event.clientX, y: event.clientY }));
+    }
+  };
+  return { onKeyDown, onDragOver, onDrop };
+}
+
+/**
+ * The workflow canvas (screen spec §2.1, §4, §5): blocks in topological Tab order, then the edges; a dot grid; zoom
+ * 25 %–200 % with the view kept in the URL; the floating zoom control and the keyboard shortcuts of §8.2. Unless the
+ * workflow is read-only, blocks move (snapped to an 8-unit grid, one undo step per drag or arrow key), ports connect
+ * by dragging (refused with the reason when incompatible), palette rows drop onto it, and Delete, Ctrl/⌘+A,
+ * Ctrl/⌘+D, Shift+L, `/` and Esc edit the selection. It must be inside a `ReactFlowProvider` (the toolbar shares it).
+ * @param props - The editor and the add callbacks.
+ * @returns The canvas region.
+ */
+export function WorkflowCanvas(props: WorkflowCanvasProps): ReactNode {
+  const { editor } = props;
+  const { t } = useTranslation();
+  const helpId = useId();
+  const region = useRef<HTMLDivElement>(null);
+  const { initial, onMove } = useViewInUrl(region);
+  const { readOnly } = editor;
+  const { nodes, edges, onNodesChange, onEdgesChange } = useFlowState(editor);
+  const { onKeyDown, onDragOver, onDrop } = useCanvasInput(props);
+  const [hint, setHint] = useState<"unseen" | "shown" | "seen">("unseen");
 
   // React Flow's wrapper is the canvas widget (it has role="application"): it takes the focus, the name and the keys.
+  // The wrapper only takes palette rows dropped onto the canvas; the mouse-free way to add is quick add.
   return (
-    <div ref={region} className="wf-canvas">
+    // eslint-disable-next-line jsx-a11y/no-static-element-interactions
+    <div ref={region} className="wf-canvas" onDragOver={onDragOver} onDrop={onDrop}>
       <ReactFlow
         aria-roledescription={t(`${K}.canvas.roleDescription`)}
         aria-label={t(`${K}.regions.canvas`)}
@@ -71,6 +185,9 @@ export function WorkflowCanvas({ graph }: WorkflowCanvasProps): ReactNode {
         edges={edges}
         nodeTypes={NODE_TYPES}
         onNodesChange={onNodesChange}
+        onEdgesChange={onEdgesChange}
+        onConnect={(connection) => editor.connect(...endsOf(connection))}
+        isValidConnection={(connection) => editor.check(...endsOf(connection as Connection)).ok}
         onMove={onMove}
         onInit={(instance) => {
           if (initial !== null) {
@@ -82,17 +199,19 @@ export function WorkflowCanvas({ graph }: WorkflowCanvasProps): ReactNode {
         minZoom={MIN_ZOOM}
         maxZoom={MAX_ZOOM}
         proOptions={{ hideAttribution: true }}
-        nodesDraggable={false}
-        nodesConnectable={false}
-        edgesFocusable={false}
+        nodesDraggable={!readOnly}
+        nodesConnectable={!readOnly}
+        edgesFocusable
+        snapToGrid
+        snapGrid={[GRID, GRID]}
         deleteKeyCode={null}
-        selectionKeyCode={null}
+        selectionKeyCode="Shift"
+        multiSelectionKeyCode={["Shift", "Control", "Meta"]}
         zoomOnDoubleClick={false}
         ariaLabelConfig={{
-          "node.a11yDescription.default": t(`${K}.canvas.nodeHelp`),
-          "node.a11yDescription.keyboardDisabled": t(`${K}.canvas.nodeHelp`),
-          // Edges cannot take focus, so they need no keyboard description.
-          "edge.a11yDescription.default": "",
+          "node.a11yDescription.default": t(readOnly ? `${K}.canvas.nodeHelpReadOnly` : `${K}.canvas.nodeHelp`),
+          "node.a11yDescription.keyboardDisabled": t(`${K}.canvas.nodeHelpReadOnly`),
+          "edge.a11yDescription.default": t(readOnly ? `${K}.canvas.edgeHelpReadOnly` : `${K}.canvas.edgeHelp`),
         }}
       >
         <Background variant={BackgroundVariant.Dots} gap={GRID_GAP} className="wf-canvas__grid" />
@@ -101,7 +220,7 @@ export function WorkflowCanvas({ graph }: WorkflowCanvasProps): ReactNode {
         </Panel>
       </ReactFlow>
       <p id={helpId} className={hint === "shown" ? "wf-canvas__hint" : "visually-hidden"}>
-        {t(`${K}.canvas.help`)}
+        {t(readOnly ? `${K}.canvas.helpReadOnly` : `${K}.canvas.help`)}
       </p>
     </div>
   );

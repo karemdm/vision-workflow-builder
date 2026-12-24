@@ -17,6 +17,7 @@ import "./styles/data.css";
 import "@xyflow/react/dist/base.css";
 import "./styles/workflow.css";
 import "./styles/workflow-canvas.css";
+import "./styles/workflow-edit.css";
 
 /**
  * Starts the app in an element: loads preferences, creates the translations and the router, and renders.

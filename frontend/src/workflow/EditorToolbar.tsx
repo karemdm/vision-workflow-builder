@@ -1,8 +1,10 @@
 import { useId, type ReactNode } from "react";
+import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import { useReactFlow } from "@xyflow/react";
-import { List, Maximize, Network } from "lucide-react";
+import { Keyboard, LayoutGrid, List, Maximize, Network, Redo2, Undo2 } from "lucide-react";
 import { IconButton } from "../components/IconButton";
+import { EditorMoreMenu, type MoreAction } from "./EditorMoreMenu";
 import { REGION_ATTRIBUTE, TOOLBAR_ITEM_ATTRIBUTE, moveInToolbar } from "./editorKeys";
 import { K } from "./nodeText";
 import type { WorkflowVersionSummary } from "./workflowApi";
@@ -24,6 +26,50 @@ export interface EditorToolbarProps {
   onToggleListView: () => void;
   /** Whether the list view is the only view (phones), which hides the view switch and the zoom. */
   listOnly: boolean;
+  /** Undo, redo and Tidy up; absent while read-only. */
+  editing?: ToolbarEditing;
+  onShowShortcuts?: () => void;
+  /** Tablets: Tidy up, Fit, the view switch and the shortcuts go in the "More actions" menu (screen spec §2.2). */
+  compact?: boolean;
+}
+
+/** The editing items of the toolbar. */
+export interface ToolbarEditing {
+  /** What Undo and Redo would do, as text ("connect Detect › image to Crop › image"); undefined when there is nothing. */
+  undoLabel: string | undefined;
+  redoLabel: string | undefined;
+  onUndo: () => void;
+  onRedo: () => void;
+  onTidy: () => void;
+}
+
+/**
+ * Undo and redo, their tooltips naming the action (screen spec §4.5).
+ * @param props - The editing items.
+ * @returns The two buttons.
+ */
+function HistoryItems({ editing }: { editing: ToolbarEditing }): ReactNode {
+  const { t } = useTranslation();
+  return (
+    <>
+      <IconButton
+        label={editing.undoLabel === undefined ? t(`${K}.toolbar.undoNothing`) : t(`${K}.toolbar.undo`, { action: editing.undoLabel })}
+        icon={Undo2}
+        tabIndex={-1}
+        aria-disabled={editing.undoLabel === undefined}
+        onClick={() => editing.undoLabel !== undefined && editing.onUndo()}
+        {...ITEM}
+      />
+      <IconButton
+        label={editing.redoLabel === undefined ? t(`${K}.toolbar.redoNothing`) : t(`${K}.toolbar.redo`, { action: editing.redoLabel })}
+        icon={Redo2}
+        tabIndex={-1}
+        aria-disabled={editing.redoLabel === undefined}
+        onClick={() => editing.redoLabel !== undefined && editing.onRedo()}
+        {...ITEM}
+      />
+    </>
+  );
 }
 
 /**
@@ -36,19 +82,22 @@ function FitItems(): ReactNode {
   return (
     <>
       <IconButton label={t(`${K}.toolbar.fit`)} icon={Maximize} tabIndex={-1} onClick={() => void flow.fitView(FIT_OPTIONS)} {...ITEM} />
-      <ZoomValue />
+      <ZoomValue item={{ ...ITEM, tabIndex: -1 }} />
     </>
   );
 }
 
 /**
- * The editor toolbar (screen spec §2.1), read-only for now: the version picker, Fit with the zoom, and the switch
- * between the canvas and the list view. Arrow keys move between its items (`role="toolbar"`, roving tabindex).
- * @param props - The open version, the version list and the view state.
+ * The editor toolbar (screen spec §2.1): the version picker, undo and redo, Tidy up, Fit with the zoom, the switch
+ * between the canvas and the list view and the shortcuts. On tablets the last ones go in a "More actions" menu. Arrow
+ * keys move between its items (`role="toolbar"`, roving tabindex).
+ * @param props - The open version, the version list, the view state and the editing items.
  * @returns The toolbar.
  */
-export function EditorToolbar({ number, versions, onOpenVersion, listView, onToggleListView, listOnly }: EditorToolbarProps): ReactNode {
+export function EditorToolbar(props: EditorToolbarProps): ReactNode {
+  const { number, versions, onOpenVersion, listView, onToggleListView, listOnly, editing, onShowShortcuts, compact = false } = props;
   const { t } = useTranslation();
+  const flow = useReactFlow();
   const pickerId = useId();
   const newest = versions[0]?.number ?? number;
   const numbers = versions.some((version) => version.number === number)
@@ -79,17 +128,48 @@ export function EditorToolbar({ number, versions, onOpenVersion, listView, onTog
         ))}
       </select>
       <span className="wf-toolbar__spacer" />
-      {!listView && <FitItems />}
-      {!listOnly && (
-        <IconButton
-          label={t(listView ? `${K}.toolbar.canvasView` : `${K}.toolbar.listView`)}
-          icon={listView ? Network : List}
-          tabIndex={-1}
-          tooltipPlacement="bottom-end"
-          onClick={onToggleListView}
-          {...ITEM}
-        />
+      {editing !== undefined && <HistoryItems editing={editing} />}
+      {compact ? (
+        <EditorMoreMenu actions={moreActions(props, () => void flow.fitView(FIT_OPTIONS), t)} />
+      ) : (
+        <>
+          {editing !== undefined && !listView && (
+            <IconButton label={t(`${K}.toolbar.tidy`)} icon={LayoutGrid} tabIndex={-1} onClick={editing.onTidy} {...ITEM} />
+          )}
+          {!listView && <FitItems />}
+          {!listOnly && (
+            <IconButton
+              label={t(listView ? `${K}.toolbar.canvasView` : `${K}.toolbar.listView`)}
+              icon={listView ? Network : List}
+              tabIndex={-1}
+              tooltipPlacement="bottom-end"
+              onClick={onToggleListView}
+              {...ITEM}
+            />
+          )}
+          {onShowShortcuts !== undefined && (
+            <IconButton label={t(`${K}.shortcuts.title`)} icon={Keyboard} tabIndex={-1} tooltipPlacement="bottom-end" onClick={onShowShortcuts} {...ITEM} />
+          )}
+        </>
       )}
     </div>
   );
+}
+
+/**
+ * The actions of the "More actions" menu: Tidy up and Fit (canvas only), the view switch and the shortcuts.
+ * @param props - The toolbar props.
+ * @param fit - Fits the workflow to the screen.
+ * @param t - The translation function.
+ * @returns The actions.
+ */
+function moreActions(props: EditorToolbarProps, fit: () => void, t: TFunction): MoreAction[] {
+  const { listView, onToggleListView, editing, onShowShortcuts } = props;
+  const actions: (MoreAction | false)[] = [
+    editing !== undefined && !listView && { id: "tidy", label: t(`${K}.toolbar.tidy`), icon: LayoutGrid, onSelect: editing.onTidy },
+    !listView && { id: "fit", label: t(`${K}.toolbar.fit`), icon: Maximize, onSelect: fit },
+    { id: "view", label: t(listView ? `${K}.toolbar.canvasView` : `${K}.toolbar.listView`), icon: listView ? Network : List, onSelect: onToggleListView },
+    onShowShortcuts !== undefined && { id: "shortcuts", label: t(`${K}.shortcuts.title`), icon: Keyboard, onSelect: onShowShortcuts },
+  ];
+  return actions.filter((action): action is MoreAction => action !== false);
 }

@@ -1,6 +1,6 @@
 import { renderHook, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it } from "vitest";
-import { projectKeys, useArchiveProject, useProjectList, useRenameProject } from "../../src/projects/useProjects";
+import { projectKeys, useArchiveProject, useProject, useProjectList, useRenameProject } from "../../src/projects/useProjects";
 import { installFakeApi, requests } from "../helpers/api";
 import { Providers } from "../helpers/render";
 import { envelope, project, projectPage } from "../helpers/projects";
@@ -12,6 +12,13 @@ describe("useProjects", () => {
 
   it("keys each list state apart", () => {
     expect(projectKeys.list(QUERY)).not.toEqual(projectKeys.list({ ...QUERY, cursor: "c" }));
+  });
+
+  it("loads one project, and nothing without an id", async () => {
+    installFakeApi(() => project());
+    const { result } = renderHook(() => ({ one: useProject("p1"), none: useProject("") }), { wrapper: Providers });
+    await waitFor(() => expect(result.current.one.data?.id).toBe("p1"));
+    expect(result.current.none.fetchStatus).toBe("idle");
   });
 
   it("loads the list of a state", async () => {

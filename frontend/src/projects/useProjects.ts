@@ -1,5 +1,5 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { listProjects, renameProject, setProjectArchived, type Project, type ProjectQuery } from "./projectsApi";
+import { getProject, listProjects, renameProject, setProjectArchived, type Project, type ProjectQuery } from "./projectsApi";
 
 /** Query keys of the project lists; invalidating `all` refreshes every page and sort. */
 export const projectKeys = {
@@ -10,7 +10,22 @@ export const projectKeys = {
    * @returns The key.
    */
   list: (query: ProjectQuery) => ["projects", "list", query] as const,
+  /**
+   * Key of one project; it is below `all`, so archiving refreshes it too.
+   * @param id - Project id.
+   * @returns The key.
+   */
+  detail: (id: string) => ["projects", "detail", id] as const,
 };
+
+/**
+ * Loads one project, for screens that need its state (archived).
+ * @param id - Project id.
+ * @returns The query.
+ */
+export function useProject(id: string) {
+  return useQuery({ queryKey: projectKeys.detail(id), queryFn: () => getProject(id), enabled: id !== "" });
+}
 
 /**
  * Loads one page of the Projects list; the previous page stays on screen while the next one loads.
