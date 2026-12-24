@@ -32,6 +32,7 @@ ERROR_STATUS: dict[str, int] = {
     "activity_duplicate_id": 409,
     "activity_invalid_transition": 409,
     "activity_not_waiting": 409,
+    "activity_finishing": 409,
     "activity_cross_queue_move": 409,
     "activity_dependency_order": 409,
     "activity_dependency_failed": 409,

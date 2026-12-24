@@ -8,7 +8,7 @@ from typing import Any
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
-from tests.vision_workflow_builder.media.conftest import write_image
+from tests.vision_workflow_builder.media.conftest import make_photos
 from tests.vision_workflow_builder.web.api.conftest import seed_project
 
 from vision_workflow_builder.web.api.imports import get_import_roots
@@ -16,25 +16,7 @@ from vision_workflow_builder.web.api.imports import get_import_roots
 PROJECTS = "/api/v1/projects"
 ACTIVITIES = "/api/v1/activities"
 WAIT_SECONDS = 120.0
-
-
-def make_photos(folder: Path, count: int = 3) -> Path:
-    """Write distinct small images, one text file and one image in a sub-folder.
-
-    Args:
-        folder: Folder to fill.
-        count: Number of images in the top folder.
-
-    Returns:
-        The folder.
-    """
-    folder.mkdir()
-    for index in range(count):
-        write_image(folder / f"img{index}.png", block_x=index * 16)
-    (folder / "notes.txt").write_text("not an image", encoding="utf-8")
-    (folder / "deeper").mkdir()
-    write_image(folder / "deeper" / "far.png", block_x=8)
-    return folder
+POLL_SECONDS = 0.05
 
 
 def wait_for_activity(client: TestClient, activity_id: str) -> dict[str, Any]:
@@ -52,14 +34,14 @@ def wait_for_activity(client: TestClient, activity_id: str) -> dict[str, Any]:
         activity: dict[str, Any] = client.get(f"{ACTIVITIES}/{activity_id}").json()
         if activity["status"] in ("done", "failed", "cancelled"):
             return activity
-        time.sleep(0.2)
+        time.sleep(POLL_SECONDS)
     raise AssertionError(f"activity {activity_id} did not finish")
 
 
 def test_folder_import_end_to_end_creates_the_task(app: FastAPI, client: TestClient, tmp_path: Path) -> None:
     """Starting an import queues the activity; when it is done the task is listed with its jobs."""
     pid = seed_project(app, "p")
-    photos = make_photos(tmp_path / "photos")
+    photos = make_photos(tmp_path / "photos", [0, 16, 32], extras=True)
     response = client.post(f"{PROJECTS}/{pid}/imports", json={"path": str(photos), "job_size": 2})
     assert response.status_code == 202
     queued = response.json()
@@ -84,7 +66,7 @@ def test_folder_preview_counts_files_without_decoding(
 ) -> None:
     """The preview lists supported and unsupported files, samples and the job estimate."""
     pid = seed_project(app, "p")
-    photos = make_photos(tmp_path / "photos")
+    photos = make_photos(tmp_path / "photos", [0, 16, 32], extras=True)
     body = client.post(
         f"{PROJECTS}/{pid}/imports/preview", json={"path": str(photos), "job_size": 3, "name": "Mine"}
     ).json()
@@ -92,7 +74,7 @@ def test_folder_preview_counts_files_without_decoding(
     assert (body["files"], body["unsupported"]) == (4, 1)
     assert (body["estimated_items"], body["estimated_jobs"]) == (4, 2)
     assert body["estimated_bytes"] > 0
-    assert body["samples"] == ["deeper/far.png", "img0.png", "img1.png", "img2.png"]
+    assert body["samples"] == ["deeper/far.png", "img000.png", "img001.png", "img002.png"]
     flat = client.post(f"{PROJECTS}/{pid}/imports/preview", json={"path": str(photos), "recursive": False})
     assert flat.json()["files"] == 3 and "deeper/far.png" not in flat.json()["samples"]
 
@@ -195,4 +177,6 @@ def test_unreadable_video_preview_is_a_validation_error(
     broken = tmp_path / "broken.mp4"
     broken.write_bytes(b"not a video at all")
     response = client.post(f"{PROJECTS}/{pid}/imports/preview", json={"path": str(broken)})
-    assert response.status_code == 422 and response.json()["params"] == {"field": "path"}
+    body = response.json()
+    assert response.status_code == 422 and body["params"] == {"field": "path"}
+    assert str(broken) not in body["detail"] and "broken" not in body["detail"]

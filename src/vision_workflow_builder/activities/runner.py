@@ -18,8 +18,9 @@ latest value wins and the last one is written when the worker ends.
 A server-side finaliser can be registered per kind (``register_finaliser``). It runs after the worker
 said ``done`` and before the activity is stored as done: it receives the activity and the worker result and
 returns the result to store. When it raises, the activity ends failed with a coded, masked error. It runs on
-the reader thread of the worker, outside every runner lock; ``stop`` waits for it (up to ``stop_wait``) before
-interrupting what is still running.
+the reader thread of the worker, outside every runner lock. While it runs the activity cannot be cancelled
+(``activity_finishing``). ``stop`` waits for it within the one ``stop_wait`` deadline it shares with the
+workers, then interrupts what is still running.
 
 The masking of worker text, the stderr tail of crashed workers and the out-of-memory diagnosis are
 adapted from karemdm/continuous-learning (Apache-2.0).
@@ -28,6 +29,7 @@ adapted from karemdm/continuous-learning (Apache-2.0).
 import logging
 import sys
 import threading
+import time
 from collections.abc import Callable, Collection, Mapping
 from dataclasses import dataclass, field
 from functools import partial
@@ -75,6 +77,7 @@ WORKER_ERROR = "worker_error"
 WORKER_LAUNCH_FAILED = "worker_launch_failed"
 WORKER_INTERNAL = "worker_internal"
 FINALISE_FAILED = "activity_finalise_failed"
+FINALISE_FAILED_MESSAGE = "Could not apply the result of the worker"
 
 
 class EventSink(Protocol):
@@ -193,7 +196,8 @@ def finalise_error(error: Exception) -> dict[str, Any]:
         error: What the finaliser raised.
 
     Returns:
-        The error payload of the failed activity; an ``AppError`` keeps its own code and params.
+        The error payload of the failed activity; an ``AppError`` keeps its own code and params, any
+        other error gets a fixed message (its text may hold paths or library details; it is only logged).
     """
     if isinstance(error, AppError):
         return {
@@ -201,7 +205,7 @@ def finalise_error(error: Exception) -> dict[str, Any]:
             "message": mask_secrets(error.detail),
             "params": mask_value(dict(error.params)),
         }
-    return {"code": FINALISE_FAILED, "message": mask_secrets(f"Could not apply the result: {error}")}
+    return {"code": FINALISE_FAILED, "message": FINALISE_FAILED_MESSAGE}
 
 
 def crash_error(outcome: WorkerExit, stderr_tail: str) -> dict[str, Any]:
@@ -309,13 +313,18 @@ class ActivityRunner:
     def stop(self) -> list[Activity]:
         """Stop scheduling, kill running workers and mark their activities interrupted.
 
+        The waits for the scheduling thread, the workers and the finalisers share one ``stop_wait``
+        deadline. A finaliser that outlasts it is left behind: its activity ends interrupted and the
+        late result is ignored.
+
         Returns:
             The activities that became interrupted.
         """
+        deadline = time.monotonic() + self._options.stop_wait
         self._stopping.set()
         self._wake.set()
         if self._thread is not None:
-            self._thread.join(self._options.stop_wait)
+            self._thread.join(max(0.0, deadline - time.monotonic()))
             self._thread = None
         with self._lock:
             runs = list(self._runs.values())
@@ -326,9 +335,9 @@ class ActivityRunner:
         for worker in workers:
             worker.kill(KillReason.REQUESTED)
         for worker in workers:
-            worker.wait(self._options.stop_wait)
+            worker.wait(max(0.0, deadline - time.monotonic()))
         with self._idle:  # let activities that are being finalised end properly
-            self._idle.wait_for(lambda: not self._finishing, self._options.stop_wait)
+            self._idle.wait_for(lambda: not self._finishing, max(0.0, deadline - time.monotonic()))
         return self._interrupt_running()
 
     def register_finaliser(self, kind: str, finaliser: Finaliser) -> None:
@@ -427,7 +436,16 @@ class ActivityRunner:
 
         Returns:
             The updated activity.
+
+        Raises:
+            ActivityError: With ``FINISHING`` while the server applies the result of the worker.
         """
+        with self._lock:
+            if activity_id in self._finishing:
+                raise ActivityError(
+                    ActivityErrorCode.FINISHING,
+                    f"activity {activity_id} is being finished and cannot be cancelled",
+                )
         with self._cascade_lock:
             idle = self._idle_ids()
             activity = self.scheduler.cancel(activity_id)
@@ -710,7 +728,7 @@ class ActivityRunner:
             if finaliser is not None:
                 payload = mask_value(finaliser(activity, dict(run.result or {})))
         except Exception as error:
-            LOGGER.exception("could not apply the result of activity %s", run.activity_id)
+            LOGGER.warning("could not apply the result of activity %s", run.activity_id, exc_info=True)
             status, payload = ActivityStatus.FAILED, finalise_error(error)
         self._finish(run.activity_id, status, payload)
 
