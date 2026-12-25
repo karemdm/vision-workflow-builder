@@ -49,6 +49,7 @@ ERROR_STATUS: dict[str, int] = {
     "model_already_imported": 409,
     "model_invalid": 422,
     "model_task_unsupported": 422,
+    "model_output_unsupported": 422,
     "model_classes_missing": 422,
     "model_classes_conflict": 422,
 }

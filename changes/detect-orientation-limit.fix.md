@@ -1,0 +1,1 @@
+Detect, the source image size and the report overlay now read photos with their EXIF orientation like the media probe, `max_detections` counts only boxes of the wanted classes, and end-to-end NMS model heads such as `[1,300,6]` are refused at import.

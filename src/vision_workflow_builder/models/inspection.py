@@ -25,6 +25,8 @@ IMAGE_CHANNELS = 3
 INPUT_RANK = 4
 OUTPUT_RANK = 3
 FLOAT32, FLOAT16 = 1, 10
+MAX_END_TO_END_DETECTIONS = 1000
+END_TO_END_VALUES = 6
 MAX_CLASSES = 10_000
 MAX_CLASS_NAME_LENGTH = 200
 MAX_INPUT_SIDE = 8192
@@ -69,7 +71,8 @@ def literal(text: str, key: str) -> object:
         The parsed value.
 
     Raises:
-        ModelError: ``model_invalid`` when it is not a literal.
+        ModelError: ``model_output_unsupported`` for an end-to-end head (``[batch, N, 6]`` with N up to 1000);
+            ``model_invalid`` when it is not a literal.
     """
     try:
         return ast.literal_eval(text)
@@ -227,6 +230,13 @@ def check_output(header: OnnxHeader, class_count: int) -> None:
     if len(dims) != OUTPUT_RANK:
         raise invalid(f"the model output has rank {len(dims)}, a YOLO detection output has rank 3")
     sizes = [fixed(dim) for dim in dims[1:]]
+    if sizes[1] == END_TO_END_VALUES and sizes[0] is not None and sizes[0] <= MAX_END_TO_END_DETECTIONS:
+        raise ModelError(
+            ModelErrorCode.MODEL_OUTPUT_UNSUPPORTED,
+            f"the model output {list(dims)} looks like an end-to-end head with NMS inside "
+            "(boxes, score, class per row); export the model without NMS",
+            {"shape": list(dims)},
+        )
     if all(size is not None for size in sizes) and BOX_VALUES + class_count not in sizes:
         raise invalid(
             f"the model output {list(dims)} does not hold 4 box values and {class_count} class scores",

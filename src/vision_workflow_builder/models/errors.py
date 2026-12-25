@@ -13,6 +13,7 @@ class ModelErrorCode(StrEnum):
     MODEL_ALREADY_IMPORTED = "model_already_imported"
     MODEL_INVALID = "model_invalid"
     MODEL_TASK_UNSUPPORTED = "model_task_unsupported"
+    MODEL_OUTPUT_UNSUPPORTED = "model_output_unsupported"
     MODEL_CLASSES_MISSING = "model_classes_missing"
     MODEL_CLASSES_CONFLICT = "model_classes_conflict"
     VALIDATION = "validation_error"
