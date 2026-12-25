@@ -13,7 +13,9 @@ export interface ViewInUrl {
 /**
  * Keeps the canvas view (zoom and centre) in the URL, replacing the history entry, so refresh restores the view and
  * Back leaves the editor instead of undoing pans (screen spec §4.7).
- * @param canvas - The canvas element, whose size turns the React Flow transform into a centre point.
+ * @param canvas - The canvas element, whose size turns the React Flow transform into a centre point. Its inner size
+ * (without the border) is the size React Flow draws in; the outer one put the centre 1 px off, so the view drifted on
+ * every reload.
  * @returns The initial view and the move handler.
  */
 export function useViewInUrl(canvas: RefObject<HTMLElement | null>): ViewInUrl {
@@ -25,9 +27,9 @@ export function useViewInUrl(canvas: RefObject<HTMLElement | null>): ViewInUrl {
     (_event: unknown, transform: Transform) => {
       window.clearTimeout(timer.current);
       timer.current = window.setTimeout(() => {
-        const box = canvas.current?.getBoundingClientRect();
-        if (box !== undefined && box.width > 0) {
-          setParams((current) => withView(current, viewOf(transform, box.width, box.height)), { replace: true });
+        const element = canvas.current;
+        if (element !== null && element.clientWidth > 0) {
+          setParams((current) => withView(current, viewOf(transform, element.clientWidth, element.clientHeight)), { replace: true });
         }
       }, URL_WRITE_DELAY);
     },
