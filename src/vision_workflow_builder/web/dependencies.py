@@ -6,6 +6,7 @@ from vision_workflow_builder.activities.runner import ActivityRunner
 from vision_workflow_builder.activities.sql_store import SqlActivityStore
 from vision_workflow_builder.core.config import Settings
 from vision_workflow_builder.core.errors import AppError
+from vision_workflow_builder.storage.blobs import BlobStore
 from vision_workflow_builder.web.broker import EventBroker
 from vision_workflow_builder.web.database import WorkspaceDatabase
 from vision_workflow_builder.web.runtime import WorkspaceRuntime
@@ -123,3 +124,21 @@ def get_database(request: Request) -> WorkspaceDatabase:
     if runtime.session_factory is None or runtime.writer is None:  # pragma: no cover - get_runtime checked it
         raise AppError(SERVICE_UNAVAILABLE, {"service": "database"}, "The database is not open")
     return WorkspaceDatabase(runtime.session_factory, runtime.writer)
+
+
+def get_blob_store(request: Request) -> BlobStore:
+    """Return the blob store of the workspace.
+
+    Args:
+        request: Current request.
+
+    Returns:
+        The blob store.
+
+    Raises:
+        AppError: With ``service_unavailable`` when the app runs without a workspace.
+    """
+    blobs = get_runtime(request).blobs
+    if blobs is None:  # pragma: no cover - the runtime opens the store with the database
+        raise AppError(SERVICE_UNAVAILABLE, {"service": "blobs"}, "The blob store is not open")
+    return blobs

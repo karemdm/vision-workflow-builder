@@ -1,0 +1,126 @@
+"""Tests for vision_workflow_builder.models.inspection."""
+
+from typing import Any
+
+import pytest
+from tests.fixtures.models.onnx_builder import detector_model
+
+from vision_workflow_builder.models.errors import ModelError
+from vision_workflow_builder.models.inspection import DetectorFacts, inspect_detector
+from vision_workflow_builder.models.onnx_header import OnnxHeader, TensorInfo, read_onnx_header
+
+ANCHORS = [(32, 32, 32, 16, 1, 0.9)]
+NAMES = "{0: 'person', 1: 'car'}"
+
+
+def header_of(**options: Any) -> OnnxHeader:
+    """Build a two-class detector and read its header.
+
+    Args:
+        **options: Options of ``detector_model``.
+
+    Returns:
+        The header.
+    """
+    return read_onnx_header(detector_model(ANCHORS, 2, **options))
+
+
+@pytest.mark.parametrize(
+    ("options", "given", "expected"),
+    [
+        ({"metadata": {"names": NAMES}}, None, DetectorFacts(64, 64, ("person", "car"))),
+        (
+            {"metadata": {"names": "['person', 'car']"}},
+            [" person", "car "],
+            DetectorFacts(64, 64, ("person", "car")),
+        ),
+        ({}, ["a", "b"], DetectorFacts(64, 64, ("a", "b"))),
+        (
+            {"input_dims": (1, 3, "h", "w"), "metadata": {"imgsz": "[320, 480]", "task": "detect"}},
+            ["a", "b"],
+            DetectorFacts(480, 320, ("a", "b")),
+        ),
+        (
+            {"input_dims": ("n", 3, 96, None), "metadata": {"imgsz": "640"}},
+            ["a", "b"],
+            DetectorFacts(640, 96, ("a", "b")),
+        ),
+        ({"output_dims": (1, "c", "n")}, ["a", "b"], DetectorFacts(64, 64, ("a", "b"))),
+        ({"output_dims": (1, 7, 6)}, ["a", "b"], DetectorFacts(64, 64, ("a", "b"))),
+        ({"input_dims": (1, "c", 64, 64)}, ["a", "b"], DetectorFacts(64, 64, ("a", "b"))),
+    ],
+)
+def test_detectors_are_read(
+    options: dict[str, Any], given: list[str] | None, expected: DetectorFacts
+) -> None:
+    """Size from fixed dims or ``imgsz``; names from metadata (a dict or a list) or the request."""
+    assert inspect_detector(header_of(**options), given) == expected
+
+
+def test_unknown_output_rank_is_accepted() -> None:
+    """An output without a declared shape is checked only when the worker runs it."""
+    header = header_of()
+    header = OnnxHeader(**{**header.__dict__, "outputs": (TensorInfo("out", 1, None),)})
+    assert inspect_detector(header, ["a", "b"]).class_names == ("a", "b")
+
+
+@pytest.mark.parametrize(
+    ("options", "given", "code", "message"),
+    [
+        ({"external": True}, ["a", "b"], "model_invalid", "separate files"),
+        ({"metadata": {"task": "segment"}}, ["a", "b"], "model_task_unsupported", "segment"),
+        ({"input_dims": (1, 3, 64)}, ["a", "b"], "model_invalid", "float image tensor"),
+        ({"input_dims": None}, ["a", "b"], "model_invalid", "float image tensor"),
+        ({"input_dims": (1, 1, 64, 64)}, ["a", "b"], "model_invalid", "1 channels"),
+        ({"input_dims": (1, 3, "h", "w")}, ["a", "b"], "model_invalid", "input size"),
+        (
+            {"input_dims": (1, 3, "h", "w"), "metadata": {"imgsz": "[1, 2, 3]"}},
+            ["a", "b"],
+            "model_invalid",
+            "input size",
+        ),
+        (
+            {"input_dims": (1, 3, "h", "w"), "metadata": {"imgsz": "True"}},
+            ["a", "b"],
+            "model_invalid",
+            "input size",
+        ),
+        ({"input_dims": (1, 3, 9000, 64)}, ["a", "b"], "model_invalid", "input size"),
+        (
+            {"input_dims": (1, 3, "h", "w"), "metadata": {"imgsz": "oops("}},
+            ["a", "b"],
+            "model_invalid",
+            "imgsz",
+        ),
+        ({}, None, "model_classes_missing", "class_names"),
+        ({"metadata": {"names": NAMES}}, ["car", "person"], "model_classes_conflict", "differ"),
+        ({"metadata": {"names": "{1: 'a', 2: 'b'}"}}, None, "model_invalid", "indexes"),
+        ({"metadata": {"names": "'a'"}}, None, "model_invalid", "not a list"),
+        ({}, [], "validation_error", "between 1"),
+        ({}, ["a", " "], "validation_error", "1 to 200"),
+        ({}, ["a", "x" * 201], "validation_error", "1 to 200"),
+        ({"output_dims": (1, 6)}, ["a", "b"], "model_invalid", "rank 2"),
+        ({"output_dims": (1, 7, 9)}, ["a", "b"], "model_invalid", "2 class scores"),
+    ],
+)
+def test_unusable_models_are_refused(
+    options: dict[str, Any], given: list[str] | None, code: str, message: str
+) -> None:
+    """Every refusal has a stable code and says what is wrong."""
+    with pytest.raises(ModelError, match=message) as refused:
+        inspect_detector(header_of(**options), given)
+    assert refused.value.code == code
+
+
+def test_models_need_one_input_and_an_output() -> None:
+    """No input, two inputs or no output are refused."""
+    header = header_of()
+    image = header.inputs[0]
+    for inputs, outputs, message in (
+        ((), header.outputs, "has 0"),
+        ((image, image), header.outputs, "has 2"),
+        ((image,), (), "no output"),
+    ):
+        changed = OnnxHeader(**{**header.__dict__, "inputs": inputs, "outputs": outputs})
+        with pytest.raises(ModelError, match=message):
+            inspect_detector(changed, ["a", "b"])

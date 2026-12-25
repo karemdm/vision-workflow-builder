@@ -4,6 +4,7 @@ from vision_workflow_builder.workflow.blocks.attach_labels import AttachLabels
 from vision_workflow_builder.workflow.blocks.class_filter import ClassFilter
 from vision_workflow_builder.workflow.blocks.condition import Condition
 from vision_workflow_builder.workflow.blocks.crop import Crop
+from vision_workflow_builder.workflow.blocks.detect import Detect
 from vision_workflow_builder.workflow.blocks.input import Input
 from vision_workflow_builder.workflow.blocks.nms import Nms
 from vision_workflow_builder.workflow.blocks.output import Output
@@ -17,6 +18,7 @@ __all__ = [
     "ClassFilter",
     "Condition",
     "Crop",
+    "Detect",
     "Input",
     "Nms",
     "Output",
@@ -33,7 +35,7 @@ def builtin_registry() -> BlockRegistry:
     Returns:
         A new registry (callers may register more blocks into it).
     """
-    return BlockRegistry(
+    registry = BlockRegistry(
         [
             Input(),
             ClassFilter(),
@@ -47,3 +49,5 @@ def builtin_registry() -> BlockRegistry:
             Output(),
         ]
     )
+    registry.register(Detect())
+    return registry

@@ -10,7 +10,9 @@ Parameters (``spec.json`` -> ``params``):
 
 * ``workflow``: the workflow document (a JSON object) and ``workflow_hash``: its ``workflow_hash``.
 * ``classes``: ``[{"id", "name"}]``, the project class catalog.
-* ``model_versions``: model version per model-slot node id (optional; none while there are no models).
+* ``model_versions``: model version per model-slot node id (enters the cache keys).
+* ``models``: per model id ``{"path", "version", "input_width", "input_height", "class_count"}``, the
+  models the Detect executor runs (``models.service.run_models``).
 * ``items``: ``[{"item_id", "content_hash", "path"}]``; ``path`` is the image file (a content-addressed blob).
 
 Output, one file per item at ``<activity folder>/results/<item_id>.json`` written atomically::
@@ -42,6 +44,7 @@ from typing import Any, TextIO
 
 from PIL import Image
 
+from vision_workflow_builder.workers.blocks.detect import DetectRuntime, OnnxDetect
 from vision_workflow_builder.workers.emit import (
     Emitter,
     Heartbeat,
@@ -51,6 +54,7 @@ from vision_workflow_builder.workers.emit import (
 )
 from vision_workflow_builder.workers.report_export import export_report
 from vision_workflow_builder.workflow.blocks import builtin_registry
+from vision_workflow_builder.workflow.blocks.detect import Detect
 from vision_workflow_builder.workflow.classes import ClassCatalog, ProjectClass
 from vision_workflow_builder.workflow.errors import WorkflowError
 from vision_workflow_builder.workflow.executor import ExecutionResult, Outputs, execute
@@ -82,14 +86,38 @@ class RunInputError(Exception):
         self.code = code
 
 
-def build_registry() -> BlockRegistry:
+def build_registry(runtime: DetectRuntime | None = None) -> BlockRegistry:
     """Build the registry of block types the worker can run.
 
+    Args:
+        runtime: Models, images and class sets the model block executors need; empty by default.
+
     Returns:
-        The registry with the built-in pure CPU blocks; model block executors are registered
-        here as they are added (design 07).
+        The built-in blocks, each model block replaced by its executor (design 07): Detect runs
+        with ONNX Runtime.
     """
-    return builtin_registry()
+    registry = BlockRegistry(block for block in builtin_registry() if block.spec.ref != Detect.spec.ref)
+    registry.register(OnnxDetect(runtime))
+    return registry
+
+
+def worker_registry(params: Mapping[str, Any], workflow: Workflow) -> BlockRegistry:
+    """Build the production registry for one run.
+
+    Args:
+        params: Worker parameters.
+        workflow: The loaded workflow.
+
+    Returns:
+        The registry with executors that know the run's models and images.
+
+    Raises:
+        RunInputError: When the model entries are malformed.
+    """
+    try:
+        return build_registry(DetectRuntime.from_params(params, workflow))
+    except ValueError as error:
+        raise RunInputError("bad_input", str(error)) from error
 
 
 def load_run_workflow(params: Mapping[str, Any]) -> Workflow:
@@ -447,7 +475,11 @@ def run(activity_dir: Path, stream: TextIO | None = None, registry: BlockRegistr
         try:
             workflow = load_run_workflow(params)
             counts = run_items(
-                activity_dir, emitter, params, workflow, build_registry() if registry is None else registry
+                activity_dir,
+                emitter,
+                params,
+                workflow,
+                worker_registry(params, workflow) if registry is None else registry,
             )
         except (RunInputError, WorkflowError) as error:
             message = error.message if isinstance(error, WorkflowError) else str(error)

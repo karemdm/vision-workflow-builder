@@ -1,0 +1,1 @@
+Added the model registry (`POST /api/v1/models/import`, `GET /api/v1/models`, `GET /api/v1/models/{id}`) for local ONNX detection models, and the `detect@1` block, which runs them on CPU with ONNX Runtime in the workflow worker; the model version is part of the cache key.

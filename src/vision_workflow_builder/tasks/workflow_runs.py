@@ -18,6 +18,7 @@ from sqlalchemy.orm import Session
 from vision_workflow_builder.activities.kinds import WORKFLOW_RUN_KIND
 from vision_workflow_builder.activities.models import Activity, ActivityPriority
 from vision_workflow_builder.activities.runner import ActivityRunner
+from vision_workflow_builder.models.service import run_models
 from vision_workflow_builder.projects.catalog import ClassCatalog as ProjectClassCatalog
 from vision_workflow_builder.projects.workflow_versions import WorkflowVersionService
 from vision_workflow_builder.storage.blobs import BlobStore
@@ -57,12 +58,14 @@ def prepare_run_params(
         project_id: Project that owns the workflow and the items.
         version_number: Number of the saved workflow version.
         item_ids: Items to run, in order (repeated ids count once).
-        model_versions: Model version per model-slot node id (none while there are no model blocks).
+        model_versions: Model version per model-slot node id for slots the registry does not resolve;
+            the Detect nodes get the version of the model they name.
 
     Returns:
-        ``{"workflow", "workflow_hash", "classes", "model_versions", "items"}``.
+        ``{"workflow", "workflow_hash", "classes", "model_versions", "models", "items"}``.
 
     Raises:
+        ModelError: ``model_not_found`` when a Detect node names an unknown model.
         ProjectError: When the project or the workflow version does not exist.
         TaskError: With ``VALIDATION`` when no item is given, there are too many, or one is not an item
             of the project.
@@ -81,11 +84,13 @@ def prepare_run_params(
     missing = [item_id for item_id in ordered if item_id not in by_id]
     if missing:
         raise invalid(f"{len(missing)} item(s) are not in the project, first: {missing[0]}", "item_ids")
+    resolved, models = run_models(session, blobs, version.document or {})
     return {
         "workflow": version.document,
         "workflow_hash": version.content_hash,
         "classes": [{"id": entry.id, "name": entry.name} for entry in classes],
-        "model_versions": dict(model_versions or {}),
+        "model_versions": {**(model_versions or {}), **resolved},
+        "models": models,
         "items": [
             {
                 "item_id": item_id,
@@ -121,6 +126,7 @@ def submit_workflow_run(
         The waiting activity (queue ``cpu``). When it is done its folder holds the results.
 
     Raises:
+        ModelError: ``model_not_found`` when a Detect node names an unknown model.
         ProjectError: When the project or the workflow version does not exist.
         TaskError: With ``VALIDATION`` for a bad item list.
     """
