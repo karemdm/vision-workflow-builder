@@ -672,7 +672,8 @@ description in the tooltip (en "boxes with class and score" / pt "caixas com cla
 
 Landmarks: toolbar (`role="toolbar"`, roving tabindex, arrow keys between buttons), palette
 (`<nav>` "Blocks"), canvas (`role="application"` with `aria-roledescription="workflow canvas"` and a
-visible keyboard-help hint on first focus), inspector (`<aside>` "Block settings"), bottom panel
+visible keyboard-help hint on its first keyboard focus — `:focus-visible` only, never after a click; it lets
+clicks through and closes when the focus moves into a block), inspector (`<aside>` "Block settings"), bottom panel
 (`<section>` "Issues and test").
 
 Tab order: page tabs → toolbar → palette search → palette list → canvas → inspector → bottom panel.

@@ -59,16 +59,20 @@ describe("WorkflowCanvas", () => {
     expect(document.querySelector(".react-flow__attribution")).toBeNull();
   });
 
-  it("shows the keyboard help on its first focus only", async () => {
+  it("shows the keyboard help on its first keyboard focus only, never after a click", async () => {
     renderCanvas();
     await screen.findByText("NMS", { selector: ".wf-node__title" });
     const help = screen.getByText(/Tab moves through the blocks/);
     expect(canvas()).toHaveAccessibleDescription(help.textContent);
     expect(help).toHaveClass("visually-hidden");
-    fireEvent.focus(canvas());
+    fireEvent.pointerDown(canvas());
+    act(() => canvas().focus());
+    expect(help).toHaveClass("visually-hidden");
+    act(() => canvas().blur());
+    act(() => canvas().focus());
     expect(help).toHaveClass("wf-canvas__hint");
-    fireEvent.blur(canvas());
-    fireEvent.focus(canvas());
+    act(() => canvas().blur());
+    act(() => canvas().focus());
     expect(help).toHaveClass("visually-hidden");
   });
 });

@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useRef, useState, type DragEvent, type KeyboardEvent, type ReactNode } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type DragEvent, type FocusEvent, type KeyboardEvent, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import {
   Background,
@@ -114,6 +114,44 @@ function useFitAfterTidy(tidyRuns: number): void {
   }, [tidyRuns, flow]);
 }
 
+/** What {@link useKeyboardHint} gives the canvas. */
+interface KeyboardHint {
+  /** Whether the hint is on screen (otherwise it is only the canvas description). */
+  shown: boolean;
+  /** Handlers for the canvas widget. */
+  handlers: {
+    onPointerDownCapture: () => void;
+    onFocus: (event: FocusEvent<HTMLDivElement>) => void;
+    onBlur: (event: FocusEvent<HTMLDivElement>) => void;
+  };
+}
+
+/**
+ * Shows the keyboard hint the first time the canvas itself gets the keyboard focus (`:focus-visible`, screen spec
+ * §8.1). A click never opens it, so it never covers the block being clicked; it closes when the focus leaves the
+ * canvas or moves into a block.
+ * @returns Whether the hint is shown and the canvas handlers.
+ */
+function useKeyboardHint(): KeyboardHint {
+  const [hint, setHint] = useState<"unseen" | "shown" | "seen">("unseen");
+  // Set by a press on the canvas, so the focus that follows it is known to come from the pointer.
+  const pointer = useRef(false);
+  const onFocus = (event: FocusEvent<HTMLDivElement>): void => {
+    const own = event.target === event.currentTarget;
+    const byKeyboard = own && !pointer.current && event.currentTarget.matches(":focus-visible");
+    pointer.current = false;
+    if (hint === "unseen" && byKeyboard) {
+      setHint("shown");
+    }
+  };
+  const onBlur = (event: FocusEvent<HTMLDivElement>): void => {
+    if (hint === "shown" && event.target === event.currentTarget) {
+      setHint("seen");
+    }
+  };
+  return { shown: hint === "shown", handlers: { onPointerDownCapture: () => (pointer.current = true), onFocus, onBlur } };
+}
+
 /**
  * The keys and drops of the canvas: the walk through ports, the view shortcuts, the editing shortcuts, and palette
  * rows dropped onto it.
@@ -194,7 +232,7 @@ export function WorkflowCanvas(props: WorkflowCanvasProps): ReactNode {
   const { nodes, edges, onNodesChange, onEdgesChange } = useFlowState(editor);
   const { onKeyDown, onDragOver, onDrop } = useCanvasInput(props);
   useFitAfterTidy(editor.tidyRuns);
-  const [hint, setHint] = useState<"unseen" | "shown" | "seen">("unseen");
+  const hint = useKeyboardHint();
 
   // React Flow's wrapper is the canvas widget (it has role="application"): it takes the focus, the name and the keys.
   // The wrapper only takes palette rows dropped onto the canvas; the mouse-free way to add is quick add.
@@ -207,8 +245,7 @@ export function WorkflowCanvas(props: WorkflowCanvasProps): ReactNode {
         aria-describedby={helpId}
         tabIndex={0}
         onKeyDown={onKeyDown}
-        onFocus={(event) => setHint(hint === "unseen" && event.target === event.currentTarget ? "shown" : hint)}
-        onBlur={(event) => setHint(hint === "shown" && event.target === event.currentTarget ? "seen" : hint)}
+        {...hint.handlers}
         {...{ [REGION_ATTRIBUTE]: "canvas" }}
         nodes={nodes}
         edges={edges}
@@ -250,7 +287,7 @@ export function WorkflowCanvas(props: WorkflowCanvasProps): ReactNode {
           <ZoomControls />
         </Panel>
       </ReactFlow>
-      <p id={helpId} className={hint === "shown" ? "wf-canvas__hint" : "visually-hidden"}>
+      <p id={helpId} className={hint.shown ? "wf-canvas__hint" : "visually-hidden"}>
         {t(readOnly ? `${K}.canvas.helpReadOnly` : `${K}.canvas.help`)}
       </p>
     </div>
