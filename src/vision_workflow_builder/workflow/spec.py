@@ -233,6 +233,23 @@ class BlockSpec[P: BaseModel]:
 
 
 @dataclass(frozen=True)
+class InputOrigin:
+    """Where a slice of a merged input came from (one edge of the input).
+
+    Attributes:
+        port: Input port name.
+        node_id: Node that produced the items.
+        block: Block ref of that node, as ``name@version``.
+        count: How many items this edge contributed to the merged value.
+    """
+
+    port: str
+    node_id: str
+    block: str
+    count: int
+
+
+@dataclass(frozen=True)
 class BlockContext:
     """What a block knows about its place in the workflow.
 
@@ -240,11 +257,14 @@ class BlockContext:
         node_id: Id of the node being validated or run.
         class_set: Class ids of the node's own class set (model slots), else empty.
         input_classes: Class ids that can reach the node through its inputs.
+        input_origins: Per edge of the data inputs, in the order the executor merged them, the node
+            that produced it and how many items it gave (set at run time, empty when planning).
     """
 
     node_id: str
     class_set: frozenset[str] = frozenset()
     input_classes: frozenset[str] = frozenset()
+    input_origins: tuple[InputOrigin, ...] = ()
 
 
 class BlockType[P: BaseModel](ABC):

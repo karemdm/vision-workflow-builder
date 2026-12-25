@@ -34,12 +34,14 @@ class NodeInput:
         source_node: Node that produces the value.
         source_port: Output port on that node.
         edge_id: Edge that carries the value.
+        source_block: Pinned block of the source node, as ``name@version`` (empty when unknown).
     """
 
     port: str
     source_node: str
     source_port: str
     edge_id: str
+    source_block: str = ""
 
 
 @dataclass(frozen=True)
@@ -203,7 +205,13 @@ def plan_from_analysis(
         node, block = nodes[node_id], analysis.blocks[node_id]
         connected = sorted(
             (
-                NodeInput(edge.target.port, edge.source.node, edge.source.port, edge.id)
+                NodeInput(
+                    edge.target.port,
+                    edge.source.node,
+                    edge.source.port,
+                    edge.id,
+                    str(nodes[edge.source.node].block),
+                )
                 for edge in analysis.edges
                 if edge.target.node == node_id
             ),

@@ -39,6 +39,8 @@ SUFFIXES = {"json": ".report.json", "csv": ".report.csv", "overlay": ".overlay.p
 CSV_COLUMNS = (
     "region_id",
     "source",
+    "source_node",
+    "source_block",
     "class_id",
     "class_name",
     "score",
@@ -205,9 +207,10 @@ def report_csv(regions: Sequence[Mapping[str, Any]]) -> str:
 
     Returns:
         CSV text with a header and one line per region; ``labels`` is a JSON array of
-        ``{"class_name", "score"}`` (see :func:`labels_cell`) and ``mask_area`` the foreground pixels
-        (empty without a mask). Text cells that start with ``= + - @``, a tab or a carriage return are
-        prefixed with ``'`` (see :func:`safe_cell`), so a spreadsheet never runs them as a formula.
+        ``{"class_name", "score"}`` (see :func:`labels_cell`), ``source_node``/``source_block`` name the
+        producing node (empty when unknown) and ``mask_area`` the foreground pixels (empty without a
+        mask). Text cells that start with ``= + - @``, a tab or a carriage return are prefixed with ``'``
+        (see :func:`safe_cell`), so a spreadsheet never runs them as a formula.
     """
     out = io.StringIO()
     writer = csv.writer(out, lineterminator="\n")
@@ -224,6 +227,8 @@ def report_csv(regions: Sequence[Mapping[str, Any]]) -> str:
                 for value in (
                     region["region_id"],
                     region["source"],
+                    region.get("source_node") or "",
+                    region.get("source_block") or "",
                     region["class_id"],
                     region["class_name"],
                     f"{region['score']:.4f}",

@@ -119,6 +119,8 @@ def test_a_cascade_writes_the_report_json_csv_and_an_overlay_the_size_of_the_ima
         "",
         "",
     )
+    assert (row["source_node"], row["source_block"]) == ("att", "attach_labels@1")
+    assert (region["source_node"], region["source_block"]) == ("att", "attach_labels@1")
 
 
 def test_the_overlay_has_the_oriented_size_of_the_image(tmp_path: Path) -> None:
@@ -178,7 +180,7 @@ def test_unknown_classes_keep_their_id_and_the_csv_is_header_only_without_region
     """A class missing from the catalog is named by its id; an empty report is a header-only CSV."""
     assert class_name(make_catalog(), "car") == "Car" and class_name(make_catalog(), "zzz") == "zzz"
     assert report_csv([]).splitlines() == [
-        "region_id,source,class_id,class_name,score,x0,y0,x1,y1,track_id,labels,mask_area"
+        "region_id,source,source_node,source_block,class_id,class_name,score,x0,y0,x1,y1,track_id,labels,mask_area"
     ]
 
 

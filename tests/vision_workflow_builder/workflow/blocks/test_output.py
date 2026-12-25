@@ -31,6 +31,7 @@ from vision_workflow_builder.workflow.ports import (
     ReportValue,
     RleMask,
 )
+from vision_workflow_builder.workflow.spec import BlockContext, InputOrigin
 
 BLOCK = Output()
 IMAGE = ImageValue(image=ImageRef(content_hash="h", width=100, height=60))
@@ -65,6 +66,8 @@ def test_rows_are_in_original_coordinates_with_labels_scores_and_ids() -> None:
         {
             "region_id": "a",
             "source": "detections",
+            "source_node": None,
+            "source_block": None,
             "class_id": "car",
             "score": 0.7,
             "box": [80.0, 45.0, 100.0, 60.0],
@@ -238,3 +241,73 @@ def test_an_output_skipped_by_its_own_gate_is_an_empty_report_marked_with_the_ga
         workflow, registry, make_catalog(), {"in": image_source()}, model_versions=model_versions(workflow)
     )
     assert result.output("out", "report") == ReportValue(skipped_by="gate")
+
+
+def two_detector_workflow() -> Workflow:
+    """Input -> Slice -> two Detect nodes that both feed the ``detections`` port of Output."""
+    nodes = [
+        node("in", "input@1"),
+        node("slice", "slice@1", {"tile_size": 640}),
+        node("det_a", "fake_detect@1", {"box": [10, 10, 50, 30]}, class_set=("vehicle",)),
+        node("det_b", "fake_detect@1", {"box": [60, 60, 90, 90]}, class_set=("vehicle",)),
+        node("out", "output@1"),
+    ]
+    edges = [
+        edge("e1", "in.image", "slice.image"),
+        edge("e2", "slice.tiles", "det_a.tiles"),
+        edge("e3", "slice.tiles", "det_b.tiles"),
+        edge("e4", "in.image", "out.image"),
+        edge("e5", "det_a.detections", "out.detections"),
+        edge("e6", "det_b.detections", "out.detections"),
+    ]
+    return Workflow(nodes=tuple(nodes), edges=tuple(edges))
+
+
+def test_two_nodes_feeding_one_port_give_rows_that_name_each_node() -> None:
+    """Rows keep the port name and add the node and block ref that produced each region."""
+    registry = builtin_registry()
+    registry.register(FakeDetect())
+    workflow = two_detector_workflow()
+    result = execute(
+        workflow, registry, make_catalog(), {"in": image_source()}, model_versions=model_versions(workflow)
+    )
+    report = result.output("out", "report")
+    assert isinstance(report, ReportValue)
+    rows = rows_of(report)
+    tiles = len(tile_grid(1000, 700, 640, 640, 0.2))
+    producers = [(row["source"], row["source_node"], row["source_block"]) for row in rows]
+    assert len(rows) == 2 * tiles
+    assert {row["region_id"].split("-")[0] for row in rows if row["source_node"] == "det_a"} == {"det_a"}
+    assert {row["region_id"].split("-")[0] for row in rows if row["source_node"] == "det_b"} == {"det_b"}
+    assert {producer for producer in producers} == {
+        ("detections", "det_a", "fake_detect@1"),
+        ("detections", "det_b", "fake_detect@1"),
+    }
+    assert producers.count(("detections", "det_a", "fake_detect@1")) == tiles
+
+
+@pytest.mark.parametrize(
+    ("origins", "expected"),
+    [
+        (
+            (InputOrigin("detections", "n1", "detect@2", 1), InputOrigin("detections", "n2", "nms@1", 1)),
+            [("n1", "detect@2"), ("n2", "nms@1")],
+        ),
+        ((InputOrigin("detections", "n1", "detect@2", 5),), [(None, None), (None, None)]),
+        ((), [(None, None), (None, None)]),
+    ],
+    ids=["one-per-edge", "counts-do-not-add-up", "unknown"],
+)
+def test_rows_name_the_producer_only_when_the_origins_match_the_items(
+    origins: tuple[InputOrigin, ...], expected: list[tuple[str | None, str | None]]
+) -> None:
+    """Origins that do not add up to the items leave the producer empty instead of guessing."""
+    items = DetectionsValue(items=(det((0, 0, 5, 5), region="a"), det((9, 9, 20, 20), region="b")))
+    out = BLOCK.run(
+        {"image": IMAGE, "detections": items},
+        BLOCK.parse_params({}),
+        BlockContext("out", input_origins=origins),
+    )
+    report = out["report"]
+    assert isinstance(report, ReportValue)
+    assert [(row["source_node"], row["source_block"]) for row in rows_of(report)] == expected  # type: ignore[index]

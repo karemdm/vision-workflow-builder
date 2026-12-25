@@ -4,10 +4,12 @@ Design 02 section 3 (Output / Report). The block collects the regions of its ``d
 ``instances`` inputs (typically Attach labels and a segmenter) and builds a ``report`` value:
 
 * ``rows``: one JSON object per region, in original-image coordinates: ``region_id``, ``source``
-  (the input port the region came from), ``class_id``, ``score``, ``box`` ``[x0, y0, x1, y1]`` clipped
-  to the image, ``track_id``, ``labels`` (second-stage classes ``{class_id, score}``) and ``mask``
-  (``{width, height, counts}``, RLE over the whole original image, ``null`` without a mask). Masks are
-  re-projected through the geometry transforms (``workflow/masks.py``).
+  (the input port the region came from), ``source_node`` and ``source_block`` (the node that
+  produced the region and its block ref; ``null`` when unknown), ``class_id``, ``score``, ``box``
+  ``[x0, y0, x1, y1]`` clipped to the image, ``track_id``, ``labels`` (second-stage classes
+  ``{class_id, score}``) and ``mask`` (``{width, height, counts}``, RLE over the whole original
+  image, ``null`` without a mask). Masks are re-projected through the geometry transforms
+  (``workflow/masks.py``).
 * ``image``: the full original image the rows refer to.
 * ``skipped``: ``{input, gate}`` for every input that arrived as the empty value of a gate-skipped
   branch ("skipped by <gate>"), never an error (docs/design/02-workflow-engine.md section 5).
@@ -18,7 +20,7 @@ drawing the overlay is pixel/file work and belongs to the runner (``workers/repo
 No code was copied from karemdm/activelabel or karemdm/continuous-learning.
 """
 
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 
 from pydantic import BaseModel, ConfigDict, JsonValue
 
@@ -42,6 +44,7 @@ from vision_workflow_builder.workflow.spec import (
     BlockRef,
     BlockSpec,
     BlockType,
+    InputOrigin,
     PortSpec,
     SkipPolicy,
 )
@@ -61,8 +64,31 @@ class OutputParams(BaseModel):
     include_masks: bool = True
 
 
+def item_producers(
+    origins: Sequence[InputOrigin], port: str, total: int
+) -> tuple[tuple[str | None, str | None], ...]:
+    """Name the node and block that produced each item of a merged input.
+
+    Args:
+        origins: Per-edge origins of the node's inputs, in merge order.
+        port: Input port name.
+        total: Number of items the merged input holds.
+
+    Returns:
+        ``(node_id, block)`` per item; all ``(None, None)`` when the counts do not add up.
+    """
+    producers = [(o.node_id, o.block) for o in origins if o.port == port for _ in range(o.count)]
+    if len(producers) != total:
+        return ((None, None),) * total
+    return tuple(producers)
+
+
 def region_row(
-    region: Detection, source: str, mask: RleMask | None, size: tuple[int, int]
+    region: Detection,
+    source: str,
+    mask: RleMask | None,
+    size: tuple[int, int],
+    producer: tuple[str | None, str | None] = (None, None),
 ) -> dict[str, JsonValue] | None:
     """Build the row of one region.
 
@@ -71,6 +97,7 @@ def region_row(
         source: Input port it came from.
         mask: Its mask in the frame of the detection, or ``None``.
         size: Original image ``(width, height)``.
+        producer: ``(node_id, block)`` of the node that produced the region, if known.
 
     Returns:
         The row, or ``None`` when the region lies outside the image.
@@ -82,6 +109,8 @@ def region_row(
     return {
         "region_id": region.region_id,
         "source": source,
+        "source_node": producer[0],
+        "source_block": producer[1],
         "class_id": region.class_id,
         "score": region.score,
         "box": list(placed.box.as_tuple()),
@@ -96,6 +125,7 @@ def collect_rows(
     instances: InstancesValue | None,
     size: tuple[int, int],
     include_masks: bool,
+    origins: Sequence[InputOrigin] = (),
 ) -> tuple[dict[str, JsonValue], ...]:
     """Build the rows of the regions of both inputs, one row per region id.
 
@@ -104,6 +134,7 @@ def collect_rows(
         instances: Instances input, if connected.
         size: Original image ``(width, height)``.
         include_masks: Whether rows carry their mask.
+        origins: Per-edge origins of the inputs, to name the node behind each region.
 
     Returns:
         Rows: the detections in input order, then the instances no detection covers.
@@ -118,9 +149,17 @@ def collect_rows(
         if include_masks
     }
     listed = {region.region_id for region in regions}
-    entries = [(region, "detections") for region in regions]
-    entries += [(region, "instances") for region in numbered if region.region_id not in listed]
-    rows = (region_row(region, source, masks.get(region.region_id), size) for region, source in entries)
+    from_detections = item_producers(origins, "detections", len(regions))
+    from_instances = item_producers(origins, "instances", len(numbered))
+    entries = [(region, "detections", who) for region, who in zip(regions, from_detections, strict=True)]
+    entries += [
+        (region, "instances", who)
+        for region, who in zip(numbered, from_instances, strict=True)
+        if region.region_id not in listed
+    ]
+    rows = (
+        region_row(region, source, masks.get(region.region_id), size, who) for region, source, who in entries
+    )
     return tuple(row for row in rows if row is not None)
 
 
@@ -133,8 +172,8 @@ class Output(BlockType[OutputParams]):
         OutputParams,
         inputs=(
             PortSpec("image", PortKind.IMAGE),
-            PortSpec("detections", PortKind.DETECTIONS, required=False),
-            PortSpec("instances", PortKind.INSTANCES, required=False),
+            PortSpec("detections", PortKind.DETECTIONS, required=False, multiple=True),
+            PortSpec("instances", PortKind.INSTANCES, required=False, multiple=True),
         ),
         outputs=(PortSpec("report", PortKind.REPORT),),
         skip_policy=SkipPolicy.RUN,
@@ -168,5 +207,7 @@ class Output(BlockType[OutputParams]):
         detections, instances = found.get("detections"), found.get("instances")
         assert detections is None or isinstance(detections, DetectionsValue)
         assert instances is None or isinstance(instances, InstancesValue)
-        rows = collect_rows(detections, instances, (ref.width, ref.height), params.include_masks)
+        rows = collect_rows(
+            detections, instances, (ref.width, ref.height), params.include_masks, context.input_origins
+        )
         return {"report": ReportValue(rows=rows, image=ref, skipped=skipped)}
