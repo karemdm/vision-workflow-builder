@@ -163,7 +163,7 @@ def report_document(
     }
 
 
-def safe_cell(value: Any) -> Any:
+def safe_cell(value: str | float) -> str | float:
     """Defuse a text cell that a spreadsheet would read as a formula (CSV injection).
 
     Args:

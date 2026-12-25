@@ -74,7 +74,7 @@ def test_helpers_decode_encode_and_merge() -> None:
 
 
 def test_a_mask_that_misses_every_pixel_centre_is_empty_not_an_error() -> None:
-    """One pixel of a mask 5x finer than the original covers no centre of the original; so does foreground only in the padding."""
+    """One pixel of a mask 5x finer than the original covers no centre; so does foreground only in padding."""
     frame = mask_of("#" + "." * 9, *["." * 10] * 9)
     tiny = reproject_mask(frame, IDENTITY_CHAIN.then(resize_step(2, 2, 10, 10)), 2, 2)
     assert (tiny.area, tiny.counts) == (0, (4,))
@@ -91,7 +91,9 @@ def test_a_mask_that_misses_every_pixel_centre_is_empty_not_an_error() -> None:
         (("....",), None),
     ],
 )
-def test_foreground_bounds_come_from_the_runs(rows: tuple[str, ...], bounds: tuple[float, ...] | None) -> None:
+def test_foreground_bounds_come_from_the_runs(
+    rows: tuple[str, ...], bounds: tuple[float, ...] | None
+) -> None:
     """The box covers every foreground pixel, rows that wrap included; no foreground gives ``None``."""
     box = foreground_bounds(mask_of(*rows))
     assert (None if box is None else (box.x0, box.y0, box.x1, box.y1)) == bounds
