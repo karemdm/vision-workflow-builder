@@ -1,5 +1,8 @@
 """Tests for vision_workflow_builder.workflow.block_metadata."""
 
+import json
+from pathlib import Path
+
 import pytest
 from pydantic import BaseModel
 
@@ -59,3 +62,26 @@ def test_defaults_come_from_the_category() -> None:
     model = metadata_for(spec_of("segment", BlockCategory.MODEL))
     assert (model.icon, model.device) == ("scan-search", BlockDevice.ANY)
     assert metadata_for(spec_of("source", BlockCategory.INPUT)).icon == "image"
+
+
+FRONTEND_FIXTURE = Path(__file__).parents[3] / "frontend" / "tests" / "fixtures" / "builtin-blocks.json"
+"""The built-in blocks' i18n keys, which a frontend rule test checks against both locale files."""
+
+
+def test_frontend_fixture_lists_every_builtin_block() -> None:
+    """The frontend fixture holds the ref and i18n keys of every built-in block, sorted by ref.
+
+    When a built-in block is added, regenerate the fixture and add its name and help in en and pt.
+    """
+    expected = sorted(
+        (
+            {
+                "ref": str(block.spec.ref),
+                "name_key": metadata_for(block.spec).name_key,
+                "help_key": metadata_for(block.spec).help_key,
+            }
+            for block in builtin_registry()
+        ),
+        key=lambda row: row["ref"],
+    )
+    assert json.loads(FRONTEND_FIXTURE.read_text(encoding="utf-8")) == expected

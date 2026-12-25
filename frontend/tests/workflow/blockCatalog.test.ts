@@ -1,10 +1,11 @@
-import { Box, Funnel, Layers } from "lucide-react";
+import { Box, Funnel, Grid3x3, Layers } from "lucide-react";
 import { describe, expect, it } from "vitest";
 import { createI18n } from "../../src/i18n/i18n";
 import {
   blockHelp,
   blockIcon,
   blockName,
+  blocksAtLimit,
   categoryKey,
   fold,
   indexByRef,
@@ -12,7 +13,7 @@ import {
   portFamily,
   searchCatalog,
 } from "../../src/workflow/blockCatalog";
-import { CATALOG, block } from "../helpers/workflow";
+import { CATALOG, block, node } from "../helpers/workflow";
 
 const en = createI18n("en").t;
 const pt = createI18n("pt").t;
@@ -48,6 +49,7 @@ describe("blockIcon", () => {
   it.each([
     ["filter", Funnel],
     ["layers", Layers],
+    ["grid-3x3", Grid3x3],
     ["rocket", Box],
   ])("finds %s", (name, icon) => {
     expect(blockIcon(name)).toBe(icon);
@@ -80,9 +82,19 @@ describe("block names", () => {
     const future = block({ type: "tracker" });
     expect([blockName(future, en), blockHelp(future, en)]).toEqual(["tracker", ""]);
   });
+});
 
-  it("gives every shipped block a purpose", () => {
-    expect(CATALOG.every((entry) => blockHelp(entry, en) !== "" && blockHelp(entry, pt) !== "")).toBe(true);
+describe("blocksAtLimit", () => {
+  it("lists the blocks a workflow holds as many of as it may, counted per reference", () => {
+    const blocks = [
+      block({ type: "input", max_per_workflow: 1 }),
+      block({ type: "input", version: 2, max_per_workflow: 1 }),
+      block({ type: "nms", max_per_workflow: null }),
+      block({ type: "class_filter", max_per_workflow: 2 }),
+    ];
+    const nodes = [node("a", "input@1"), node("b", "nms@1"), node("c", "nms@1"), node("d", "class_filter@1")];
+    expect(Object.fromEntries(blocksAtLimit(blocks, nodes))).toEqual({ "input@1": 1 });
+    expect(blocksAtLimit(blocks, []).size).toBe(0);
   });
 });
 

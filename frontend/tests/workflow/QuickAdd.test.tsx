@@ -59,6 +59,17 @@ describe("QuickAdd", () => {
     expect(onAdd).toHaveBeenCalledWith(CATALOG[1]);
   });
 
+  it("disables a block the workflow holds as many of as it may, and says why", () => {
+    const onAdd = vi.fn();
+    renderWithProviders(<QuickAdd blocks={CATALOG} onAdd={onAdd} full={new Map([["class_filter@1", 1]])} />);
+    const option = screen.getByRole("option", { name: "Class filter" });
+    expect(option).toHaveAttribute("aria-disabled", "true");
+    expect(option).toHaveAccessibleDescription("Keeps or drops the detections of the classes you choose. A workflow can have only one block of this type.");
+    fireEvent.keyDown(search(), { key: "Enter" });
+    fireEvent.click(option);
+    expect(onAdd).not.toHaveBeenCalled();
+  });
+
   it("shows the whole purpose in the result, with no tooltip, and the GPU reason in its description", () => {
     renderWithProviders(<QuickAdd blocks={[block({ device: "gpu" })]} onAdd={vi.fn()} />);
     expect(screen.queryByRole("tooltip", { hidden: true })).toBeNull();

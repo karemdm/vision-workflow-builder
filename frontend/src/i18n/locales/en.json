@@ -760,7 +760,8 @@
       "needsGpu": "Needs GPU",
       "needsGpuReason": "Runs only on a machine with a GPU.",
       "addBlock": "Add block",
-      "addAfter": "Add after {block}"
+      "addAfter": "Add after {block}",
+      "limitReached": "A workflow can have only {max, plural, one {one block} other {# blocks}} of this type."
     },
     "categories": {
       "input": "Input",
@@ -844,6 +845,10 @@
       "network": "The server could not be reached.",
       "catalog": "The list of blocks could not be loaded."
     },
+    "issues": {
+      "workflow_duplicate_connection": "{block}: “{port}” is connected twice to the same output.",
+      "workflow_block_limit_exceeded": "{block}: this workflow has more of this block than it may hold."
+    },
     "readOnly": {
       "older": "You are looking at version {number}. Version {latest} is the latest.",
       "openLatest": "Open latest",
@@ -864,6 +869,26 @@
       "nms": {
         "name": "NMS",
         "help": "Removes duplicate boxes of the same object and keeps the one with the highest score."
+      },
+      "input": {
+        "name": "Input",
+        "help": "Takes the image or video frame the workflow runs on."
+      },
+      "slice": {
+        "name": "Slice (SAHI)",
+        "help": "Cuts a large image into overlapping tiles so small objects are easier to find."
+      },
+      "stitch": {
+        "name": "Stitch",
+        "help": "Puts the detections from the tiles back together on the whole image."
+      },
+      "crop": {
+        "name": "Crop",
+        "help": "Cuts out one image around each detection, for a second model."
+      },
+      "attach_labels": {
+        "name": "Attach labels",
+        "help": "Adds the classes found in each crop to the detection it came from."
       }
     },
     "quickAdd": {

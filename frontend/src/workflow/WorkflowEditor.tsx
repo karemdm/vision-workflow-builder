@@ -12,7 +12,7 @@ import { REGION_ATTRIBUTE, cycleRegion, editorShortcut, focusBlock } from "./edi
 import { EditorBanners, PaletteDialogs, PalettePanel, versionQuery } from "./EditorPanels";
 import { EditorToolbar, type ToolbarEditing } from "./EditorToolbar";
 import { GraphListView } from "./GraphListView";
-import { GATE_PORT, indexByRef } from "./blockCatalog";
+import { GATE_PORT, blocksAtLimit, indexByRef } from "./blockCatalog";
 import type { Point } from "./graphEdit";
 import { NODE_WIDTH, nodeHeight } from "./graphModel";
 import { K, titlesOf } from "./nodeText";
@@ -82,6 +82,8 @@ interface BlockAdder {
   drop: (ref: string, point: Point) => void;
   /** The title of the only selected block, which a new block is added after. */
   after: string | undefined;
+  /** The block references the workflow holds as many of as it may, with their limit. */
+  full: ReadonlyMap<string, number>;
 }
 
 /**
@@ -105,7 +107,8 @@ function revealBlock(flow: ReactFlowInstance, main: HTMLElement, block: BlockTyp
 /**
  * Adds blocks at a dropped point, at the view centre, or after the only selected block (screen spec §4.1). The new
  * block is panned into view and takes the focus (so Delete removes it, not the block it was added after); added
- * after a block but not connected, the connect list of its first input then opens.
+ * after a block but not connected, the connect list of its first input then opens. A block the workflow already holds
+ * as many of as it may (one Input) is refused, and the reason is announced.
  * @param editor - The graph editor.
  * @param blocks - The block catalog.
  * @param main - The element around the canvas (its centre is the view centre).
@@ -124,6 +127,14 @@ function useAddBlock(
   const flow = useReactFlow();
   const byRef = useMemo(() => indexByRef(blocks), [blocks]);
   const only = editor.selection.nodes.size === 1 ? [...editor.selection.nodes][0] : undefined;
+  const full = useMemo(() => blocksAtLimit(blocks, editor.document.nodes), [blocks, editor.document.nodes]);
+  const refused = (block: BlockType): boolean => {
+    const max = full.get(block.ref);
+    if (max !== undefined) {
+      editor.announce(t(`${K}.palette.limitReached`, { max }));
+    }
+    return max !== undefined;
+  };
   const centre = (): Point => {
     const box = main.current?.getBoundingClientRect();
     const point = box === undefined ? { x: 0, y: 0 } : flow.screenToFlowPosition({ x: box.left + box.width / 2, y: box.top + box.height / 2 });
@@ -143,6 +154,9 @@ function useAddBlock(
     focusBlock(canvas, result.id, () => then?.(result));
   };
   const add = (block: BlockType): void => {
+    if (refused(block)) {
+      return;
+    }
     onAdded();
     const input = block.inputs.find((port) => port.name !== GATE_PORT);
     place(block, centre(), only, (result) => {
@@ -153,11 +167,11 @@ function useAddBlock(
   };
   const drop = (ref: string, point: Point): void => {
     const block = byRef.get(ref);
-    if (block !== undefined) {
+    if (block !== undefined && !refused(block)) {
       place(block, point);
     }
   };
-  return { add, drop, after: only === undefined ? undefined : titlesOf(editor.graph.nodes, t)[only] };
+  return { add, drop, after: only === undefined ? undefined : titlesOf(editor.graph.nodes, t)[only], full };
 }
 
 /**
@@ -205,7 +219,7 @@ function EditorBody({ version, versions, blocks }: WorkflowEditorProps): ReactNo
       editorShortcut(event, { undo: editor.undo, redo: editor.redo, showShortcuts: () => setShortcuts(true) });
     }
   };
-  const paletteProps: BlockPaletteProps = { blocks, onAdd: readOnly ? undefined : adder.add, after: adder.after };
+  const paletteProps: BlockPaletteProps = { blocks, onAdd: readOnly ? undefined : adder.add, after: adder.after, full: adder.full };
   const palette = <BlockPalette {...paletteProps} />;
   return (
     <PortActionsContext.Provider value={portActions}>

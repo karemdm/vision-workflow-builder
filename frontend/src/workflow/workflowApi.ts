@@ -76,6 +76,8 @@ export interface BlockType {
   inputs: BlockPort[];
   outputs: BlockPort[];
   params_schema: Record<string, unknown>;
+  /** Most nodes of this block a workflow may hold (one Input); absent or null when unlimited. */
+  max_per_workflow?: number | null;
 }
 
 /**

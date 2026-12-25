@@ -639,6 +639,8 @@ description in the tooltip (en "boxes with class and score" / pt "caixas com cla
 | `workflow_empty_class_set` | {block}: choose at least one class. | {block}: escolha pelo menos uma classe. |
 | `workflow_class_not_in_upstream` | {block}: filters a class the previous block never finds. | {block}: filtra uma classe que o block anterior nunca encontra. |
 | `workflow_missing_model_version` | {block}: choose a model. | {block}: escolha um modelo. |
+| `workflow_duplicate_connection` | {block}: “{port}” is connected twice to the same output. | {block}: “{port}” está conectada duas vezes à mesma saída. |
+| `workflow_block_limit_exceeded` | {block}: this workflow has more of this block than it may hold. | {block}: este workflow tem mais blocos deste tipo do que o permitido. |
 | `workflow_block_rule` | {block}: {detail} | {block}: {detail} |
 | other / unknown | {block}: {message} ({code}) | {block}: {message} ({code}) |
 

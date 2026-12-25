@@ -156,7 +156,7 @@ export function PaletteDialogs(props: PaletteDialogsProps): ReactNode {
         <BlockPalette {...paletteProps} searchRef={search} />
       </Dialog>
       <Dialog open={quickAdd && onAdd !== undefined} onClose={onClose} title={t(`${K}.quickAdd.title`)} initialFocusRef={search}>
-        {onAdd !== undefined && <QuickAdd blocks={paletteProps.blocks} onAdd={onAdd} after={paletteProps.after} searchRef={search} />}
+        {onAdd !== undefined && <QuickAdd blocks={paletteProps.blocks} onAdd={onAdd} after={paletteProps.after} full={paletteProps.full} searchRef={search} />}
       </Dialog>
     </>
   );

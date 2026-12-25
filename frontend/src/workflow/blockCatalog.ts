@@ -1,19 +1,22 @@
 import type { TFunction } from "i18next";
 import {
   Box,
+  Combine,
   Crop,
   FileOutput,
   Film,
   Funnel,
   GitBranch,
+  Grid3x3,
   Image,
   Layers,
   ScanSearch,
   SlidersHorizontal,
   SquareDashed,
+  Tags,
   type LucideIcon,
 } from "lucide-react";
-import type { BlockPort, BlockType } from "./workflowApi";
+import type { BlockPort, BlockType, DocumentNode } from "./workflowApi";
 
 /** Palette headings in order (02-workflow-engine §3); each is the i18n key `workflowEditor.categories.<key>`. */
 export const CATEGORY_KEYS = ["input", "preprocess", "models", "logic", "regions", "video", "output"] as const;
@@ -53,6 +56,9 @@ const ICONS: Readonly<Record<string, LucideIcon>> = {
   filter: Funnel,
   "sliders-horizontal": SlidersHorizontal,
   layers: Layers,
+  tags: Tags,
+  "grid-3x3": Grid3x3,
+  combine: Combine,
 };
 
 /** A palette group: a heading and its blocks. */
@@ -129,6 +135,24 @@ export function blockName(block: BlockType, t: TFunction): string {
  */
 export function blockHelp(block: BlockType, t: TFunction): string {
   return t(block.help_key, { defaultValue: "" });
+}
+
+/**
+ * Finds the block types a workflow already holds as many of as it may (`max_per_workflow`, such as one Input), so
+ * the palette refuses another one. Nodes count per pinned reference, as the server does.
+ * @param blocks - The catalog.
+ * @param nodes - The nodes of the workflow.
+ * @returns The limit of each reference that reached it.
+ */
+export function blocksAtLimit(blocks: readonly BlockType[], nodes: readonly DocumentNode[]): Map<string, number> {
+  const full = new Map<string, number>();
+  for (const block of blocks) {
+    const max = block.max_per_workflow;
+    if (typeof max === "number" && nodes.filter((node) => node.block === block.ref).length >= max) {
+      full.set(block.ref, max);
+    }
+  }
+  return full;
 }
 
 /**

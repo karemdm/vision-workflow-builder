@@ -760,7 +760,8 @@
       "needsGpu": "Precisa de GPU",
       "needsGpuReason": "Roda só em uma máquina com GPU.",
       "addBlock": "Adicionar bloco",
-      "addAfter": "Adicionar depois de {block}"
+      "addAfter": "Adicionar depois de {block}",
+      "limitReached": "Um workflow pode ter só {max, plural, one {um bloco} other {# blocos}} deste tipo."
     },
     "categories": {
       "input": "Entrada",
@@ -844,6 +845,10 @@
       "network": "Não foi possível falar com o servidor.",
       "catalog": "Não foi possível carregar a lista de blocos."
     },
+    "issues": {
+      "workflow_duplicate_connection": "{block}: “{port}” está conectada duas vezes à mesma saída.",
+      "workflow_block_limit_exceeded": "{block}: este workflow tem mais blocos deste tipo do que o permitido."
+    },
     "readOnly": {
       "older": "Você está vendo a versão {number}. A versão {latest} é a mais recente.",
       "openLatest": "Abrir a mais recente",
@@ -864,6 +869,26 @@
       "nms": {
         "name": "NMS",
         "help": "Remove caixas repetidas do mesmo objeto e mantém a de maior score."
+      },
+      "input": {
+        "name": "Entrada",
+        "help": "Recebe a imagem ou o quadro de vídeo em que o workflow roda."
+      },
+      "slice": {
+        "name": "Fatiar (SAHI)",
+        "help": "Corta uma imagem grande em partes sobrepostas para achar objetos pequenos com mais facilidade."
+      },
+      "stitch": {
+        "name": "Juntar",
+        "help": "Junta as detecções das partes de volta na imagem inteira."
+      },
+      "crop": {
+        "name": "Crop",
+        "help": "Gera um crop em volta de cada detecção, para um segundo modelo."
+      },
+      "attach_labels": {
+        "name": "Anexar rótulos",
+        "help": "Adiciona as classes encontradas em cada crop à detecção de onde ele veio."
       }
     },
     "quickAdd": {
