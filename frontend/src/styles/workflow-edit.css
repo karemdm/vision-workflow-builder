@@ -57,9 +57,37 @@
   cursor: grab;
 }
 
-/* In the drawer and quick add, row tooltips open below the rows and never get wider than them (no side scroll). */
+/* Row tooltips open below the rows and never get wider than them, so the palette never scrolls sideways. */
 .wf-palette .tooltip--bottom-start {
   max-width: 100%;
+}
+
+/* ---------- quick add: a combobox whose results wrap their purpose (no tooltip) ---------- */
+.wf-quick__results {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.wf-quick__option {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--touch);
+  padding: var(--space-1) var(--space-2);
+  border: var(--border-width) solid transparent;
+  border-radius: var(--radius-md);
+  cursor: default;
+}
+
+.wf-quick__option[aria-selected="true"] {
+  background: var(--bg-selected);
+  border-color: var(--accent);
+}
+
+.wf-quick__help {
+  color: var(--text-2);
+  font-size: var(--text-xs);
 }
 
 /* ---------- "More actions" menu of the toolbar on tablets ---------- */

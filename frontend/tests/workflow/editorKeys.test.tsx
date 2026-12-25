@@ -10,6 +10,7 @@ import {
   cycleRegion,
   editShortcut,
   editorShortcut,
+  focusBlock,
   moveInNode,
   moveInToolbar,
   type CanvasControls,
@@ -166,6 +167,31 @@ describe("moveInNode", () => {
     const start = from === "node" ? screen.getByLabelText("node") : screen.getByRole("button", { name: from });
     fireEvent.keyDown(start, { key });
     expect(handled).toEqual([false]);
+  });
+});
+
+describe("focusBlock", () => {
+  it("tries again on the next frames until the new block really has the focus, then goes on", () => {
+    vi.useFakeTimers({ toFake: ["requestAnimationFrame"] });
+    render(<div data-testid="canvas" />);
+    const canvas = screen.getByTestId("canvas");
+    const then = vi.fn();
+    focusBlock(canvas, "b", then);
+    // React Flow draws the block a frame later, hidden until measured: its first focus() does nothing.
+    const block = Object.assign(document.createElement("div"), { className: "react-flow__node", tabIndex: 0 });
+    block.dataset.id = "b";
+    vi.spyOn(block, "focus").mockImplementationOnce(() => undefined);
+    canvas.append(block);
+    vi.advanceTimersToNextFrame();
+    expect([document.activeElement === block, then.mock.calls.length]).toEqual([false, 0]);
+    vi.advanceTimersToNextFrame();
+    expect([document.activeElement === block, then.mock.calls.length]).toEqual([true, 1]);
+    const missing = vi.fn();
+    focusBlock(canvas, "ghost", missing, 2);
+    vi.advanceTimersToNextFrame();
+    vi.advanceTimersToNextFrame();
+    expect(missing).toHaveBeenCalledOnce();
+    vi.useRealTimers();
   });
 });
 

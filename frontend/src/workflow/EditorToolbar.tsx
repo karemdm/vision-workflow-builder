@@ -1,11 +1,11 @@
-import { useId, type ReactNode } from "react";
+import { useEffect, useId, useRef, type ReactNode, type RefObject } from "react";
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import { useReactFlow } from "@xyflow/react";
 import { Keyboard, LayoutGrid, List, Maximize, Network, Redo2, Undo2 } from "lucide-react";
 import { IconButton } from "../components/IconButton";
 import { EditorMoreMenu, type MoreAction } from "./EditorMoreMenu";
-import { REGION_ATTRIBUTE, TOOLBAR_ITEM_ATTRIBUTE, moveInToolbar } from "./editorKeys";
+import { REGION_ATTRIBUTE, TOOLBAR_ITEM_ATTRIBUTE, keepToolbarStop, moveInToolbar } from "./editorKeys";
 import { K } from "./nodeText";
 import type { WorkflowVersionSummary } from "./workflowApi";
 import { FIT_OPTIONS, ZoomValue } from "./ZoomControls";
@@ -88,6 +88,24 @@ function FitItems(): ReactNode {
 }
 
 /**
+ * Keeps one toolbar item in the Tab order whenever items come and go (the zoom value joins the toolbar only below
+ * 60 %, Fit leaves it in the list view), so the toolbar never drops out of the Tab order.
+ * @param toolbar - The toolbar element.
+ */
+function useToolbarStop(toolbar: RefObject<HTMLDivElement | null>): void {
+  useEffect(() => {
+    const element = toolbar.current;
+    if (element === null) {
+      return undefined;
+    }
+    keepToolbarStop(element);
+    const observer = new MutationObserver(() => keepToolbarStop(element));
+    observer.observe(element, { childList: true, subtree: true });
+    return () => observer.disconnect();
+  }, [toolbar]);
+}
+
+/**
  * The editor toolbar (screen spec §2.1): the version picker, undo and redo, Tidy up, Fit with the zoom, the switch
  * between the canvas and the list view and the shortcuts. On tablets the last ones go in a "More actions" menu. Arrow
  * keys move between its items (`role="toolbar"`, roving tabindex).
@@ -99,12 +117,15 @@ export function EditorToolbar(props: EditorToolbarProps): ReactNode {
   const { t } = useTranslation();
   const flow = useReactFlow();
   const pickerId = useId();
+  const toolbar = useRef<HTMLDivElement>(null);
+  useToolbarStop(toolbar);
   const newest = versions[0]?.number ?? number;
   const numbers = versions.some((version) => version.number === number)
     ? versions.map((version) => version.number)
     : [number, ...versions.map((version) => version.number)];
   return (
     <div
+      ref={toolbar}
       className="wf-toolbar"
       role="toolbar"
       aria-label={t(`${K}.toolbar.label`)}

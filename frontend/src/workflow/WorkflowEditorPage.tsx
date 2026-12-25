@@ -72,7 +72,8 @@ function EditorRegion({ projectId }: { projectId: string }): ReactNode {
       />
     );
   }
-  return <WorkflowEditor version={version.data} versions={versions.data?.items ?? []} blocks={catalog.data} />;
+  // Keyed by project: another project's editor starts with its own view (fitted), history and selection.
+  return <WorkflowEditor key={projectId} version={version.data} versions={versions.data?.items ?? []} blocks={catalog.data} />;
 }
 
 /**

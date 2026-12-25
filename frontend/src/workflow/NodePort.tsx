@@ -127,8 +127,9 @@ export function NodePort({ nodeId, port, side, titles }: NodePortProps): ReactNo
       >
         <PortGlyph kind={port.kind} connected={connected} />
       </Handle>
-      {/* The tooltip grows away from the canvas edge nearest to the port: inputs to the right, outputs to the left. */}
-      <Tooltip label={reason === "" ? portTooltip(port, side, t) : reason} placement={side === "input" ? "bottom-start" : "bottom-end"}>
+      {/* The tooltip grows away from the canvas edge nearest to the port (inputs to the right, outputs to the left), */}
+      {/* and flips when the canvas would cut it off (a block near its right or bottom edge). */}
+      <Tooltip label={reason === "" ? portTooltip(port, side, t) : reason} placement={side === "input" ? "bottom-start" : "bottom-end"} flip>
         <button
           type="button"
           tabIndex={-1}

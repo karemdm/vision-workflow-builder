@@ -189,7 +189,7 @@ function linksOf(edges: readonly DocumentEdge[], nodeId: string, side: "input" |
  * kept; a node without one goes to the column of its layer (layered left-to-right layout, screen spec §4.6).
  * @param document - The workflow document.
  * @param catalog - The block catalog.
- * @returns The nodes in topological order and the edges between known nodes.
+ * @returns The nodes in topological order and the edges between known nodes, in run order.
  */
 export function buildGraph(document: WorkflowDocument, catalog: readonly BlockType[]): GraphView {
   const blocks = indexByRef(catalog);
@@ -225,5 +225,13 @@ export function buildGraph(document: WorkflowDocument, catalog: readonly BlockTy
     const position = savedPosition(node.ui) ?? { x: layer * (NODE_WIDTH + LAYER_GAP), y };
     return { ...view, ...position };
   });
-  return { nodes, edges };
+  // Edges in run order (by their source block, then their target block), so Tab and the list view visit them so.
+  const rank = new Map(nodes.map((view, index) => [view.id, index] as const));
+  const order = (edge: DocumentEdge): [number, number] => [rank.get(edge.source.node) ?? 0, rank.get(edge.target.node) ?? 0];
+  const sorted = [...edges].sort((a, b) => {
+    const [aSource, aTarget] = order(a);
+    const [bSource, bTarget] = order(b);
+    return aSource - bSource || aTarget - bTarget;
+  });
+  return { nodes, edges: sorted };
 }

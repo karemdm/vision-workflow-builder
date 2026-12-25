@@ -69,6 +69,19 @@ export function moveInToolbar(event: KeyboardEvent<HTMLElement>): boolean {
 }
 
 /**
+ * Keeps one toolbar item in the Tab order (WCAG 2.1.1): when the item that held tabindex 0 left the toolbar (the zoom
+ * value above 60 %, Fit in the list view), the first item takes it.
+ * @param toolbar - The toolbar.
+ */
+export function keepToolbarStop(toolbar: HTMLElement): void {
+  const items = Array.from(toolbar.querySelectorAll<HTMLElement>(`[${TOOLBAR_ITEM_ATTRIBUTE}]`));
+  const [first] = items;
+  if (first !== undefined && !items.some((item) => item.tabIndex === 0)) {
+    first.tabIndex = 0;
+  }
+}
+
+/**
  * Moves focus between the ports of a node with the left and right arrows; from the node itself the right arrow
  * enters the first port and the left arrow the last. Esc on a port returns to the node.
  * @param event - The keydown event of the canvas.
@@ -116,9 +129,9 @@ function blockElement(canvas: HTMLElement, id: string): HTMLElement | undefined 
 
 /**
  * Moves Tab and Shift+Tab through the canvas in the order of screen spec §8.1: the canvas itself, the blocks in run
- * order, then the connections, then the zoom controls. React Flow draws the connections before the blocks, so the
- * browser alone would visit them first. From a port, Tab goes on from its block; past either end the browser takes
- * over and focus leaves the canvas.
+ * order, then the connections (drawn in run order, see `buildGraph`), then the zoom controls. React Flow draws the
+ * connections before the blocks, so the browser alone would visit them first. From a port, Tab goes on from its
+ * block; past either end the browser takes over and focus leaves the canvas.
  * @param event - The keydown event of the canvas.
  * @param nodeIds - The node ids in run order.
  * @returns True when the key was handled.
@@ -143,19 +156,25 @@ export function moveInCanvas(event: KeyboardEvent<HTMLElement>, nodeIds: readonl
   return true;
 }
 
+/** Most animation frames {@link focusBlock} waits for a new block. */
+const FOCUS_FRAMES = 20;
+
 /**
- * Focuses a block once it is drawn: React Flow draws a new node a frame or two after the editor adds it, so this
- * tries again on the next animation frames.
+ * Focuses a block once it can take the focus: React Flow draws a new node a frame or two after the editor adds it,
+ * and keeps it hidden until it has measured it, so `focus()` does nothing at first. This tries again on the next
+ * animation frames until the block really has the focus (or gives up), then runs `then`.
  * @param canvas - The canvas.
  * @param id - The node id.
+ * @param then - Runs once the block has the focus, or when waiting stops.
  * @param frames - How many more frames to wait at most.
  */
-export function focusBlock(canvas: HTMLElement, id: string, frames = 10): void {
+export function focusBlock(canvas: HTMLElement, id: string, then?: () => void, frames = FOCUS_FRAMES): void {
   const element = blockElement(canvas, id);
-  if (element !== undefined) {
-    element.focus();
-  } else if (frames > 0) {
-    requestAnimationFrame(() => focusBlock(canvas, id, frames - 1));
+  element?.focus();
+  if ((element !== undefined && canvas.ownerDocument.activeElement === element) || frames <= 0) {
+    then?.();
+  } else {
+    requestAnimationFrame(() => focusBlock(canvas, id, then, frames - 1));
   }
 }
 

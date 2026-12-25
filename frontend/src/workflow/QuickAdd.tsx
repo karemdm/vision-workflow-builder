@@ -1,0 +1,158 @@
+import { createElement, useEffect, useId, useState, type KeyboardEvent, type ReactNode, type RefObject } from "react";
+import { useTranslation } from "react-i18next";
+import { Search } from "lucide-react";
+import { Badge } from "../components/Badge";
+import { blockHelp, blockIcon, blockName, searchCatalog } from "./blockCatalog";
+import { K } from "./nodeText";
+import type { BlockType } from "./workflowApi";
+
+/** Props of {@link QuickAdd}. */
+export interface QuickAddProps {
+  blocks: readonly BlockType[];
+  /** Adds a block (Enter on the active result, or a click). */
+  onAdd: (block: BlockType) => void;
+  /** Title of the only selected block: quick add then says "Add after {block}". */
+  after?: string;
+  /** Receives the search field, so the dialog starts in it. */
+  searchRef?: RefObject<HTMLInputElement | null>;
+}
+
+/**
+ * One result: icon, name, the whole one-line purpose (it wraps, so no tooltip is needed) and the "Needs GPU" badge.
+ * Its accessible name is the block name; the purpose and the GPU reason are its description.
+ * @param props - The block, its element id, whether it is the active result and the handlers.
+ * @returns The option.
+ */
+function QuickAddOption(props: { block: BlockType; id: string; active: boolean; onAdd: () => void; onPoint: () => void }): ReactNode {
+  const { block, id, active, onAdd, onPoint } = props;
+  const { t } = useTranslation();
+  const gpu = block.device === "gpu";
+  return (
+    // The search keeps the focus (combobox pattern): the arrows move the active result, a click adds it.
+    // eslint-disable-next-line jsx-a11y/click-events-have-key-events
+    <div
+      id={id}
+      role="option"
+      aria-selected={active}
+      aria-labelledby={`${id}-name`}
+      aria-describedby={gpu ? `${id}-help ${id}-gpu` : `${id}-help`}
+      tabIndex={-1}
+      className="wf-quick__option"
+      onClick={onAdd}
+      onPointerMove={onPoint}
+    >
+      {createElement(blockIcon(block.icon), { "aria-hidden": true, className: "wf-palette__icon" })}
+      <span className="wf-palette__text">
+        <span id={`${id}-name`} className="wf-palette__name">
+          {blockName(block, t)}
+        </span>
+        <span id={`${id}-help`} className="wf-quick__help">
+          {blockHelp(block, t)}
+        </span>
+      </span>
+      {gpu && <Badge tone="warning">{t(`${K}.palette.needsGpu`)}</Badge>}
+      {gpu && (
+        <span id={`${id}-gpu`} className="visually-hidden">{t(`${K}.palette.needsGpuReason`)}
+        </span>
+      )}
+    </div>
+  );
+}
+
+/**
+ * Keeps the active result in view as the arrows move through a long list.
+ * @param id - The element id of the active result, or undefined when there is none.
+ */
+function useScrolledIntoView(id: string | undefined): void {
+  useEffect(() => {
+    // jsdom has no scrollIntoView.
+    const option = id === undefined ? null : document.getElementById(id);
+    if (typeof option?.scrollIntoView === "function") {
+      option.scrollIntoView({ block: "nearest" });
+    }
+  }, [id]);
+}
+
+/**
+ * Quick add (screen spec §4.1, opened with `/` or `A`): a command-style search over every block (combobox + listbox).
+ * The focus stays in the search; Up and Down move through the results, grouped by category, and Enter adds the
+ * active one (the first match by default). With one block selected it says the new block goes after it.
+ * @param props - The block catalog, the add handler, the selected block and the search ref.
+ * @returns The search and its results.
+ */
+export function QuickAdd({ blocks, onAdd, after, searchRef }: QuickAddProps): ReactNode {
+  const { t } = useTranslation();
+  const [query, setQuery] = useState("");
+  const [active, setActive] = useState(0);
+  const id = useId();
+  const groups = searchCatalog(blocks, query, t);
+  const results = groups.flatMap((group) => group.blocks);
+  const current = results[Math.min(active, results.length - 1)];
+  const optionId = (block: BlockType): string => `${id}-${block.ref}`;
+  const currentId = current === undefined ? undefined : optionId(current);
+  useScrolledIntoView(currentId);
+  const onKeyDown = (event: KeyboardEvent<HTMLInputElement>): void => {
+    const step = { ArrowDown: 1, ArrowUp: -1 }[event.key];
+    if (step !== undefined && results.length > 0) {
+      event.preventDefault();
+      setActive((results.indexOf(current as BlockType) + step + results.length) % results.length);
+    } else if (event.key === "Enter" && current !== undefined) {
+      event.preventDefault();
+      onAdd(current);
+    }
+  };
+  return (
+    <div className="wf-palette wf-quick">
+      <div className="wf-palette__search">
+        <Search aria-hidden="true" className="wf-palette__search-icon" />
+        <label htmlFor={`${id}-search`} className="visually-hidden">
+          {t(`${K}.palette.search`)}
+        </label>
+        <input
+          ref={searchRef}
+          id={`${id}-search`}
+          type="text"
+          role="combobox"
+          aria-expanded={results.length > 0}
+          aria-controls={`${id}-results`}
+          aria-autocomplete="list"
+          aria-activedescendant={currentId}
+          autoComplete="off"
+          className="wf-palette__input"
+          placeholder={t(`${K}.palette.search`)}
+          value={query}
+          onChange={(event) => {
+            setQuery(event.target.value);
+            setActive(0);
+          }}
+          onKeyDown={onKeyDown}
+        />
+      </div>
+      {after !== undefined && <p className="wf-palette__after">{t(`${K}.palette.addAfter`, { block: after })}</p>}
+      {results.length === 0 && (
+        <p className="wf-palette__empty" role="status">
+          {t(`${K}.palette.noResults`, { query: query.trim() })}
+        </p>
+      )}
+      <div id={`${id}-results`} role="listbox" aria-label={t(`${K}.regions.palette`)} className="wf-quick__results" hidden={results.length === 0}>
+        {groups.map(({ category, blocks: inGroup }) => (
+          <div key={category} role="group" aria-labelledby={`${id}-${category}`}>
+            <div id={`${id}-${category}`} className="wf-palette__category">
+              {t(`${K}.categories.${category}`)}
+            </div>
+            {inGroup.map((block) => (
+              <QuickAddOption
+                key={block.ref}
+                block={block}
+                id={optionId(block)}
+                active={block === current}
+                onAdd={() => onAdd(block)}
+                onPoint={() => setActive(results.indexOf(block))}
+              />
+            ))}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}

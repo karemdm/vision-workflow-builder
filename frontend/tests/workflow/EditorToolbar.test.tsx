@@ -1,4 +1,5 @@
-import { fireEvent, screen, within } from "@testing-library/react";
+import { useState } from "react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { ReactFlowProvider } from "@xyflow/react";
 import { describe, expect, it, vi } from "vitest";
 import { EditorToolbar, type EditorToolbarProps, type ToolbarEditing } from "../../src/workflow/EditorToolbar";
@@ -29,6 +30,19 @@ const editing = (undoLabel?: string, redoLabel?: string): ToolbarEditing => ({ u
 
 /** The text of every version option. */
 const options = () => within(screen.getByRole("combobox", { name: "Version" })).getAllByRole("option").map((option) => option.textContent);
+
+/** A toolbar whose last item (Keyboard shortcuts) a "drop" button removes. */
+function Changing() {
+  const [shortcuts, setShortcuts] = useState(true);
+  return (
+    <>
+      <button type="button" onClick={() => setShortcuts(false)}>
+        drop
+      </button>
+      <EditorToolbar number={2} versions={[]} onOpenVersion={vi.fn()} listView={false} onToggleListView={vi.fn()} listOnly={false} onShowShortcuts={shortcuts ? vi.fn() : undefined} />
+    </>
+  );
+}
 
 describe("EditorToolbar", () => {
   it("picks a version, newest marked as latest", () => {
@@ -68,6 +82,22 @@ describe("EditorToolbar", () => {
     screen.getByRole("combobox").focus();
     fireEvent.keyDown(screen.getByRole("combobox"), { key: "ArrowRight" });
     expect(screen.getByRole("button", { name: "Fit to screen" })).toHaveFocus();
+  });
+
+  it("keeps one item in the Tab order when the item that had it leaves the toolbar", async () => {
+    // The shortcuts button stands for the zoom value, which leaves the toolbar when the zoom goes back above 60 %.
+    renderWithProviders(
+      <ReactFlowProvider>
+        <Changing />
+      </ReactFlowProvider>,
+    );
+    const picker = screen.getByRole("combobox", { name: "Version" });
+    picker.focus();
+    fireEvent.keyDown(picker, { key: "End" });
+    expect(screen.getByRole("button", { name: "Keyboard shortcuts" })).toHaveFocus();
+    expect(picker.tabIndex).toBe(-1);
+    fireEvent.click(screen.getByRole("button", { name: "drop" }));
+    await waitFor(() => expect(picker.tabIndex).toBe(0));
   });
 
   it("names what undo and redo would do, and disables them when there is nothing", () => {

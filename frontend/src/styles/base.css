@@ -95,6 +95,12 @@ main:focus {
   display: inline-flex;
   align-items: center;
   min-height: var(--touch);
+  /* A button styled as a link (such as "Show the others") drops the native button look. */
+  padding: 0;
+  background: none;
+  border: 0;
+  font: inherit;
+  cursor: pointer;
 }
 
 .link:hover {

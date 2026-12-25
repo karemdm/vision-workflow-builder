@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { ApiError } from "../../src/api/client";
 import { createI18n } from "../../src/i18n/i18n";
@@ -62,5 +62,17 @@ describe("WorkflowEditorPage", () => {
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     expect(screen.queryByRole("link", { name: "Open latest" })).toBeNull();
   });
-});
 
+  it("opens another project's editor afresh: its own view, history and selection", async () => {
+    stubFlowDom();
+    stubScreen("desktop");
+    installWorkflowApi({ versions: { latest: workflowVersion(2) }, list: versionPage(2, 1) });
+    const { router } = await renderPage("/p/demo/workflow");
+    await screen.findByText("NMS", { selector: ".wf-node__title" });
+    fireEvent.click(within(screen.getByRole("navigation", { name: "Blocks" })).getByRole("button", { name: /^NMS/ }));
+    expect(await screen.findByRole("button", { name: "Undo: add NMS" })).toBeInTheDocument();
+    await act(() => router.navigate("/p/other/workflow"));
+    expect(await screen.findByRole("button", { name: "Nothing to undo" })).toBeInTheDocument();
+    expect(document.querySelectorAll(".wf-node__title")).toHaveLength(3);
+  });
+});

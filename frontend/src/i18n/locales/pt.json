@@ -889,7 +889,7 @@
       "add": "adicionar {block}",
       "connect": "conectar {source} a {target}",
       "disconnect": "desconectar {source} de {target}",
-      "delete": "excluir {count, plural, one {# item} other {# itens}}",
+      "delete": "excluir {parts, select, blocks {{blocks, plural, one {# bloco} other {# blocos}}} edges {{edges, plural, one {# conexão} other {# conexões}}} other {{blocks, plural, one {# bloco} other {# blocos}} e {edges, plural, one {# conexão} other {# conexões}}}}",
       "move": "mover {count, plural, one {# bloco} other {# blocos}}",
       "duplicate": "duplicar {count, plural, one {# bloco} other {# blocos}}",
       "tidy": "organizar"

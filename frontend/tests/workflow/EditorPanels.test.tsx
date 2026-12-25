@@ -1,4 +1,4 @@
-import { screen, within } from "@testing-library/react";
+import { screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { PaletteDialogs, versionQuery } from "../../src/workflow/EditorPanels";
 import { renderWithProviders } from "../helpers/render";
@@ -15,11 +15,11 @@ describe("versionQuery", () => {
 
 describe("PaletteDialogs", () => {
   it.each([
-    ["the tablet drawer", { drawer: true, quickAdd: false }, "Blocks"],
-    ["quick add", { drawer: false, quickAdd: true }, "Add a block"],
-  ])("in %s, opens row tooltips below the rows so the dialog never scrolls sideways", (_name, open, title) => {
-    renderWithProviders(<PaletteDialogs palette={{ blocks: CATALOG, onAdd: vi.fn() }} onClose={vi.fn()} {...open} />);
-    const tooltips = within(screen.getByRole("dialog", { name: title })).getAllByRole("tooltip", { hidden: true });
-    expect(tooltips.every((tooltip) => tooltip.classList.contains("tooltip--bottom-start"))).toBe(true);
+    [true, 1],
+    [false, 0],
+  ])("opens quick add as a combobox in its search only in an editable workflow (editable: %s)", (editable, dialogs) => {
+    renderWithProviders(<PaletteDialogs palette={{ blocks: CATALOG, onAdd: editable ? vi.fn() : undefined }} onClose={vi.fn()} drawer={false} quickAdd />);
+    expect(screen.queryAllByRole("dialog", { name: "Add a block" })).toHaveLength(dialogs);
+    expect(screen.queryAllByRole("combobox", { name: "Search blocks" }).filter((field) => field === document.activeElement)).toHaveLength(dialogs);
   });
 });

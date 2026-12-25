@@ -2,7 +2,7 @@ import { createElement, useId, useRef, useState, type KeyboardEvent, type ReactN
 import { useTranslation } from "react-i18next";
 import { Search } from "lucide-react";
 import { Badge } from "../components/Badge";
-import { Tooltip, type TooltipPlacement } from "../components/Tooltip";
+import { Tooltip } from "../components/Tooltip";
 import { blockHelp, blockIcon, blockName, searchCatalog } from "./blockCatalog";
 import { REGION_ATTRIBUTE } from "./editorKeys";
 import { K } from "./nodeText";
@@ -20,25 +20,24 @@ export interface BlockPaletteProps {
   after?: string;
   /** Receives the search field, so a dialog that shows the palette can start in it. */
   searchRef?: RefObject<HTMLInputElement | null>;
-  /** Where row tooltips open: beside the rows in the side panel, below them in a dialog (so they stay inside it). */
-  tooltipPlacement?: TooltipPlacement;
 }
 
 /**
  * One palette row: icon, name, one-line purpose (full text in the tooltip) and the "Needs GPU" badge. In an editable
  * workflow a click or Enter adds the block and the row can be dragged onto the canvas; otherwise the row is a
- * disabled button that still takes focus for its tooltip.
- * @param props - The block, the add handler and where its tooltip opens.
+ * disabled button that still takes focus for its tooltip. The tooltip opens below the row and never gets wider than
+ * it, so neither the side panel nor the drawer scrolls sideways.
+ * @param props - The block and the add handler.
  * @returns The row.
  */
-function PaletteRow({ block, onAdd, placement }: { block: BlockType; onAdd?: (block: BlockType) => void; placement: TooltipPlacement }): ReactNode {
+function PaletteRow({ block, onAdd }: { block: BlockType; onAdd?: (block: BlockType) => void }): ReactNode {
   const { t } = useTranslation();
   const help = blockHelp(block, t);
   const gpu = block.device === "gpu";
   const tooltip = [help, gpu ? t(`${K}.palette.needsGpuReason`) : ""].filter(Boolean).join(" ");
   return (
     <li>
-      <Tooltip label={tooltip === "" ? blockName(block, t) : tooltip} placement={placement}>
+      <Tooltip label={tooltip === "" ? blockName(block, t) : tooltip} placement="bottom-start">
         <button
           type="button"
           className="wf-palette__row"
@@ -66,11 +65,11 @@ function PaletteRow({ block, onAdd, placement }: { block: BlockType; onAdd?: (bl
  * The block palette (screen spec §4.1): a search over names, purposes and port kinds, and the blocks grouped by
  * category. Rows add their block (click, Enter or drag onto the canvas); Enter in the search adds the first match and
  * Down arrow moves to it.
- * With one block selected the palette says the new block goes after it. Quick add reuses it in a dialog.
+ * With one block selected the palette says the new block goes after it. The tablet drawer reuses it.
  * @param props - The block catalog, the add handler and the selected block.
  * @returns The palette navigation region.
  */
-export function BlockPalette({ blocks, onAdd, after, searchRef, tooltipPlacement = "right" }: BlockPaletteProps): ReactNode {
+export function BlockPalette({ blocks, onAdd, after, searchRef }: BlockPaletteProps): ReactNode {
   const { t } = useTranslation();
   const [query, setQuery] = useState("");
   const searchId = useId();
@@ -121,7 +120,7 @@ export function BlockPalette({ blocks, onAdd, after, searchRef, tooltipPlacement
             </h3>
             <ul className="wf-palette__list">
               {inGroup.map((block) => (
-                <PaletteRow key={block.ref} block={block} onAdd={onAdd} placement={tooltipPlacement} />
+                <PaletteRow key={block.ref} block={block} onAdd={onAdd} />
               ))}
             </ul>
           </section>

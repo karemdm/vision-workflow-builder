@@ -27,6 +27,24 @@ export interface Transform {
   zoom: number;
 }
 
+/** A rectangle on the canvas, in canvas units. */
+export interface Rect {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+/**
+ * Tells whether a rectangle lies wholly inside another (a new block inside the visible part of the canvas).
+ * @param outer - The containing rectangle.
+ * @param inner - The contained rectangle.
+ * @returns True when no part of `inner` is outside `outer`.
+ */
+export function containsRect(outer: Rect, inner: Rect): boolean {
+  return inner.x >= outer.x && inner.y >= outer.y && inner.x + inner.width <= outer.x + outer.width && inner.y + inner.height <= outer.y + outer.height;
+}
+
 /**
  * Keeps a zoom inside the allowed range.
  * @param zoom - Zoom factor (1 is 100 %).

@@ -58,7 +58,7 @@ describe("useGraphEditor", () => {
     act(() => {
       added = result.current.add(block({ type: "class_filter" }), { x: 0, y: 0 }, "a");
     });
-    expect(added).toEqual({ id: "class_filter", connected: true });
+    expect(added).toEqual({ id: "class_filter", position: { x: 320, y: 0 }, connected: true });
   });
 
   it("duplicates, deletes, selects all, moves and tidies", () => {
@@ -82,7 +82,7 @@ describe("useGraphEditor", () => {
     expect(result.current.document.nodes).toEqual([]);
     expect(result.current.announcement).toBe("Deleted 2 blocks.");
     act(() => result.current.deleteSelection());
-    expect(result.current.undoAction?.values).toEqual({ count: 2 });
+    expect(result.current.undoAction?.values).toEqual({ parts: "blocks", blocks: 2, edges: 0 });
   });
 });
 
@@ -94,6 +94,8 @@ describe("useGraphEditor selection and checks", () => {
     act(() => result.current.tidy());
     expect(savedPosition(result.current.document.nodes[0]?.ui ?? {})).toEqual({ x: 0, y: 0 });
     expect(result.current.announcement).toBe("Tidied up.");
+    // The canvas fits the view after each run.
+    expect(result.current.tidyRuns).toBe(1);
   });
 
   it("deletes selected connections and says so", () => {
@@ -102,6 +104,18 @@ describe("useGraphEditor selection and checks", () => {
     act(() => result.current.deleteSelection());
     expect(result.current.document.edges.map((entry) => entry.id)).toEqual(["s-n"]);
     expect(result.current.announcement).toBe("Deleted 1 connection.");
+  });
+
+  it.each([
+    [["n"], [], "Undone: delete 1 block."],
+    [[], ["f-s"], "Undone: delete 1 connection."],
+    [["n"], ["f-s"], "Undone: delete 1 block and 1 connection."],
+  ])("names an undone delete of blocks %j and connections %j by blocks and connections", (nodes, edges, message) => {
+    const { result } = renderEditor();
+    act(() => result.current.setSelection({ nodes: new Set(nodes), edges: new Set(edges) }));
+    act(() => result.current.deleteSelection());
+    act(() => result.current.undo());
+    expect(result.current.announcement).toBe(message);
   });
 
   it("lists connect options and checks connections", () => {

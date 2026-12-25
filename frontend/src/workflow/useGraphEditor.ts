@@ -16,7 +16,7 @@ import {
   type ConnectOption,
   type Point,
 } from "./graphEdit";
-import { buildGraph, type GraphView } from "./graphModel";
+import { buildGraph, savedPosition, type GraphView } from "./graphModel";
 import { K, copyLabels, linkText, titlesOf } from "./nodeText";
 import { needsLayout, tidyLayout } from "./tidyLayout";
 import type { BlockType, Endpoint, WorkflowDocument } from "./workflowApi";
@@ -36,6 +36,13 @@ export interface EditAction {
   values: Record<string, string | number>;
 }
 
+/** What {@link GraphEditor.add} did: the new node, where it went and whether it was connected. */
+export interface AddResult {
+  id: string;
+  position: Point;
+  connected: boolean;
+}
+
 /** The editing state and actions of the editor (issue #63, part a); the inspector, validation and save plug in here. */
 export interface GraphEditor {
   document: WorkflowDocument;
@@ -53,7 +60,7 @@ export interface GraphEditor {
    * Adds a block at a point, or after another block (to its right, connected when one free compatible pair exists),
    * and selects it; returns the new node id and whether it was connected, or undefined when read-only.
    */
-  add: (block: BlockType, point: Point, after?: string) => { id: string; connected: boolean } | undefined;
+  add: (block: BlockType, point: Point, after?: string) => AddResult | undefined;
   connect: (source: Endpoint, target: Endpoint) => void;
   disconnect: (edgeId: string) => void;
   move: (positions: ReadonlyMap<string, Point>) => void;
@@ -62,6 +69,8 @@ export interface GraphEditor {
   duplicateSelection: () => string[];
   /** Tidies up every block (screen spec §4.6). */
   tidy: () => void;
+  /** How many times Tidy up ran, so the canvas fits the view after each run. */
+  tidyRuns: number;
   selectAll: () => void;
   undo: () => void;
   redo: () => void;
@@ -140,6 +149,8 @@ interface EditContext {
   selection: Selection;
   setSelection: Dispatch<SetStateAction<Selection>>;
   edit: EditCore["edit"];
+  /** Counts a Tidy up run. */
+  countTidy: () => void;
   t: TFunction;
 }
 
@@ -159,7 +170,8 @@ function elementEdits({ document, graph, blocks, setSelection, edit, t }: EditCo
         return undefined;
       }
       setSelection({ nodes: new Set([result.id]), edges: new Set() });
-      return { id: result.id, connected: result.connected };
+      const node = result.document.nodes.find((candidate) => candidate.id === result.id);
+      return { id: result.id, position: savedPosition(node?.ui ?? {}) ?? point, connected: result.connected };
     },
     connect: (source, target) => {
       const values = { source: name(source), target: name(target) };
@@ -185,16 +197,18 @@ function elementEdits({ document, graph, blocks, setSelection, edit, t }: EditCo
  * @returns The edit functions.
  */
 function selectionEdits(context: EditContext): Pick<GraphEditor, "deleteSelection" | "duplicateSelection" | "tidy" | "selectAll"> {
-  const { document, graph, blocks, selection, setSelection, edit, t } = context;
+  const { document, graph, blocks, selection, setSelection, edit, countTidy, t } = context;
   return {
     deleteSelection: () => {
-      const count = selection.nodes.size;
+      const blocks = selection.nodes.size;
       const edges = selection.edges.size;
-      if (count + edges === 0) {
+      if (blocks + edges === 0) {
         return;
       }
-      const message = count > 0 ? t(`${K}.deleted`, { count }) : t(`${K}.announce.deletedEdges`, { count: edges });
-      if (edit((current) => removeElements(current, selection.nodes, selection.edges), { kind: "delete", values: { count: count + edges } }, message)) {
+      const message = blocks > 0 ? t(`${K}.deleted`, { count: blocks }) : t(`${K}.announce.deletedEdges`, { count: edges });
+      // Undo names what went by blocks and connections, as the delete message does ("delete 1 block").
+      const parts = edges === 0 ? "blocks" : blocks === 0 ? "edges" : "both";
+      if (edit((current) => removeElements(current, selection.nodes, selection.edges), { kind: "delete", values: { parts, blocks, edges } }, message)) {
         setSelection(NO_SELECTION);
       }
     },
@@ -211,7 +225,9 @@ function selectionEdits(context: EditContext): Pick<GraphEditor, "deleteSelectio
       return result.ids;
     },
     tidy: () => {
-      edit((current) => tidyLayout(current, blocks), { kind: "tidy", values: {} }, t(`${K}.announce.tidied`));
+      if (edit((current) => tidyLayout(current, blocks), { kind: "tidy", values: {} }, t(`${K}.announce.tidied`))) {
+        countTidy();
+      }
     },
     selectAll: () => setSelection({ nodes: new Set(document.nodes.map((node) => node.id)), edges: new Set() }),
   };
@@ -230,10 +246,11 @@ export function useGraphEditor(initial: WorkflowDocument, blocks: readonly Block
   const { t } = useTranslation();
   const { history, announcement, announce, edit, travel } = useEditCore(initial, blocks, readOnly);
   const [selection, setSelection] = useState<Selection>(NO_SELECTION);
+  const [tidyRuns, setTidyRuns] = useState(0);
   const document = history.present;
   const graph = useMemo(() => buildGraph(document, blocks), [document, blocks]);
   const byRef = useMemo(() => indexByRef(blocks), [blocks]);
-  const context: EditContext = { document, graph, blocks, selection, setSelection, edit, t };
+  const context: EditContext = { document, graph, blocks, selection, setSelection, edit, countTidy: () => setTidyRuns((count) => count + 1), t };
   const step = (direction: "undo" | "redo"): void => {
     if (travel(direction)) {
       setSelection(NO_SELECTION);
@@ -251,6 +268,7 @@ export function useGraphEditor(initial: WorkflowDocument, blocks: readonly Block
     announce,
     ...elementEdits(context),
     ...selectionEdits(context),
+    tidyRuns,
     undo: () => step("undo"),
     redo: () => step("redo"),
     check: (source, target) => checkConnection(document, byRef, source, target),

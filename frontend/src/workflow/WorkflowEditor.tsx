@@ -1,26 +1,26 @@
 import { useMemo, useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 import { useSearchParams } from "react-router";
-import { ReactFlowProvider, useReactFlow } from "@xyflow/react";
+import { ReactFlowProvider, useReactFlow, type ReactFlowInstance } from "@xyflow/react";
 import { Blocks } from "lucide-react";
 import { Button } from "../components/Button";
 import { useProjectId } from "../navigation/useProjectId";
 import { useProject } from "../projects/useProjects";
 import { BlockPalette, type BlockPaletteProps } from "./BlockPalette";
 import { ConnectDialog, type ConnectTarget } from "./ConnectDialog";
-import { cycleRegion, editorShortcut } from "./editorKeys";
+import { REGION_ATTRIBUTE, cycleRegion, editorShortcut, focusBlock } from "./editorKeys";
 import { EditorBanners, PaletteDialogs, PalettePanel, versionQuery } from "./EditorPanels";
 import { EditorToolbar, type ToolbarEditing } from "./EditorToolbar";
 import { GraphListView } from "./GraphListView";
 import { GATE_PORT, indexByRef } from "./blockCatalog";
 import type { Point } from "./graphEdit";
-import { NODE_WIDTH } from "./graphModel";
+import { NODE_WIDTH, nodeHeight } from "./graphModel";
 import { K, titlesOf } from "./nodeText";
 import { PortActionsContext, type PortActions } from "./NodePort";
 import { ShortcutsDialog } from "./ShortcutsDialog";
-import { actionText, useGraphEditor, type GraphEditor } from "./useGraphEditor";
+import { actionText, useGraphEditor, type AddResult, type GraphEditor } from "./useGraphEditor";
 import { PHONE_QUERY, TABLET_QUERY, useMediaQuery } from "./useMediaQuery";
-import { PARAMS } from "./viewport";
+import { PARAMS, containsRect } from "./viewport";
 import type { BlockType, WorkflowVersion, WorkflowVersionSummary } from "./workflowApi";
 import { WorkflowCanvas } from "./WorkflowCanvas";
 
@@ -85,8 +85,27 @@ interface BlockAdder {
 }
 
 /**
- * Adds blocks at a dropped point, at the view centre, or after the only selected block (screen spec §4.1); added
- * after a block but not connected, the connect list of its first input opens.
+ * Pans the canvas so a new block is in view, when it is not (it may land off screen when its spot is taken).
+ * @param flow - The React Flow instance.
+ * @param main - The element around the canvas.
+ * @param block - The catalog block (its height depends on its ports).
+ * @param position - Where the block went.
+ */
+function revealBlock(flow: ReactFlowInstance, main: HTMLElement, block: BlockType, position: Point): void {
+  const box = main.getBoundingClientRect();
+  const start = flow.screenToFlowPosition({ x: box.left, y: box.top });
+  const end = flow.screenToFlowPosition({ x: box.right, y: box.bottom });
+  const height = nodeHeight({ inputs: block.inputs, outputs: block.outputs, classSet: block.class_slot ? [] : null });
+  const view = { x: start.x, y: start.y, width: end.x - start.x, height: end.y - start.y };
+  if (!containsRect(view, { ...position, width: NODE_WIDTH, height })) {
+    void flow.setCenter(position.x + NODE_WIDTH / 2, position.y + height / 2, { zoom: flow.getZoom() });
+  }
+}
+
+/**
+ * Adds blocks at a dropped point, at the view centre, or after the only selected block (screen spec §4.1). The new
+ * block is panned into view and takes the focus (so Delete removes it, not the block it was added after); added
+ * after a block but not connected, the connect list of its first input then opens.
  * @param editor - The graph editor.
  * @param blocks - The block catalog.
  * @param main - The element around the canvas (its centre is the view centre).
@@ -110,18 +129,32 @@ function useAddBlock(
     const point = box === undefined ? { x: 0, y: 0 } : flow.screenToFlowPosition({ x: box.left + box.width / 2, y: box.top + box.height / 2 });
     return { x: point.x - CENTRE_OFFSET.x, y: point.y - CENTRE_OFFSET.y };
   };
+  const place = (block: BlockType, point: Point, after?: string, then?: (result: AddResult) => void): void => {
+    const result = editor.add(block, point, after);
+    const canvas = main.current?.querySelector<HTMLElement>(`[${REGION_ATTRIBUTE}='canvas']`);
+    if (result === undefined || main.current === null) {
+      return;
+    }
+    if (canvas === null || canvas === undefined) {
+      then?.(result);
+      return;
+    }
+    revealBlock(flow, main.current, block, result.position);
+    focusBlock(canvas, result.id, () => then?.(result));
+  };
   const add = (block: BlockType): void => {
     onAdded();
-    const result = editor.add(block, centre(), only);
     const input = block.inputs.find((port) => port.name !== GATE_PORT);
-    if (result !== undefined && !result.connected && only !== undefined && input !== undefined) {
-      openConnect({ endpoint: { node: result.id, port: input.name }, side: "input" });
-    }
+    place(block, centre(), only, (result) => {
+      if (!result.connected && only !== undefined && input !== undefined) {
+        openConnect({ endpoint: { node: result.id, port: input.name }, side: "input" });
+      }
+    });
   };
   const drop = (ref: string, point: Point): void => {
     const block = byRef.get(ref);
     if (block !== undefined) {
-      editor.add(block, point);
+      place(block, point);
     }
   };
   return { add, drop, after: only === undefined ? undefined : titlesOf(editor.graph.nodes, t)[only] };
