@@ -304,7 +304,10 @@ Palette rows: icon, name, one-line purpose (1 line, ellipsis, full text in the t
 headings (Input, Pre-process, Models, Logic, Regions, Output; 02-workflow-engine §3). Search filters
 names, purposes and port kinds ("detections" finds every block that takes or makes detections). Rows
 of blocks that cannot run on this machine (GPU-only on CPU) show a "Needs GPU" badge with the reason
-and still add (the issue explains). Blocks marked *catalog phase 2* are not listed.
+and still add (the issue explains). Blocks marked *catalog phase 2* are not listed. Rows of blocks the workflow
+already holds as many of as it may (one Input, one Output) are disabled: muted text and icon, no hover, and a
+visible neutral chip "Limit reached" (the reason is visible on touch, not only in the tooltip); a click or tap is
+refused and the reason ("A workflow can have only one block of this type.") is announced.
 
 ### 4.2 Connect ports
 
@@ -548,6 +551,7 @@ port kind names. Keys live under
 | `palette.addBlock` | Add block | Adicionar block |
 | `palette.addAfter` | Add after {block} | Adicionar depois de {block} |
 | `palette.needsGpu` | Needs GPU | Precisa de GPU |
+| `palette.limitChip` | Limit reached | Limite atingido |
 | `palette.noResults` | No block matches “{query}”. | Nenhum block corresponde a “{query}”. |
 | `categories.input` / `preprocess` / `models` / `logic` / `regions` / `output` | Input · Pre-process · Models · Logic · Regions · Output | Entrada · Pré-processamento · Modelos · Lógica · Regiões · Saída |
 

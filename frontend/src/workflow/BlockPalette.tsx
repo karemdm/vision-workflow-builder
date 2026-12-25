@@ -29,7 +29,8 @@ export interface BlockPaletteProps {
  * workflow a click or Enter adds the block and the row can be dragged onto the canvas; otherwise the row is a
  * disabled button that still takes focus for its tooltip. The tooltip opens below the row and never gets wider than
  * it, so neither the side panel nor the drawer scrolls sideways. A block the workflow already holds as many of as it
- * may (`max`, such as one Input) is disabled too, and its tooltip says why.
+ * may (`max`, such as one Input) is disabled too: a "Limit reached" chip says so without a pointer (touch), its
+ * tooltip says why, and a click or tap is still handed to `onAdd`, so the editor refuses it and announces the reason.
  * @param props - The block, the add handler and the limit it reached, if any.
  * @returns The row.
  */
@@ -37,6 +38,7 @@ function PaletteRow(props: { block: BlockType; onAdd?: (block: BlockType) => voi
   const { block, max } = props;
   const { t } = useTranslation();
   const onAdd = max === undefined ? props.onAdd : undefined;
+  const atLimit = max !== undefined && props.onAdd !== undefined;
   const help = blockHelp(block, t);
   const gpu = block.device === "gpu";
   const limit = max === undefined ? "" : t(`${K}.palette.limitReached`, { max });
@@ -53,7 +55,7 @@ function PaletteRow(props: { block: BlockType; onAdd?: (block: BlockType) => voi
             event.dataTransfer.setData(BLOCK_DRAG_TYPE, block.ref);
             event.dataTransfer.effectAllowed = "copy";
           }}
-          onClick={() => onAdd?.(block)}
+          onClick={() => props.onAdd?.(block)}
         >
           {createElement(blockIcon(block.icon), { "aria-hidden": true, className: "wf-palette__icon" })}
           <span className="wf-palette__text">
@@ -61,6 +63,7 @@ function PaletteRow(props: { block: BlockType; onAdd?: (block: BlockType) => voi
             <span className="wf-palette__help">{help}</span>
           </span>
           {gpu && <Badge tone="warning">{t(`${K}.palette.needsGpu`)}</Badge>}
+          {atLimit && <Badge>{t(`${K}.palette.limitChip`)}</Badge>}
         </button>
       </Tooltip>
     </li>
