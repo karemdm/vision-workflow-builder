@@ -6,6 +6,7 @@ from vision_workflow_builder.workflow.blocks.condition import Condition
 from vision_workflow_builder.workflow.blocks.crop import Crop
 from vision_workflow_builder.workflow.blocks.input import Input
 from vision_workflow_builder.workflow.blocks.nms import Nms
+from vision_workflow_builder.workflow.blocks.output import Output
 from vision_workflow_builder.workflow.blocks.score_size_filter import ScoreSizeFilter
 from vision_workflow_builder.workflow.blocks.slice import Slice
 from vision_workflow_builder.workflow.blocks.stitch import Stitch
@@ -18,6 +19,7 @@ __all__ = [
     "Crop",
     "Input",
     "Nms",
+    "Output",
     "ScoreSizeFilter",
     "Slice",
     "Stitch",
@@ -42,5 +44,6 @@ def builtin_registry() -> BlockRegistry:
             Slice(),
             Stitch(),
             Condition(),
+            Output(),
         ]
     )

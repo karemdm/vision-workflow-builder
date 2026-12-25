@@ -23,6 +23,7 @@ from tests.vision_workflow_builder.workers.conftest import ACTIVITY_ID, result_o
 from vision_workflow_builder.activities.protocol import MessageType, WorkerMessage, parse_line
 from vision_workflow_builder.workers import run_workflow
 from vision_workflow_builder.workers.emit import CANCEL_FILE_NAME, SPEC_FILE_NAME
+from vision_workflow_builder.workers.report_export import SUFFIXES
 from vision_workflow_builder.workers.run_workflow import RESULTS_DIR, build_registry, main, run
 from vision_workflow_builder.workflow.graph import Workflow
 from vision_workflow_builder.workflow.registry import BlockRegistry
@@ -298,3 +299,34 @@ def test_input_block_feeds_images_and_video_frames(tmp_path: Path, item_ids: lis
         trace = {entry["node"]: entry["status"] for entry in document["trace"]}
         assert document["content_hash"] == item["content_hash"] and trace["in"] == "source"
         assert trace["nms"] == "ran" and document["outputs"]["nms"]["detections"]["items"]
+
+
+def test_output_block_files_are_written_next_to_each_item_result(tmp_path: Path) -> None:
+    """With an Output block each done item gets a report JSON, CSV and overlay before its result file."""
+    workflow = Workflow(
+        nodes=(
+            node("in", "input@1"),
+            node("cut", "slice@1", {"tile_size": 640}),
+            node("det", "fake_detect@1", {"box": [4, 4, 20, 12], "score": 0.75}, ("car",)),
+            node("out", "output@1"),
+        ),
+        edges=(
+            edge("e1", "in.image", "cut.image"),
+            edge("e2", "cut.tiles", "det.tiles"),
+            edge("e3", "in.image", "out.image"),
+            edge("e4", "det.detections", "out.detections"),
+        ),
+    )
+    activity = tmp_path / "act"
+    items = make_items(tmp_path / "i", 2)
+    code, _ = run_worker(activity, make_params(workflow, items), fan_in_registry())
+    assert code == 0
+    for item in items:
+        document = stored(activity, item["item_id"])
+        names = {kind: f"{item['item_id']}{suffix}" for kind, suffix in SUFFIXES.items()}
+        assert document["files"] == names
+        report = json.loads((activity / RESULTS_DIR / names["json"]).read_text(encoding="utf-8"))
+        assert [(r["class_name"], r["box"]) for r in report["regions"]] == [("Car", [4.0, 4.0, 20.0, 12.0])]
+        with Image.open(activity / RESULTS_DIR / names["overlay"]) as overlay:
+            assert overlay.size == (64, 48)
+        assert (activity / RESULTS_DIR / names["csv"]).read_text(encoding="utf-8-sig").count("\n") == 2

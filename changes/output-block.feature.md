@@ -1,0 +1,1 @@
+The built-in Output block (`output@1`) builds the final report: every region on the full original image with labels, scores and region ids, masks re-projected to the original frame and the gates that skipped branches. The workflow runner writes `<item_id>.report.json`, `<item_id>.report.csv` and an `<item_id>.overlay.png` next to each item result.

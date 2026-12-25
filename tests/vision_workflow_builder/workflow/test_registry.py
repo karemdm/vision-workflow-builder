@@ -88,6 +88,7 @@ BUILTIN = [
     "crop@1",
     "input@1",
     "nms@1",
+    "output@1",
     "score_size_filter@1",
     "slice@1",
     "stitch@1",

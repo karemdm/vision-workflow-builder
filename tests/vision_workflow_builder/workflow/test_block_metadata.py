@@ -40,6 +40,7 @@ def spec_of(block_type: str, category: BlockCategory) -> BlockSpec[EmptyParams]:
         ("slice", "grid-3x3"),
         ("stitch", "combine"),
         ("condition", "split"),
+        ("output", "file-output"),
     ],
 )
 def test_builtin_overrides(block_type: str, icon: str) -> None:
