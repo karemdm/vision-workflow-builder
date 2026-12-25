@@ -43,7 +43,7 @@ function PaletteRow(props: { block: BlockType; onAdd?: (block: BlockType) => voi
   const tooltip = [help, gpu ? t(`${K}.palette.needsGpuReason`) : "", limit].filter(Boolean).join(" ");
   return (
     <li>
-      <Tooltip label={tooltip === "" ? blockName(block, t) : tooltip} placement="bottom-start">
+      <Tooltip label={tooltip === "" ? blockName(block, t) : tooltip} placement="bottom-start" flip>
         <button
           type="button"
           className="wf-palette__row"
