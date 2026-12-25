@@ -7,12 +7,10 @@ import {
   connect,
   connectOptions,
   duplicateNodes,
-  freeSpot,
   kindsConnect,
   moveNodes,
   portKind,
   removeElements,
-  snap,
 } from "../../src/workflow/graphEdit";
 import { CATALOG, CHAIN, block, edge, node, workflowDocument } from "../helpers/workflow";
 
@@ -103,23 +101,6 @@ describe("removeElements", () => {
   });
 });
 
-describe("snap and freeSpot", () => {
-  it("snaps to the 8-unit grid", () => {
-    expect(snap({ x: 13, y: -3 })).toEqual({ x: 16, y: -0 });
-  });
-
-  it.each([
-    ["is free", { x: 248, y: 2 }, { x: 248, y: 0 }],
-    ["starts on a block", { x: 2, y: 1 }, { x: 0, y: 144 }],
-    ["only overlaps a block's box", { x: 100, y: 100 }, { x: 104, y: 128 }],
-  ])("keeps a spot that %s clear of the other blocks' boxes, as near as it can", (_case, point, spot) => {
-    // NMS at (0, 0) is 240 × 128 units: a new NMS goes to the nearest 24-unit step whose box clears that one, so it
-    // stays near the wished spot instead of drifting down and right (below wins a tie with above).
-    const single = workflowDocument([node("a", "nms@1", { ui: { position: { x: 0, y: 0 } } })]);
-    expect(freeSpot(single, CATALOG, point, block())).toEqual(spot);
-  });
-});
-
 describe("addNode", () => {
   it("adds a block with a free id at a free spot, with no class for a class slot", () => {
     const { document, id } = addNode(DOC, BLOCKS, SEGMENT, { x: 0, y: 400 });
@@ -141,16 +122,19 @@ describe("moveNodes", () => {
 });
 
 describe("duplicateNodes", () => {
-  it("copies nodes with new ids, offset, with the edges between them only", () => {
-    const { document, ids } = duplicateNodes(DOC, new Set(["i", "g"]));
+  it("copies nodes with new ids, together and clear of their originals, with the edges between them only", () => {
+    const { document, ids } = duplicateNodes(DOC, BLOCKS, new Set(["i", "g"]));
     expect(ids).toEqual(["i_2", "g_2"]);
     expect(document.nodes.slice(3).map((entry) => [entry.id, entry.ui.position])).toEqual([
-      ["i_2", { x: 24, y: 24 }],
-      ["g_2", { x: 344, y: 24 }],
+      ["i_2", { x: 24, y: 144 }],
+      ["g_2", { x: 344, y: 144 }],
     ]);
     expect(document.edges.at(-1)).toEqual({ id: "i-g_copy", source: { node: "i_2", port: "image" }, target: { node: "g_2", port: "image" } });
     expect(document.nodes.at(-1)?.ui.label).toBeUndefined();
-    expect(duplicateNodes(CHAIN, new Set(["n"]), new Map([["n", "NMS (copy)"]])).document.nodes.at(-1)?.ui).toEqual({ position: { x: 24, y: 24 }, label: "NMS (copy)" });
+    const copy = duplicateNodes(CHAIN, CATALOG, new Set(["n"]), new Map([["n", "NMS (copy)"]])).document.nodes.at(-1)?.ui;
+    // A node without a saved position is copied from where the canvas draws it (640, 0), below it with the gap.
+    expect(copy).toEqual({ position: { x: 664, y: 168 }, label: "NMS (copy)" });
+    expect(duplicateNodes(CHAIN, CATALOG, new Set(["ghost"]))).toEqual({ document: CHAIN, ids: [] });
   });
 });
 
@@ -173,12 +157,12 @@ describe("addAfter", () => {
   it("places the block to the right and connects the one free compatible pair", () => {
     const result = addAfter(DOC, BLOCKS, block({ type: "class_filter" }), "g");
     expect(result.connected).toBe(true);
-    expect(result.document.nodes.at(-1)?.ui.position).toEqual({ x: 640, y: 144 });
+    expect(result.document.nodes.at(-1)?.ui.position).toEqual({ x: 640, y: 168 });
     expect(result.document.edges.at(-1)).toMatchObject({ source: { node: "g", port: "instances" }, target: { node: result.id, port: "detections" } });
   });
 
   it("leaves the block unconnected without exactly one pair", () => {
     expect(addAfter(DOC, BLOCKS, IMAGE, "n").connected).toBe(false);
-    expect(addAfter(DOC, BLOCKS, IMAGE, "ghost").document.nodes.at(-1)?.ui.position).toEqual({ x: 320, y: 120 });
+    expect(addAfter(DOC, BLOCKS, IMAGE, "ghost").document.nodes.at(-1)?.ui.position).toEqual({ x: 320, y: 144 });
   });
 });

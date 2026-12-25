@@ -1,5 +1,6 @@
 import { indexByRef } from "./blockCatalog";
-import { NODE_WIDTH, buildGraph, nodeHeight, savedPosition, topologicalOrder } from "./graphModel";
+import { NODE_WIDTH, savedPosition, topologicalOrder } from "./graphModel";
+import { ADD_OFFSET, blockBoxes, boundingBox, freeSpot, nearestFree, type Point } from "./placement";
 import type { BlockType, DocumentEdge, DocumentNode, Endpoint, WorkflowDocument } from "./workflowApi";
 
 /**
@@ -7,23 +8,11 @@ import type { BlockType, DocumentEdge, DocumentNode, Endpoint, WorkflowDocument 
  * changing its input, so the undo history can keep every state and the inspector, validation and save can plug in.
  */
 
-/** Grid that dropped and moved blocks snap to, in canvas units. */
-export const GRID = 8;
-
-/** Offset of a block added where another one already is, and of a duplicate. */
-export const ADD_OFFSET = 24;
-
 /** Gap between a block and the block added after it. */
 export const AFTER_GAP = 80;
 
 /** Kind conversions an edge may make (the server's `ADAPTERS`): source kind → target kind. */
 const ADAPTERS: ReadonlySet<string> = new Set(["instances>detections"]);
-
-/** A point on the canvas. */
-export interface Point {
-  x: number;
-  y: number;
-}
 
 /** Why a connection is refused. */
 export type ConnectProblem = "self" | "unknown" | "kind" | "loop";
@@ -174,84 +163,6 @@ export function removeElements(document: WorkflowDocument, nodeIds: ReadonlySet<
 }
 
 /**
- * Snaps a point to the grid.
- * @param point - The point.
- * @returns The nearest grid point.
- */
-export function snap(point: Point): Point {
-  return { x: Math.round(point.x / GRID) * GRID, y: Math.round(point.y / GRID) * GRID };
-}
-
-/** The box a block takes on the canvas. */
-interface Box extends Point {
-  width: number;
-  height: number;
-}
-
-/**
- * Tells whether two boxes overlap.
- * @param a - One box.
- * @param b - The other box.
- * @returns True when they share some area.
- */
-function overlaps(a: Box, b: Box): boolean {
-  return a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
-}
-
-/** How many rings of {@link ADD_OFFSET} steps {@link freeSpot} searches around the wished spot. */
-const SEARCH_RINGS = 40;
-
-/**
- * Lists the grid steps on one square ring around a point, below and right first, so ties go there.
- * @param ring - The ring (0 is the point itself).
- * @returns The steps (dx, dy) whose larger coordinate is `ring`.
- */
-function ringSteps(ring: number): Point[] {
-  const steps: Point[] = [];
-  for (let dy = ring; dy >= -ring; dy -= 1) {
-    for (let dx = ring; dx >= -ring; dx -= 1) {
-      if (Math.max(Math.abs(dx), Math.abs(dy)) === ring) {
-        steps.push({ x: dx, y: dy });
-      }
-    }
-  }
-  return steps;
-}
-
-/**
- * Finds a free spot near a point (screen spec §4.1): the point itself, else the nearest spot on a 24-unit grid around
- * it where the new block's box overlaps no other block (below and to the right win ties), so a new block stays close
- * to where it was asked for. A ring holds no spot nearer than ring × 24, so the search stops once one is nearer than
- * that. Past the search range it walks down and right until it is free.
- * @param document - The document.
- * @param catalog - The block catalog (the height of a block depends on its ports).
- * @param point - The wished spot.
- * @param block - The block to place.
- * @returns The spot, snapped to the grid.
- */
-export function freeSpot(document: WorkflowDocument, catalog: readonly BlockType[], point: Point, block: BlockType): Point {
-  const taken = buildGraph(document, catalog).nodes.map((view): Box => ({ x: view.x, y: view.y, width: NODE_WIDTH, height: nodeHeight(view) }));
-  const height = nodeHeight({ inputs: block.inputs, outputs: block.outputs, classSet: block.class_slot ? [] : null });
-  const free = (spot: Point): boolean => !taken.some((box) => overlaps(box, { ...spot, width: NODE_WIDTH, height }));
-  const start = snap(point);
-  let best: Point | undefined;
-  let bestDistance = Number.POSITIVE_INFINITY;
-  for (let ring = 0; ring <= SEARCH_RINGS && ring * ADD_OFFSET < bestDistance; ring += 1) {
-    for (const step of ringSteps(ring)) {
-      const spot = { x: start.x + step.x * ADD_OFFSET, y: start.y + step.y * ADD_OFFSET };
-      const distance = Math.hypot(step.x, step.y) * ADD_OFFSET;
-      if (distance < bestDistance && free(spot)) {
-        best = spot;
-        bestDistance = distance;
-      }
-    }
-  }
-  let spot = best ?? start;
-  for (; !free(spot); spot = { x: spot.x + ADD_OFFSET, y: spot.y + ADD_OFFSET });
-  return spot;
-}
-
-/**
  * Adds a block at a point (moved to a free spot); a block with a class slot starts with no class.
  * @param document - The document.
  * @param catalog - The block catalog.
@@ -289,17 +200,29 @@ export function moveNodes(document: WorkflowDocument, positions: ReadonlyMap<str
 }
 
 /**
- * Duplicates nodes with new ids, offset by 24 units, with copies of the edges between them (none to the outside).
+ * Duplicates nodes with new ids, with copies of the edges between them (none to the outside). The copies keep their
+ * layout and move together to the nearest spot (from 24 units below and right of the originals) where they keep one
+ * grid step from every block, so they never sit over their originals.
  * @param document - The document.
+ * @param catalog - The block catalog (the height of a block depends on its ports).
  * @param ids - The nodes to copy.
  * @param labels - The title of each copy, by the id of its original (so a copy can be told from it); none keeps the label.
  * @returns The new document and the ids of the copies.
  */
 export function duplicateNodes(
   document: WorkflowDocument,
+  catalog: readonly BlockType[],
   ids: ReadonlySet<string>,
   labels: ReadonlyMap<string, string> = new Map(),
 ): { document: WorkflowDocument; ids: string[] } {
+  const boxes = blockBoxes(document, catalog);
+  const originals = [...boxes].flatMap(([id, box]) => (ids.has(id) ? [box] : []));
+  if (originals.length === 0) {
+    return { document, ids: [] };
+  }
+  const group = boundingBox(originals);
+  const spot = nearestFree([...boxes.values()], { x: group.x + ADD_OFFSET, y: group.y + ADD_OFFSET }, { width: group.width, height: group.height });
+  const shift = { x: spot.x - group.x, y: spot.y - group.y };
   const taken = new Set(document.nodes.map((node) => node.id));
   const copies = new Map<string, string>();
   const nodes = document.nodes
@@ -308,9 +231,9 @@ export function duplicateNodes(
       const id = freeId(taken, node.id);
       taken.add(id);
       copies.set(node.id, id);
-      const position = savedPosition(node.ui) ?? { x: 0, y: 0 };
+      const position = boxes.get(node.id) ?? { x: 0, y: 0 };
       const label = labels.get(node.id);
-      const ui = { ...structuredClone(node.ui), position: { x: position.x + ADD_OFFSET, y: position.y + ADD_OFFSET }, ...(label === undefined ? {} : { label }) };
+      const ui = { ...structuredClone(node.ui), position: { x: position.x + shift.x, y: position.y + shift.y }, ...(label === undefined ? {} : { label }) };
       return { ...structuredClone(node), id, ui };
     });
   const edgeIds = new Set(document.edges.map((edge) => edge.id));

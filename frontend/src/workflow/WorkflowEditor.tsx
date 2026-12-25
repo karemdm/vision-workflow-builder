@@ -13,14 +13,14 @@ import { EditorBanners, PaletteDialogs, PalettePanel, versionQuery } from "./Edi
 import { EditorToolbar, type ToolbarEditing } from "./EditorToolbar";
 import { GraphListView } from "./GraphListView";
 import { GATE_PORT, blocksAtLimit, indexByRef } from "./blockCatalog";
-import type { Point } from "./graphEdit";
+import type { Point } from "./placement";
 import { NODE_WIDTH, nodeHeight } from "./graphModel";
 import { K, titlesOf } from "./nodeText";
 import { PortActionsContext, type PortActions } from "./NodePort";
 import { ShortcutsDialog } from "./ShortcutsDialog";
 import { actionText, useGraphEditor, type AddResult, type GraphEditor } from "./useGraphEditor";
 import { PHONE_QUERY, TABLET_QUERY, useMediaQuery } from "./useMediaQuery";
-import { PARAMS, containsRect } from "./viewport";
+import { PARAMS, revealRect } from "./viewport";
 import type { BlockType, WorkflowVersion, WorkflowVersionSummary } from "./workflowApi";
 import { WorkflowCanvas } from "./WorkflowCanvas";
 
@@ -94,14 +94,8 @@ interface BlockAdder {
  * @param position - Where the block went.
  */
 function revealBlock(flow: ReactFlowInstance, main: HTMLElement, block: BlockType, position: Point): void {
-  const box = main.getBoundingClientRect();
-  const start = flow.screenToFlowPosition({ x: box.left, y: box.top });
-  const end = flow.screenToFlowPosition({ x: box.right, y: box.bottom });
   const height = nodeHeight({ inputs: block.inputs, outputs: block.outputs, classSet: block.class_slot ? [] : null });
-  const view = { x: start.x, y: start.y, width: end.x - start.x, height: end.y - start.y };
-  if (!containsRect(view, { ...position, width: NODE_WIDTH, height })) {
-    void flow.setCenter(position.x + NODE_WIDTH / 2, position.y + height / 2, { zoom: flow.getZoom() });
-  }
+  revealRect(flow, main, { ...position, width: NODE_WIDTH, height });
 }
 
 /**

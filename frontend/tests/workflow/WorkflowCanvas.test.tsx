@@ -7,6 +7,12 @@ import { CHAIN, workflowDocument } from "../helpers/workflow";
 /** The canvas widget. */
 const canvas = () => screen.getByRole("application", { name: "Workflow canvas" });
 
+/** The translation of the drawing on screen, as [x, y]. */
+const translation = (container: HTMLElement) => {
+  const [x = "0", y = "0"] = /translate\(([-\d.]+)px(?:, ([-\d.]+)px)?\)/.exec(container.querySelector<HTMLElement>(".react-flow__viewport")?.style.transform ?? "")?.slice(1) ?? [];
+  return [Number(x), Number(y)];
+};
+
 /** The zoom shown by the floating control. */
 const zoomText = () => screen.getByRole("group", { name: "Zoom" }).querySelector(".wf-zoom__value")?.textContent;
 
@@ -95,10 +101,7 @@ describe("WorkflowCanvas keyboard", () => {
   it("pans with the arrows and walks the ports of a block", async () => {
     const { container } = renderCanvas(undefined, { path: "/?zoom=1&x=400&y=300" });
     await screen.findByText("NMS", { selector: ".wf-node__title" });
-    const viewport = () => {
-      const [x = "0", y = "0"] = /translate\(([-\d.]+)px(?:, ([-\d.]+)px)?\)/.exec(container.querySelector<HTMLElement>(".react-flow__viewport")?.style.transform ?? "")?.slice(1) ?? [];
-      return [Number(x), Number(y)];
-    };
+    const viewport = () => translation(container);
     await waitFor(() => expect(viewport()).toEqual([0, 0]));
     fireEvent.keyDown(canvas(), { key: "ArrowLeft" });
     await waitFor(() => expect(viewport()).toEqual([40, 0]));
@@ -145,9 +148,11 @@ describe("WorkflowCanvas editing", () => {
     expect(onDropBlock.mock.calls.map((call: unknown[]) => call[0])).toEqual(Array.from({ length: calls }, () => "nms@1"));
   });
 
-  it("moves the focus to the first copy after Ctrl+D, titled so it can be told from the original", async () => {
-    renderCanvas(undefined, { editable: true });
+  it("moves the focus to the first copy after Ctrl+D, titled so it can be told from the original, and pans it into view", async () => {
+    // The view shows canvas units 0–800 × 0–600; NMS is drawn at (640, 0), so its copy (664, 168) sticks out right.
+    const { container } = renderCanvas(undefined, { editable: true, path: "/?zoom=1&x=400&y=300" });
     await screen.findByText("NMS", { selector: ".wf-node__title" });
+    await waitFor(() => expect(translation(container)).toEqual([0, 0]));
     act(() => {
       lastEditor.current?.setSelection({ nodes: new Set(["n"]), edges: new Set() });
     });
@@ -156,6 +161,8 @@ describe("WorkflowCanvas editing", () => {
     fireEvent.keyDown(node, { key: "d", code: "KeyD", ctrlKey: true });
     await waitFor(() => expect(document.activeElement).toHaveAttribute("data-id", "n_2"));
     expect(document.activeElement).toHaveAccessibleName("NMS (copy), NMS");
+    // Centred on the 240 × 144 copy: (664 + 120, 168 + 72) goes to the middle of the 800 × 600 view.
+    await waitFor(() => expect(translation(container)).toEqual([-384, 60]));
   });
 
   it("announces a keyboard move politely, never through React Flow's own English message", async () => {
