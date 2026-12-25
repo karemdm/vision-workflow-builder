@@ -1,0 +1,263 @@
+"""Check that an ONNX header describes a detector the Detect block can run, and read its facts.
+
+Supported: one image input ``[batch, 3, height, width]`` (float32 or float16) and a YOLO-style raw
+output ``[batch, 4 + classes, anchors]`` (or its transpose), boxes as centre, width and height in
+input pixels followed by one score per class (YOLOv8, YOLO11 exports). The input size comes from
+the fixed input dimensions, else from the Ultralytics ``imgsz`` metadata. Class names come from the
+Ultralytics ``names`` metadata (a Python dict literal such as ``{0: 'person', 1: 'car'}``, read with
+``ast.literal_eval``), else from the names given at import; when both exist they must agree.
+A ``task`` metadata entry other than ``detect`` is refused.
+
+Reading the Ultralytics metadata (``names``, ``imgsz``, ``task``) is adapted from
+``ultralytics_metadata`` in karemdm/activelabel (Apache-2.0), ``training/workers/own_model.py``.
+"""
+
+import ast
+from collections.abc import Sequence
+from dataclasses import dataclass
+
+from vision_workflow_builder.models.errors import ModelError, ModelErrorCode
+from vision_workflow_builder.models.onnx_header import Dimension, OnnxHeader
+
+DETECT_TASK = "detect"
+BOX_VALUES = 4
+IMAGE_CHANNELS = 3
+INPUT_RANK = 4
+OUTPUT_RANK = 3
+FLOAT32, FLOAT16 = 1, 10
+MAX_CLASSES = 10_000
+MAX_CLASS_NAME_LENGTH = 200
+MAX_INPUT_SIDE = 8192
+
+
+@dataclass(frozen=True)
+class DetectorFacts:
+    """What the registry stores about a detector.
+
+    Attributes:
+        input_width: Width of the network input in pixels.
+        input_height: Height of the network input in pixels.
+        class_names: Class names in model index order.
+    """
+
+    input_width: int
+    input_height: int
+    class_names: tuple[str, ...]
+
+
+def invalid(detail: str, **params: object) -> ModelError:
+    """Build the error of a model the Detect block cannot run.
+
+    Args:
+        detail: What is wrong.
+        **params: Values for the translated message.
+
+    Returns:
+        A ``model_invalid`` error.
+    """
+    return ModelError(ModelErrorCode.MODEL_INVALID, detail, dict(params))
+
+
+def literal(text: str, key: str) -> object:
+    """Parse a metadata value written as a Python literal.
+
+    Args:
+        text: The value.
+        key: Its metadata key, for the error.
+
+    Returns:
+        The parsed value.
+
+    Raises:
+        ModelError: ``model_invalid`` when it is not a literal.
+    """
+    try:
+        return ast.literal_eval(text)
+    except (ValueError, SyntaxError, MemoryError, RecursionError) as error:
+        raise invalid(f"the metadata entry {key!r} cannot be read", key=key) from error
+
+
+def clean_class_names(names: Sequence[object]) -> tuple[str, ...]:
+    """Check a list of class names.
+
+    Args:
+        names: Candidate names in index order.
+
+    Returns:
+        The trimmed names.
+
+    Raises:
+        ModelError: ``validation_error`` for an empty list, too many names, or an empty or too long name.
+    """
+    cleaned = tuple(str(name).strip() for name in names)
+    if not 1 <= len(cleaned) <= MAX_CLASSES:
+        raise ModelError(
+            ModelErrorCode.VALIDATION,
+            f"a detector needs between 1 and {MAX_CLASSES} classes",
+            {"field": "class_names"},
+        )
+    if any(not name or len(name) > MAX_CLASS_NAME_LENGTH for name in cleaned):
+        raise ModelError(
+            ModelErrorCode.VALIDATION,
+            f"class names must be 1 to {MAX_CLASS_NAME_LENGTH} characters",
+            {"field": "class_names"},
+        )
+    return cleaned
+
+
+def metadata_class_names(metadata: dict[str, str]) -> tuple[str, ...] | None:
+    """Read the Ultralytics ``names`` entry.
+
+    Args:
+        metadata: Model metadata.
+
+    Returns:
+        Names in index order, or ``None`` when the entry is absent.
+
+    Raises:
+        ModelError: ``model_invalid`` when the entry is not a dict of consecutive indexes or a list.
+    """
+    if "names" not in metadata:
+        return None
+    found = literal(metadata["names"], "names")
+    if isinstance(found, dict):
+        if sorted(found) != list(range(len(found))):
+            raise invalid("the metadata class indexes are not 0, 1, 2...", key="names")
+        found = [found[index] for index in range(len(found))]
+    if not isinstance(found, list | tuple):
+        raise invalid("the metadata class names are not a list", key="names")
+    return clean_class_names(found)
+
+
+def choose_class_names(header: OnnxHeader, given: Sequence[str] | None) -> tuple[str, ...]:
+    """Pick the class names from the metadata or the import request.
+
+    Args:
+        header: Model header.
+        given: Names given at import, if any.
+
+    Returns:
+        The class names.
+
+    Raises:
+        ModelError: ``model_classes_missing`` when neither exists, ``model_classes_conflict`` when they
+            differ, ``validation_error`` for unusable names.
+    """
+    from_metadata = metadata_class_names(header.metadata)
+    from_request = clean_class_names(given) if given is not None else None
+    if from_metadata is None and from_request is None:
+        raise ModelError(
+            ModelErrorCode.MODEL_CLASSES_MISSING,
+            "the model does not name its classes; give class_names",
+            {"field": "class_names"},
+        )
+    if from_metadata is not None and from_request is not None and from_metadata != from_request:
+        raise ModelError(
+            ModelErrorCode.MODEL_CLASSES_CONFLICT,
+            "class_names differ from the class names stored in the model",
+            {"field": "class_names", "model_classes": len(from_metadata)},
+        )
+    names = from_metadata if from_metadata is not None else from_request
+    assert names is not None  # one of them exists, checked above
+    return names
+
+
+def fixed(dim: Dimension) -> int | None:
+    """Return a dimension when it is a positive fixed size.
+
+    Args:
+        dim: The dimension.
+
+    Returns:
+        The size, or ``None`` for symbolic, unknown or non-positive dimensions.
+    """
+    return dim if isinstance(dim, int) and dim > 0 else None
+
+
+def input_size(header: OnnxHeader) -> tuple[int, int]:
+    """Read the network input size.
+
+    Args:
+        header: Model header.
+
+    Returns:
+        ``(width, height)``.
+
+    Raises:
+        ModelError: ``model_invalid`` for a model without exactly one image input or with an unknown size.
+    """
+    if len(header.inputs) != 1:
+        raise invalid(f"a detector has one input, this model has {len(header.inputs)}")
+    tensor = header.inputs[0]
+    if tensor.elem_type not in (FLOAT32, FLOAT16) or tensor.dims is None or len(tensor.dims) != INPUT_RANK:
+        raise invalid("the model input is not a float image tensor [batch, 3, height, width]")
+    channels = fixed(tensor.dims[1])
+    if channels is not None and channels != IMAGE_CHANNELS:
+        raise invalid(f"the model input has {channels} channels, not 3")
+    height, width = fixed(tensor.dims[2]), fixed(tensor.dims[3])
+    if (height is None or width is None) and "imgsz" in header.metadata:
+        side = literal(header.metadata["imgsz"], "imgsz")
+        pair = list(side) if isinstance(side, list | tuple) else [side, side]
+        sizes = [value for value in pair if isinstance(value, int) and not isinstance(value, bool)]
+        if len(pair) == len(sizes) == 2:
+            height, width = height or sizes[0], width or sizes[1]
+    if height is None or width is None or not (0 < width <= MAX_INPUT_SIDE and 0 < height <= MAX_INPUT_SIDE):
+        raise invalid(
+            f"the model input size is unknown (not fixed, not in its metadata) or above {MAX_INPUT_SIDE}"
+        )
+    return width, height
+
+
+def check_output(header: OnnxHeader, class_count: int) -> None:
+    """Check that the first output can be a raw YOLO detection output for the classes.
+
+    Args:
+        header: Model header.
+        class_count: Number of classes.
+
+    Raises:
+        ModelError: ``model_invalid`` when there is no output, its rank is not 3, or no fixed dimension
+            leaves room for ``4 + classes`` values.
+    """
+    if not header.outputs:
+        raise invalid("the model has no output")
+    dims = header.outputs[0].dims
+    if dims is None:
+        return
+    if len(dims) != OUTPUT_RANK:
+        raise invalid(f"the model output has rank {len(dims)}, a YOLO detection output has rank 3")
+    sizes = [fixed(dim) for dim in dims[1:]]
+    if all(size is not None for size in sizes) and BOX_VALUES + class_count not in sizes:
+        raise invalid(
+            f"the model output {list(dims)} does not hold 4 box values and {class_count} class scores",
+            classes=class_count,
+        )
+
+
+def inspect_detector(header: OnnxHeader, class_names: Sequence[str] | None) -> DetectorFacts:
+    """Check a model and read what a Detect block needs.
+
+    Args:
+        header: Model header.
+        class_names: Names given at import, if any.
+
+    Returns:
+        Input size and class names.
+
+    Raises:
+        ModelError: With a ``model_*`` code (or ``validation_error`` for the names) when the model cannot
+            be used by the Detect block.
+    """
+    if header.external_data:
+        raise invalid("models with weights in separate files are not supported; export one file")
+    task = header.metadata.get("task")
+    if task is not None and task != DETECT_TASK:
+        raise ModelError(
+            ModelErrorCode.MODEL_TASK_UNSUPPORTED,
+            f"the model task is {task!r}; only detection models can be imported",
+            {"task": task},
+        )
+    width, height = input_size(header)
+    names = choose_class_names(header, class_names)
+    check_output(header, len(names))
+    return DetectorFacts(input_width=width, input_height=height, class_names=names)

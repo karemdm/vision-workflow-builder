@@ -9,11 +9,14 @@ from typing import Any
 import pytest
 from sqlalchemy import select
 from sqlalchemy.orm import Session
-from tests.fixtures.workflow.blocks import cascade_workflow, model_versions
+from tests.fixtures.models.onnx_builder import detector_model
+from tests.fixtures.workflow.blocks import cascade_workflow, edge, model_versions, node
 from tests.vision_workflow_builder.workers.test_run_workflow import make_items, run_worker
 
 from vision_workflow_builder.activities.kinds import WORKFLOW_RUN_KIND
 from vision_workflow_builder.activities.models import ActivityPriority
+from vision_workflow_builder.models.errors import ModelError, ModelErrorCode
+from vision_workflow_builder.models.service import ModelImportSpec, ModelService, prepare_import
 from vision_workflow_builder.projects.catalog import ClassCatalog
 from vision_workflow_builder.projects.errors import ProjectError
 from vision_workflow_builder.projects.models import ClassSpec
@@ -29,6 +32,7 @@ from vision_workflow_builder.tasks.workflow_runs import (
     read_result_file,
     submit_workflow_run,
 )
+from vision_workflow_builder.workflow.graph import Workflow
 from vision_workflow_builder.workflow.serialization import workflow_hash, workflow_to_document
 
 
@@ -104,6 +108,42 @@ def test_prepare_builds_the_worker_input(session: Session, project: SimpleNamesp
     assert [entry["item_id"] for entry in params["items"]] == [project.ids[2], project.ids[0]]
     assert Path(params["items"][0]["path"]) == project.blobs.path_for(params["items"][0]["content_hash"])
     assert Path(params["items"][0]["path"]).is_file()
+
+
+def save_detect_version(session: Session, project_id: str, model_id: str) -> None:
+    """Save ``Input -> Detect`` as version 2 of the project's workflow.
+
+    Args:
+        session: Database session.
+        project_id: Project id.
+        model_id: Model the Detect node names.
+    """
+    workflow = Workflow(
+        nodes=(node("in", "input@1"), node("det", "detect@1", {"model_id": model_id}, ("person", "car"))),
+        edges=(edge("e1", "in.image", "det.image"),),
+    )
+    WorkflowVersionService().save(session, project_id, workflow_to_document(workflow))
+
+
+def test_prepare_resolves_the_detect_models(
+    session: Session, project: SimpleNamespace, tmp_path: Path
+) -> None:
+    """A Detect node gets the version of its model (over a given one) and the worker gets the model file."""
+    path = tmp_path / "model.onnx"
+    path.write_bytes(detector_model([(32, 32, 8, 8, 0, 0.9)], 2))
+    content, name, facts = prepare_import(ModelImportSpec(path=str(path), class_names=("person", "car")))
+    version = project.blobs.put(content)
+    model = ModelService().create(session, name, version, len(content), facts)
+    save_detect_version(session, project.project_id, model.id)
+    params = prepare_run_params(
+        session, project.blobs, project.project_id, 2, project.ids, {"det": "stale", "x": "v"}
+    )
+    assert params["model_versions"] == {"det": version, "x": "v"}
+    assert params["models"][model.id]["path"] == str(project.blobs.path_for(version))
+    save_detect_version(session, project.project_id, "gone")
+    with pytest.raises(ModelError) as unknown:
+        prepare_run_params(session, project.blobs, project.project_id, 3, project.ids)
+    assert unknown.value.code == ModelErrorCode.MODEL_NOT_FOUND
 
 
 def test_prepare_treats_video_frames_like_images(session: Session, project: SimpleNamespace) -> None:

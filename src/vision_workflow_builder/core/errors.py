@@ -45,6 +45,12 @@ ERROR_STATUS: dict[str, int] = {
     "activity_invalid_value": 422,
     "worker_protocol_error": 500,
     "worker_launch_failed": 500,
+    "model_not_found": 404,
+    "model_already_imported": 409,
+    "model_invalid": 422,
+    "model_task_unsupported": 422,
+    "model_classes_missing": 422,
+    "model_classes_conflict": 422,
 }
 
 

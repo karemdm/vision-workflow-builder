@@ -8,6 +8,7 @@ from typing import Any
 
 import pytest
 from PIL import Image
+from tests.fixtures.models.onnx_builder import detector_model
 from tests.fixtures.workflow.blocks import (
     Counter,
     cascade_workflow,
@@ -22,6 +23,7 @@ from tests.vision_workflow_builder.workers.conftest import ACTIVITY_ID, result_o
 
 from vision_workflow_builder.activities.protocol import MessageType, WorkerMessage, parse_line
 from vision_workflow_builder.workers import run_workflow
+from vision_workflow_builder.workers.blocks.detect import OnnxDetect
 from vision_workflow_builder.workers.emit import CANCEL_FILE_NAME, SPEC_FILE_NAME
 from vision_workflow_builder.workers.report_export import SUFFIXES
 from vision_workflow_builder.workers.run_workflow import RESULTS_DIR, build_registry, main, run
@@ -82,7 +84,11 @@ def make_params(workflow: Workflow, items: list[dict[str, str]], **changes: Any)
 
 
 def run_worker(
-    activity_dir: Path, params: dict[str, Any], registry: BlockRegistry | None = None
+    activity_dir: Path,
+    params: dict[str, Any],
+    registry: BlockRegistry | None = None,
+    *,
+    production: bool = False,
 ) -> tuple[int, list[WorkerMessage]]:
     """Write a spec, run the worker and parse its output (heartbeats left out).
 
@@ -90,6 +96,7 @@ def run_worker(
         activity_dir: Activity folder.
         params: Worker parameters.
         registry: Block types; the fake registry by default.
+        production: Run with the worker's own registry (``registry`` is ignored).
 
     Returns:
         The exit code and the messages.
@@ -98,7 +105,8 @@ def run_worker(
     spec = {"activity": ACTIVITY_ID, "kind": "workflow.run", "params": params}
     (activity_dir / SPEC_FILE_NAME).write_text(json.dumps(spec), encoding="utf-8")
     stream = io.StringIO()
-    code = run(activity_dir, stream, make_registry() if registry is None else registry)
+    chosen = None if production else make_registry() if registry is None else registry
+    code = run(activity_dir, stream, chosen)
     messages = [parse_line(line, ACTIVITY_ID) for line in stream.getvalue().splitlines()]
     return code, [message for message in messages if message.type is not MessageType.HEARTBEAT]
 
@@ -268,13 +276,56 @@ def test_invalid_workflow_is_reported(tmp_path: Path) -> None:
     assert code == 1 and messages[-1].payload["code"] == "workflow_unknown_block"
 
 
-def test_build_registry_has_no_blocks_yet() -> None:
-    """The production registry is empty until block types register themselves."""
-    assert build_registry().find(BlockRef("image_input", 1)) is None
+def test_build_registry_runs_detect_with_its_executor() -> None:
+    """The production registry has the built-in blocks, Detect replaced by the ONNX executor."""
+    registry = build_registry()
+    assert isinstance(registry.get(BlockRef("detect", 1)), OnnxDetect)
+    assert registry.find(BlockRef("image_input", 1)) is None
+
+
+def detect_params(tmp_path: Path, models: dict[str, Any] | None = None) -> dict[str, Any]:
+    """Build the worker input of ``Input -> Detect`` on one 200 x 100 image with the synthetic detector.
+
+    Args:
+        tmp_path: Temporary folder.
+        models: Model entries; the synthetic detector as ``m`` by default.
+
+    Returns:
+        The parameters.
+    """
+    workflow = Workflow(
+        nodes=(node("in", "input@1"), node("det", "detect@1", {"model_id": "m"}, ("person", "car"))),
+        edges=(edge("e1", "in.image", "det.image"),),
+    )
+    model = tmp_path / "model.onnx"
+    model.write_bytes(detector_model([(32, 32, 32, 16, 1, 0.9)], 2))
+    image = tmp_path / "image.png"
+    Image.new("RGB", (200, 100)).save(image)
+    entry = {"path": str(model), "version": "v1", "input_width": 64, "input_height": 64, "class_count": 2}
+    items = [{"item_id": "item0", "content_hash": "hash0", "path": str(image)}]
+    return make_params(workflow, items, model_versions={"det": "v1"}, models=models or {"m": entry})
+
+
+def test_detect_runs_in_the_worker_with_boxes_in_image_pixels(tmp_path: Path) -> None:
+    """The real Detect executor runs the ONNX model on the item; boxes are in the item's pixels."""
+    activity = tmp_path / "act"
+    code, messages = run_worker(activity, detect_params(tmp_path), production=True)
+    assert code == 0 and result_of(messages)["done"] == 1
+    found = stored(activity, "item0")["outputs"]["det"]["detections"]["items"]
+    assert [(item["class_id"], item["region_id"]) for item in found] == [("car", "det-t0-0")]
+    assert found[0]["box"] == pytest.approx([50, 25, 150, 75])
+
+
+def test_malformed_model_entry_is_bad_input(tmp_path: Path) -> None:
+    """A model entry without its fields ends the run before any item."""
+    code, messages = run_worker(
+        tmp_path / "act", detect_params(tmp_path, {"m": {"path": "x"}}), production=True
+    )
+    assert code == 1 and messages[-1].payload["code"] == "bad_input"
 
 
 def test_main_reads_the_activity_folder_from_argv(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
-    """The entry point runs with the production (empty) registry and prints protocol lines."""
+    """The entry point runs with the production registry and prints protocol lines."""
     activity = tmp_path / "act"
     activity.mkdir()
     params = make_params(passthrough_workflow(), make_items(tmp_path / "i", 1))

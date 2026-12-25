@@ -41,6 +41,7 @@ def spec_of(block_type: str, category: BlockCategory) -> BlockSpec[EmptyParams]:
         ("stitch", "combine"),
         ("condition", "split"),
         ("output", "file-output"),
+        ("detect", "scan-search"),
     ],
 )
 def test_builtin_overrides(block_type: str, icon: str) -> None:
@@ -55,6 +56,6 @@ def test_builtin_overrides(block_type: str, icon: str) -> None:
 
 def test_defaults_come_from_the_category() -> None:
     """Without an override the icon follows the category and model blocks run on any device."""
-    model = metadata_for(spec_of("detect", BlockCategory.MODEL))
+    model = metadata_for(spec_of("segment", BlockCategory.MODEL))
     assert (model.icon, model.device) == ("scan-search", BlockDevice.ANY)
     assert metadata_for(spec_of("source", BlockCategory.INPUT)).icon == "image"

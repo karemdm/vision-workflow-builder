@@ -1,0 +1,69 @@
+"""Request and response schemas of the model registry endpoints."""
+
+from datetime import datetime
+from typing import Annotated
+
+from pydantic import Field
+
+from vision_workflow_builder.models.inspection import MAX_CLASS_NAME_LENGTH, MAX_CLASSES
+from vision_workflow_builder.models.service import ModelImportSpec
+from vision_workflow_builder.web.import_schemas import MAX_NAME_LENGTH, MAX_PATH_LENGTH
+from vision_workflow_builder.web.schemas import StrictModel
+
+# Loose caps that only stop absurd bodies early; the service answers with its own coded errors.
+CLASS_NAME_CAP = MAX_CLASS_NAME_LENGTH * 10
+
+
+class ModelImportRequest(StrictModel):
+    """What to import.
+
+    Attributes:
+        path: Absolute path of a local ``.onnx`` file.
+        name: Display name; defaults to the file name without extension.
+        class_names: Class names in model index order; required when the model does not store them,
+            and must match them when it does.
+    """
+
+    path: Annotated[str, Field(min_length=1, max_length=MAX_PATH_LENGTH)]
+    name: Annotated[str, Field(max_length=MAX_NAME_LENGTH)] | None = None
+    class_names: (
+        Annotated[list[Annotated[str, Field(max_length=CLASS_NAME_CAP)]], Field(max_length=MAX_CLASSES)]
+        | None
+    ) = None
+
+    def to_spec(self) -> ModelImportSpec:
+        """Convert the body to the domain request.
+
+        Returns:
+            The import spec.
+        """
+        names = tuple(self.class_names) if self.class_names is not None else None
+        return ModelImportSpec(path=self.path, name=self.name, class_names=names)
+
+
+class ModelResponse(StrictModel):
+    """An imported model.
+
+    Attributes:
+        id: Identifier of the model (what a Detect block's ``model_id`` names).
+        name: Display name.
+        version: SHA-256 of the model file; part of the cache key of every block that runs it.
+        task: ``detection``.
+        format: ``onnx``.
+        input_width: Network input width in pixels.
+        input_height: Network input height in pixels.
+        class_names: Class names in model index order.
+        size_bytes: File size.
+        created_at: Import time (UTC).
+    """
+
+    id: str
+    name: str
+    version: str
+    task: str
+    format: str
+    input_width: int
+    input_height: int
+    class_names: list[str]
+    size_bytes: int
+    created_at: datetime

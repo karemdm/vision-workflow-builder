@@ -86,6 +86,7 @@ BUILTIN = [
     "class_filter@1",
     "condition@1",
     "crop@1",
+    "detect@1",
     "input@1",
     "nms@1",
     "output@1",
