@@ -38,6 +38,7 @@ def test_import_list_and_read(client: TestClient, tmp_path: Path) -> None:
     assert model["name"] == "a" and model["task"] == "detection" and model["format"] == "onnx"
     assert (model["input_width"], model["input_height"]) == (64, 64)
     assert model["class_names"] == ["person", "car"] and len(model["version"]) == 64
+    assert model["head"] == "raw"
     second = client.post(
         BASE + "/import",
         json={"path": str(write_model(tmp_path, "b.onnx", 0.8)), "name": "Second", "class_names": ["x", "y"]},

@@ -8,7 +8,7 @@ always a different version and never reuses cached outputs.
 
 ``run_models`` turns the Detect nodes of a workflow document into what the ``workflow.run`` worker
 needs: the model version of each node (cache keys) and, per model id, the blob path, input size and
-class count.
+class count and head kind.
 """
 
 import os
@@ -55,6 +55,7 @@ class ModelView:
         input_width: Network input width in pixels.
         input_height: Network input height in pixels.
         class_names: Class names in model index order.
+        head: ``raw`` or ``end_to_end`` (see ``core/model_heads.py``).
         size_bytes: File size.
         created_at: When it was imported.
     """
@@ -67,6 +68,7 @@ class ModelView:
     input_width: int
     input_height: int
     class_names: tuple[str, ...]
+    head: str
     size_bytes: int
     created_at: datetime
 
@@ -104,6 +106,7 @@ def to_view(row: ModelRecord) -> ModelView:
         input_width=row.input_width,
         input_height=row.input_height,
         class_names=tuple(row.class_names),
+        head=row.head,
         size_bytes=row.size_bytes,
         created_at=row.created_at,
     )
@@ -233,6 +236,7 @@ class ModelService:
             input_width=facts.input_width,
             input_height=facts.input_height,
             class_names=list(facts.class_names),
+            head=facts.head,
             size_bytes=size_bytes,
         )
         session.add(row)
@@ -368,7 +372,7 @@ def run_models(
 
     Returns:
         The model version per Detect node id, and per model id the worker's model entry
-        ``{"path", "version", "input_width", "input_height", "class_count"}``.
+        ``{"path", "version", "input_width", "input_height", "class_count", "head"}``.
 
     Raises:
         ModelError: ``model_not_found`` when a node names an unknown model.
@@ -384,5 +388,6 @@ def run_models(
             "input_width": row.input_width,
             "input_height": row.input_height,
             "class_count": len(row.class_names),
+            "head": row.head,
         }
     return versions, models

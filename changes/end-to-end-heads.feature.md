@@ -1,0 +1,1 @@
+Detect now runs end-to-end NMS model heads (`[1, N, 6]` rows `x1, y1, x2, y2, score, class`, as in YOLOv10-style or `nms=True` exports): the head kind is read at import and stored with the model (migration 0005), and the worker skips NMS for them while still applying the score threshold, class filters, `max_detections` and the mapping back to the frame.

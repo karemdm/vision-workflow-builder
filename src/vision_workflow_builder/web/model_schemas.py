@@ -53,6 +53,7 @@ class ModelResponse(StrictModel):
         input_width: Network input width in pixels.
         input_height: Network input height in pixels.
         class_names: Class names in model index order.
+        head: ``raw`` (YOLOv8-style output, NMS by the Detect block) or ``end_to_end`` (NMS inside the model).
         size_bytes: File size.
         created_at: Import time (UTC).
     """
@@ -65,5 +66,6 @@ class ModelResponse(StrictModel):
     input_width: int
     input_height: int
     class_names: list[str]
+    head: str
     size_bytes: int
     created_at: datetime

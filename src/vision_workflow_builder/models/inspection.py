@@ -1,8 +1,11 @@
 """Check that an ONNX header describes a detector the Detect block can run, and read its facts.
 
-Supported: one image input ``[batch, 3, height, width]`` (float32 or float16) and a YOLO-style raw
-output ``[batch, 4 + classes, anchors]`` (or its transpose), boxes as centre, width and height in
-input pixels followed by one score per class (YOLOv8, YOLO11 exports). The input size comes from
+Supported: one image input ``[batch, 3, height, width]`` (float32 or float16) and either a YOLO-style
+raw output ``[batch, 4 + classes, anchors]`` (or its transpose), boxes as centre, width and height in
+input pixels followed by one score per class (YOLOv8, YOLO11 exports; head ``raw``), or an end-to-end
+output ``[batch, N, 6]`` with N fixed and at most 1000, rows ``x1, y1, x2, y2, score, class`` with NMS
+inside the graph (YOLOv10-style or ``nms=True`` exports; head ``end_to_end``). A fixed ``[1, N, 6]``
+shape is always read as end-to-end (a raw head has thousands of anchors). The input size comes from
 the fixed input dimensions, else from the Ultralytics ``imgsz`` metadata. Class names come from the
 Ultralytics ``names`` metadata (a Python dict literal such as ``{0: 'person', 1: 'car'}``, read with
 ``ast.literal_eval``), else from the names given at import; when both exist they must agree.
@@ -16,6 +19,7 @@ import ast
 from collections.abc import Sequence
 from dataclasses import dataclass
 
+from vision_workflow_builder.core.model_heads import HEAD_END_TO_END, HEAD_RAW
 from vision_workflow_builder.models.errors import ModelError, ModelErrorCode
 from vision_workflow_builder.models.onnx_header import Dimension, OnnxHeader
 
@@ -40,11 +44,13 @@ class DetectorFacts:
         input_width: Width of the network input in pixels.
         input_height: Height of the network input in pixels.
         class_names: Class names in model index order.
+        head: ``raw`` or ``end_to_end`` (see ``core/model_heads.py``).
     """
 
     input_width: int
     input_height: int
     class_names: tuple[str, ...]
+    head: str = HEAD_RAW
 
 
 def invalid(detail: str, **params: object) -> ModelError:
@@ -71,8 +77,7 @@ def literal(text: str, key: str) -> object:
         The parsed value.
 
     Raises:
-        ModelError: ``model_output_unsupported`` for an end-to-end head (``[batch, N, 6]`` with N up to 1000);
-            ``model_invalid`` when it is not a literal.
+        ModelError: ``model_invalid`` when it is not a literal.
     """
     try:
         return ast.literal_eval(text)
@@ -211,37 +216,57 @@ def input_size(header: OnnxHeader) -> tuple[int, int]:
     return width, height
 
 
-def check_output(header: OnnxHeader, class_count: int) -> None:
-    """Check that the first output can be a raw YOLO detection output for the classes.
+def is_end_to_end_shape(sizes: Sequence[int | None]) -> bool:
+    """Tell whether fixed output sizes ``(N, values)`` describe an end-to-end head.
+
+    Args:
+        sizes: The fixed sizes of the last two dimensions (``None`` when not fixed).
+
+    Returns:
+        ``True`` for ``N`` fixed and at most 1000 rows of 6 values.
+    """
+    rows, values = sizes
+    return values == END_TO_END_VALUES and rows is not None and rows <= MAX_END_TO_END_DETECTIONS
+
+
+def check_output(header: OnnxHeader, class_count: int) -> str:
+    """Classify the first output and check that it can be a detection head for the classes.
 
     Args:
         header: Model header.
         class_count: Number of classes.
 
+    Returns:
+        ``end_to_end`` for ``[batch, N, 6]`` (N fixed, at most 1000), else ``raw``.
+
     Raises:
-        ModelError: ``model_invalid`` when there is no output, its rank is not 3, or no fixed dimension
+        ModelError: ``model_output_unsupported`` for an unbatched ``[N, 6]`` end-to-end head;
+            ``model_invalid`` when there is no output, its rank is not 3, or no fixed dimension
             leaves room for ``4 + classes`` values.
     """
     if not header.outputs:
         raise invalid("the model has no output")
     dims = header.outputs[0].dims
     if dims is None:
-        return
-    if len(dims) != OUTPUT_RANK:
-        raise invalid(f"the model output has rank {len(dims)}, a YOLO detection output has rank 3")
+        return HEAD_RAW
     sizes = [fixed(dim) for dim in dims[1:]]
-    if sizes[1] == END_TO_END_VALUES and sizes[0] is not None and sizes[0] <= MAX_END_TO_END_DETECTIONS:
+    if len(dims) == OUTPUT_RANK - 1 and is_end_to_end_shape([fixed(dims[0]), sizes[0]]):
         raise ModelError(
             ModelErrorCode.MODEL_OUTPUT_UNSUPPORTED,
-            f"the model output {list(dims)} looks like an end-to-end head with NMS inside "
-            "(boxes, score, class per row); export the model without NMS",
+            f"the model output {list(dims)} looks like an end-to-end head without a batch dimension; "
+            "export it as [1, N, 6]",
             {"shape": list(dims)},
         )
+    if len(dims) != OUTPUT_RANK:
+        raise invalid(f"the model output has rank {len(dims)}, a YOLO detection output has rank 3")
+    if is_end_to_end_shape(sizes):
+        return HEAD_END_TO_END
     if all(size is not None for size in sizes) and BOX_VALUES + class_count not in sizes:
         raise invalid(
             f"the model output {list(dims)} does not hold 4 box values and {class_count} class scores",
             classes=class_count,
         )
+    return HEAD_RAW
 
 
 def inspect_detector(header: OnnxHeader, class_names: Sequence[str] | None) -> DetectorFacts:
@@ -252,7 +277,7 @@ def inspect_detector(header: OnnxHeader, class_names: Sequence[str] | None) -> D
         class_names: Names given at import, if any.
 
     Returns:
-        Input size and class names.
+        Input size, class names and head kind.
 
     Raises:
         ModelError: With a ``model_*`` code (or ``validation_error`` for the names) when the model cannot
@@ -269,5 +294,5 @@ def inspect_detector(header: OnnxHeader, class_names: Sequence[str] | None) -> D
         )
     width, height = input_size(header)
     names = choose_class_names(header, class_names)
-    check_output(header, len(names))
-    return DetectorFacts(input_width=width, input_height=height, class_names=names)
+    head = check_output(header, len(names))
+    return DetectorFacts(input_width=width, input_height=height, class_names=names, head=head)

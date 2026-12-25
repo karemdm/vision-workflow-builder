@@ -5,6 +5,8 @@
   steps; pixels are RGB scaled to ``[0, 1]`` in an ``NCHW`` float32 array.
 * ``decode`` reads the raw head ``[1, 4 + classes, anchors]`` (or its transpose): centre, width and
   height in input pixels, then one score per class; each anchor keeps its best class.
+* ``decode_end_to_end`` reads an end-to-end head ``[1, N, 6]`` (rows ``x1, y1, x2, y2, score, class``,
+  NMS already applied in the graph); ``survivors`` then replaces ``suppress`` and only applies the limit.
 * ``suppress`` is greedy NMS per class, best score first, ties broken by candidate index.
 * ``to_frame`` maps boxes from the network input back to the frame and clips them to it.
 
@@ -25,6 +27,10 @@ from vision_workflow_builder.workflow.geometry import Box, LetterboxLayout, Tran
 
 FILL = 114
 BOX_VALUES = 4
+END_TO_END_VALUES = 6
+HEAD_RAW = "raw"
+HEAD_END_TO_END = "end_to_end"
+"""Head kinds of ``core/model_heads.py``; workers may not import ``core``, a test keeps them equal."""
 PIXEL_SCALE = 255.0
 MAX_CANDIDATES = 30_000
 """Most candidates kept before NMS (best scores first), as Ultralytics does, so NMS stays fast."""
@@ -133,6 +139,43 @@ def decode(output: NDArray[np.generic], class_count: int, threshold: float) -> C
     )
 
 
+def decode_end_to_end(output: NDArray[np.generic], class_count: int, threshold: float) -> Candidates:
+    """Read the candidates of an end-to-end head above a score threshold, without NMS.
+
+    Args:
+        output: The first network output, ``(1, N, 6)`` rows ``x1, y1, x2, y2, score, class``
+            in input pixels.
+        class_count: Number of model classes.
+        threshold: Lowest score kept.
+
+    Returns:
+        At most ``MAX_CANDIDATES`` candidates, best first (equal scores: row order).
+
+    Raises:
+        OutputLayoutError: When the output is not ``(1, N, 6)`` or a kept row names a class that is not
+            an integer index of the model.
+    """
+    array = np.asarray(output, dtype=np.float32)
+    if array.ndim != 3 or array.shape[0] != 1 or array.shape[2] != END_TO_END_VALUES:
+        raise OutputLayoutError(
+            f"the model output {list(array.shape)} is not an end-to-end detection head [1, N, 6]"
+        )
+    rows: Floats = array[0]
+    scores = rows[:, BOX_VALUES]
+    keep = np.flatnonzero(scores >= threshold)
+    keep = keep[np.argsort(-scores[keep], kind="stable")][:MAX_CANDIDATES]
+    classes = rows[keep, BOX_VALUES + 1]
+    if not (np.all(np.isfinite(classes)) and np.all(classes == np.floor(classes))):
+        raise OutputLayoutError("the end-to-end head has a row whose class is not a whole number")
+    if np.any((classes < 0) | (classes >= class_count)):
+        raise OutputLayoutError(f"the end-to-end head names a class outside the {class_count} model classes")
+    return Candidates(
+        boxes=np.ascontiguousarray(rows[keep, :BOX_VALUES]),
+        scores=scores[keep].astype(np.float32),
+        labels=classes.astype(np.int64),
+    )
+
+
 def keep_labels(candidates: Candidates, allowed: Sequence[int]) -> Candidates:
     """Keep only the candidates of some model classes.
 
@@ -194,6 +237,23 @@ def suppress(candidates: Candidates, max_iou: float, limit: int) -> list[int]:
         overlap = iou_with(candidates.boxes[index], candidates.boxes[rest]) > max_iou
         alive[position + 1 :] &= ~(same & overlap)
     return kept
+
+
+def survivors(candidates: Candidates, head: str, max_iou: float, limit: int) -> list[int]:
+    """Pick the candidates to keep: NMS for a raw head, only the limit for an end-to-end one.
+
+    Args:
+        candidates: Boxes, scores and labels, best first.
+        head: ``raw`` or ``end_to_end``.
+        max_iou: NMS overlap limit (raw heads only).
+        limit: Most boxes kept.
+
+    Returns:
+        Indexes of the kept candidates, best first.
+    """
+    if head == HEAD_END_TO_END:
+        return list(range(min(len(candidates.scores), limit)))
+    return suppress(candidates, max_iou, limit)
 
 
 def to_frame(box: Floats, layout: LetterboxLayout, frame_width: int, frame_height: int) -> Box | None:

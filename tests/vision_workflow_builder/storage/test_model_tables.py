@@ -13,13 +13,21 @@ from vision_workflow_builder.storage.migrate import current_revision, upgrade
 
 INSERT = (
     "INSERT INTO models (id, name, version, task, format, input_width, input_height, class_names,"
-    " size_bytes, created_at) VALUES ({id}, 'M', {version}, {task}, {format}, {width}, 64, '[]', 1, 0)"
+    " size_bytes, created_at, head) VALUES ({id}, 'M', {version}, {task}, {format}, {width}, 64, '[]',"
+    " 1, 0, {head})"
 )
-VALID = {"id": "'m1'", "version": "'v1'", "task": "'detection'", "format": "'onnx'", "width": "64"}
+VALID = {
+    "id": "'m1'",
+    "version": "'v1'",
+    "task": "'detection'",
+    "format": "'onnx'",
+    "width": "64",
+    "head": "'end_to_end'",
+}
 
 
 def test_migration_reverts_and_applies_again(tmp_path: Path) -> None:
-    """r0004 can be reverted to r0003 and applied again (its schema is compared in test_project_tables)."""
+    """r0004 and r0005 above it can be reverted to r0003 and applied again (schema: test_project_tables)."""
     url = sqlite_url(tmp_path / "db.sqlite")
     upgrade(url)
     run_command(url, "downgrade", "0003")
@@ -35,10 +43,11 @@ def test_migration_reverts_and_applies_again(tmp_path: Path) -> None:
         {"id": "'m2'", "version": "'v2'", "task": "'segmentation'"},
         {"id": "'m2'", "version": "'v2'", "format": "'pt'"},
         {"id": "'m2'", "version": "'v2'", "width": "0"},
+        {"id": "'m2'", "version": "'v2'", "head": "'nms'"},
     ],
 )
 def test_database_rejects_invalid_rows(tmp_path: Path, changes: dict[str, str]) -> None:
-    """The version is unique and the task, format and input size are checked by the database."""
+    """The version is unique and the task, format, head and input size are checked by the database."""
     url = sqlite_url(tmp_path / "db.sqlite")
     upgrade(url)
     engine = create_engine(url, poolclass=NullPool)
@@ -51,4 +60,25 @@ def test_database_rejects_invalid_rows(tmp_path: Path, changes: dict[str, str]) 
         }
     with pytest.raises(IntegrityError), engine.begin() as connection:
         connection.execute(text(INSERT.format(**{**VALID, **changes})))
+    engine.dispose()
+
+
+def test_models_imported_before_r0005_read_as_raw(tmp_path: Path) -> None:
+    """Upgrading from r0004 gives existing rows the ``raw`` head; downgrading drops the column."""
+    url = sqlite_url(tmp_path / "db.sqlite")
+    upgrade(url)
+    run_command(url, "downgrade", "0004")
+    engine = create_engine(url, poolclass=NullPool)
+    with engine.begin() as connection:
+        assert "head" not in {column["name"] for column in inspect(connection).get_columns("models")}
+        connection.execute(
+            text(
+                "INSERT INTO models (id, name, version, task, format, input_width, input_height,"
+                " class_names, size_bytes, created_at) VALUES ('m', 'M', 'v', 'detection', 'onnx',"
+                " 64, 64, '[]', 1, 0)"
+            )
+        )
+    run_command(url, "upgrade", "head")
+    with engine.begin() as connection:
+        assert connection.execute(text("SELECT head FROM models")).scalar_one() == "raw"
     engine.dispose()

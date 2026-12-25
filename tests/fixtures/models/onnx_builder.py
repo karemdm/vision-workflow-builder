@@ -2,13 +2,15 @@
 
 The file is a protobuf ``ModelProto`` written by hand (field numbers from onnx.proto, onnx/onnx,
 Apache-2.0). The graph ignores the pixels: ``output0 = ReduceMean(images) * 0 + predictions``, so the
-model always returns the fixed raw YOLO head ``predictions`` of shape ``[1, 4 + classes, anchors]``
-(boxes as centre, width and height in input pixels, then one score per class). Opset 13 keeps
+model always returns the fixed head ``predictions``: a raw YOLO head ``[1, 4 + classes, anchors]`` (boxes as
+centre, width and height in input pixels, then one score per class), or an end-to-end head ``[1, N, 6]``
+(rows ``x1, y1, x2, y2, score, class``, NMS already applied). Opset 13 keeps
 ``axes`` of ReduceMean an attribute.
 """
 
 import struct
 from collections.abc import Sequence
+from typing import Any
 
 FLOAT = 1
 ATTRIBUTE_INT = 2
@@ -18,6 +20,7 @@ LENGTH_DELIMITED = 2
 OPSET = 13
 IR_VERSION = 7
 INT64_RANGE = 1 << 64
+END_TO_END_VALUES = 6
 
 Dim = int | str | None
 
@@ -174,9 +177,9 @@ def head(boxes: Sequence[Sequence[float]], class_count: int) -> list[float]:
     return [value for row in rows for value in row]
 
 
-def detector_model(
-    boxes: Sequence[Sequence[float]],
-    class_count: int,
+def predictions_model(
+    shape: Sequence[int],
+    values: Sequence[float],
     *,
     input_dims: Sequence[Dim] | None = (1, 3, 64, 64),
     output_dims: Sequence[Dim] | None = None,
@@ -184,13 +187,13 @@ def detector_model(
     op_type: str = "Add",
     external: bool = False,
 ) -> bytes:
-    """Build a detector that always returns the given anchors.
+    """Build a model whose output is a fixed tensor, whatever the image.
 
     Args:
-        boxes: One ``(cx, cy, w, h, class index, score)`` per anchor, in input pixels.
-        class_count: Number of classes.
+        shape: Shape of the output tensor.
+        values: Its values in row-major order.
         input_dims: Declared input shape, or ``None`` for an unknown rank.
-        output_dims: Declared output shape; ``[1, 4 + classes, anchors]`` by default.
+        output_dims: Declared output shape; ``shape`` by default.
         metadata: ``metadata_props`` entries.
         op_type: Operator of the last node (an unknown one makes a model ONNX Runtime refuses).
         external: Declare the predictions as stored in an external file.
@@ -198,14 +201,13 @@ def detector_model(
     Returns:
         The ``.onnx`` bytes.
     """
-    shape = [1, 4 + class_count, len(boxes)]
     graph = (
         bytes_field(1, node("ReduceMean", ["images"], "mean", reduce_mean_attributes()))
         + bytes_field(1, node("Mul", ["mean", "zero"], "nothing"))
         + bytes_field(1, node(op_type, ["nothing", "predictions"], "output0"))
         + bytes_field(2, "synthetic")
         + bytes_field(5, float_tensor("zero", [1], [0.0]))
-        + bytes_field(5, float_tensor("predictions", shape, head(boxes, class_count), external))
+        + bytes_field(5, float_tensor("predictions", shape, values, external))
         + bytes_field(11, value_info("images", input_dims))
         + bytes_field(12, value_info("output0", shape if output_dims is None else output_dims))
     )
@@ -218,3 +220,33 @@ def detector_model(
     for key, value in (metadata or {}).items():
         model += bytes_field(14, bytes_field(1, key) + bytes_field(2, value))
     return model
+
+
+def detector_model(boxes: Sequence[Sequence[float]], class_count: int, **options: Any) -> bytes:
+    """Build a raw-head detector that always returns the given anchors.
+
+    Args:
+        boxes: One ``(cx, cy, w, h, class index, score)`` per anchor, in input pixels.
+        class_count: Number of classes.
+        **options: Options of ``predictions_model`` (``input_dims``, ``output_dims``, ``metadata``,
+            ``op_type``, ``external``); the output shape is ``[1, 4 + classes, anchors]``.
+
+    Returns:
+        The ``.onnx`` bytes.
+    """
+    return predictions_model([1, 4 + class_count, len(boxes)], head(boxes, class_count), **options)
+
+
+def end_to_end_model(rows: Sequence[Sequence[float]], **options: Any) -> bytes:
+    """Build an end-to-end detector (NMS inside the graph) that always returns the given rows.
+
+    Args:
+        rows: One ``(x1, y1, x2, y2, score, class index)`` per row, in input pixels.
+        **options: Options of ``predictions_model``; the output shape is ``[1, N, 6]``.
+
+    Returns:
+        The ``.onnx`` bytes.
+    """
+    return predictions_model(
+        [1, len(rows), END_TO_END_VALUES], [float(v) for row in rows for v in row], **options
+    )

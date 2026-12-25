@@ -7,7 +7,7 @@ from typing import Any
 
 import pytest
 from sqlalchemy.orm import Session
-from tests.fixtures.models.onnx_builder import detector_model
+from tests.fixtures.models.onnx_builder import detector_model, end_to_end_model
 
 from vision_workflow_builder.core.errors import AppError
 from vision_workflow_builder.models import service
@@ -65,8 +65,20 @@ def test_import_stores_the_file_and_its_facts(session: Session, tmp_path: Path) 
     assert view.version == hashlib.sha256(path.read_bytes()).hexdigest()
     assert (view.name, view.task, view.format) == ("yolo", "detection", "onnx")
     assert (view.input_width, view.input_height, view.class_names) == (64, 64, ("person", "car"))
+    assert view.head == "raw"
     assert view.size_bytes == path.stat().st_size and blobs.verify(view.version)
     assert ModelService().get(session, view.id) == view
+
+
+def test_an_end_to_end_model_is_stored_and_given_to_the_worker(session: Session, tmp_path: Path) -> None:
+    """The head kind read at import is stored with the model, read back and sent in the worker entry."""
+    path = tmp_path / "e2e.onnx"
+    path.write_bytes(end_to_end_model([(10, 10, 30, 30, 0.9, 1)], metadata=NAMES))
+    blobs = BlobStore(tmp_path / "blobs")
+    view = import_model(blobs, writer(session), ModelImportSpec(path=str(path)))
+    assert view.head == "end_to_end" and ModelService().get(session, view.id).head == "end_to_end"
+    document = {"nodes": [{"id": "d", "block": "detect@1", "params": {"model_id": view.id}}]}
+    assert run_models(session, blobs, document)[1][view.id]["head"] == "end_to_end"
 
 
 def test_same_file_twice_is_refused_with_the_existing_id(session: Session, tmp_path: Path) -> None:
@@ -182,6 +194,7 @@ def test_run_models_resolves_detect_nodes(session: Session, tmp_path: Path) -> N
             "input_width": 64,
             "input_height": 64,
             "class_count": 2,
+            "head": "raw",
         }
     }
     with pytest.raises(ModelError) as unknown:

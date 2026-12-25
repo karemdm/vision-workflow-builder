@@ -3,7 +3,7 @@
 from typing import Any
 
 import pytest
-from tests.fixtures.models.onnx_builder import detector_model
+from tests.fixtures.models.onnx_builder import detector_model, end_to_end_model
 
 from vision_workflow_builder.models.errors import ModelError
 from vision_workflow_builder.models.inspection import DetectorFacts, inspect_detector
@@ -47,6 +47,14 @@ def header_of(**options: Any) -> OnnxHeader:
         ),
         ({"output_dims": (1, "c", "n")}, ["a", "b"], DetectorFacts(64, 64, ("a", "b"))),
         ({"output_dims": (1, 8400, 6)}, ["a", "b"], DetectorFacts(64, 64, ("a", "b"))),
+        ({"output_dims": (1, 6, 300)}, ["a", "b"], DetectorFacts(64, 64, ("a", "b"))),
+        ({"output_dims": (1, 300, 6)}, ["a", "b"], DetectorFacts(64, 64, ("a", "b"), "end_to_end")),
+        (
+            {"output_dims": (1, 1000, 6)},
+            ["a", "b", "c"],
+            DetectorFacts(64, 64, ("a", "b", "c"), "end_to_end"),
+        ),
+        ({"output_dims": (1, 1001, 6)}, ["a", "b"], DetectorFacts(64, 64, ("a", "b"))),
         ({"input_dims": (1, "c", 64, 64)}, ["a", "b"], DetectorFacts(64, 64, ("a", "b"))),
     ],
 )
@@ -99,9 +107,10 @@ def test_unknown_output_rank_is_accepted() -> None:
         ({}, [], "validation_error", "between 1"),
         ({}, ["a", " "], "validation_error", "1 to 200"),
         ({}, ["a", "x" * 201], "validation_error", "1 to 200"),
-        ({"output_dims": (1, 300, 6)}, ["a", "b"], "model_output_unsupported", "end-to-end"),
-        ({"output_dims": (1, 7, 6)}, ["a", "b"], "model_output_unsupported", "end-to-end"),
-        ({"output_dims": (1, 6)}, ["a", "b"], "model_invalid", "rank 2"),
+        ({"output_dims": (1, 6)}, ["a", "b"], "model_output_unsupported", "without a batch"),
+        ({"output_dims": (300, 6)}, ["a", "b"], "model_output_unsupported", "without a batch"),
+        ({"output_dims": (2000, 6)}, ["a", "b"], "model_invalid", "rank 2"),
+        ({"output_dims": (6,)}, ["a", "b"], "model_invalid", "rank 1"),
         ({"output_dims": (1, 7, 9)}, ["a", "b"], "model_invalid", "2 class scores"),
     ],
 )
@@ -126,3 +135,11 @@ def test_models_need_one_input_and_an_output() -> None:
         changed = OnnxHeader(**{**header.__dict__, "inputs": inputs, "outputs": outputs})
         with pytest.raises(ModelError, match=message):
             inspect_detector(changed, ["a", "b"])
+
+
+def test_an_end_to_end_model_is_classified_from_its_header() -> None:
+    """A real ``[1, N, 6]`` model file is read as an end-to-end head; a raw one stays raw."""
+    rows = [(10, 10, 30, 30, 0.9, 1)]
+    end_to_end = read_onnx_header(end_to_end_model(rows))
+    assert inspect_detector(end_to_end, ["a", "b"]).head == "end_to_end"
+    assert inspect_detector(header_of(), ["a", "b"]).head == "raw"
