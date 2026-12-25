@@ -12,6 +12,7 @@ import {
   Layers,
   ScanSearch,
   SlidersHorizontal,
+  Split,
   SquareDashed,
   Tags,
   type LucideIcon,
@@ -59,6 +60,7 @@ const ICONS: Readonly<Record<string, LucideIcon>> = {
   tags: Tags,
   "grid-3x3": Grid3x3,
   combine: Combine,
+  split: Split,
 };
 
 /** A palette group: a heading and its blocks. */

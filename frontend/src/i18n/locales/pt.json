@@ -889,6 +889,18 @@
       "attach_labels": {
         "name": "Anexar rótulos",
         "help": "Adiciona as classes encontradas em cada crop à detecção de onde ele veio."
+      },
+      "condition": {
+        "name": "Condição",
+        "help": "Deixa os próximos blocos rodarem só quando houver detecções suficientes das classes escolhidas com o score mínimo."
+      },
+      "output": {
+        "name": "Saída",
+        "help": "Reúne as regiões finais num relatório e num overlay sobre a imagem inteira."
+      },
+      "detect": {
+        "name": "Detectar",
+        "help": "Encontra objetos com um modelo de detecção ONNX importado e devolve as caixas e as classes."
       }
     },
     "quickAdd": {
