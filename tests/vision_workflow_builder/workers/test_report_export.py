@@ -107,7 +107,11 @@ def test_a_cascade_writes_the_report_json_csv_and_an_overlay_the_size_of_the_ima
     raw = (results / names["csv"]).read_bytes()
     assert raw.startswith(b"\xef\xbb\xbf")
     (row,) = list(csv.DictReader(io.StringIO(raw.decode("utf-8-sig"))))
-    assert row["class_name"] == "Vehicle" and json.loads(row["labels"]) == [{"class_name": "Car", "score": 0.8}] and row["x1"] == "50.0"
+    assert (
+        row["class_name"] == "Vehicle"
+        and json.loads(row["labels"]) == [{"class_name": "Car", "score": 0.8}]
+        and row["x1"] == "50.0"
+    )
     assert (row["source"], row["score"], row["mask_area"], row["track_id"]) == (
         "detections",
         "0.9000",
@@ -235,8 +239,10 @@ def csv_region(**changes: Any) -> dict[str, Any]:
         ("a:b;c", "a:b;c"),
     ],
 )
-def test_text_cells_are_defused_against_formulas_and_special_characters_round_trip(name: str, expected: str) -> None:
-    """A leading = + - @ tab or CR gets a quote; commas, quotes, newlines, ':' and ';' survive the csv module."""
+def test_text_cells_are_defused_against_formulas_and_special_characters_round_trip(
+    name: str, expected: str
+) -> None:
+    """A leading = + - @ tab or CR gets a quote; other special characters survive the csv module."""
     rows = list(csv.DictReader(io.StringIO(report_csv([csv_region(class_name=name)]), newline="")))
     assert rows[0]["class_name"] == expected
 
