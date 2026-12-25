@@ -1,0 +1,172 @@
+"""Output block: the final report of a run, every region on the full original image.
+
+Design 02 section 3 (Output / Report). The block collects the regions of its ``detections`` and
+``instances`` inputs (typically Attach labels and a segmenter) and builds a ``report`` value:
+
+* ``rows``: one JSON object per region, in original-image coordinates: ``region_id``, ``source``
+  (the input port the region came from), ``class_id``, ``score``, ``box`` ``[x0, y0, x1, y1]`` clipped
+  to the image, ``track_id``, ``labels`` (second-stage classes ``{class_id, score}``) and ``mask``
+  (``{width, height, counts}``, RLE over the whole original image, ``null`` without a mask). Masks are
+  re-projected through the geometry transforms (``workflow/masks.py``).
+* ``image``: the full original image the rows refer to.
+* ``skipped``: ``{input, gate}`` for every input that arrived as the empty value of a gate-skipped
+  branch ("skipped by <gate>"), never an error (docs/design/02-workflow-engine.md section 5).
+
+A region listed in both inputs is one row (the instance supplies its mask); regions are numbered with
+``assign_region_ids`` so the same region has the same id in both lists. Writing the report files and
+drawing the overlay is pixel/file work and belongs to the runner (``workers/report_export.py``).
+No code was copied from karemdm/activelabel or karemdm/continuous-learning.
+"""
+
+from collections.abc import Mapping
+
+from pydantic import BaseModel, ConfigDict, JsonValue
+
+from vision_workflow_builder.workflow.blocks.region_ids import AUTO_NAMESPACE, assign_region_ids
+from vision_workflow_builder.workflow.masks import reproject_mask
+from vision_workflow_builder.workflow.ports import (
+    Detection,
+    DetectionsValue,
+    ImageRef,
+    ImageValue,
+    InstancesValue,
+    PortKind,
+    PortValueBase,
+    ReportSkip,
+    ReportValue,
+    RleMask,
+)
+from vision_workflow_builder.workflow.spec import (
+    BlockCategory,
+    BlockContext,
+    BlockRef,
+    BlockSpec,
+    BlockType,
+    PortSpec,
+    SkipPolicy,
+)
+
+REGION_INPUTS = ("detections", "instances")
+"""Input ports that carry regions, in the order their rows are listed."""
+
+
+class OutputParams(BaseModel):
+    """Parameters of Output.
+
+    Attributes:
+        include_masks: Put each region's mask (re-projected RLE) in its row.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+    include_masks: bool = True
+
+
+def region_row(
+    region: Detection, source: str, mask: RleMask | None, size: tuple[int, int]
+) -> dict[str, JsonValue] | None:
+    """Build the row of one region.
+
+    Args:
+        region: Detection with a region id, in any frame.
+        source: Input port it came from.
+        mask: Its mask in the frame of the detection, or ``None``.
+        size: Original image ``(width, height)``.
+
+    Returns:
+        The row, or ``None`` when the region lies outside the image.
+    """
+    placed = region.to_original(size)
+    if placed is None:
+        return None
+    projected = None if mask is None else reproject_mask(mask, region.transform, *size)
+    return {
+        "region_id": region.region_id,
+        "source": source,
+        "class_id": region.class_id,
+        "score": region.score,
+        "box": list(placed.box.as_tuple()),
+        "track_id": region.track_id,
+        "labels": [{"class_id": label.class_id, "score": label.score} for label in region.labels],
+        "mask": None if projected is None else projected.model_dump(mode="json"),
+    }
+
+
+def collect_rows(
+    detections: DetectionsValue | None,
+    instances: InstancesValue | None,
+    size: tuple[int, int],
+    include_masks: bool,
+) -> tuple[dict[str, JsonValue], ...]:
+    """Build the rows of the regions of both inputs, one row per region id.
+
+    Args:
+        detections: Detections input, if connected.
+        instances: Instances input, if connected.
+        size: Original image ``(width, height)``.
+        include_masks: Whether rows carry their mask.
+
+    Returns:
+        Rows: the detections in input order, then the instances no detection covers.
+    """
+    regions = assign_region_ids(detections.items, AUTO_NAMESPACE) if detections else ()
+    numbered = (
+        assign_region_ids(tuple(i.detection for i in instances.items), AUTO_NAMESPACE) if instances else ()
+    )
+    masks = {
+        region.region_id: instance.mask
+        for region, instance in zip(numbered, instances.items if instances else (), strict=True)
+        if include_masks
+    }
+    listed = {region.region_id for region in regions}
+    entries = [(region, "detections") for region in regions]
+    entries += [(region, "instances") for region in numbered if region.region_id not in listed]
+    rows = (region_row(region, source, masks.get(region.region_id), size) for region, source in entries)
+    return tuple(row for row in rows if row is not None)
+
+
+class Output(BlockType[OutputParams]):
+    """Collects the final regions on the full image into a report."""
+
+    spec = BlockSpec(
+        BlockRef("output", 1),
+        BlockCategory.OUTPUT,
+        OutputParams,
+        inputs=(
+            PortSpec("image", PortKind.IMAGE),
+            PortSpec("detections", PortKind.DETECTIONS, required=False),
+            PortSpec("instances", PortKind.INSTANCES, required=False),
+        ),
+        outputs=(PortSpec("report", PortKind.REPORT),),
+        skip_policy=SkipPolicy.RUN,
+        max_per_workflow=1,
+    )
+
+    def run(
+        self, inputs: Mapping[str, PortValueBase], params: OutputParams, context: BlockContext
+    ) -> Mapping[str, PortValueBase]:
+        """Build the report.
+
+        Args:
+            inputs: The ``image`` input and the connected ``detections`` and ``instances`` inputs.
+            params: Validated parameters.
+            context: Node id and the classes around it.
+
+        Returns:
+            The ``report`` output; skipped inputs are listed in ``skipped`` and add no rows.
+        """
+        image = inputs["image"]
+        assert isinstance(image, ImageValue)
+        found = {name: inputs[name] for name in REGION_INPUTS if name in inputs}
+        skipped = tuple(
+            ReportSkip(input=name, gate=value.skipped_by)
+            for name, value in (("image", image), *found.items())
+            if value.skipped_by is not None
+        )
+        ref: ImageRef | None = image.image
+        if ref is None:
+            return {"report": ReportValue(skipped=skipped)}
+        detections, instances = found.get("detections"), found.get("instances")
+        assert detections is None or isinstance(detections, DetectionsValue)
+        assert instances is None or isinstance(instances, InstancesValue)
+        rows = collect_rows(detections, instances, (ref.width, ref.height), params.include_masks)
+        return {"report": ReportValue(rows=rows, image=ref, skipped=skipped)}

@@ -537,15 +537,31 @@ class BooleanValue(PortValueBase):
     value: bool = False
 
 
+class ReportSkip(FrozenModel):
+    """An input of the Output block that arrived as the empty value of a gate-skipped branch.
+
+    Attributes:
+        input: Name of the input port of the Output block.
+        gate: Id of the gate node that skipped the branch.
+    """
+
+    input: str
+    gate: str
+
+
 class ReportValue(PortValueBase):
     """Rows of the final report.
 
     Attributes:
         rows: One JSON object per row.
+        image: The full original image the rows refer to (``None`` for generic reports).
+        skipped: Inputs that were skipped by a gate ("skipped by <gate>").
     """
 
     kind: Literal[PortKind.REPORT] = PortKind.REPORT
     rows: tuple[FrozenObject, ...] = ()
+    image: ImageRef | None = None
+    skipped: tuple[ReportSkip, ...] = ()
 
 
 PortValue = Annotated[

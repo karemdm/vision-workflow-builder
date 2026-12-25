@@ -17,7 +17,13 @@ Output, one file per item at ``<activity folder>/results/<item_id>.json`` writte
 
     {"version": 1, "run_id", "item_id", "content_hash", "workflow_hash", "status": "done" | "failed",
      "seconds", "outputs": {node: {port: value}},   # outputs of the last nodes of the graph
+     "files": {"json", "csv", "overlay"},           # Output block files (below), empty without one
      "trace": [{"node", "block", "status", "seconds", "skipped_by", "counts"}], "error": null | {...}}
+
+When the workflow has an Output block (``workers/report_export.py``) three more files are written
+before the result file, next to it: ``<item_id>.report.json`` (regions in original coordinates with
+class names, RLE masks, inputs and nodes skipped by a gate), ``<item_id>.report.csv`` (one row per
+region) and ``<item_id>.overlay.png`` (the full image with boxes, labels and masks).
 
 Resume level: ``exact``. A run started again in the same folder skips every item whose file says
 ``done`` for the same workflow hash; failed items run again. The ``cancel`` file is polled between
@@ -43,6 +49,7 @@ from vision_workflow_builder.workers.emit import (
     cancel_requested,
     read_spec,
 )
+from vision_workflow_builder.workers.report_export import export_report
 from vision_workflow_builder.workflow.blocks import builtin_registry
 from vision_workflow_builder.workflow.classes import ClassCatalog, ProjectClass
 from vision_workflow_builder.workflow.errors import WorkflowError
@@ -311,6 +318,7 @@ def is_finished(activity_dir: Path, item_id: str, digest: str) -> bool:
 
 
 def run_item(
+    activity_dir: Path,
     run_id: str,
     digest: str,
     workflow: Workflow,
@@ -326,6 +334,7 @@ def run_item(
     stopping the run.
 
     Args:
+        activity_dir: Activity folder (the Output block writes its files in ``results/``).
         run_id: Activity id.
         digest: Hash of the workflow.
         workflow: The workflow.
@@ -347,6 +356,7 @@ def run_item(
         "status": STATUS_DONE,
         "seconds": 0.0,
         "outputs": {},
+        "files": {},
         "trace": [],
         "error": None,
     }
@@ -357,6 +367,7 @@ def run_item(
         )
         document["outputs"] = final_outputs(workflow, result)
         document["trace"] = trace_of(result)
+        document["files"] = export_report(activity_dir / RESULTS_DIR, item, result, catalog)
     except WorkflowError as error:
         document["status"], document["error"] = (
             STATUS_FAILED,
@@ -406,7 +417,9 @@ def run_items(
             counts["resumed"] += 1
             counts["done"] += 1
         else:
-            document = run_item(run_id, digest, workflow, registry, catalog, sources, item, versions)
+            document = run_item(
+                activity_dir, run_id, digest, workflow, registry, catalog, sources, item, versions
+            )
             write_item_result(activity_dir, document)
             counts[document["status"]] += 1
             summary = {key: document[key] for key in ("item_id", "status", "seconds", "trace", "error")}
