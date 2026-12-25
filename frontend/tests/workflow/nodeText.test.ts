@@ -8,18 +8,19 @@ import {
   copyLabels,
   joinList,
   linkText,
+  nodeMeta,
   nodeTitle,
   portLabel,
   portTooltip,
   titlesOf,
 } from "../../src/workflow/nodeText";
-import { CATALOG, node, workflowDocument } from "../helpers/workflow";
+import { CATALOG, block, node, workflowDocument } from "../helpers/workflow";
 
 const en = createI18n("en").t;
 
-const [known, labelled, missing] = buildGraph(
-  workflowDocument([node("k", "nms@1"), node("l", "class_filter@1", { ui: { label: "Cars only" } }), node("m", "slice@2")]),
-  CATALOG,
+const [known, labelled, missing, entry] = buildGraph(
+  workflowDocument([node("k", "nms@1"), node("l", "class_filter@1", { ui: { label: "Cars only" } }), node("m", "slice@2"), node("e", "input@1")]),
+  [...CATALOG, block({ type: "input", category: "input", inputs: [] })],
 ).nodes;
 
 /** A port with defaults. */
@@ -29,11 +30,16 @@ function port(overrides: Partial<PortView> = {}): PortView {
 
 describe("node names", () => {
   it.each([
-    ["a catalog block", known, "NMS", "NMS", "Logic"],
-    ["a labelled block", labelled, "Cars only", "Class filter", "Logic"],
-    ["a missing block", missing, "slice", "Unknown block: slice@2", "Other"],
-  ])("names %s", (_name, view, title, type, category) => {
-    expect(view && [nodeTitle(view, en), blockTypeName(view, en), categoryName(view, en)]).toEqual([title, type, category]);
+    ["a catalog block", known, "NMS", "NMS", "Logic", "NMS · Logic"],
+    ["a labelled block", labelled, "Cars only", "Class filter", "Logic", "Class filter · Logic"],
+    ["a missing block", missing, "slice", "Unknown block: slice@2", "Other", "Unknown block: slice@2"],
+    ["a block named like its category", entry, "Input", "Input", "Input", "Input"],
+  ])("names %s", (_name, view, title, type, category, meta) => {
+    expect(view && [nodeTitle(view, en), blockTypeName(view, en), categoryName(view, en), nodeMeta(view, en)]).toEqual([title, type, category, meta]);
+  });
+
+  it("leaves out a category that repeats the type in pt too", () => {
+    expect(entry && nodeMeta(entry, createI18n("pt").t)).toBe("Entrada");
   });
 
   it("lists every title by node id", () => {

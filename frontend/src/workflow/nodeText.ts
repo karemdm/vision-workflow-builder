@@ -54,6 +54,21 @@ export function categoryName(node: NodeView, t: TFunction): string {
 }
 
 /**
+ * The second line of a node (screen spec §5): block type and category, such as "NMS · Logic". The category is left out
+ * when it says the same as the type ("Input", not "Input · Input"), and a block that is not installed shows only
+ * "Unknown block: ref".
+ * @param node - The node.
+ * @param t - The translation function.
+ * @returns The line.
+ */
+export function nodeMeta(node: NodeView, t: TFunction): string {
+  const type = blockTypeName(node, t);
+  const category = categoryName(node, t);
+  const same = type.localeCompare(category, undefined, { sensitivity: "base" }) === 0;
+  return node.block === undefined || same ? type : t(`${K}.node.meta`, { type, category });
+}
+
+/**
  * The titles of every node, to name the far end of a connection.
  * @param nodes - The nodes.
  * @param t - The translation function.
