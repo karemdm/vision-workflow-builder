@@ -2,6 +2,7 @@
 
 from vision_workflow_builder.workflow.blocks.attach_labels import AttachLabels
 from vision_workflow_builder.workflow.blocks.class_filter import ClassFilter
+from vision_workflow_builder.workflow.blocks.condition import Condition
 from vision_workflow_builder.workflow.blocks.crop import Crop
 from vision_workflow_builder.workflow.blocks.input import Input
 from vision_workflow_builder.workflow.blocks.nms import Nms
@@ -13,6 +14,7 @@ from vision_workflow_builder.workflow.registry import BlockRegistry
 __all__ = [
     "AttachLabels",
     "ClassFilter",
+    "Condition",
     "Crop",
     "Input",
     "Nms",
@@ -30,5 +32,15 @@ def builtin_registry() -> BlockRegistry:
         A new registry (callers may register more blocks into it).
     """
     return BlockRegistry(
-        [Input(), ClassFilter(), ScoreSizeFilter(), Nms(), Crop(), AttachLabels(), Slice(), Stitch()]
+        [
+            Input(),
+            ClassFilter(),
+            ScoreSizeFilter(),
+            Nms(),
+            Crop(),
+            AttachLabels(),
+            Slice(),
+            Stitch(),
+            Condition(),
+        ]
     )

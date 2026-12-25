@@ -5,6 +5,7 @@ from collections.abc import Mapping
 from pydantic import BaseModel, ConfigDict, Field
 
 from vision_workflow_builder.workflow.blocks import builtin_registry
+from vision_workflow_builder.workflow.blocks.condition import Condition
 from vision_workflow_builder.workflow.classes import ClassCatalog, ProjectClass
 from vision_workflow_builder.workflow.errors import ValidationIssue, WorkflowError, WorkflowErrorCode
 from vision_workflow_builder.workflow.geometry import Box, crop_step, tile_grid
@@ -227,29 +228,6 @@ class ClassFilter(BlockType[ClassesParams]):
         assert isinstance(found, DetectionsValue)
         kept = tuple(item for item in found.items if item.class_id in params.classes)
         return {"detections": DetectionsValue(items=kept)}
-
-
-class Condition(BlockType[ClassesParams]):
-    """Gate: true when at least ``min_count`` detections of the classes are present."""
-
-    spec = BlockSpec(
-        BlockRef("condition", 1),
-        BlockCategory.LOGIC,
-        ClassesParams,
-        inputs=(PortSpec("detections", PortKind.DETECTIONS),),
-        outputs=(PortSpec("signal", PortKind.BOOLEAN),),
-    )
-
-    def referenced_classes(self, params: ClassesParams) -> frozenset[str]:
-        """Return the classes looked for."""
-        return frozenset(params.classes)
-
-    def run(self, inputs: Values, params: ClassesParams, context: BlockContext) -> Values:
-        """Count matching detections."""
-        found = inputs["detections"]
-        assert isinstance(found, DetectionsValue)
-        count = sum(1 for item in found.items if item.class_id in params.classes)
-        return {"signal": BooleanValue(value=count >= params.min_count)}
 
 
 class Crop(BlockType[NoParams]):
