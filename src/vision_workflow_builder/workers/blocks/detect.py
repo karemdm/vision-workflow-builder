@@ -4,7 +4,8 @@
 and replaces its ``run``: it opens the item image, cuts each frame out of it (the whole image, or
 every tile or crop of the optional ``tiles`` and ``crops`` inputs), letterboxes the frame to the model
 input, runs the session (``onnx_sessions.SESSIONS``, one per model version and process), decodes the
-YOLO head, applies NMS, maps the boxes back to the frame and builds the detections with the pure
+YOLO head, applies NMS (not for an end-to-end head, whose rows already went through NMS in the
+graph), maps the boxes back to the frame and builds the detections with the pure
 ``frame_detections``. Each detection keeps its frame's transform chain, so Stitch maps tile boxes to
 the original image.
 
@@ -25,11 +26,14 @@ from PIL import Image
 
 from vision_workflow_builder.workers.blocks.onnx_sessions import SESSIONS, ModelLoadError, SessionCache
 from vision_workflow_builder.workers.blocks.yolo import (
+    HEAD_END_TO_END,
+    HEAD_RAW,
     OutputLayoutError,
     decode,
+    decode_end_to_end,
     keep_labels,
     letterbox,
-    suppress,
+    survivors,
     to_frame,
 )
 from vision_workflow_builder.workers.oriented_image import load_oriented
@@ -65,6 +69,7 @@ class ModelFile:
         input_width: Network input width.
         input_height: Network input height.
         class_count: Number of model classes.
+        head: ``raw`` or ``end_to_end`` (see ``core/model_heads.py``).
     """
 
     path: str
@@ -72,6 +77,7 @@ class ModelFile:
     input_width: int
     input_height: int
     class_count: int
+    head: str = HEAD_RAW
 
 
 @dataclass(frozen=True)
@@ -111,6 +117,7 @@ class DetectRuntime:
                     input_width=int(entry["input_width"]),
                     input_height=int(entry["input_height"]),
                     class_count=int(entry["class_count"]),
+                    head=str(entry.get("head", HEAD_RAW)),
                 )
             except (KeyError, TypeError, ValueError) as error:
                 raise ValueError(f"invalid model entry {model_id!r}: {error}") from error
@@ -199,15 +206,16 @@ class OnnxDetect(Detect):
             model: The model.
             frame: RGB frame.
             params: Validated parameters.
-            allowed: Model class indexes to keep, applied before NMS so ``max_detections`` counts only
-                the boxes that stay.
+            allowed: Model class indexes to keep, applied before NMS and the limit so
+                ``max_detections`` counts only the boxes that stay.
             node_id: Node id, for errors.
 
         Returns:
             ``(box, class index, score)`` per kept candidate, best first.
 
         Raises:
-            WorkflowError: ``BLOCK_FAILED`` when the model cannot be loaded or its output is not a YOLO head.
+            WorkflowError: ``BLOCK_FAILED`` when the model cannot be loaded or its output does not match
+                its head kind.
         """
         try:
             session = self._sessions.get(model.version, model.path)
@@ -219,12 +227,13 @@ class OnnxDetect(Detect):
             tensor = tensor.astype(np.float16)
         output = session.run(None, {source.name: tensor})[0]
         try:
-            candidates = decode(output, model.class_count, params.score_threshold)
+            read = decode_end_to_end if model.head == HEAD_END_TO_END else decode
+            candidates = read(output, model.class_count, params.score_threshold)
         except OutputLayoutError as error:
             raise failure(str(error), node_id) from error
         candidates = keep_labels(candidates, allowed)
         found: list[tuple[Box, int, float]] = []
-        for index in suppress(candidates, params.iou_threshold, params.max_detections):
+        for index in survivors(candidates, model.head, params.iou_threshold, params.max_detections):
             box = to_frame(candidates.boxes[index], layout, frame.width, frame.height)
             if box is not None:
                 found.append((box, int(candidates.labels[index]), float(candidates.scores[index])))

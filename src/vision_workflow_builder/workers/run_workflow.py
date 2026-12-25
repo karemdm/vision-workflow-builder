@@ -11,7 +11,7 @@ Parameters (``spec.json`` -> ``params``):
 * ``workflow``: the workflow document (a JSON object) and ``workflow_hash``: its ``workflow_hash``.
 * ``classes``: ``[{"id", "name"}]``, the project class catalog.
 * ``model_versions``: model version per model-slot node id (enters the cache keys).
-* ``models``: per model id ``{"path", "version", "input_width", "input_height", "class_count"}``, the
+* ``models``: per model id ``{"path", "version", "input_width", "input_height", "class_count", "head"}``, the
   models the Detect executor runs (``models.service.run_models``).
 * ``items``: ``[{"item_id", "content_hash", "path"}]``; ``path`` is the image file (a content-addressed blob).
 

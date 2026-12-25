@@ -6,7 +6,7 @@ from typing import Any
 import numpy as np
 import pytest
 from PIL import Image
-from tests.fixtures.models.onnx_builder import detector_model
+from tests.fixtures.models.onnx_builder import detector_model, end_to_end_model
 from tests.fixtures.workers.photos import write_oriented_jpeg
 from tests.fixtures.workflow.blocks import node
 
@@ -305,8 +305,72 @@ def test_runtime_from_worker_params() -> None:
     }
     runtime = DetectRuntime.from_params(params, workflow)
     assert runtime.models == {"m": ModelFile("m.onnx", "v", 640, 480, 2)}
+    assert (
+        DetectRuntime.from_params({"models": {"m": entry | {"head": "end_to_end"}}}, workflow)
+        .models["m"]
+        .head
+        == "end_to_end"
+    )
     assert runtime.images == {"h": "a.png"} and runtime.class_sets == {"det": ("car", "bus")}
     assert DetectRuntime.from_params({}, Workflow(nodes=(), edges=())) == DetectRuntime()
     for broken in ({"path": "m.onnx"}, entry | {"class_count": "two"}, None):
         with pytest.raises(ValueError, match="invalid model entry 'm'"):
             DetectRuntime.from_params({"models": {"m": broken}}, workflow)
+
+
+END_TO_END_ROWS = [
+    (16, 24, 48, 40, 0.9, 1),  # canvas box -> image (50, 25, 150, 75)
+    (16, 24, 48, 39, 0.8, 1),  # overlaps the first one: kept, there is no NMS here
+    (5, 5, 9, 9, 0.6, 0),  # in the top padding: no area left in the image
+    (28, 36, 36, 44, 0.5, 0),  # canvas box -> image (87.5, 62.5, 112.5, 87.5)
+    (50, 30, 54, 34, 0.1, 0),  # under the score threshold
+    (0, 0, 0, 0, 0, 0),  # padding row of the head
+]
+
+
+def end_to_end_block(tmp_path: Path) -> OnnxDetect:
+    """Build the executor with an end-to-end model ``m``.
+
+    Args:
+        tmp_path: Temporary folder.
+
+    Returns:
+        The executor.
+    """
+    path = tmp_path / "e2e.onnx"
+    path.write_bytes(end_to_end_model(END_TO_END_ROWS))
+    return make_block(tmp_path, ModelFile(str(path), "e" * 64, 64, 64, 2, "end_to_end"))
+
+
+def test_end_to_end_heads_are_decoded_without_nms(tmp_path: Path) -> None:
+    """Score threshold, padding, unletterbox and best-first order apply; the overlapping box is kept."""
+    out = run_block(end_to_end_block(tmp_path), score_threshold=0.3)
+    assert [(item.class_id, item.score) for item in out.items] == [
+        ("car", pytest.approx(0.9)),
+        ("car", pytest.approx(0.8)),
+        ("person", pytest.approx(0.5)),
+    ]
+    assert out.items[0].box.as_tuple() == pytest.approx((50, 25, 150, 75))
+    assert out.items[2].box.as_tuple() == pytest.approx((87.5, 62.5, 112.5, 87.5))
+
+
+def test_end_to_end_heads_honour_the_class_filter_and_the_limit(tmp_path: Path) -> None:
+    """Classes are filtered before ``max_detections``; the limit then keeps the best boxes."""
+    block = end_to_end_block(tmp_path)
+    assert [item.class_id for item in run_block(block, classes=["person"], max_detections=2).items] == [
+        "person"
+    ]
+    assert [item.score for item in run_block(block, max_detections=2).items] == pytest.approx([0.9, 0.8])
+
+
+def test_an_end_to_end_model_run_as_raw_or_the_reverse_fails_the_node(tmp_path: Path) -> None:
+    """A head that does not match the stored head kind is ``BLOCK_FAILED``, not a wrong decode."""
+    written = write_model(tmp_path)
+    as_end_to_end = ModelFile(written.path, written.version, 64, 64, 2, "end_to_end")
+    with pytest.raises(WorkflowError, match="not an end-to-end detection head"):
+        run_block(make_block(tmp_path, as_end_to_end))
+    path = tmp_path / "e2e.onnx"
+    path.write_bytes(end_to_end_model([(0, 0, 4, 4, 0.9, 5)]))
+    wrong_classes = ModelFile(str(path), "c" * 64, 64, 64, 2, "end_to_end")
+    with pytest.raises(WorkflowError, match="outside the 2 model classes"):
+        run_block(make_block(tmp_path, wrong_classes))

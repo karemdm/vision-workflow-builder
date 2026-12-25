@@ -12,10 +12,12 @@ from vision_workflow_builder.workers.blocks.yolo import (
     anchor_rows,
     corners_of,
     decode,
+    decode_end_to_end,
     iou_with,
     keep_labels,
     letterbox,
     suppress,
+    survivors,
     to_frame,
 )
 from vision_workflow_builder.workflow.geometry import Box, letterbox_layout
@@ -140,3 +142,54 @@ def test_to_frame_maps_back_and_drops_unusable_boxes() -> None:
     assert to_frame(np.asarray([0, 0, 64, 64], dtype=np.float32), layout, 200, 100) == Box(0, 0, 200, 100)
     for corners in ([np.nan, 0, 1, 1], [5, 5, 5, 9], [0, 0, 64, 10]):
         assert to_frame(np.asarray(corners, dtype=np.float32), layout, 200, 100) is None
+
+
+def test_decode_end_to_end_reads_corner_rows_above_the_threshold_best_first() -> None:
+    """Rows are x1, y1, x2, y2, score, class; padding rows with score 0 and low scores are dropped."""
+    head = np.asarray(
+        [[[1, 2, 3, 4, 0.6, 1], [5, 6, 7, 8, 0.95, 0], [9, 9, 9, 9, 0.2, 0], [0, 0, 0, 0, 0, 0]]],
+        dtype=np.float32,
+    )
+    found = decode_end_to_end(head, 2, 0.5)
+    assert found.scores.tolist() == pytest.approx([0.95, 0.6])
+    assert found.labels.tolist() == [0, 1]
+    assert found.boxes.tolist() == [[5, 6, 7, 8], [1, 2, 3, 4]]
+
+
+def test_decode_end_to_end_caps_the_candidates(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A head with only padding rows has no candidates; the cap keeps the best ones."""
+    assert len(decode_end_to_end(np.zeros((1, 4, 6), dtype=np.float32), 2, 0.5).scores) == 0
+    monkeypatch.setattr(yolo, "MAX_CANDIDATES", 1)
+    head = np.asarray([[[1, 2, 3, 4, 0.6, 0], [5, 6, 7, 8, 0.9, 0]]], dtype=np.float32)
+    assert decode_end_to_end(head, 1, 0.0).scores.tolist() == pytest.approx([0.9])
+
+
+@pytest.mark.parametrize(
+    ("shape", "row", "message"),
+    [
+        ((1, 7), None, "end-to-end detection head"),
+        ((2, 2, 6), None, "end-to-end detection head"),
+        ((1, 2, 7), None, "end-to-end detection head"),
+        ((1, 1, 6), (0, 0, 4, 4, 0.9, 2), "outside the 2 model classes"),
+        ((1, 1, 6), (0, 0, 4, 4, 0.9, -1), "outside the 2 model classes"),
+        ((1, 1, 6), (0, 0, 4, 4, 0.9, 0.5), "not a whole number"),
+        ((1, 1, 6), (0, 0, 4, 4, 0.9, np.nan), "not a whole number"),
+    ],
+)
+def test_decode_end_to_end_refuses_what_it_cannot_read(
+    shape: tuple[int, ...], row: tuple[float, ...] | None, message: str
+) -> None:
+    """Other shapes, and kept rows with an unusable class, are refused; unkept rows are not checked."""
+    head = np.zeros(shape, dtype=np.float32)
+    if row is not None:
+        head[0, 0] = row
+    with pytest.raises(OutputLayoutError, match=message):
+        decode_end_to_end(head, 2, 0.5)
+
+
+def test_survivors_runs_nms_only_for_raw_heads() -> None:
+    """Two overlapping boxes of one class: a raw head drops one, an end-to-end head only applies the limit."""
+    pair = candidates([(0, 0, 10, 10), (0, 0, 10, 9)], [0.9, 0.8], [0, 0])
+    assert survivors(pair, "raw", 0.5, 10) == [0]
+    assert survivors(pair, "end_to_end", 0.5, 10) == [0, 1]
+    assert survivors(pair, "end_to_end", 0.5, 1) == [0]
