@@ -836,7 +836,7 @@
       "defaults": "Every parameter has its default value."
     },
     "empty": {
-      "pending": "No workflow yet. The editor arrives in the next update."
+      "pending": "This project has no workflow yet. Creating its first version in the editor is not available yet."
     },
     "loading": "Loading the workflow…",
     "loadingSlow": "This is taking longer than usual.",
