@@ -1,0 +1,1 @@
+Mask re-projection returns an empty mask instead of failing when no original pixel centre is foreground and now costs the foreground, not the image; the overlay draws sub-pixel boxes; the report CSV defuses formula cells and encodes labels as JSON.

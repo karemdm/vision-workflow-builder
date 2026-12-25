@@ -2,7 +2,8 @@
 
 Design 02 section 6: a mask is re-projected by warping its RLE with nearest neighbour, a pixel of the
 original image being foreground when its centre falls inside a foreground pixel of the mask frame.
-Pure Python (no numpy): only the pixels inside the mapped bounding box of the mask frame are visited.
+Pure Python (no numpy): only the pixels inside the mapped bounding box of the mask's foreground are visited,
+so the cost follows the foreground and not the size of the original image.
 No code was copied from karemdm/activelabel or karemdm/continuous-learning.
 """
 
@@ -35,7 +36,8 @@ def encode_runs(foreground: list[tuple[int, int]], total: int) -> tuple[int, ...
         total: Number of pixels of the mask.
 
     Returns:
-        Alternating background and foreground run lengths starting with background.
+        Alternating background and foreground run lengths starting with background; a single background
+        run of ``total`` pixels (nothing for ``total == 0``) when there is no foreground.
     """
     counts: list[int] = []
     position = 0
@@ -43,9 +45,34 @@ def encode_runs(foreground: list[tuple[int, int]], total: int) -> tuple[int, ...
         counts.extend((start - position, end - start))
         position = end
     if not foreground:
-        return ()
+        return (total,) if total else ()
     counts.append(total - position)
     return tuple(counts)
+
+
+def foreground_bounds(mask: RleMask) -> Box | None:
+    """Find the bounding box of the foreground from the runs, without decoding the mask.
+
+    Args:
+        mask: The mask.
+
+    Returns:
+        The box in mask pixels (half-open), or ``None`` when the mask has no foreground.
+    """
+    width = mask.width
+    left, top, right, bottom = width, mask.height, 0, 0
+    position = 0
+    for index, run in enumerate(mask.counts):
+        start, position = position, position + run
+        if index % 2 == 0 or run == 0:
+            continue
+        first, last = start // width, (position - 1) // width
+        if first == last:
+            left, right = min(left, start % width), max(right, (position - 1) % width + 1)
+        else:
+            left, right = 0, width
+        top, bottom = min(top, first), max(bottom, last + 1)
+    return Box(float(left), float(top), float(right), float(bottom)) if bottom > top else None
 
 
 def reproject_mask(mask: RleMask, chain: TransformChain, width: int, height: int) -> RleMask:
@@ -59,14 +86,16 @@ def reproject_mask(mask: RleMask, chain: TransformChain, width: int, height: int
 
     Returns:
         A mask of ``width`` x ``height`` pixels in the original frame; pixels outside the mask frame
-        are background.
+        are background. A mask whose foreground reaches no pixel centre of the original (a tiny mask, or
+        foreground only in letterbox padding) gives an empty mask, never an error.
     """
     if chain.is_identity and (mask.width, mask.height) == (width, height):
         return mask
     total = width * height
-    area = chain.box_to_original(Box(0.0, 0.0, float(mask.width), float(mask.height)), (width, height))
-    if area is None or mask.area == 0:
-        return RleMask(width=width, height=height, counts=(total,) if total else ())
+    bounds = foreground_bounds(mask)
+    area = None if bounds is None else chain.box_to_original(bounds, (width, height))
+    if area is None:
+        return RleMask(width=width, height=height, counts=encode_runs([], total))
     col0, row0, col1, row1 = area.pixel_bounds()
     forward, flat = chain.forward(), flatten(mask)
     runs: list[tuple[int, int]] = []

@@ -18,6 +18,7 @@ import csv
 import hashlib
 import io
 import json
+import math
 import os
 from collections.abc import Mapping, Sequence
 from pathlib import Path
@@ -61,6 +62,7 @@ PALETTE = (
     (170, 110, 40),
 )
 MASK_OPACITY = 0.45
+FORMULA_PREFIXES = ("=", "+", "-", "@", "\t", "\r")
 
 
 def find_report(result: ExecutionResult) -> tuple[str, ReportValue] | None:
@@ -161,6 +163,39 @@ def report_document(
     }
 
 
+def safe_cell(value: Any) -> Any:
+    """Defuse a text cell that a spreadsheet would read as a formula (CSV injection).
+
+    Args:
+        value: Cell value.
+
+    Returns:
+        Text starting with ``=``, ``+``, ``-``, ``@``, a tab or a carriage return gets a leading ``'``;
+        anything else (numbers included) is returned unchanged.
+    """
+    if isinstance(value, str) and value.startswith(FORMULA_PREFIXES):
+        return "'" + value
+    return value
+
+
+def labels_cell(labels: Sequence[Mapping[str, Any]]) -> str:
+    """Encode the attached labels of a region in one CSV cell.
+
+    Args:
+        labels: Labels with class names.
+
+    Returns:
+        A JSON array of ``{"class_name", "score"}`` (score rounded to 4 decimals), which stays
+        unambiguous whatever characters a class name holds; empty text without labels.
+    """
+    if not labels:
+        return ""
+    return json.dumps(
+        [{"class_name": label["class_name"], "score": round(label["score"], 4)} for label in labels],
+        ensure_ascii=False,
+    )
+
+
 def report_csv(regions: Sequence[Mapping[str, Any]]) -> str:
     """Build the CSV of the regions.
 
@@ -168,8 +203,10 @@ def report_csv(regions: Sequence[Mapping[str, Any]]) -> str:
         regions: Rows with class names (see :func:`named_regions`).
 
     Returns:
-        CSV text with a header and one line per region; ``labels`` is ``name:score`` joined by ``;``
-        and ``mask_area`` the foreground pixels (empty without a mask).
+        CSV text with a header and one line per region; ``labels`` is a JSON array of
+        ``{"class_name", "score"}`` (see :func:`labels_cell`) and ``mask_area`` the foreground pixels
+        (empty without a mask). Text cells that start with ``= + - @``, a tab or a carriage return are
+        prefixed with ``'`` (see :func:`safe_cell`), so a spreadsheet never runs them as a formula.
     """
     out = io.StringIO()
     writer = csv.writer(out, lineterminator="\n")
@@ -177,23 +214,26 @@ def report_csv(regions: Sequence[Mapping[str, Any]]) -> str:
     for region in regions:
         x0, y0, x1, y1 = region["box"]
         mask = region.get("mask")
-        labels = ";".join(f"{label['class_name']}:{label['score']:.4f}" for label in region["labels"])
+        labels = labels_cell(region["labels"])
         area = "" if mask is None else sum(mask["counts"][1::2])
         track = "" if region.get("track_id") is None else region["track_id"]
         writer.writerow(
             [
-                region["region_id"],
-                region["source"],
-                region["class_id"],
-                region["class_name"],
-                f"{region['score']:.4f}",
-                x0,
-                y0,
-                x1,
-                y1,
-                track,
-                labels,
-                area,
+                safe_cell(value)
+                for value in (
+                    region["region_id"],
+                    region["source"],
+                    region["class_id"],
+                    region["class_name"],
+                    f"{region['score']:.4f}",
+                    x0,
+                    y0,
+                    x1,
+                    y1,
+                    track,
+                    labels,
+                    area,
+                )
             ]
         )
     return out.getvalue()
@@ -264,7 +304,8 @@ def draw_overlay(image: Image.Image, regions: Sequence[Mapping[str, Any]]) -> Im
         regions: Rows with class names, in original coordinates.
 
     Returns:
-        A new RGB image of the same size.
+        A new RGB image of the same size. Corners are rounded outwards to whole pixels, so a box
+        narrower or shorter than one pixel is drawn one pixel wide instead of failing.
     """
     canvas = image.convert("RGB")
     for region in regions:
@@ -275,7 +316,9 @@ def draw_overlay(image: Image.Image, regions: Sequence[Mapping[str, Any]]) -> Im
     for region in regions:
         color = class_color(region["class_id"])
         x0, y0, x1, y1 = region["box"]
-        draw.rectangle((x0, y0, x1 - 1, y1 - 1), outline=color, width=thickness)
+        left_edge, top_edge = math.floor(x0), math.floor(y0)
+        corners = (left_edge, top_edge, max(left_edge, math.ceil(x1) - 1), max(top_edge, math.ceil(y1) - 1))
+        draw.rectangle(corners, outline=color, width=thickness)
         text_box = draw.textbbox((x0, y0), caption_of(region), font=font)
         top = max(0, int(y0) - (text_box[3] - text_box[1]) - 2)
         left = int(x0)
