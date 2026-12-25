@@ -90,6 +90,13 @@
   font-size: var(--text-xs);
 }
 
+/* A block the workflow holds as many of as it may (one Input): it keeps the focus for its reason, shown dimmed. */
+.wf-palette__row[aria-disabled="true"],
+.wf-quick__option[aria-disabled="true"] {
+  color: var(--text-2);
+  cursor: not-allowed;
+}
+
 /* ---------- "More actions" menu of the toolbar on tablets ---------- */
 .wf-more {
   position: relative;

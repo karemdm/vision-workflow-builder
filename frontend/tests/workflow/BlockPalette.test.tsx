@@ -37,6 +37,17 @@ describe("BlockPalette", () => {
     expect(onAdd).toHaveBeenCalledTimes(2);
   });
 
+  it("disables a block the workflow holds as many of as it may, and says why in its tooltip", () => {
+    const onAdd = vi.fn();
+    renderWithProviders(<BlockPalette blocks={CATALOG} onAdd={onAdd} full={new Map([["nms@1", 1]])} />, { language: "pt" });
+    const row = screen.getByRole("button", { name: /^NMS/ });
+    expect(row).toHaveAttribute("aria-disabled", "true");
+    expect(row).toHaveAttribute("draggable", "false");
+    expect(row).toHaveAccessibleDescription(/maior score\. Um workflow pode ter só um bloco deste tipo\.$/);
+    fireEvent.click(row);
+    expect(onAdd).not.toHaveBeenCalled();
+  });
+
   it("moves from the search to the first result with the down arrow", () => {
     renderWithProviders(<BlockPalette blocks={CATALOG} onAdd={vi.fn()} />);
     const search = screen.getByRole("searchbox", { name: "Search blocks" });

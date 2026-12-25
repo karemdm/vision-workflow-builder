@@ -123,6 +123,19 @@ describe("WorkflowEditor editing", () => {
     expect(screen.getByRole("dialog", { name: "Keyboard shortcuts" })).toBeInTheDocument();
   });
 
+  it("refuses a second block of a type the workflow may hold only one of, and says why", async () => {
+    stubFlowDom();
+    stubScreen("desktop");
+    const blocks = CATALOG.map((entry) => (entry.type === "nms" ? { ...entry, max_per_workflow: 1 } : entry));
+    renderInRouter(<WorkflowEditor version={workflowVersion(3)} versions={versionPage(3).items} blocks={blocks} />);
+    await screen.findByText("NMS", { selector: ".wf-node__title" });
+    const search = screen.getByRole("searchbox", { name: "Search blocks" });
+    fireEvent.change(search, { target: { value: "NMS" } });
+    fireEvent.keyDown(search, { key: "Enter" });
+    expect(screen.getByText("A workflow can have only one block of this type.")).toHaveAttribute("role", "status");
+    expect(titles().filter((title) => title === "NMS")).toHaveLength(1);
+  });
+
   it("keeps an older version read-only: no palette, no undo, and quick add only says so", async () => {
     renderEditor(1, "desktop", "/?v=1");
     const canvas = await screen.findByRole("application", { name: "Workflow canvas" });

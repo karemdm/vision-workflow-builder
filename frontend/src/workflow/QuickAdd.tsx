@@ -15,18 +15,22 @@ export interface QuickAddProps {
   after?: string;
   /** Receives the search field, so the dialog starts in it. */
   searchRef?: RefObject<HTMLInputElement | null>;
+  /** The block references the workflow holds as many of as it may, with their limit: those results are disabled. */
+  full?: ReadonlyMap<string, number>;
 }
 
 /**
  * One result: icon, name, the whole one-line purpose (it wraps, so no tooltip is needed) and the "Needs GPU" badge.
- * Its accessible name is the block name; the purpose and the GPU reason are its description.
- * @param props - The block, its element id, whether it is the active result and the handlers.
+ * Its accessible name is the block name; the purpose and the GPU reason are its description. A block the workflow
+ * already holds as many of as it may (`max`) is disabled and says why.
+ * @param props - The block, its element id, whether it is the active result, the limit it reached and the handlers.
  * @returns The option.
  */
-function QuickAddOption(props: { block: BlockType; id: string; active: boolean; onAdd: () => void; onPoint: () => void }): ReactNode {
-  const { block, id, active, onAdd, onPoint } = props;
+function QuickAddOption(props: { block: BlockType; id: string; active: boolean; max?: number; onAdd: () => void; onPoint: () => void }): ReactNode {
+  const { block, id, active, max, onAdd, onPoint } = props;
   const { t } = useTranslation();
   const gpu = block.device === "gpu";
+  const described = [`${id}-help`, gpu ? `${id}-gpu` : "", max === undefined ? "" : `${id}-limit`].filter(Boolean).join(" ");
   return (
     // The search keeps the focus (combobox pattern): the arrows move the active result, a click adds it.
     // eslint-disable-next-line jsx-a11y/click-events-have-key-events
@@ -35,10 +39,11 @@ function QuickAddOption(props: { block: BlockType; id: string; active: boolean; 
       role="option"
       aria-selected={active}
       aria-labelledby={`${id}-name`}
-      aria-describedby={gpu ? `${id}-help ${id}-gpu` : `${id}-help`}
+      aria-describedby={described}
+      aria-disabled={max !== undefined}
       tabIndex={-1}
       className="wf-quick__option"
-      onClick={onAdd}
+      onClick={max === undefined ? onAdd : undefined}
       onPointerMove={onPoint}
     >
       {createElement(blockIcon(block.icon), { "aria-hidden": true, className: "wf-palette__icon" })}
@@ -49,6 +54,11 @@ function QuickAddOption(props: { block: BlockType; id: string; active: boolean; 
         <span id={`${id}-help`} className="wf-quick__help">
           {blockHelp(block, t)}
         </span>
+        {max !== undefined && (
+          <span id={`${id}-limit`} className="wf-quick__help">
+            {t(`${K}.palette.limitReached`, { max })}
+          </span>
+        )}
       </span>
       {gpu && <Badge tone="warning">{t(`${K}.palette.needsGpu`)}</Badge>}
       {gpu && (
@@ -80,7 +90,7 @@ function useScrolledIntoView(id: string | undefined): void {
  * @param props - The block catalog, the add handler, the selected block and the search ref.
  * @returns The search and its results.
  */
-export function QuickAdd({ blocks, onAdd, after, searchRef }: QuickAddProps): ReactNode {
+export function QuickAdd({ blocks, onAdd, after, searchRef, full }: QuickAddProps): ReactNode {
   const { t } = useTranslation();
   const [query, setQuery] = useState("");
   const [active, setActive] = useState(0);
@@ -96,7 +106,7 @@ export function QuickAdd({ blocks, onAdd, after, searchRef }: QuickAddProps): Re
     if (step !== undefined && results.length > 0) {
       event.preventDefault();
       setActive((results.indexOf(current as BlockType) + step + results.length) % results.length);
-    } else if (event.key === "Enter" && current !== undefined) {
+    } else if (event.key === "Enter" && current !== undefined && full?.has(current.ref) !== true) {
       event.preventDefault();
       onAdd(current);
     }
@@ -146,6 +156,7 @@ export function QuickAdd({ blocks, onAdd, after, searchRef }: QuickAddProps): Re
                 block={block}
                 id={optionId(block)}
                 active={block === current}
+                max={full?.get(block.ref)}
                 onAdd={() => onAdd(block)}
                 onPoint={() => setActive(results.indexOf(block))}
               />

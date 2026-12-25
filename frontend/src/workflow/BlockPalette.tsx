@@ -20,21 +20,27 @@ export interface BlockPaletteProps {
   after?: string;
   /** Receives the search field, so a dialog that shows the palette can start in it. */
   searchRef?: RefObject<HTMLInputElement | null>;
+  /** The block references the workflow holds as many of as it may, with their limit: their rows are disabled. */
+  full?: ReadonlyMap<string, number>;
 }
 
 /**
  * One palette row: icon, name, one-line purpose (full text in the tooltip) and the "Needs GPU" badge. In an editable
  * workflow a click or Enter adds the block and the row can be dragged onto the canvas; otherwise the row is a
  * disabled button that still takes focus for its tooltip. The tooltip opens below the row and never gets wider than
- * it, so neither the side panel nor the drawer scrolls sideways.
- * @param props - The block and the add handler.
+ * it, so neither the side panel nor the drawer scrolls sideways. A block the workflow already holds as many of as it
+ * may (`max`, such as one Input) is disabled too, and its tooltip says why.
+ * @param props - The block, the add handler and the limit it reached, if any.
  * @returns The row.
  */
-function PaletteRow({ block, onAdd }: { block: BlockType; onAdd?: (block: BlockType) => void }): ReactNode {
+function PaletteRow(props: { block: BlockType; onAdd?: (block: BlockType) => void; max?: number }): ReactNode {
+  const { block, max } = props;
   const { t } = useTranslation();
+  const onAdd = max === undefined ? props.onAdd : undefined;
   const help = blockHelp(block, t);
   const gpu = block.device === "gpu";
-  const tooltip = [help, gpu ? t(`${K}.palette.needsGpuReason`) : ""].filter(Boolean).join(" ");
+  const limit = max === undefined ? "" : t(`${K}.palette.limitReached`, { max });
+  const tooltip = [help, gpu ? t(`${K}.palette.needsGpuReason`) : "", limit].filter(Boolean).join(" ");
   return (
     <li>
       <Tooltip label={tooltip === "" ? blockName(block, t) : tooltip} placement="bottom-start">
@@ -69,7 +75,7 @@ function PaletteRow({ block, onAdd }: { block: BlockType; onAdd?: (block: BlockT
  * @param props - The block catalog, the add handler and the selected block.
  * @returns The palette navigation region.
  */
-export function BlockPalette({ blocks, onAdd, after, searchRef }: BlockPaletteProps): ReactNode {
+export function BlockPalette({ blocks, onAdd, after, searchRef, full }: BlockPaletteProps): ReactNode {
   const { t } = useTranslation();
   const [query, setQuery] = useState("");
   const searchId = useId();
@@ -120,7 +126,7 @@ export function BlockPalette({ blocks, onAdd, after, searchRef }: BlockPalettePr
             </h3>
             <ul className="wf-palette__list">
               {inGroup.map((block) => (
-                <PaletteRow key={block.ref} block={block} onAdd={onAdd} />
+                <PaletteRow key={block.ref} block={block} onAdd={onAdd} max={full?.get(block.ref)} />
               ))}
             </ul>
           </section>
