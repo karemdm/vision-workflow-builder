@@ -73,22 +73,40 @@ function QuickAddOption(props: { block: BlockType; id: string; active: boolean; 
 }
 
 /**
- * Keeps the active result in view as the arrows move through a long list.
+ * Scrolls a list just enough to show one of its options. Only the list moves: `scrollIntoView` would also scroll the
+ * dialog around it and hide the search that has the focus.
+ * @param list - The scrolling list.
+ * @param option - The option to show.
+ */
+export function keepInList(list: HTMLElement, option: HTMLElement): void {
+  const box = list.getBoundingClientRect();
+  const item = option.getBoundingClientRect();
+  if (item.top < box.top) {
+    list.scrollTop -= box.top - item.top;
+  } else if (item.bottom > box.bottom) {
+    list.scrollTop += item.bottom - box.bottom;
+  }
+}
+
+/**
+ * Keeps the active result in view as the arrows move through a long list (Up on the first result wraps to the last).
+ * @param listId - The element id of the results list.
  * @param id - The element id of the active result, or undefined when there is none.
  */
-function useScrolledIntoView(id: string | undefined): void {
+function useScrolledIntoView(listId: string, id: string | undefined): void {
   useEffect(() => {
-    // jsdom has no scrollIntoView.
+    const list = document.getElementById(listId);
     const option = id === undefined ? null : document.getElementById(id);
-    if (typeof option?.scrollIntoView === "function") {
-      option.scrollIntoView({ block: "nearest" });
+    if (list !== null && option !== null) {
+      keepInList(list, option);
     }
-  }, [id]);
+  }, [listId, id]);
 }
 
 /**
  * Quick add (screen spec §4.1, opened with `/` or `A`): a command-style search over every block (combobox + listbox).
- * The focus stays in the search; Up and Down move through the results, grouped by category, and Enter adds the
+ * The focus stays in the search, which never scrolls away: only the results list scrolls (with the dialog class
+ * `wf-quick-dialog`). Up and Down move through the results, grouped by category, and Enter adds the
  * active one (by default the first match the workflow can still take). With one block selected it says the new
  * block goes after it.
  * @param props - The block catalog, the add handler, the selected block and the search ref.
@@ -106,7 +124,7 @@ export function QuickAdd({ blocks, onAdd, after, searchRef, full }: QuickAddProp
   const current = results[active < 0 ? firstEnabled : Math.min(active, results.length - 1)];
   const optionId = (block: BlockType): string => `${id}-${block.ref}`;
   const currentId = current === undefined ? undefined : optionId(current);
-  useScrolledIntoView(currentId);
+  useScrolledIntoView(`${id}-results`, currentId);
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>): void => {
     const step = { ArrowDown: 1, ArrowUp: -1 }[event.key];
     if (step !== undefined && results.length > 0) {

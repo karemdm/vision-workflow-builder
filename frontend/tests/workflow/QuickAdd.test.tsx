@@ -1,6 +1,6 @@
 import { fireEvent, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import { QuickAdd } from "../../src/workflow/QuickAdd";
+import { QuickAdd, keepInList } from "../../src/workflow/QuickAdd";
 import { renderWithProviders } from "../helpers/render";
 import { CATALOG, block } from "../helpers/workflow";
 
@@ -82,5 +82,25 @@ describe("QuickAdd", () => {
       "Removes duplicate boxes of the same object and keeps the one with the highest score. Runs only on a machine with a GPU.",
     );
     expect(option).toHaveTextContent("Needs GPU");
+  });
+});
+
+describe("keepInList", () => {
+  /** An element whose box on screen is from `top` to `bottom`. */
+  const boxed = (top: number, bottom: number): HTMLElement => {
+    const element = document.createElement("div");
+    element.getBoundingClientRect = () => new DOMRect(0, top, 100, bottom - top);
+    return element;
+  };
+
+  it.each([
+    ["above the list", 40, 80, 40],
+    ["below the list", 380, 420, 120],
+    ["inside the list", 150, 190, 100],
+  ])("scrolls only the list to show an option %s", (_where, top, bottom, scrollTop) => {
+    const list = boxed(100, 400);
+    list.scrollTop = 100;
+    keepInList(list, boxed(top, bottom));
+    expect(list.scrollTop).toBe(scrollTop);
   });
 });

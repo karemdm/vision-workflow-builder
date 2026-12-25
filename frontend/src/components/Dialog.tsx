@@ -32,6 +32,8 @@ export interface DialogProps {
   variant?: "center" | "wide" | "drawer" | "drawer-start" | "sheet";
   /** The element to focus when the dialog opens; by default the first focusable one. */
   initialFocusRef?: RefObject<HTMLElement | null>;
+  /** Extra class of the panel, such as for a dialog whose content scrolls a part of itself only. */
+  className?: string;
 }
 
 /**
@@ -71,6 +73,7 @@ export function Dialog({
   footer,
   variant = "center",
   initialFocusRef,
+  className,
 }: DialogProps): ReactNode {
   const { t } = useTranslation();
   const titleId = useId();
@@ -101,7 +104,7 @@ export function Dialog({
         aria-modal="true"
         aria-labelledby={titleId}
         aria-describedby={description === undefined ? undefined : descriptionId}
-        className={`dialog dialog--${variant}`}
+        className={["dialog", `dialog--${variant}`, className].filter(Boolean).join(" ")}
         tabIndex={-1}
       >
         <header className="dialog__header">

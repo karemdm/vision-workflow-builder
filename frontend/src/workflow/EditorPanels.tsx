@@ -155,7 +155,7 @@ export function PaletteDialogs(props: PaletteDialogsProps): ReactNode {
       <Dialog open={drawer} onClose={onClose} title={t(`${K}.regions.palette`)} variant="drawer-start" initialFocusRef={search}>
         <BlockPalette {...paletteProps} searchRef={search} />
       </Dialog>
-      <Dialog open={quickAdd && onAdd !== undefined} onClose={onClose} title={t(`${K}.quickAdd.title`)} initialFocusRef={search}>
+      <Dialog open={quickAdd && onAdd !== undefined} onClose={onClose} title={t(`${K}.quickAdd.title`)} initialFocusRef={search} className="wf-quick-dialog">
         {onAdd !== undefined && <QuickAdd blocks={paletteProps.blocks} onAdd={onAdd} after={paletteProps.after} full={paletteProps.full} searchRef={search} />}
       </Dialog>
     </>
