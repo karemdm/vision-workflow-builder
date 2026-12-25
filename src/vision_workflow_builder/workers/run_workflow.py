@@ -42,8 +42,6 @@ from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Any, TextIO
 
-from PIL import Image
-
 from vision_workflow_builder.workers.blocks.detect import DetectRuntime, OnnxDetect
 from vision_workflow_builder.workers.emit import (
     Emitter,
@@ -52,6 +50,7 @@ from vision_workflow_builder.workers.emit import (
     cancel_requested,
     read_spec,
 )
+from vision_workflow_builder.workers.oriented_image import oriented_size
 from vision_workflow_builder.workers.report_export import export_report
 from vision_workflow_builder.workflow.blocks import builtin_registry
 from vision_workflow_builder.workflow.blocks.detect import Detect
@@ -229,8 +228,7 @@ def source_values(item: Mapping[str, str], sources: Mapping[str, Sequence[str]])
     Raises:
         OSError: When the image file cannot be opened.
     """
-    with Image.open(item["path"]) as image:
-        width, height = image.size
+    width, height = oriented_size(item["path"])
     value = ImageValue(image=ImageRef(content_hash=item["content_hash"], width=width, height=height))
     return {node_id: {port: value for port in ports} for node_id, ports in sources.items()}
 

@@ -14,6 +14,7 @@ adapted from ``suppress`` in karemdm/continuous-learning (Apache-2.0), ``ml/work
 vectorised per kept box.
 """
 
+from collections.abc import Sequence
 from dataclasses import dataclass
 
 import numpy as np
@@ -129,6 +130,22 @@ def decode(output: NDArray[np.generic], class_count: int, threshold: float) -> C
         boxes=corners_of(rows[keep, :BOX_VALUES]),
         scores=scores[keep].astype(np.float32),
         labels=labels[keep].astype(np.int64),
+    )
+
+
+def keep_labels(candidates: Candidates, allowed: Sequence[int]) -> Candidates:
+    """Keep only the candidates of some model classes.
+
+    Args:
+        candidates: Boxes, scores and labels.
+        allowed: Model class indexes to keep.
+
+    Returns:
+        The candidates of those classes, in the same order.
+    """
+    mask = np.isin(candidates.labels, np.asarray(allowed, dtype=np.int64))
+    return Candidates(
+        boxes=candidates.boxes[mask], scores=candidates.scores[mask], labels=candidates.labels[mask]
     )
 
 

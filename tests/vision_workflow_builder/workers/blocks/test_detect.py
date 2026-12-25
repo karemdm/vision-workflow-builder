@@ -7,6 +7,7 @@ import numpy as np
 import pytest
 from PIL import Image
 from tests.fixtures.models.onnx_builder import detector_model
+from tests.fixtures.workers.photos import write_oriented_jpeg
 from tests.fixtures.workflow.blocks import node
 
 from vision_workflow_builder.workers.blocks.detect import FLOAT16_INPUT, DetectRuntime, ModelFile, OnnxDetect
@@ -158,6 +159,30 @@ def test_parameters_filter_the_detections(tmp_path: Path) -> None:
     assert [item.score for item in run_block(block, iou_threshold=1.0).items] == pytest.approx(
         [0.9, 0.8, 0.5]
     )
+
+
+def test_class_filters_run_before_the_limit(tmp_path: Path) -> None:
+    """Two better boxes of an unwanted class do not use up ``max_detections``."""
+    path = tmp_path / "model.onnx"
+    path.write_bytes(
+        detector_model(
+            [(10, 32, 8, 8, 0, 0.9), (30, 32, 8, 8, 0, 0.8), (50, 32, 8, 8, 1, 0.7)],
+            2,
+        )
+    )
+    block = make_block(tmp_path, ModelFile(str(path), "w" * 64, 64, 64, 2))
+    out = run_block(block, classes=["car"], max_detections=2, score_threshold=0.3)
+    assert [(item.class_id, item.score) for item in out.items] == [("car", pytest.approx(0.7))]
+
+
+def test_the_image_is_read_with_its_exif_orientation(tmp_path: Path) -> None:
+    """A 200 x 100 raw photo with orientation 6 is a 100 x 200 image: Detect sees and reports that."""
+    block = make_block(tmp_path)
+    write_oriented_jpeg(tmp_path / "image.png", (200, 100), 6)
+    oriented = ImageValue(image=ImageRef(content_hash=IMAGE_HASH, width=100, height=200))
+    assert block.frame_image(oriented, "det").size == (100, 200)
+    out = run_block(block, oriented, score_threshold=0.85)
+    assert out.items[0].box.as_tuple() == pytest.approx((0, 75, 100, 125))
 
 
 @pytest.mark.parametrize(

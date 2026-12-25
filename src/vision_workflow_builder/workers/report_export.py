@@ -26,6 +26,7 @@ from typing import Any
 
 from PIL import Image, ImageDraw, ImageFont
 
+from vision_workflow_builder.workers.oriented_image import load_oriented
 from vision_workflow_builder.workflow.classes import ClassCatalog
 from vision_workflow_builder.workflow.executor import ExecutionResult, NodeStatus
 from vision_workflow_builder.workflow.freezing import thaw
@@ -370,8 +371,7 @@ def export_report(
     regions = named_regions(report, catalog)
     document = report_document(item["item_id"], node_id, report, regions, skipped_nodes(result))
     names = {kind: item["item_id"] + suffix for kind, suffix in SUFFIXES.items()}
-    with Image.open(item["path"]) as image:
-        overlay = draw_overlay(image, regions)
+    overlay = draw_overlay(load_oriented(item["path"]), regions)
     png = io.BytesIO()
     overlay.save(png, format="PNG")
     write_atomic(results_dir / names["overlay"], png.getvalue())

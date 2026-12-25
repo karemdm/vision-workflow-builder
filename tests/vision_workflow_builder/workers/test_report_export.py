@@ -8,6 +8,7 @@ from typing import Any
 
 import pytest
 from PIL import Image
+from tests.fixtures.workers.photos import write_oriented_jpeg
 from tests.fixtures.workflow.blocks import (
     FakeClassify,
     FakeDetect,
@@ -118,6 +119,14 @@ def test_a_cascade_writes_the_report_json_csv_and_an_overlay_the_size_of_the_ima
         "",
         "",
     )
+
+
+def test_the_overlay_has_the_oriented_size_of_the_image(tmp_path: Path) -> None:
+    """A photo stored 120 x 80 with EXIF orientation 6 gets an 80 x 120 overlay."""
+    item = {**make_item(tmp_path), "path": str(write_oriented_jpeg(tmp_path / "p.jpg", (WIDTH, HEIGHT), 6))}
+    names = export_report(tmp_path / "results", item, run_cascade(cascade(False)), make_catalog())
+    with Image.open(tmp_path / "results" / names["overlay"]) as overlay:
+        assert overlay.size == (HEIGHT, WIDTH)
 
 
 def test_skipped_nodes_are_reported_by_their_gate(tmp_path: Path) -> None:

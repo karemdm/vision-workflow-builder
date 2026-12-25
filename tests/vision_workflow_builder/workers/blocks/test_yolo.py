@@ -13,6 +13,7 @@ from vision_workflow_builder.workers.blocks.yolo import (
     corners_of,
     decode,
     iou_with,
+    keep_labels,
     letterbox,
     suppress,
     to_frame,
@@ -120,6 +121,15 @@ def test_suppress_works_per_class_and_respects_the_limit() -> None:
     assert suppress(found, 1.0, 10) == [1, 0, 2, 4, 3]
     assert suppress(found, 0.5, 2) == [1, 4]
     assert suppress(candidates([], [], []), 0.5, 10) == []
+
+
+def test_keep_labels_drops_other_classes_and_keeps_the_order() -> None:
+    """Only the allowed model classes stay, so a limit counts what is kept."""
+    found = candidates([(0, 0, 1, 1), (2, 2, 3, 3), (4, 4, 5, 5)], [0.9, 0.8, 0.7], [0, 1, 0])
+    kept = keep_labels(found, [1])
+    assert kept.labels.tolist() == [1] and kept.scores.tolist() == pytest.approx([0.8])
+    assert keep_labels(found, []).labels.tolist() == []
+    assert keep_labels(found, [0, 1]).labels.tolist() == [0, 1, 0]
 
 
 def test_to_frame_maps_back_and_drops_unusable_boxes() -> None:

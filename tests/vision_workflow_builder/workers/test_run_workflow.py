@@ -9,6 +9,7 @@ from typing import Any
 import pytest
 from PIL import Image
 from tests.fixtures.models.onnx_builder import detector_model
+from tests.fixtures.workers.photos import write_oriented_jpeg
 from tests.fixtures.workflow.blocks import (
     Counter,
     cascade_workflow,
@@ -26,8 +27,9 @@ from vision_workflow_builder.workers import run_workflow
 from vision_workflow_builder.workers.blocks.detect import OnnxDetect
 from vision_workflow_builder.workers.emit import CANCEL_FILE_NAME, SPEC_FILE_NAME
 from vision_workflow_builder.workers.report_export import SUFFIXES
-from vision_workflow_builder.workers.run_workflow import RESULTS_DIR, build_registry, main, run
+from vision_workflow_builder.workers.run_workflow import RESULTS_DIR, build_registry, main, run, source_values
 from vision_workflow_builder.workflow.graph import Workflow
+from vision_workflow_builder.workflow.ports import ImageValue
 from vision_workflow_builder.workflow.registry import BlockRegistry
 from vision_workflow_builder.workflow.serialization import workflow_hash, workflow_to_document
 from vision_workflow_builder.workflow.spec import BlockRef
@@ -137,6 +139,15 @@ def item_logs(messages: list[WorkerMessage]) -> list[dict[str, Any]]:
         The summaries.
     """
     return [message.payload["item"] for message in messages if "item" in message.payload]
+
+
+def test_source_values_use_the_oriented_size(tmp_path: Path) -> None:
+    """A 200 x 100 photo with EXIF orientation 6 enters the workflow as 100 x 200, as the probe reports."""
+    path = write_oriented_jpeg(tmp_path / "a.jpg", (200, 100), 6)
+    item = {"item_id": "i", "content_hash": "h" * 64, "path": str(path)}
+    value = source_values(item, {"in": ["image"]})["in"]["image"]
+    assert isinstance(value, ImageValue) and value.image is not None
+    assert (value.image.width, value.image.height) == (100, 200)
 
 
 def test_cascade_runs_every_item_and_stores_results_and_trace(tmp_path: Path) -> None:

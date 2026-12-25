@@ -16,7 +16,7 @@ Input block gives); a frame must be a whole-pixel window of it (``frame_window``
 and Crop record. No code was copied from karemdm/activelabel or karemdm/continuous-learning.
 """
 
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -27,10 +27,12 @@ from vision_workflow_builder.workers.blocks.onnx_sessions import SESSIONS, Model
 from vision_workflow_builder.workers.blocks.yolo import (
     OutputLayoutError,
     decode,
+    keep_labels,
     letterbox,
     suppress,
     to_frame,
 )
+from vision_workflow_builder.workers.oriented_image import load_oriented
 from vision_workflow_builder.workflow.blocks.detect import (
     Detect,
     DetectParams,
@@ -164,8 +166,7 @@ class OnnxDetect(Detect):
         path = self._runtime.images.get(image.image.content_hash)
         if not image.transform.is_identity or path is None:
             raise failure("Detect can only read a whole stored image for now", node_id)
-        with Image.open(path) as source:
-            return source.convert("RGB")
+        return load_oriented(path).convert("RGB")
 
     def cut_frame(self, source: Image.Image, image: ImageValue, frame: SubImage, node_id: str) -> Image.Image:
         """Cut one frame (tile, crop or the whole image) out of the image pixels.
@@ -190,7 +191,7 @@ class OnnxDetect(Detect):
         return source.crop(window)
 
     def infer(
-        self, model: ModelFile, frame: Image.Image, params: DetectParams, node_id: str
+        self, model: ModelFile, frame: Image.Image, params: DetectParams, allowed: Sequence[int], node_id: str
     ) -> list[tuple[Box, int, float]]:
         """Run the network on one frame and return what it found, in frame pixels.
 
@@ -198,6 +199,8 @@ class OnnxDetect(Detect):
             model: The model.
             frame: RGB frame.
             params: Validated parameters.
+            allowed: Model class indexes to keep, applied before NMS so ``max_detections`` counts only
+                the boxes that stay.
             node_id: Node id, for errors.
 
         Returns:
@@ -219,6 +222,7 @@ class OnnxDetect(Detect):
             candidates = decode(output, model.class_count, params.score_threshold)
         except OutputLayoutError as error:
             raise failure(str(error), node_id) from error
+        candidates = keep_labels(candidates, allowed)
         found: list[tuple[Box, int, float]] = []
         for index in suppress(candidates, params.iou_threshold, params.max_detections):
             box = to_frame(candidates.boxes[index], layout, frame.width, frame.height)
@@ -254,12 +258,14 @@ class OnnxDetect(Detect):
             return {"detections": DetectionsValue()}
         source = self.frame_image(image, context.node_id)
         class_ids = self._runtime.class_sets.get(context.node_id, ())
+        keep = frozenset(params.classes)
+        allowed = [number for number, class_id in enumerate(class_ids) if not keep or class_id in keep]
         detections: list[Detection] = []
         for index, frame in enumerate(frames):
             pixels = self.cut_frame(source, image, frame, context.node_id)
             detections.extend(
                 frame_detections(
-                    self.infer(model, pixels, params, context.node_id),
+                    self.infer(model, pixels, params, allowed, context.node_id),
                     frame=frame.transform,
                     frame_index=index,
                     class_ids=class_ids,

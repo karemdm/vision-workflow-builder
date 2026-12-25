@@ -46,7 +46,7 @@ def header_of(**options: Any) -> OnnxHeader:
             DetectorFacts(640, 96, ("a", "b")),
         ),
         ({"output_dims": (1, "c", "n")}, ["a", "b"], DetectorFacts(64, 64, ("a", "b"))),
-        ({"output_dims": (1, 7, 6)}, ["a", "b"], DetectorFacts(64, 64, ("a", "b"))),
+        ({"output_dims": (1, 8400, 6)}, ["a", "b"], DetectorFacts(64, 64, ("a", "b"))),
         ({"input_dims": (1, "c", 64, 64)}, ["a", "b"], DetectorFacts(64, 64, ("a", "b"))),
     ],
 )
@@ -99,6 +99,8 @@ def test_unknown_output_rank_is_accepted() -> None:
         ({}, [], "validation_error", "between 1"),
         ({}, ["a", " "], "validation_error", "1 to 200"),
         ({}, ["a", "x" * 201], "validation_error", "1 to 200"),
+        ({"output_dims": (1, 300, 6)}, ["a", "b"], "model_output_unsupported", "end-to-end"),
+        ({"output_dims": (1, 7, 6)}, ["a", "b"], "model_output_unsupported", "end-to-end"),
         ({"output_dims": (1, 6)}, ["a", "b"], "model_invalid", "rank 2"),
         ({"output_dims": (1, 7, 9)}, ["a", "b"], "model_invalid", "2 class scores"),
     ],
