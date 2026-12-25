@@ -34,6 +34,7 @@
   },
   "topbar": {
     "switchProject": "Switch project",
+    "switchProjectCurrent": "Switch project (current: {name})",
     "allProjects": "All projects",
     "search": "Search",
     "searchPlaceholder": "Search items, runs and models"

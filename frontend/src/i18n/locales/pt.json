@@ -34,6 +34,7 @@
   },
   "topbar": {
     "switchProject": "Trocar de projeto",
+    "switchProjectCurrent": "Trocar de projeto (atual: {name})",
     "allProjects": "Todos os projetos",
     "search": "Buscar",
     "searchPlaceholder": "Buscar itens, execuções e modelos"

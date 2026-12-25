@@ -28,6 +28,9 @@ second-level entries are tabs inside the page, not more sidebar rows.
 
 - **Top bar**: project switcher, search, **Activity** (badge), app menu (theme, language, help,
   App settings, System health). On tablets/phones theme/language/help fold into the app menu.
+  The project switcher's accessible name includes the open project ("Switch project (current: {name})"); a
+  skeleton stands in for the name while it loads (the id only if loading fails), and a name cut by the
+  ellipsis shows in full in a tooltip.
 - **Phones**: bottom bar with 4 items — Overview · Data · Activity · More. Review (swipe accept /
   reject) and Activity (cancel; reorder via "Move" menu) work fully; the block editor and the
   annotator show "Open on a larger screen to edit" with a read-only preview.
