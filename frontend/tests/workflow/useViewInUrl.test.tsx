@@ -23,11 +23,14 @@ function Probe({ onReady }: { onReady: (move: MoveHandler) => void }): ReactNode
 }
 
 describe("useViewInUrl", () => {
-  it("reads the view of the URL once, then writes the centre 300 ms after the last move, replacing the entry", () => {
+  it("reads the view of the URL once, then writes the centre of the inner size 300 ms after the last move, replacing the entry", () => {
     vi.useFakeTimers();
     let move: MoveHandler | undefined;
     try {
-      vi.spyOn(Element.prototype, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 0, 800, 600));
+      // The border (1 px each side) is not part of the area React Flow draws in.
+      vi.spyOn(Element.prototype, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 0, 802, 602));
+      vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(800);
+      vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(600);
       const { router } = renderInRouter(<Probe
           onReady={(handler) => {
             move = handler;

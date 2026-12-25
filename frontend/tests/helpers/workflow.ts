@@ -138,6 +138,8 @@ export function stubFlowDom(): void {
   );
   vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockReturnValue(BOX.width);
   vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(BOX.height);
+  vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(BOX.width);
+  vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(BOX.height);
   vi.spyOn(Element.prototype, "getBoundingClientRect").mockReturnValue({ ...BOX, x: 0, y: 0, top: 0, left: 0, right: BOX.width, bottom: BOX.height, toJSON: () => BOX });
 }
 

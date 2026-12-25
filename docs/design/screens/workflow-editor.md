@@ -388,7 +388,9 @@ themselves while you edit break spatial memory and confuse screen magnifier user
 | List view | `view=list` | push |
 | Dialogs | `dialog=save\|template` | push |
 
-Refresh restores the screen; Back leaves the editor or closes a dialog instead of undoing pans.
+Refresh restores the screen; Back leaves the editor or closes a dialog instead of undoing pans. The view centre
+is measured on the canvas's inner size (without its border, the area React Flow draws in), so a reload opens
+exactly the same view and never drifts.
 Zoom: Ctrl/⌘+wheel or pinch, `+`/`-`, `0` = 100 %, `1` = Fit. Pan: drag empty canvas, wheel/trackpad
 scroll, Space+drag, or arrow keys when the canvas itself (not a node) has focus.
 
