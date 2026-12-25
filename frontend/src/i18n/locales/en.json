@@ -889,6 +889,18 @@
       "attach_labels": {
         "name": "Attach labels",
         "help": "Adds the classes found in each crop to the detection it came from."
+      },
+      "condition": {
+        "name": "Condition",
+        "help": "Lets the next blocks run only when enough detections of the chosen classes reach the minimum score."
+      },
+      "output": {
+        "name": "Output",
+        "help": "Collects the final regions into a report and an overlay on the full image."
+      },
+      "detect": {
+        "name": "Detect",
+        "help": "Finds objects with an imported ONNX detection model and returns their boxes and classes."
       }
     },
     "quickAdd": {
