@@ -882,7 +882,7 @@
       },
       "stitch": {
         "name": "Juntar",
-        "help": "Junta as detecções das partes de volta na imagem inteira."
+        "help": "Devolve as detecções de cada parte às suas posições na imagem inteira."
       },
       "crop": {
         "name": "Crop",
