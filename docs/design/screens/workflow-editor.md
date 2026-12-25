@@ -527,7 +527,7 @@ The **Test on a sample** tab of the bottom panel:
 
 ## 7. Copy (en / pt)
 
-pt keeps English technical terms untranslated ("block" is "bloco" in pt, see §13): workflow, NMS, SAHI, crop, embedding, score,
+pt keeps English technical terms untranslated ("block" is "bloco" in pt, see §13; the pt column below already says "bloco"): workflow, NMS, SAHI, crop, embedding, score,
 port kind names. Keys live under
 `workflowEditor.*` in `frontend/src/i18n/locales/{en,pt}.json`. Placeholders use ICU.
 
@@ -555,26 +555,26 @@ port kind names. Keys live under
 | `toolbar.more` | More actions | Mais ações |
 | `toolbar.save` | Save version | Salvar versão |
 | `toolbar.saveNoChanges` | No changes to save | Não há alterações para salvar |
-| `regions.palette` | Blocks | Blocks |
+| `regions.palette` | Blocks | Blocos |
 | `regions.canvas` | Workflow canvas | Diagrama do workflow |
-| `regions.inspector` | Block settings | Configurações do block |
+| `regions.inspector` | Block settings | Configurações do bloco |
 | `regions.bottom` | Issues and test | Problemas e teste |
-| `palette.search` | Search blocks | Buscar blocks |
-| `palette.addBlock` | Add block | Adicionar block |
+| `palette.search` | Search blocks | Buscar blocos |
+| `palette.addBlock` | Add block | Adicionar bloco |
 | `palette.addAfter` | Add after {block} | Adicionar depois de {block} |
 | `palette.needsGpu` | Needs GPU | Precisa de GPU |
 | `palette.limitChip` | Limit reached | Limite atingido |
-| `palette.noResults` | No block matches “{query}”. | Nenhum block corresponde a “{query}”. |
+| `palette.noResults` | No block matches “{query}”. | Nenhum bloco corresponde a “{query}”. |
 | `categories.input` / `preprocess` / `models` / `logic` / `regions` / `output` | Input · Pre-process · Models · Logic · Regions · Output | Entrada · Pré-processamento · Modelos · Lógica · Regiões · Saída |
 
 ### 7.2 States, banners and dialogs
 
 | Key | en | pt |
 |---|---|---|
-| `empty.message` | This project has no workflow yet. Start from a template or build one block by block. | Este projeto ainda não tem workflow. Comece por um modelo ou monte um block de cada vez. |
+| `empty.message` | This project has no workflow yet. Start from a template or build one block by block. | Este projeto ainda não tem workflow. Comece por um modelo ou monte um bloco de cada vez. |
 | `empty.template` | Start from a template | Começar por um modelo |
 | `empty.blank` | Start with a blank canvas | Começar do zero |
-| `empty.templateAdded` | Template added. Check the blocks, then save the first version. | Modelo adicionado. Confira os blocks e salve a primeira versão. |
+| `empty.templateAdded` | Template added. Check the blocks, then save the first version. | Modelo adicionado. Confira os blocos e salve a primeira versão. |
 | `templateDialog.title` | Start from a template | Começar por um modelo |
 | `templateDialog.use` | Use template | Usar modelo |
 | `loading` | Loading the workflow… | Carregando o workflow… |
@@ -606,7 +606,7 @@ port kind names. Keys live under
 | `conflict.body` | Your changes are still here. Saving now makes version {next} from your draft, and version {latest} stays in the history. | Suas alterações continuam aqui. Salvar agora cria a versão {next} a partir do seu rascunho, e a versão {latest} continua no histórico. |
 | `conflict.openLatest` | Open version {latest} in a new tab | Abrir a versão {latest} em outra aba |
 | `conflict.saveAnyway` | Save as version {next} | Salvar como versão {next} |
-| `deleted` | {count, plural, one {Deleted # block.} other {Deleted # blocks.}} | {count, plural, one {# block excluído.} other {# blocks excluídos.}} |
+| `deleted` | {count, plural, one {Deleted # block.} other {Deleted # blocks.}} | {count, plural, one {# bloco excluído.} other {# blocos excluídos.}} |
 | `undo` | Undo | Desfazer |
 
 ### 7.3 Canvas, ports and connect list
@@ -614,8 +614,8 @@ port kind names. Keys live under
 | Key | en | pt |
 |---|---|---|
 | `node.optional` | optional | opcional |
-| `node.newerVersion` | Version {version} of this block exists | Existe a versão {version} deste block |
-| `node.unknownBlock` | Unknown block: {ref} | Block desconhecido: {ref} |
+| `node.newerVersion` | Version {version} of this block exists | Existe a versão {version} deste bloco |
+| `node.unknownBlock` | Unknown block: {ref} | Bloco desconhecido: {ref} |
 | `node.classes` | classes: {list} | classes: {list} |
 | `port.required` | Required. | Obrigatória. |
 | `connect.title` | Connect {port} ({block}) to… | Conectar {port} ({block}) a… |
@@ -626,8 +626,8 @@ port kind names. Keys live under
 | `connect.adapter` | adapter: masks are dropped | adaptador: as máscaras são descartadas |
 | `connect.done` | Connected {source} to {target}. | {source} conectada a {target}. |
 | `connect.disconnect` | Disconnect | Desconectar |
-| `select.many` | {count} blocks selected | {count} blocks selecionados |
-| `inspector.nothing` | Select a block to change it. | Selecione um block para alterá-lo. |
+| `select.many` | {count} blocks selected | {count} blocos selecionados |
+| `inspector.nothing` | Select a block to change it. | Selecione um bloco para alterá-lo. |
 | `inspector.params` / `output` / `ports` | Params · Output · Ports | Parâmetros · Saída · Portas |
 | `inspector.advanced` | Advanced | Avançado |
 | `inspector.reset` | Reset to default | Voltar ao padrão |
@@ -647,13 +647,13 @@ description in the tooltip (en "boxes with class and score" / pt "caixas com cla
 | `workflow_required_input_missing` | {block}: input “{port}” is not connected. | {block}: a entrada “{port}” não está conectada. |
 | `workflow_kind_mismatch` | {block}: “{port}” gets the wrong kind of data. | {block}: “{port}” recebe um tipo de dado errado. |
 | `workflow_input_already_connected` | {block}: “{port}” has more than one connection. | {block}: “{port}” tem mais de uma conexão. |
-| `workflow_cycle` | These blocks form a loop; a workflow must flow one way. | Estes blocks formam um ciclo; o workflow precisa seguir em um só sentido. |
+| `workflow_cycle` | These blocks form a loop; a workflow must flow one way. | Estes blocos formam um ciclo; o workflow precisa seguir em um só sentido. |
 | `workflow_invalid_params` | {block}: a parameter is not valid. | {block}: um parâmetro não é válido. |
-| `workflow_unknown_block` | {block}: this block is not installed. | {block}: este block não está instalado. |
+| `workflow_unknown_block` | {block}: this block is not installed. | {block}: este bloco não está instalado. |
 | `workflow_unknown_port` | {block}: port “{port}” does not exist. | {block}: a porta “{port}” não existe. |
 | `workflow_unknown_class` | {block}: uses a class that is not in the project. | {block}: usa uma classe que não está no projeto. |
 | `workflow_empty_class_set` | {block}: choose at least one class. | {block}: escolha pelo menos uma classe. |
-| `workflow_class_not_in_upstream` | {block}: filters a class the previous block never finds. | {block}: filtra uma classe que o block anterior nunca encontra. |
+| `workflow_class_not_in_upstream` | {block}: filters a class the previous block never finds. | {block}: filtra uma classe que o bloco anterior nunca encontra. |
 | `workflow_missing_model_version` | {block}: choose a model. | {block}: escolha um modelo. |
 | `workflow_duplicate_connection` | {block}: “{port}” is connected twice to the same output. | {block}: “{port}” está conectada duas vezes à mesma saída. |
 | `workflow_block_limit_exceeded` | {block}: this workflow has more of this block than it may hold. | {block}: este workflow tem mais blocos deste tipo do que o permitido. |
@@ -672,7 +672,7 @@ description in the tooltip (en "boxes with class and score" / pt "caixas com cla
 | `test.run` | Run test | Rodar teste |
 | `test.runAgain` | Run again | Rodar de novo |
 | `test.queued` | Waiting in the {queue} ({ahead} ahead) | Aguardando na {queue} ({ahead} na frente) |
-| `test.progress` | {done} of {total} blocks | {done} de {total} blocks |
+| `test.progress` | {done} of {total} blocks | {done} de {total} blocos |
 | `test.finished` | Finished in {time} | Concluído em {time} |
 | `test.stopped` | Stopped at {block}: {reason} | Parou em {block}: {reason} |
 | `test.outOfDate` | The workflow changed since this test. | O workflow mudou desde este teste. |
