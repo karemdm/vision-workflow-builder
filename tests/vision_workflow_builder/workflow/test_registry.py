@@ -5,7 +5,6 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 from tests.fixtures.workflow.blocks import (
-    Condition,
     FakeDetect,
     NoParams,
     Slice,
@@ -85,6 +84,7 @@ BASE = "/api/v1/projects"
 BUILTIN = [
     "attach_labels@1",
     "class_filter@1",
+    "condition@1",
     "crop@1",
     "input@1",
     "nms@1",
@@ -144,8 +144,7 @@ def test_blocks_run_in_the_engine() -> None:
 def test_skipped_branch_skips_the_blocks() -> None:
     """A false gate on the class filter skips it and everything after it, with typed empty outputs."""
     registry = builtin_registry()
-    for block in (FakeDetect(), Condition()):
-        registry.register(block)
+    registry.register(FakeDetect())
     base = chain()
     workflow = Workflow(
         nodes=(*base.nodes, node("cond", "condition@1", {"classes": ["person"]})),

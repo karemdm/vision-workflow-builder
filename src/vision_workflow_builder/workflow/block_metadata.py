@@ -72,6 +72,7 @@ OVERRIDES: dict[str, MetadataOverride] = {
     "attach_labels": MetadataOverride(icon="tags"),
     "slice": MetadataOverride(icon="grid-3x3"),
     "stitch": MetadataOverride(icon="combine"),
+    "condition": MetadataOverride(icon="split"),
 }
 """Overrides keyed by block type name."""
 

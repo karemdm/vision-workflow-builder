@@ -2,7 +2,6 @@
 
 import pytest
 from tests.fixtures.workflow.blocks import (
-    Condition,
     FakeClassify,
     FakeDetect,
     ImageInput,
@@ -203,7 +202,7 @@ def cascade(gated: bool) -> Workflow:
 def run_cascade(gated: bool) -> dict[str, object]:
     """Execute the cascade on a 1000x700 image and return its outputs."""
     registry = builtin_registry()
-    for block in (ImageInput(), FakeDetect(), FakeClassify(), Condition()):
+    for block in (ImageInput(), FakeDetect(), FakeClassify()):
         registry.register(block)
     workflow = cascade(gated)
     result = execute(
