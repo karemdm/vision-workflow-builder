@@ -110,10 +110,11 @@ describe("snap and freeSpot", () => {
 
   it.each([
     ["is free", { x: 248, y: 2 }, { x: 248, y: 0 }],
-    ["starts on a block", { x: 2, y: 1 }, { x: 144, y: 144 }],
-    ["only overlaps a block's box", { x: 100, y: 100 }, { x: 128, y: 128 }],
-  ])("keeps a spot that %s clear of the other blocks' boxes", (_case, point, spot) => {
-    // NMS at (0, 0) is 240 × 128 units: a new NMS moves down and right by 24 until its box clears that one.
+    ["starts on a block", { x: 2, y: 1 }, { x: 0, y: 144 }],
+    ["only overlaps a block's box", { x: 100, y: 100 }, { x: 104, y: 128 }],
+  ])("keeps a spot that %s clear of the other blocks' boxes, as near as it can", (_case, point, spot) => {
+    // NMS at (0, 0) is 240 × 128 units: a new NMS goes to the nearest 24-unit step whose box clears that one, so it
+    // stays near the wished spot instead of drifting down and right (below wins a tie with above).
     const single = workflowDocument([node("a", "nms@1", { ui: { position: { x: 0, y: 0 } } })]);
     expect(freeSpot(single, CATALOG, point, block())).toEqual(spot);
   });
@@ -172,12 +173,12 @@ describe("addAfter", () => {
   it("places the block to the right and connects the one free compatible pair", () => {
     const result = addAfter(DOC, BLOCKS, block({ type: "class_filter" }), "g");
     expect(result.connected).toBe(true);
-    expect(result.document.nodes.at(-1)?.ui.position).toEqual({ x: 784, y: 144 });
+    expect(result.document.nodes.at(-1)?.ui.position).toEqual({ x: 640, y: 144 });
     expect(result.document.edges.at(-1)).toMatchObject({ source: { node: "g", port: "instances" }, target: { node: result.id, port: "detections" } });
   });
 
   it("leaves the block unconnected without exactly one pair", () => {
     expect(addAfter(DOC, BLOCKS, IMAGE, "n").connected).toBe(false);
-    expect(addAfter(DOC, BLOCKS, IMAGE, "ghost").document.nodes.at(-1)?.ui.position).toEqual({ x: 464, y: 144 });
+    expect(addAfter(DOC, BLOCKS, IMAGE, "ghost").document.nodes.at(-1)?.ui.position).toEqual({ x: 320, y: 120 });
   });
 });

@@ -1,0 +1,71 @@
+import { fireEvent, screen } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
+import { QuickAdd } from "../../src/workflow/QuickAdd";
+import { renderWithProviders } from "../helpers/render";
+import { CATALOG, block } from "../helpers/workflow";
+
+/** The search combobox. */
+const search = () => screen.getByRole("combobox", { name: "Search blocks" });
+
+/** The name of the active result, read from the combobox. */
+const activeName = () => {
+  const id = search().getAttribute("aria-activedescendant") ?? "";
+  return document.getElementById(id)?.querySelector(".wf-palette__name")?.textContent;
+};
+
+describe("QuickAdd", () => {
+  it("is a combobox whose arrows move through the results, grouped by category, and Enter adds the active one", () => {
+    const onAdd = vi.fn();
+    renderWithProviders(<QuickAdd blocks={CATALOG} onAdd={onAdd} />);
+    search().focus();
+    expect(search()).toHaveAttribute("aria-controls", screen.getByRole("listbox", { name: "Blocks" }).id);
+    expect(screen.getByRole("group", { name: "Logic" })).toBeInTheDocument();
+    expect(screen.getAllByRole("option").map((option) => option.getAttribute("aria-selected"))).toEqual(["true", "false", "false"]);
+    expect(activeName()).toBe("Class filter");
+    fireEvent.keyDown(search(), { key: "ArrowDown" });
+    fireEvent.keyDown(search(), { key: "ArrowDown" });
+    expect(activeName()).toBe("Score and size filter");
+    fireEvent.keyDown(search(), { key: "ArrowDown" });
+    expect(activeName()).toBe("Class filter");
+    fireEvent.keyDown(search(), { key: "ArrowUp" });
+    fireEvent.keyDown(search(), { key: "Enter" });
+    expect(onAdd).toHaveBeenCalledWith(CATALOG[2]);
+    expect(search()).toHaveFocus();
+  });
+
+  it("filters as you type, starting again from the first match, and says when nothing matches", () => {
+    const onAdd = vi.fn();
+    renderWithProviders(<QuickAdd blocks={CATALOG} onAdd={onAdd} after="NMS" />);
+    expect(screen.getByText("Add after NMS")).toBeInTheDocument();
+    fireEvent.keyDown(search(), { key: "ArrowDown" });
+    fireEvent.change(search(), { target: { value: "duplicate" } });
+    expect(activeName()).toBe("NMS");
+    fireEvent.change(search(), { target: { value: "zebra" } });
+    expect(screen.getByText("No block matches “zebra”.")).toHaveAttribute("role", "status");
+    expect(search()).toHaveAttribute("aria-expanded", "false");
+    expect(search()).not.toHaveAttribute("aria-activedescendant");
+    fireEvent.keyDown(search(), { key: "Enter" });
+    fireEvent.keyDown(search(), { key: "ArrowDown" });
+    expect(onAdd).not.toHaveBeenCalled();
+  });
+
+  it("adds a clicked result, and a pointer over a result makes it the active one", () => {
+    const onAdd = vi.fn();
+    renderWithProviders(<QuickAdd blocks={CATALOG} onAdd={onAdd} />);
+    const nms = screen.getByRole("option", { name: "NMS" });
+    fireEvent.pointerMove(nms);
+    expect(nms).toHaveAttribute("aria-selected", "true");
+    fireEvent.click(nms);
+    expect(onAdd).toHaveBeenCalledWith(CATALOG[1]);
+  });
+
+  it("shows the whole purpose in the result, with no tooltip, and the GPU reason in its description", () => {
+    renderWithProviders(<QuickAdd blocks={[block({ device: "gpu" })]} onAdd={vi.fn()} />);
+    expect(screen.queryByRole("tooltip", { hidden: true })).toBeNull();
+    const option = screen.getByRole("option", { name: "NMS" });
+    expect(option).toHaveAccessibleDescription(
+      "Removes duplicate boxes of the same object and keeps the one with the highest score. Runs only on a machine with a GPU.",
+    );
+    expect(option).toHaveTextContent("Needs GPU");
+  });
+});

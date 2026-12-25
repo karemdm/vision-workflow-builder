@@ -43,9 +43,23 @@
 }
 
 .topbar__project {
+  min-width: 0;
   font-weight: var(--weight-regular);
   color: var(--text-2);
   border: var(--border-width) solid var(--border);
+}
+
+/* A long project name is cut with an ellipsis, so the top bar never gets wider than a 375 px phone. */
+.topbar__project-name {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.topbar__brand,
+.topbar__chevron,
+.topbar__actions {
+  flex-shrink: 0;
 }
 
 .topbar__project:hover,
@@ -67,6 +81,7 @@
 .topbar__search {
   position: relative;
   flex: 1;
+  min-width: 0;
   display: flex;
   align-items: center;
   max-width: 480px;

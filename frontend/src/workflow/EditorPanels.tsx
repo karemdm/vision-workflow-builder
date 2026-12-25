@@ -6,6 +6,7 @@ import { Dialog } from "../components/Dialog";
 import { IconButton } from "../components/IconButton";
 import { pageHref } from "../navigation/pages";
 import { BlockPalette, type BlockPaletteProps } from "./BlockPalette";
+import { QuickAdd } from "./QuickAdd";
 import { K } from "./nodeText";
 import { PARAMS, withoutView } from "./viewport";
 
@@ -138,9 +139,9 @@ export interface PaletteDialogsProps {
 }
 
 /**
- * The tablet blocks drawer and quick add. Both show the palette and open with the focus in its search, so typing
- * filters at once and Enter adds the first match (screen spec §4.1). Row tooltips open below the rows, so they stay
- * inside the dialog.
+ * The tablet blocks drawer (the palette) and quick add (a combobox over the blocks). Both open with the focus in their
+ * search, so typing filters at once and Enter adds the first match (screen spec §4.1). Quick add opens only in an
+ * editable workflow.
  * @param props - The palette and the open state of each dialog.
  * @returns The two dialogs.
  */
@@ -148,14 +149,14 @@ export function PaletteDialogs(props: PaletteDialogsProps): ReactNode {
   const { palette: paletteProps, drawer, quickAdd, onClose } = props;
   const { t } = useTranslation();
   const search = useRef<HTMLInputElement>(null);
-  const palette = <BlockPalette {...paletteProps} searchRef={search} tooltipPlacement="bottom-start" />;
+  const { onAdd } = paletteProps;
   return (
     <>
       <Dialog open={drawer} onClose={onClose} title={t(`${K}.regions.palette`)} variant="drawer-start" initialFocusRef={search}>
-        {palette}
+        <BlockPalette {...paletteProps} searchRef={search} />
       </Dialog>
-      <Dialog open={quickAdd} onClose={onClose} title={t(`${K}.quickAdd.title`)} initialFocusRef={search}>
-        {palette}
+      <Dialog open={quickAdd && onAdd !== undefined} onClose={onClose} title={t(`${K}.quickAdd.title`)} initialFocusRef={search}>
+        {onAdd !== undefined && <QuickAdd blocks={paletteProps.blocks} onAdd={onAdd} after={paletteProps.after} searchRef={search} />}
       </Dialog>
     </>
   );

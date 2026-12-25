@@ -96,12 +96,24 @@ describe("WorkflowEditor editing", () => {
     expect(titles().filter((title) => title === "NMS")).toHaveLength(2);
   });
 
+  it("adds after the selected block and moves the focus to the new block, so Delete removes the new one", async () => {
+    renderEditor(3, "desktop");
+    await screen.findByText("NMS", { selector: ".wf-node__title" });
+    fireEvent.click(screen.getByRole("group", { name: "NMS", hidden: true }));
+    expect(await screen.findByText("Add after NMS")).toBeInTheDocument();
+    fireEvent.click(within(screen.getByRole("navigation", { name: "Blocks" })).getByRole("button", { name: /^NMS/ }));
+    await waitFor(() => expect(document.activeElement).toHaveAttribute("data-id", "nms"));
+    fireEvent.keyDown(document.activeElement as HTMLElement, { key: "Delete" });
+    await waitFor(() => expect(titles().filter((title) => title === "NMS")).toHaveLength(1));
+    expect(document.querySelector(".react-flow__node[data-id='n']")).not.toBeNull();
+  });
+
   it("opens quick add in its search, where typing and Enter add the first match, and the shortcuts with ?", async () => {
     renderEditor(3, "desktop");
     const canvas = await screen.findByRole("application", { name: "Workflow canvas" });
     fireEvent.keyDown(canvas, { key: "/", code: "Slash" });
     const quickAdd = screen.getByRole("dialog", { name: "Add a block" });
-    const search = within(quickAdd).getByRole("searchbox");
+    const search = within(quickAdd).getByRole("combobox", { name: "Search blocks" });
     await waitFor(() => expect(document.activeElement).toBe(search));
     fireEvent.change(search, { target: { value: "class filter" } });
     fireEvent.keyDown(search, { key: "Enter" });

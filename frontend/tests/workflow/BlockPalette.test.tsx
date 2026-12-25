@@ -49,12 +49,9 @@ describe("BlockPalette", () => {
     expect(search).toHaveFocus();
   });
 
-  it.each([
-    [undefined, "tooltip--right"],
-    ["bottom-start" as const, "tooltip--bottom-start"],
-  ])("opens row tooltips at %s", (placement, className) => {
-    renderWithProviders(<BlockPalette blocks={CATALOG} tooltipPlacement={placement} />);
-    expect(screen.getAllByRole("tooltip", { hidden: true })[0]).toHaveClass(className);
+  it("opens row tooltips below the rows, never beside them where the side panel would clip them", () => {
+    renderWithProviders(<BlockPalette blocks={CATALOG} />);
+    expect(screen.getAllByRole("tooltip", { hidden: true }).map((tooltip) => tooltip.className)).toEqual(Array.from(CATALOG, () => "tooltip tooltip--bottom-start"));
   });
 
   it("marks a block that needs a GPU", () => {

@@ -5,7 +5,7 @@ import { SRC_ROOT, readText } from "../helpers/files";
 /** The editing styles of the workflow editor. */
 const edit = readText(SRC_ROOT, "styles/workflow-edit.css");
 
-describe("workflow editor styles (design review of #93)", () => {
+describe("workflow editor styles (design reviews of #93 and #98)", () => {
   it.each([
     ["Shift+click on the canvas never selects page text", /\.wf-canvas \{\s*user-select: none;/],
     ["a More menu item opened by a mouse click shows its focus", /\.wf-more__item:hover,\s*\.wf-more__item:focus \{\s*background: var\(--bg-hover\);/],
@@ -14,7 +14,14 @@ describe("workflow editor styles (design review of #93)", () => {
     expect(edit).toMatch(pattern);
   });
 
-  it("gives the wide dialog (keyboard shortcuts) a token width", () => {
-    expect(readText(SRC_ROOT, "styles/dialog.css")).toMatch(/\.dialog--wide \{\s*width: min\(100%, var\(--measure\)\);/);
+  it("gives the wide dialog (keyboard shortcuts) a wide token width, wider than a plain dialog", () => {
+    expect(readText(SRC_ROOT, "styles/dialog.css")).toMatch(/\.dialog--wide \{\s*width: min\(100%, var\(--dialog-w-wide\)\);/);
+    const tokens = readText(SRC_ROOT, "styles/tokens.css");
+    const width = (name: string) => Number(new RegExp(`--${name}: (\\d+)px;`).exec(tokens)?.[1]);
+    expect(width("dialog-w-wide")).toBeGreaterThanOrEqual(width("dialog-w") + 160);
+  });
+
+  it("drops the native button look of a button styled as a link (the Show the others toggle)", () => {
+    expect(readText(SRC_ROOT, "styles/base.css")).toMatch(/\.link \{[^}]*padding: 0;\s*background: none;\s*border: 0;\s*font: inherit;/);
   });
 });

@@ -49,7 +49,7 @@
 }
 
 .dialog--wide {
-  width: min(100%, var(--measure));
+  width: min(100%, var(--dialog-w-wide));
 }
 
 .dialog--sheet {

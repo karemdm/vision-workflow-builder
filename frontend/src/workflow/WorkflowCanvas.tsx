@@ -1,4 +1,4 @@
-import { useId, useMemo, useRef, useState, type DragEvent, type KeyboardEvent, type ReactNode } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type DragEvent, type KeyboardEvent, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import {
   Background,
@@ -99,6 +99,22 @@ function useFlowState(editor: GraphEditor) {
 }
 
 /**
+ * Fits the view after each Tidy up (from the toolbar, the More menu or Shift+L), so no block ends up off screen or
+ * under the zoom control. The runs before the canvas opened are left alone (the URL keeps that view).
+ * @param tidyRuns - How many times Tidy up ran.
+ */
+function useFitAfterTidy(tidyRuns: number): void {
+  const flow = useReactFlow();
+  const seen = useRef(tidyRuns);
+  useEffect(() => {
+    if (tidyRuns !== seen.current) {
+      seen.current = tidyRuns;
+      void flow.fitView(FIT_OPTIONS);
+    }
+  }, [tidyRuns, flow]);
+}
+
+/**
  * The keys and drops of the canvas: the walk through ports, the view shortcuts, the editing shortcuts, and palette
  * rows dropped onto it.
  * @param props - The editor and the add callbacks.
@@ -177,6 +193,7 @@ export function WorkflowCanvas(props: WorkflowCanvasProps): ReactNode {
   const { readOnly } = editor;
   const { nodes, edges, onNodesChange, onEdgesChange } = useFlowState(editor);
   const { onKeyDown, onDragOver, onDrop } = useCanvasInput(props);
+  useFitAfterTidy(editor.tidyRuns);
   const [hint, setHint] = useState<"unseen" | "shown" | "seen">("unseen");
 
   // React Flow's wrapper is the canvas widget (it has role="application"): it takes the focus, the name and the keys.

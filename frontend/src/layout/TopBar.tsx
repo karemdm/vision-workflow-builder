@@ -4,6 +4,7 @@ import { Link } from "react-router";
 import { ChevronsUpDown, ScanEye, Search } from "lucide-react";
 import { useToast } from "../components/ToastContext";
 import { useProjectId } from "../navigation/useProjectId";
+import { useProject } from "../projects/useProjects";
 import { ActivityButton } from "./ActivityButton";
 import { AppMenu } from "./AppMenu";
 
@@ -14,7 +15,8 @@ export interface TopBarProps {
 }
 
 /**
- * The top bar: brand, project switcher (placeholder), search, Activity with its badge and the app menu.
+ * The top bar: brand, project switcher (placeholder, named after the open project; the id until its name loads),
+ * search, Activity with its badge and the app menu.
  * @param props - The count of activities needing attention and the handler that opens the Activity drawer.
  * @returns The banner.
  */
@@ -22,6 +24,7 @@ export function TopBar({ activeCount, onOpenActivity }: TopBarProps): ReactNode 
   const { t } = useTranslation();
   const { showToast } = useToast();
   const projectId = useProjectId();
+  const projectName = useProject(projectId ?? "").data?.name;
   const searchId = useId();
   const onSearch = (event: SyntheticEvent<HTMLFormElement>): void => {
     event.preventDefault();
@@ -35,7 +38,7 @@ export function TopBar({ activeCount, onOpenActivity }: TopBarProps): ReactNode 
       </Link>
       <Link to="/" className="topbar__project" aria-label={t("topbar.switchProject")}>
         <span className="topbar__project-name">
-          {projectId === undefined ? t("topbar.allProjects") : projectId}
+          {projectId === undefined ? t("topbar.allProjects") : (projectName ?? projectId)}
         </span>
         <ChevronsUpDown aria-hidden="true" className="topbar__chevron" />
       </Link>

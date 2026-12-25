@@ -51,7 +51,7 @@ describe("TasksPage", () => {
     installFakeApi(api([task()], { next_cursor: "c3", total: 30 }));
     await renderPage("/p/demo/data?cursor=c2");
     await screen.findByRole("row", { name: /Site photos/ });
-    expect(requests[0]?.url.search).toBe("?limit=12&cursor=c2");
+    expect(requests.find((request) => request.url.pathname.endsWith("/tasks"))?.url.search).toBe("?limit=12&cursor=c2");
     expect(screen.getByRole("link", { name: "Next page" })).toHaveAttribute("href", "/p/demo/data?cursor=c3");
   });
 

@@ -2,6 +2,7 @@ import { act, fireEvent, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { BLOCK_DRAG_TYPE } from "../../src/workflow/BlockPalette";
 import { lastEditor, renderCanvas } from "../helpers/flow";
+import { CHAIN, workflowDocument } from "../helpers/workflow";
 
 /** The canvas widget. */
 const canvas = () => screen.getByRole("application", { name: "Workflow canvas" });
@@ -28,8 +29,9 @@ describe("WorkflowCanvas", () => {
     ]);
   });
 
-  it("tabs through the blocks in run order, then the connections, then the zoom control", async () => {
-    renderCanvas();
+  it("tabs through the blocks in run order, then the connections in run order, then the zoom control", async () => {
+    // The document lists the connections out of run order.
+    renderCanvas(workflowDocument(CHAIN.nodes, [...CHAIN.edges].reverse()));
     await screen.findByText("NMS", { selector: ".wf-node__title" });
     const tab = (shiftKey = false) => {
       fireEvent.keyDown(document.activeElement as HTMLElement, { key: "Tab", shiftKey });
@@ -163,6 +165,14 @@ describe("WorkflowCanvas editing", () => {
     fireEvent.keyDown(node, { key: "ArrowDown" });
     await waitFor(() => expect(lastEditor.current?.announcement).toBe("Moved 1 block."));
     expect(document.querySelector("[aria-live='assertive']")?.textContent).toBe("");
+  });
+
+  it("fits the view after Tidy up, so no block is left off screen or under the zoom control", async () => {
+    renderCanvas(undefined, { editable: true, path: "/?zoom=1.5&x=100&y=50" });
+    await screen.findByText("NMS", { selector: ".wf-node__title" });
+    await waitFor(() => expect(zoomText()).toBe("150%"));
+    fireEvent.keyDown(canvas(), { key: "L", code: "KeyL", shiftKey: true });
+    await waitFor(() => expect(zoomText()).not.toBe("150%"));
   });
 
   it("leaves the editing keys alone while read-only", async () => {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { clampZoom, parseVersion, parseView, viewOf, withView, withoutView, zoomPercent } from "../../src/workflow/viewport";
+import { clampZoom, containsRect, parseVersion, parseView, viewOf, withView, withoutView, zoomPercent } from "../../src/workflow/viewport";
 
 describe("clampZoom", () => {
   it.each([
@@ -58,5 +58,17 @@ describe("zoomPercent", () => {
     ["pt", "125%"],
   ])("formats the zoom in %s", (language, text) => {
     expect(zoomPercent(1.25, language).replace(/\s/g, "")).toBe(text);
+  });
+});
+
+describe("containsRect", () => {
+  const view = { x: 0, y: 0, width: 800, height: 600 };
+  it.each([
+    [{ x: 0, y: 0, width: 240, height: 128 }, true],
+    [{ x: 600, y: 0, width: 240, height: 128 }, false],
+    [{ x: 0, y: -8, width: 240, height: 128 }, false],
+    [{ x: 100, y: 500, width: 240, height: 128 }, false],
+  ])("tells whether %j lies wholly in the view (%s)", (box, inside) => {
+    expect(containsRect(view, box)).toBe(inside);
   });
 });
