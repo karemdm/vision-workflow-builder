@@ -15,11 +15,12 @@ import { BlockNode, type BlockFlowNode } from "./BlockNode";
 import { BLOCK_DRAG_TYPE } from "./BlockPalette";
 import { REGION_ATTRIBUTE, canvasShortcut, editShortcut, focusBlock, moveInCanvas, moveInNode } from "./editorKeys";
 import { mergeNodes, toFlowEdges, toFlowNodes } from "./flowElements";
-import { GRID, type Point } from "./graphEdit";
+import { NODE_WIDTH, nodeHeight } from "./graphModel";
+import { GRID, boundingBox, type Point } from "./placement";
 import { K } from "./nodeText";
 import { NO_SELECTION, type GraphEditor } from "./useGraphEditor";
 import { useViewInUrl } from "./useViewInUrl";
-import { MAX_ZOOM, MIN_ZOOM } from "./viewport";
+import { MAX_ZOOM, MIN_ZOOM, revealRect } from "./viewport";
 import { FIT_OPTIONS, ZoomControls } from "./ZoomControls";
 
 /** Node types of the canvas. */
@@ -153,13 +154,29 @@ function useKeyboardHint(): KeyboardHint {
 }
 
 /**
+ * Pans the canvas so some blocks are all in view, when they are not (the copies of Ctrl+D).
+ * @param flow - The React Flow instance.
+ * @param element - The element the canvas fills.
+ * @param ids - The node ids.
+ */
+function revealNodes(flow: ReturnType<typeof useReactFlow<BlockFlowNode>>, element: HTMLElement, ids: readonly string[]): void {
+  const boxes = ids.flatMap((id) => {
+    const node = flow.getNode(id);
+    return node === undefined ? [] : [{ ...node.position, width: NODE_WIDTH, height: nodeHeight(node.data.view) }];
+  });
+  if (boxes.length > 0) {
+    revealRect(flow, element, boundingBox(boxes));
+  }
+}
+
+/**
  * The keys and drops of the canvas: the walk through ports, the view shortcuts, the editing shortcuts, and palette
  * rows dropped onto it.
  * @param props - The editor and the add callbacks.
  * @returns The key and drag handlers.
  */
 function useCanvasInput({ editor, onQuickAdd, onDropBlock }: WorkflowCanvasProps) {
-  const flow = useReactFlow();
+  const flow = useReactFlow<BlockFlowNode>();
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>): void => {
     if (moveInNode(event) || moveInCanvas(event, editor.graph.nodes.map((node) => node.id))) {
       return;
@@ -176,7 +193,7 @@ function useCanvasInput({ editor, onQuickAdd, onDropBlock }: WorkflowCanvasProps
     });
     if (!handled) {
       // Deleting removes the focused block or connection: focus moves to the canvas so the place and Ctrl+Z stay.
-      // Duplicating moves the focus to the first copy, which is the one selected.
+      // Duplicating moves the focus to the first copy, which is the one selected, and pans the copies into view.
       const canvas = event.currentTarget;
       editShortcut(event, {
         deleteSelection: () => {
@@ -184,9 +201,10 @@ function useCanvasInput({ editor, onQuickAdd, onDropBlock }: WorkflowCanvasProps
           canvas.focus();
         },
         duplicate: () => {
-          const [first] = editor.duplicateSelection();
+          const copies = editor.duplicateSelection();
+          const [first] = copies;
           if (first !== undefined) {
-            focusBlock(canvas, first);
+            focusBlock(canvas, first, () => revealNodes(flow, canvas, copies));
           }
         },
         selectAll: editor.selectAll,

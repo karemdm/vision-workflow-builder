@@ -1,5 +1,6 @@
 import { Graph, layout } from "@dagrejs/dagre";
-import { moveNodes, snap, type Point } from "./graphEdit";
+import { moveNodes } from "./graphEdit";
+import { snap, type Point } from "./placement";
 import { LAYER_GAP, NODE_WIDTH, ROW_GAP, buildGraph, nodeHeight, savedPosition } from "./graphModel";
 import type { BlockType, WorkflowDocument } from "./workflowApi";
 

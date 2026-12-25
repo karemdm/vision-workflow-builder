@@ -295,7 +295,7 @@ The test also appears in the Activity drawer as an interactive-priority activity
 | Way | How |
 |---|---|
 | Drag from the palette | Drag a palette row onto the canvas; a ghost node follows; drop places it at the pointer (snapped to an 8 px grid). |
-| Click / Enter in the palette | Adds the block at the centre of the view, offset by 24 px if the spot is taken, selects it and opens the inspector. |
+| Click / Enter in the palette | Adds the block at the centre of the view, moved to the nearest spot on a 24 px grid if the spot is taken, selects it and opens the inspector. A new block always keeps one grid step (24 px) from every other block, never flush against one. |
 | Quick add (`/` or `A`) | Opens a command-style search (combobox + listbox) over all blocks with category and one-line purpose; Enter adds. Only the result list scrolls (Up on the first result wraps to the last), so the focused search always stays in view. |
 | Add after (selected block) | With one block selected, the palette and quick add show "Add after Detect": the new block is placed to the right and **connected automatically when exactly one compatible port pair exists**; otherwise it is added unconnected and the connect list (§4.2) opens. Pattern from Node-RED quick-add. |
 | Drop a wire on empty canvas | Releasing a connection drag on empty canvas opens quick add filtered to blocks with a compatible input; the chosen block is connected. |
@@ -703,7 +703,7 @@ shortcuts work only when focus is in the canvas (WCAG 2.1.4), never inside text 
 | Delete / Backspace | Delete selection | canvas |
 | Ctrl/⌘+A | Select all blocks | canvas |
 | Ctrl/⌘+Z · Ctrl/⌘+Shift+Z · Ctrl+Y | Undo · redo · redo | editor |
-| Ctrl/⌘+D | Duplicate selection (new ids, no edges to outside) | canvas |
+| Ctrl/⌘+D | Duplicate selection (new ids, no edges to outside); the copies keep their layout, go to the nearest free spot 24 px clear of every block (never over the originals) and are panned into view | canvas |
 | `+` / `-` / `0` / `1` | Zoom in / out / 100 % / fit | canvas |
 | Shift+L | Tidy up | canvas |
 | Ctrl/⌘+S | Save version (opens the dialog) | editor (overrides the browser) |

@@ -14,8 +14,8 @@ import {
   removeElements,
   type ConnectCheck,
   type ConnectOption,
-  type Point,
 } from "./graphEdit";
+import type { Point } from "./placement";
 import { buildGraph, savedPosition, type GraphView } from "./graphModel";
 import { K, copyLabels, linkText, titlesOf } from "./nodeText";
 import { needsLayout, tidyLayout } from "./tidyLayout";
@@ -216,7 +216,7 @@ function selectionEdits(context: EditContext): Pick<GraphEditor, "deleteSelectio
       if (selection.nodes.size === 0) {
         return [];
       }
-      const result = duplicateNodes(document, selection.nodes, copyLabels(graph.nodes, selection.nodes, t));
+      const result = duplicateNodes(document, blocks, selection.nodes, copyLabels(graph.nodes, selection.nodes, t));
       const count = result.ids.length;
       if (!edit(() => result.document, { kind: "duplicate", values: { count } }, t(`${K}.announce.duplicated`, { count }))) {
         return [];

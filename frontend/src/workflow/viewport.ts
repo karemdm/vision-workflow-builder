@@ -1,3 +1,5 @@
+import type { ReactFlowInstance } from "@xyflow/react";
+
 /** Smallest zoom (25 %, screen spec §2.1). */
 export const MIN_ZOOM = 0.25;
 
@@ -43,6 +45,23 @@ export interface Rect {
  */
 export function containsRect(outer: Rect, inner: Rect): boolean {
   return inner.x >= outer.x && inner.y >= outer.y && inner.x + inner.width <= outer.x + outer.width && inner.y + inner.height <= outer.y + outer.height;
+}
+
+/**
+ * Pans the canvas so a rectangle is in view, when it is not (a new block or a copy may land off screen when its spot
+ * is taken). The zoom stays.
+ * @param flow - The React Flow instance.
+ * @param element - The element the canvas fills.
+ * @param rect - The rectangle to show, in canvas units.
+ */
+export function revealRect(flow: Pick<ReactFlowInstance, "screenToFlowPosition" | "setCenter" | "getZoom">, element: HTMLElement, rect: Rect): void {
+  const box = element.getBoundingClientRect();
+  const start = flow.screenToFlowPosition({ x: box.left, y: box.top });
+  const end = flow.screenToFlowPosition({ x: box.right, y: box.bottom });
+  const view = { x: start.x, y: start.y, width: end.x - start.x, height: end.y - start.y };
+  if (!containsRect(view, rect)) {
+    void flow.setCenter(rect.x + rect.width / 2, rect.y + rect.height / 2, { zoom: flow.getZoom() });
+  }
 }
 
 /**
