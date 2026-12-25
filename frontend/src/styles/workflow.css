@@ -97,6 +97,12 @@
   border-radius: var(--radius-md);
 }
 
+.wf-banner__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
 .wf-banner__icon {
   flex: none;
   width: var(--icon-md);

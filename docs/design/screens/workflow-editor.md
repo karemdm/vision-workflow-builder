@@ -153,16 +153,22 @@ page-size `EmptyState`:
   the wizard (`projects/TemplateCard.tsx`, reused as is), Cancel · **Use template**. The template
   becomes an unsaved draft on the canvas (laid out by Tidy up), the palette and inspector appear,
   and a toast says "Template added. Check the blocks, then save the first version."
-- **Start with a blank canvas** (link-style button) adds one *Image* input block and opens the
-  palette, so the first step is visible ("Add the next block").
+- **Start with a blank canvas** (link-style button) adds an *Image* input block connected to an *Output*
+  block (decision for 63c, issue #63), not a lone input, so a newcomer cannot save a version 1 that produces
+  nothing; it opens the palette, so the next step is visible ("Add the next block").
 - Palette and inspector are hidden while empty, so the screen has one decision.
 
-**How the first version is made** (proposal, issue #112; lands with the save flow of #63c): the template or the
-blank canvas is an unsaved draft of "version 0" (the local draft of §3.5 keeps it, with no base version). The
-toolbar shows "Draft (not saved)" and **Save version** opens the §3.8 dialog titled "Save version 1"; the request
-carries no `base_number`, and if another tab saved version 1 meanwhile the server answers
-`workflow_version_conflict` and the §3.9 dialog offers "Save as version 2". After the 201 the editor reloads as
-version 1 (latest). Until #63c ships, the empty state has no actions and says so: "This project has no workflow yet.
+**How the first version is made** (issue #112, with the "Decisions for 63c" of issue #63; lands with the save flow
+of #63c): the template or the blank canvas is an unsaved draft with no version. The editor never shows "version 0":
+the version picker and the Versions tab say "Draft (not saved) · no version yet" (`toolbar.draftNoVersion`; pt
+"Rascunho (não salvo) · ainda sem versão"), and the local draft of §3.5 keeps it with no base version (its restore
+banner has a no-base variant). **Save version** (or Ctrl/⌘+S) opens the §3.8 dialog titled "Save version 1"; when
+the workflow has no Output block the dialog warns about it. The request carries no `base_number`, and if another tab
+saved version 1 meanwhile the server answers `409 workflow_version_conflict` with `latest_number` and the §3.9 dialog
+offers "Save as version 2" (saving the same document as the latest answers 200). After the 201 the editor reloads as
+version 1 (latest). A template with a Detect block and no model lists "Choose a model" in the issues, with a link to
+Models, and its toast says what is left; whether the new-project wizard saves version 1 itself when the template is
+valid is decided with #66. Importing a workflow file (JSON) can come later. Until #63c ships, the empty state has no actions and says so: "This project has no workflow yet.
 Creating its first version in the editor is not available yet." (`empty.pending`; pt "Este projeto ainda não tem
 workflow. Ainda não é possível criar a primeira versão no editor.").
 
@@ -196,21 +202,30 @@ list view and test on a sample keep working (testing an older version is useful)
 
 ### 3.5 Unsaved changes, local draft and the leave guard
 
-- Every edit updates a **local draft** in `localStorage`, key `vwb.workflowDraft.<projectId>`, with
-  the base version number and the time (adapt `projects/wizardDraft.ts` / `useWizardDraft.ts`).
-  The toolbar shows "● Unsaved changes" and, after the write, "Draft kept on this device 10:42"
-  as its tooltip/description. (01-product §3.4 calls this "autosave"; it is a device draft, not a
-  server version.)
+- Every edit updates a **local draft** in `localStorage`, key `vwb.workflowDraft.<projectId>` (one draft per
+  project), with the base version number (`null` when the project has no version yet) and the time (adapted from
+  `projects/wizardDraft.ts` / `useWizardDraft.ts`). It is written 300 ms after the last edit, and at once when the
+  editor closes or the page is hidden (`pagehide`), so a reload never drops unsaved edits (issue #112 item 10).
+  Read-only views neither offer nor write a draft. A stored draft that is not JSON, has another shape or format, or
+  is longer than 2 M characters is removed without a message; a full or blocked storage keeps the edits in memory and
+  the editor works on. The toolbar shows "● Unsaved changes" and, after the write, "Draft kept on this device 10:42"
+  as its tooltip/description (lands with the save toolbar of #63c). (01-product §3.4 calls this "autosave"; it is a
+  device draft, not a server version.)
 - On load, if a draft exists for this project: banner "You have unsaved changes from 10:42 (based on
-  version 3)." **Restore** · Discard. If its base is older than the latest version, the banner adds
+  version 3)." **Restore** · Discard. With no base version: "You have unsaved changes from 10:42 (no version saved
+  yet)." If its base is older than the latest version (or it has none and a version exists), the banner adds
   "Version 4 was saved since." Restore keeps base v3 (no automatic merge onto v4) and saving then
-  goes through the conflict flow (§3.9).
-- **Leave guard**: leaving the route (sidebar, tab, Back, closing the window) with unsaved changes
-  opens the existing `projects/LeaveDialog.tsx` via `useLeaveGuard`: "Leave the editor? Your changes
-  are kept on this device and you can restore them later." Cancel · **Leave**. Because the draft is
-  kept, the guard is informative, not a data-loss warning; `beforeunload` is set only while a save
-  is in flight.
-- The draft is deleted after a successful save, after Discard, and when it equals the base version.
+  goes through the conflict flow (§3.9). Restore is one step of the undo history ("restore the unsaved changes").
+  Until Restore or Discard, new edits are not written, so the offered draft is never overwritten; the time shows the
+  date too when the draft is from another day. A draft equal to the open version is removed instead of offered.
+- **Leave guard**: leaving the editor's route (sidebar, another page, Back) with unsaved changes opens a dialog
+  (adapted from `projects/useLeaveGuard.ts`): "Leave the editor? Your changes are kept on this device and you can
+  restore them later." Cancel · **Leave**. A change of the query alone (view, zoom, version picker) does not ask:
+  the draft is written when the editor closes. Reloading or closing the tab with unsaved changes gets the browser's
+  own `beforeunload` question (its text cannot be changed), and so does a save in flight. Because the draft is kept,
+  the guard is informative, not a data-loss warning.
+- The draft is deleted after a successful save, after Discard, and when the edits are undone back to the base
+  version.
 
 ### 3.6 Validating (live)
 
@@ -914,6 +929,7 @@ port kind names. Keys live under
 | `toolbar.version` | Version {number} | Versão {number} |
 | `toolbar.versionLatest` | Version {number} (latest) | Versão {number} (mais recente) |
 | `toolbar.draft` | Draft (not saved) | Rascunho (não salvo) |
+| `toolbar.draftNoVersion` | Draft (not saved) · no version yet | Rascunho (não salvo) · ainda sem versão |
 | `toolbar.unsaved` | Unsaved changes | Alterações não salvas |
 | `toolbar.saved` | Saved | Salvo |
 | `toolbar.draftKept` | Draft kept on this device at {time} | Rascunho guardado neste dispositivo às {time} |
@@ -965,9 +981,11 @@ port kind names. Keys live under
 | `readOnly.phone` | Open on a larger screen to edit this workflow. | Abra em uma tela maior para editar este workflow. |
 | `readOnly.announce` | This workflow is read-only. | Este workflow é somente leitura. |
 | `draft.restorePrompt` | You have unsaved changes from {time} (based on version {number}). | Você tem alterações não salvas de {time} (baseadas na versão {number}). |
+| `draft.restorePromptNoBase` | You have unsaved changes from {time} (no version saved yet). | Você tem alterações não salvas de {time} (ainda sem versão). |
 | `draft.newerSaved` | Version {latest} was saved since. | A versão {latest} foi salva depois disso. |
 | `draft.restore` | Restore | Restaurar |
 | `draft.discard` | Discard | Descartar |
+| `draft.restored` | Restored the unsaved changes. | Alterações não salvas restauradas. |
 | `leave.title` | Leave the editor? | Sair do editor? |
 | `leave.body` | Your changes are kept on this device and you can restore them later. | Suas alterações ficam guardadas neste dispositivo e você pode restaurá-las depois. |
 | `leave.confirm` | Leave | Sair |

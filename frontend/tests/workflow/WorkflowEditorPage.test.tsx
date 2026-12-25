@@ -71,8 +71,11 @@ describe("WorkflowEditorPage", () => {
     await screen.findByText("NMS", { selector: ".wf-node__title" });
     fireEvent.click(within(screen.getByRole("navigation", { name: "Blocks" })).getByRole("button", { name: /^NMS/ }));
     expect(await screen.findByRole("button", { name: "Undo: add NMS" })).toBeInTheDocument();
+    // The unsaved edit is kept on this device for project demo; leaving asks first.
     await act(() => router.navigate("/p/other/workflow"));
+    fireEvent.click(within(screen.getByRole("dialog", { name: "Leave the editor?" })).getByRole("button", { name: "Leave" }));
     expect(await screen.findByRole("button", { name: "Nothing to undo" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Restore" })).toBeNull();
     expect(document.querySelectorAll(".wf-node__title")).toHaveLength(3);
   });
 });
