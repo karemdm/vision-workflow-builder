@@ -157,6 +157,15 @@ page-size `EmptyState`:
   palette, so the first step is visible ("Add the next block").
 - Palette and inspector are hidden while empty, so the screen has one decision.
 
+**How the first version is made** (proposal, issue #112; lands with the save flow of #63c): the template or the
+blank canvas is an unsaved draft of "version 0" (the local draft of §3.5 keeps it, with no base version). The
+toolbar shows "Draft (not saved)" and **Save version** opens the §3.8 dialog titled "Save version 1"; the request
+carries no `base_number`, and if another tab saved version 1 meanwhile the server answers
+`workflow_version_conflict` and the §3.9 dialog offers "Save as version 2". After the 201 the editor reloads as
+version 1 (latest). Until #63c ships, the empty state has no actions and says so: "This project has no workflow yet.
+Creating its first version in the editor is not available yet." (`empty.pending`; pt "Este projeto ainda não tem
+workflow. Ainda não é possível criar a primeira versão no editor.").
+
 ### 3.2 Loading
 
 Toolbar skeleton (version picker and buttons as grey bars), palette skeleton (6 rows), canvas
@@ -779,7 +788,7 @@ Each PR is small, merged at once; fixes go in the next one.
 
 | Issue | Content | Needs from backend |
 |---|---|---|
-| **#62** Read-only canvas + palette | Route and layout regions (desktop, tablet overlays, phone list); load latest or `?v=`; nodes, ports (shape, colour, name), edges; version badge; zoom/pan/fit with URL state; Tab order of nodes; list view (read-only); palette by category with search (display and tooltips only, adding is #63); version picker (read-only, opens `?v=`); loading, load error, empty state without actions ("No workflow yet. The editor arrives in the next update."), read-only banners; light/dark/pt/en; new tokens | **Block catalog endpoint** (`GET /api/v1/blocks`: ref, category, ports with kind and required, params JSON Schema, i18n keys, icon, device) — none exists today |
+| **#62** Read-only canvas + palette | Route and layout regions (desktop, tablet overlays, phone list); load latest or `?v=`; nodes, ports (shape, colour, name), edges; version badge; zoom/pan/fit with URL state; Tab order of nodes; list view (read-only); palette by category with search (display and tooltips only, adding is #63); version picker (read-only, opens `?v=`); loading, load error, empty state without actions (`empty.pending`, see §3.1), read-only banners; light/dark/pt/en; new tokens | **Block catalog endpoint** (`GET /api/v1/blocks`: ref, category, ports with kind and required, params JSON Schema, i18n keys, icon, device) — none exists today |
 | **#63** Edit + save | Add (drag, click, quick add, add after), connect (drag with highlighting and the keyboard/touch list), delete, multi-select, move, undo/redo, tidy up, duplicate; inspector form from the schema; live validation and issues on nodes/edges/ports/list with Show me; local draft, restore banner, leave guard; save dialog, 200/201, archived; conflict; empty state with templates; editable list view; shortcuts dialog | `base_number` on save and `workflow_version_conflict` (Q3) |
 | **#64** Test on a sample | Bottom-panel strip, item picker, run/cancel, node statuses and thumbnails, Output tab, out-of-date marking, Activity entry, `/workflow/test` opening the editor | An endpoint that runs the current (possibly unsaved, valid) document on one item as an interactive activity and returns per-block status, time and a thumbnail (Q4) |
 

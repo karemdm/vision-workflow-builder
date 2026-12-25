@@ -9,7 +9,7 @@ describe("workflow routes", () => {
     expect(WORKFLOW_ROUTES.map((route) => route.path)).toEqual(["workflow"]);
     installWorkflowApi();
     const english = await renderPage("/p/demo/workflow");
-    expect(await screen.findByText("No workflow yet. The editor arrives in the next update.")).toBeInTheDocument();
+    expect(await screen.findByText("This project has no workflow yet. Creating its first version in the editor is not available yet.")).toBeInTheDocument();
     english.unmount();
     await renderPage("/p/demo/workflow", { language: "pt" });
     expect(screen.getByRole("heading", { level: 1, name: "Workflow" })).toBeInTheDocument();

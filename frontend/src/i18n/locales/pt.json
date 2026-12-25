@@ -836,7 +836,7 @@
       "defaults": "Todos os parâmetros estão no valor padrão."
     },
     "empty": {
-      "pending": "Ainda não há workflow. O editor chega na próxima atualização."
+      "pending": "Este projeto ainda não tem workflow. Ainda não é possível criar a primeira versão no editor."
     },
     "loading": "Carregando o workflow…",
     "loadingSlow": "Está demorando mais que o normal.",

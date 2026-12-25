@@ -42,7 +42,7 @@ describe("WorkflowEditorPage", () => {
   it("says when the project has no workflow yet", async () => {
     installWorkflowApi();
     await renderPage("/p/demo/workflow", { language: "pt" });
-    expect(await screen.findByText("Ainda não há workflow. O editor chega na próxima atualização.")).toBeInTheDocument();
+    expect(await screen.findByText("Este projeto ainda não tem workflow. Ainda não é possível criar a primeira versão no editor.")).toBeInTheDocument();
   });
 
   it("explains a missing version and tries again", async () => {
