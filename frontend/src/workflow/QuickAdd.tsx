@@ -9,7 +9,10 @@ import type { BlockType } from "./workflowApi";
 /** Props of {@link QuickAdd}. */
 export interface QuickAddProps {
   blocks: readonly BlockType[];
-  /** Adds a block (Enter on the active result, or a click). */
+  /**
+   * Adds a block (Enter on the active result, or a click). Enter on a disabled result is handed over too, so the
+   * editor refuses it and says why (as the palette does); a click on one does nothing.
+   */
   onAdd: (block: BlockType) => void;
   /** Title of the only selected block: quick add then says "Add after {block}". */
   after?: string;
@@ -86,18 +89,21 @@ function useScrolledIntoView(id: string | undefined): void {
 /**
  * Quick add (screen spec §4.1, opened with `/` or `A`): a command-style search over every block (combobox + listbox).
  * The focus stays in the search; Up and Down move through the results, grouped by category, and Enter adds the
- * active one (the first match by default). With one block selected it says the new block goes after it.
+ * active one (by default the first match the workflow can still take). With one block selected it says the new
+ * block goes after it.
  * @param props - The block catalog, the add handler, the selected block and the search ref.
  * @returns The search and its results.
  */
 export function QuickAdd({ blocks, onAdd, after, searchRef, full }: QuickAddProps): ReactNode {
   const { t } = useTranslation();
   const [query, setQuery] = useState("");
-  const [active, setActive] = useState(0);
+  // -1: no result picked yet, so the first one the workflow can still take is active.
+  const [active, setActive] = useState(-1);
   const id = useId();
   const groups = searchCatalog(blocks, query, t);
   const results = groups.flatMap((group) => group.blocks);
-  const current = results[Math.min(active, results.length - 1)];
+  const firstEnabled = Math.max(0, results.findIndex((block) => full?.has(block.ref) !== true));
+  const current = results[active < 0 ? firstEnabled : Math.min(active, results.length - 1)];
   const optionId = (block: BlockType): string => `${id}-${block.ref}`;
   const currentId = current === undefined ? undefined : optionId(current);
   useScrolledIntoView(currentId);
@@ -106,7 +112,7 @@ export function QuickAdd({ blocks, onAdd, after, searchRef, full }: QuickAddProp
     if (step !== undefined && results.length > 0) {
       event.preventDefault();
       setActive((results.indexOf(current as BlockType) + step + results.length) % results.length);
-    } else if (event.key === "Enter" && current !== undefined && full?.has(current.ref) !== true) {
+    } else if (event.key === "Enter" && current !== undefined) {
       event.preventDefault();
       onAdd(current);
     }
@@ -133,7 +139,7 @@ export function QuickAdd({ blocks, onAdd, after, searchRef, full }: QuickAddProp
           value={query}
           onChange={(event) => {
             setQuery(event.target.value);
-            setActive(0);
+            setActive(-1);
           }}
           onKeyDown={onKeyDown}
         />
