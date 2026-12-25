@@ -104,11 +104,21 @@
   font-size: var(--text-xs);
 }
 
-/* A block the workflow holds as many of as it may (one Input): it keeps the focus for its reason, shown dimmed. */
+/* A block the workflow holds as many of as it may (one Input): it keeps the focus for its reason, clearly dimmed in
+   both themes (muted text and icon, no hover); the palette row adds a "Limit reached" chip. */
 .wf-palette__row[aria-disabled="true"],
 .wf-quick__option[aria-disabled="true"] {
-  color: var(--text-2);
+  color: var(--text-muted);
   cursor: not-allowed;
+}
+
+.wf-palette__row[aria-disabled="true"]:hover {
+  background: transparent;
+}
+
+.wf-palette__row[aria-disabled="true"] :is(.wf-palette__icon, .wf-palette__help),
+.wf-quick__option[aria-disabled="true"] :is(.wf-palette__icon, .wf-quick__help) {
+  color: var(--text-muted);
 }
 
 /* ---------- "More actions" menu of the toolbar on tablets ---------- */

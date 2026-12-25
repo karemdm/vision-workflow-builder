@@ -761,6 +761,7 @@
       "needsGpuReason": "Roda só em uma máquina com GPU.",
       "addBlock": "Adicionar bloco",
       "addAfter": "Adicionar depois de {block}",
+      "limitChip": "Limite atingido",
       "limitReached": "Um workflow pode ter só {max, plural, one {um bloco} other {# blocos}} deste tipo."
     },
     "categories": {

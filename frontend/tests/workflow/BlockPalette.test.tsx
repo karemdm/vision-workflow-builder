@@ -37,15 +37,18 @@ describe("BlockPalette", () => {
     expect(onAdd).toHaveBeenCalledTimes(2);
   });
 
-  it("disables a block the workflow holds as many of as it may, and says why in its tooltip", () => {
+  it("disables a block the workflow holds as many of as it may, with a visible chip and the reason in its tooltip", () => {
     const onAdd = vi.fn();
     renderWithProviders(<BlockPalette blocks={CATALOG} onAdd={onAdd} full={new Map([["nms@1", 1]])} />, { language: "pt" });
     const row = screen.getByRole("button", { name: /^NMS/ });
     expect(row).toHaveAttribute("aria-disabled", "true");
     expect(row).toHaveAttribute("draggable", "false");
+    expect(within(row).getByText("Limite atingido")).toBeInTheDocument();
     expect(row).toHaveAccessibleDescription(/maior score\. Um workflow pode ter só um bloco deste tipo\.$/);
+    // A tap is handed over, so the editor refuses it and announces why.
     fireEvent.click(row);
-    expect(onAdd).not.toHaveBeenCalled();
+    expect(onAdd).toHaveBeenCalledWith(CATALOG[1]);
+    expect(within(screen.getByRole("button", { name: /^Filtro de classe/ })).queryByText("Limite atingido")).toBeNull();
   });
 
   it("moves from the search to the first result with the down arrow", () => {
