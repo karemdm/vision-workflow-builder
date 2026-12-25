@@ -1,0 +1,1 @@
+The workflow editor keeps unsaved edits as a local draft on this device, so a reload or a later visit offers to restore or discard them, and it asks before leaving the editor with unsaved edits. The editor spec now records the decisions for creating the first version (never "version 0", a blank canvas starts as Input → Output).

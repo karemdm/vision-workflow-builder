@@ -32,7 +32,7 @@ export const NO_SELECTION: Selection = { nodes: new Set(), edges: new Set() };
 
 /** What an edit did, for the undo and redo tooltips: the i18n key `workflowEditor.history.<kind>` and its values. */
 export interface EditAction {
-  kind: "add" | "connect" | "disconnect" | "delete" | "move" | "duplicate" | "tidy";
+  kind: "add" | "connect" | "disconnect" | "delete" | "move" | "duplicate" | "tidy" | "restore";
   values: Record<string, string | number>;
 }
 
@@ -46,6 +46,8 @@ export interface AddResult {
 /** The editing state and actions of the editor (issue #63, part a); the inspector, validation and save plug in here. */
 export interface GraphEditor {
   document: WorkflowDocument;
+  /** The document as it opened (tidied when it had no positions): equal to it, the editor has no unsaved edits. */
+  opened: WorkflowDocument;
   graph: GraphView;
   readOnly: boolean;
   selection: Selection;
@@ -67,6 +69,8 @@ export interface GraphEditor {
   deleteSelection: () => void;
   /** Duplicates the selected blocks and selects the copies; returns their ids (none when nothing was copied). */
   duplicateSelection: () => string[];
+  /** Replaces the document with a restored local draft, as one step that can be undone (screen spec §3.5). */
+  restore: (document: WorkflowDocument) => void;
   /** Tidies up every block (screen spec §4.6). */
   tidy: () => void;
   /** How many times Tidy up ran, so the canvas fits the view after each run. */
@@ -90,6 +94,8 @@ export function actionText(action: EditAction | undefined, t: TFunction): string
 
 /** The history, the live-region message and the guarded edit of {@link useGraphEditor}. */
 interface EditCore {
+  /** The document as it opened. */
+  opened: WorkflowDocument;
   history: History<WorkflowDocument, EditAction>;
   announcement: string;
   announce: (message: string) => void;
@@ -109,9 +115,8 @@ interface EditCore {
  */
 function useEditCore(initial: WorkflowDocument, blocks: readonly BlockType[], readOnly: boolean): EditCore {
   const { t } = useTranslation();
-  const [history, setHistory] = useState<History<WorkflowDocument, EditAction>>(() =>
-    startHistory(needsLayout(initial) ? tidyLayout(initial, blocks) : initial),
-  );
+  const [opened] = useState(() => (needsLayout(initial) ? tidyLayout(initial, blocks) : initial));
+  const [history, setHistory] = useState<History<WorkflowDocument, EditAction>>(() => startHistory(opened));
   const [announcement, setAnnouncement] = useState("");
   const [toldReadOnly, setToldReadOnly] = useState(false);
   const announce = (message: string): void => setAnnouncement((current) => (message !== "" && current === message ? `${message}\u00a0` : message));
@@ -138,7 +143,7 @@ function useEditCore(initial: WorkflowDocument, blocks: readonly BlockType[], re
     announce(t(`${K}.announce.${direction === "undo" ? "undone" : "redone"}`, { action: actionText(step.action, t) }));
     return true;
   };
-  return { history, announcement, announce, edit, travel };
+  return { opened, history, announcement, announce, edit, travel };
 }
 
 /** What the edit builders need from {@link useGraphEditor}. */
@@ -244,7 +249,7 @@ function selectionEdits(context: EditContext): Pick<GraphEditor, "deleteSelectio
  */
 export function useGraphEditor(initial: WorkflowDocument, blocks: readonly BlockType[], readOnly: boolean): GraphEditor {
   const { t } = useTranslation();
-  const { history, announcement, announce, edit, travel } = useEditCore(initial, blocks, readOnly);
+  const { opened, history, announcement, announce, edit, travel } = useEditCore(initial, blocks, readOnly);
   const [selection, setSelection] = useState<Selection>(NO_SELECTION);
   const [tidyRuns, setTidyRuns] = useState(0);
   const document = history.present;
@@ -258,6 +263,7 @@ export function useGraphEditor(initial: WorkflowDocument, blocks: readonly Block
   };
   return {
     document,
+    opened,
     graph,
     readOnly,
     selection,
@@ -268,6 +274,11 @@ export function useGraphEditor(initial: WorkflowDocument, blocks: readonly Block
     announce,
     ...elementEdits(context),
     ...selectionEdits(context),
+    restore: (restored) => {
+      if (edit(() => restored, { kind: "restore", values: {} }, t(`${K}.draft.restored`))) {
+        setSelection(NO_SELECTION);
+      }
+    },
     tidyRuns,
     undo: () => step("undo"),
     redo: () => step("redo"),

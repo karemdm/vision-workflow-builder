@@ -124,6 +124,20 @@ describe("useGraphEditor selection and checks", () => {
     expect(result.current.options({ node: "f", port: "detections" }, "output").filter((option) => option.check.ok)).toHaveLength(2);
   });
 
+  it("restores a draft as one step that can be undone, keeping the opened document", () => {
+    const { result } = renderEditor(SINGLE);
+    act(() => result.current.selectAll());
+    act(() => result.current.restore(CHAIN));
+    expect(result.current.document).toBe(CHAIN);
+    expect(result.current.opened).toBe(SINGLE);
+    expect(result.current.selection.nodes.size).toBe(0);
+    expect(result.current.announcement).toBe("Restored the unsaved changes.");
+    expect(result.current.undoAction).toEqual({ kind: "restore", values: {} });
+    act(() => result.current.undo());
+    expect(result.current.announcement).toBe("Undone: restore the unsaved changes.");
+    expect(result.current.document).toBe(SINGLE);
+  });
+
   it("refuses every edit while read-only and says so once", () => {
     const { result } = renderEditor(SINGLE, true);
     act(() => result.current.selectAll());

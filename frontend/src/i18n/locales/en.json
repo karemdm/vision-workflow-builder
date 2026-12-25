@@ -859,6 +859,19 @@
       "openSettings": "Open project settings",
       "announce": "This workflow is read-only."
     },
+    "draft": {
+      "restorePrompt": "You have unsaved changes from {time} (based on version {number}).",
+      "restorePromptNoBase": "You have unsaved changes from {time} (no version saved yet).",
+      "newerSaved": "Version {latest} was saved since.",
+      "restore": "Restore",
+      "discard": "Discard",
+      "restored": "Restored the unsaved changes."
+    },
+    "leave": {
+      "title": "Leave the editor?",
+      "body": "Your changes are kept on this device and you can restore them later.",
+      "confirm": "Leave"
+    },
     "blocks": {
       "class_filter": {
         "name": "Class filter",
@@ -931,7 +944,8 @@
       "delete": "delete {parts, select, blocks {{blocks, plural, one {# block} other {# blocks}}} edges {{edges, plural, one {# connection} other {# connections}}} other {{blocks, plural, one {# block} other {# blocks}} and {edges, plural, one {# connection} other {# connections}}}}",
       "move": "move {count, plural, one {# block} other {# blocks}}",
       "duplicate": "duplicate {count, plural, one {# block} other {# blocks}}",
-      "tidy": "tidy up"
+      "tidy": "tidy up",
+      "restore": "restore the unsaved changes"
     },
     "announce": {
       "added": "Added {block}.",

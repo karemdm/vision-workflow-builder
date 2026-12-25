@@ -859,6 +859,19 @@
       "openSettings": "Abrir configurações do projeto",
       "announce": "Este workflow é somente leitura."
     },
+    "draft": {
+      "restorePrompt": "Você tem alterações não salvas de {time} (baseadas na versão {number}).",
+      "restorePromptNoBase": "Você tem alterações não salvas de {time} (ainda sem versão).",
+      "newerSaved": "A versão {latest} foi salva depois disso.",
+      "restore": "Restaurar",
+      "discard": "Descartar",
+      "restored": "Alterações não salvas restauradas."
+    },
+    "leave": {
+      "title": "Sair do editor?",
+      "body": "Suas alterações ficam guardadas neste dispositivo e você pode restaurá-las depois.",
+      "confirm": "Sair"
+    },
     "blocks": {
       "class_filter": {
         "name": "Filtro de classe",
@@ -931,7 +944,8 @@
       "delete": "excluir {parts, select, blocks {{blocks, plural, one {# bloco} other {# blocos}}} edges {{edges, plural, one {# conexão} other {# conexões}}} other {{blocks, plural, one {# bloco} other {# blocos}} e {edges, plural, one {# conexão} other {# conexões}}}}",
       "move": "mover {count, plural, one {# bloco} other {# blocos}}",
       "duplicate": "duplicar {count, plural, one {# bloco} other {# blocos}}",
-      "tidy": "organizar"
+      "tidy": "organizar",
+      "restore": "restaurar as alterações não salvas"
     },
     "announce": {
       "added": "{block} adicionado.",

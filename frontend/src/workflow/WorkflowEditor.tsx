@@ -8,6 +8,7 @@ import { useProjectId } from "../navigation/useProjectId";
 import { useProject } from "../projects/useProjects";
 import { BlockPalette, type BlockPaletteProps } from "./BlockPalette";
 import { ConnectDialog, type ConnectTarget } from "./ConnectDialog";
+import { EditorDraft } from "./EditorDraft";
 import { REGION_ATTRIBUTE, cycleRegion, editorShortcut, focusBlock } from "./editorKeys";
 import { EditorBanners, PaletteDialogs, PalettePanel, versionQuery } from "./EditorPanels";
 import { EditorToolbar, type ToolbarEditing } from "./EditorToolbar";
@@ -221,6 +222,7 @@ function EditorBody({ version, versions, blocks }: WorkflowEditorProps): ReactNo
       {/* eslint-disable-next-line jsx-a11y/no-static-element-interactions */}
       <div className="wf-editor" onKeyDown={onKeyDown}>
         <EditorBanners phone={phone} archived={archived} number={version.number} newest={newest} projectId={projectId} />
+        <EditorDraft editor={editor} projectId={projectId} base={version.number} />
         <EditorToolbar
           number={version.number}
           versions={versions}
