@@ -4,7 +4,6 @@ from typing import Any
 
 import pytest
 from tests.fixtures.workflow.blocks import (
-    Condition,
     FakeClassify,
     FakeDetect,
     edge,
@@ -190,7 +189,7 @@ def cascade(gated: bool) -> Workflow:
 def run_cascade(gated: bool) -> ExecutionResult:
     """Execute the cascade on a 1000x700 image."""
     registry = builtin_registry()
-    for block in (FakeDetect(), FakeClassify(), Condition()):
+    for block in (FakeDetect(), FakeClassify()):
         registry.register(block)
     workflow = cascade(gated)
     return execute(
@@ -233,7 +232,7 @@ def test_an_output_skipped_by_its_own_gate_is_an_empty_report_marked_with_the_ga
         edges=(*workflow.edges, edge("g3", "gate.signal", "out.when")),
     )
     registry = builtin_registry()
-    for block in (FakeDetect(), FakeClassify(), Condition()):
+    for block in (FakeDetect(), FakeClassify()):
         registry.register(block)
     result = execute(
         workflow, registry, make_catalog(), {"in": image_source()}, model_versions=model_versions(workflow)

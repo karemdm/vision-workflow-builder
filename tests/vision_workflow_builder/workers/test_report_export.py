@@ -9,7 +9,6 @@ from typing import Any
 import pytest
 from PIL import Image
 from tests.fixtures.workflow.blocks import (
-    Condition,
     FakeClassify,
     FakeDetect,
     FakeSegment,
@@ -71,7 +70,7 @@ def cascade(gated: bool, segment: bool = False, output: bool = True) -> Workflow
 def run_cascade(workflow: Workflow) -> ExecutionResult:
     """Execute a workflow on a 120x80 image."""
     registry = builtin_registry()
-    for block in (FakeDetect(), FakeClassify(), FakeSegment(), Condition()):
+    for block in (FakeDetect(), FakeClassify(), FakeSegment()):
         registry.register(block)
     return execute(
         workflow,
