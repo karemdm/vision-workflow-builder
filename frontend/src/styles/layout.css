@@ -56,6 +56,20 @@
   text-overflow: ellipsis;
 }
 
+/* Stands in for the project name while it loads. */
+.topbar__project-skeleton {
+  display: block;
+  width: calc(2 * var(--space-12));
+  height: var(--space-4);
+  background: var(--bg-hover);
+  border-radius: var(--radius-sm);
+}
+
+/* With a tooltip (the name is cut), the anchor is the flex item and must be allowed to shrink. */
+.topbar .tooltip-anchor {
+  min-width: 0;
+}
+
 .topbar__brand,
 .topbar__chevron,
 .topbar__actions {
