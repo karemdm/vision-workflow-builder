@@ -296,7 +296,7 @@ The test also appears in the Activity drawer as an interactive-priority activity
 |---|---|
 | Drag from the palette | Drag a palette row onto the canvas; a ghost node follows; drop places it at the pointer (snapped to an 8 px grid). |
 | Click / Enter in the palette | Adds the block at the centre of the view, offset by 24 px if the spot is taken, selects it and opens the inspector. |
-| Quick add (`/` or `A`) | Opens a command-style search (combobox + listbox) over all blocks with category and one-line purpose; Enter adds. |
+| Quick add (`/` or `A`) | Opens a command-style search (combobox + listbox) over all blocks with category and one-line purpose; Enter adds. Only the result list scrolls (Up on the first result wraps to the last), so the focused search always stays in view. |
 | Add after (selected block) | With one block selected, the palette and quick add show "Add after Detect": the new block is placed to the right and **connected automatically when exactly one compatible port pair exists**; otherwise it is added unconnected and the connect list (§4.2) opens. Pattern from Node-RED quick-add. |
 | Drop a wire on empty canvas | Releasing a connection drag on empty canvas opens quick add filtered to blocks with a compatible input; the chosen block is connected. |
 
