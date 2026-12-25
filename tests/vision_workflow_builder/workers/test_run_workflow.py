@@ -283,19 +283,24 @@ def test_build_registry_runs_detect_with_its_executor() -> None:
     assert registry.find(BlockRef("image_input", 1)) is None
 
 
-def detect_params(tmp_path: Path, models: dict[str, Any] | None = None) -> dict[str, Any]:
-    """Build the worker input of ``Input -> Detect`` on one 200 x 100 image with the synthetic detector.
+DETECT_NODE = node("det", "detect@1", {"model_id": "m"}, ("person", "car"))
+
+
+def detect_params(
+    tmp_path: Path, models: dict[str, Any] | None = None, workflow: Workflow | None = None
+) -> dict[str, Any]:
+    """Build the worker input of a Detect workflow on one 200 x 100 image with the synthetic detector.
 
     Args:
         tmp_path: Temporary folder.
         models: Model entries; the synthetic detector as ``m`` by default.
+        workflow: Workflow with the Detect node ``det``; ``Input -> Detect`` by default.
 
     Returns:
         The parameters.
     """
-    workflow = Workflow(
-        nodes=(node("in", "input@1"), node("det", "detect@1", {"model_id": "m"}, ("person", "car"))),
-        edges=(edge("e1", "in.image", "det.image"),),
+    workflow = workflow or Workflow(
+        nodes=(node("in", "input@1"), DETECT_NODE), edges=(edge("e1", "in.image", "det.image"),)
     )
     model = tmp_path / "model.onnx"
     model.write_bytes(detector_model([(32, 32, 32, 16, 1, 0.9)], 2))
@@ -314,6 +319,35 @@ def test_detect_runs_in_the_worker_with_boxes_in_image_pixels(tmp_path: Path) ->
     found = stored(activity, "item0")["outputs"]["det"]["detections"]["items"]
     assert [(item["class_id"], item["region_id"]) for item in found] == [("car", "det-t0-0")]
     assert found[0]["box"] == pytest.approx([50, 25, 150, 75])
+
+
+def test_slice_detect_stitch_gives_full_image_boxes(tmp_path: Path) -> None:
+    """Input -> Slice -> Detect -> Stitch: the model runs on each tile; Stitch returns full-image boxes."""
+    workflow = Workflow(
+        nodes=(
+            node("in", "input@1"),
+            node("slice", "slice@1", {"tile_size": 100, "overlap_ratio": 0.0}),
+            DETECT_NODE,
+            node("stitch", "stitch@1"),
+        ),
+        edges=(
+            edge("e1", "in.image", "slice.image"),
+            edge("e2", "in.image", "det.image"),
+            edge("e3", "slice.tiles", "det.tiles"),
+            edge("e4", "det.detections", "stitch.detections"),
+            edge("e5", "slice.tiles", "stitch.tiles"),
+        ),
+    )
+    activity = tmp_path / "act"
+    code, messages = run_worker(activity, detect_params(tmp_path, workflow=workflow), production=True)
+    assert code == 0 and result_of(messages)["done"] == 1
+    found = stored(activity, "item0")["outputs"]["stitch"]["detections"]["items"]
+    assert [item["class_id"] for item in found] == ["car", "car"]
+    assert sorted(item["box"] for item in found) == [
+        pytest.approx([25, 37.5, 75, 62.5]),
+        pytest.approx([125, 37.5, 175, 62.5]),
+    ]
+    assert all(item["transform"] == [] for item in found)
 
 
 def test_malformed_model_entry_is_bad_input(tmp_path: Path) -> None:
