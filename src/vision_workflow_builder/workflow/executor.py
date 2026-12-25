@@ -10,7 +10,7 @@ never an error.
 
 import time
 from collections.abc import Callable, Mapping, MutableMapping
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from enum import StrEnum
 from typing import Any
 
@@ -27,7 +27,7 @@ from vision_workflow_builder.workflow.ports import (
     merge_values,
 )
 from vision_workflow_builder.workflow.registry import BlockRegistry
-from vision_workflow_builder.workflow.spec import BlockType, SkipPolicy
+from vision_workflow_builder.workflow.spec import BlockType, InputOrigin, SkipPolicy
 from vision_workflow_builder.workflow.validation import ensure_valid
 
 Outputs = Mapping[str, PortValueBase]
@@ -184,8 +184,37 @@ def gather_inputs(
     return {name: merge_values(values) for name, values in found.items()}
 
 
+def input_origins(
+    planned: PlannedNode, outputs: Mapping[str, Mapping[str, PortValueBase]]
+) -> tuple[InputOrigin, ...]:
+    """Say which node produced which slice of each merged data input.
+
+    The edges are in the order ``gather_inputs`` merges them, so the counts split a merged ``items``
+    tuple back into the contribution of each upstream node.
+
+    Args:
+        planned: The planned node.
+        outputs: Outputs of the nodes already run.
+
+    Returns:
+        One origin per data edge: input port, source node, its block and its item count.
+    """
+    return tuple(
+        InputOrigin(
+            item.port,
+            item.source_node,
+            item.source_block,
+            len(getattr(outputs[item.source_node][item.source_port], "items", ())),
+        )
+        for item in planned.inputs
+    )
+
+
 def run_block(
-    planned: PlannedNode, block: BlockType[Any], inputs: Mapping[str, PortValueBase]
+    planned: PlannedNode,
+    block: BlockType[Any],
+    inputs: Mapping[str, PortValueBase],
+    origins: tuple[InputOrigin, ...] = (),
 ) -> dict[str, PortValueBase]:
     """Run one block and check its outputs.
 
@@ -193,6 +222,7 @@ def run_block(
         planned: The planned node.
         block: Its block type.
         inputs: Data input values.
+        origins: Producer of each slice of the data inputs, given to the block in its context.
 
     Returns:
         The checked outputs.
@@ -203,7 +233,7 @@ def run_block(
     """
     params = block.parse_params(planned.params)
     try:
-        produced = block.run(inputs, params, planned.context)
+        produced = block.run(inputs, params, replace(planned.context, input_origins=origins))
     except WorkflowError:
         raise
     except Exception as error:
@@ -264,7 +294,7 @@ def execute_node(
         empties = {port.name: empty_value(port.kind, skipped_by) for port in block.spec.outputs}
         return empties, NodeStatus.SKIPPED, skipped_by
     data_inputs = {item.port: values[item.port] for item in planned.inputs}
-    produced = run_block(planned, block, data_inputs)
+    produced = run_block(planned, block, data_inputs, input_origins(planned, outputs))
     if cache is not None:
         cache[key] = dict(produced)
     return produced, NodeStatus.RAN, None

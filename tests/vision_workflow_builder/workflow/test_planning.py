@@ -81,8 +81,8 @@ def test_plan_orders_nodes_and_collects_inputs() -> None:
     assert result.order == ("in", "slice", "det", "stitch", "filter", "crop", "cls", "out")
     crop = result.node("crop")
     assert crop.inputs == (
-        NodeInput("detections", "filter", "detections", "e5"),
-        NodeInput("image", "in", "image", "e6"),
+        NodeInput("detections", "filter", "detections", "e5", "class_filter@1"),
+        NodeInput("image", "in", "image", "e6", "image_input@1"),
     )
     assert crop.gate is None
     assert result.node("in").is_source
@@ -95,7 +95,7 @@ def test_plan_orders_nodes_and_collects_inputs() -> None:
 def test_gate_input_is_separate() -> None:
     """The ``when`` edge becomes the gate and not a data input."""
     det2 = plan(gated_workflow()).node("det2")
-    assert det2.gate == NodeInput("when", "cond", "signal", "e5")
+    assert det2.gate == NodeInput("when", "cond", "signal", "e5", "condition@1")
     assert [item.port for item in det2.inputs] == ["tiles"]
 
 

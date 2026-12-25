@@ -1,0 +1,1 @@
+Each region of the output@1 report, in the JSON and the CSV, now names the node that produced it (`source_node`) and its block ref (`source_block`) next to the input port, so rows from several blocks feeding one port can be told apart.
