@@ -7,7 +7,7 @@ import { blockIcon } from "./blockCatalog";
 import type { NodeView } from "./graphModel";
 import { moveInNode } from "./editorKeys";
 import { NodePort } from "./NodePort";
-import { K, blockTypeName, categoryName, joinList, nodeTitle } from "./nodeText";
+import { K, joinList, nodeMeta, nodeTitle } from "./nodeText";
 
 /** Classes named on a model slot before the rest is counted ("+3"). */
 const SHOWN_CLASSES = 2;
@@ -99,9 +99,7 @@ export function BlockNode({ id, data, selected }: NodeProps<BlockFlowNode>): Rea
         </Tooltip>
         <VersionBadge view={view} />
       </div>
-      <p className="wf-node__meta">
-        {view.block === undefined ? blockTypeName(view, t) : t(`${K}.node.meta`, { type: blockTypeName(view, t), category: categoryName(view, t) })}
-      </p>
+      <p className="wf-node__meta">{nodeMeta(view, t)}</p>
       <ClassesLine classes={view.classSet} />
       {/* The ports handle their arrow keys and Esc first, so React Flow does not move or unselect the block meanwhile. */}
       {/* eslint-disable-next-line jsx-a11y/no-static-element-interactions */}

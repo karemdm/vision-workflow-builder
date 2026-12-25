@@ -410,7 +410,8 @@ Fixed width `--node-w` (240 px); height grows with ports. All text uses existing
 
 - **Title**: the node's own label (editable in the inspector, default the translated block name),
   `--text-md` semibold, one line with ellipsis, full text in the tooltip.
-- **Block type and category**: second line, `--text-xs`, `--text-2`.
+- **Block type and category**: second line, `--text-xs`, `--text-2`. The category is left out when it says the
+  same as the block type ("Input", not "Input · Input"; pt "Entrada", not "Entrada · Entrada").
 - **Version badge**: `v1` neutral `Badge`; when a newer block version exists, `v1 ↑` with the
   tooltip "Version 2 of this block exists" (upgrading is a later feature; no button now).
 - **Model slot** blocks show a small "classes: vehicle, person" line (first 2 + "+3") because the
