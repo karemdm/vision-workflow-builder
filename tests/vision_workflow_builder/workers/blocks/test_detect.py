@@ -11,10 +11,19 @@ from tests.fixtures.workflow.blocks import node
 
 from vision_workflow_builder.workers.blocks.detect import FLOAT16_INPUT, DetectRuntime, ModelFile, OnnxDetect
 from vision_workflow_builder.workers.blocks.onnx_sessions import SessionCache
+from vision_workflow_builder.workflow.blocks.crop import Crop
 from vision_workflow_builder.workflow.errors import WorkflowError, WorkflowErrorCode
-from vision_workflow_builder.workflow.geometry import TransformChain, crop_step
+from vision_workflow_builder.workflow.geometry import Box, TransformChain, crop_step
 from vision_workflow_builder.workflow.graph import Workflow
-from vision_workflow_builder.workflow.ports import DetectionsValue, ImageRef, ImageValue
+from vision_workflow_builder.workflow.ports import (
+    Detection,
+    DetectionsValue,
+    ImageRef,
+    ImageValue,
+    PortValueBase,
+    SubImage,
+    TilesValue,
+)
 from vision_workflow_builder.workflow.spec import BlockContext
 
 IMAGE_HASH = "i" * 64
@@ -66,19 +75,28 @@ def make_block(
     return OnnxDetect(runtime, SessionCache() if sessions is None else sessions)
 
 
-def run_block(block: OnnxDetect, image: ImageValue | None = None, **params: object) -> DetectionsValue:
+STORED = ImageValue(image=ImageRef(content_hash=IMAGE_HASH, width=200, height=100))
+
+
+def run_block(
+    block: OnnxDetect,
+    image: ImageValue | None = None,
+    frames: dict[str, PortValueBase] | None = None,
+    **params: object,
+) -> DetectionsValue:
     """Run the executor on the stored image.
 
     Args:
         block: The executor.
         image: Input value; the whole stored image by default.
+        frames: Optional ``tiles`` and ``crops`` inputs.
         **params: Parameters over ``model_id="m"``.
 
     Returns:
         The detections.
     """
-    value = image or ImageValue(image=ImageRef(content_hash=IMAGE_HASH, width=200, height=100))
-    out = block.run({"image": value}, block.parse_params({"model_id": "m", **params}), CONTEXT)["detections"]
+    inputs = {"image": image or STORED, **(frames or {})}
+    out = block.run(inputs, block.parse_params({"model_id": "m", **params}), CONTEXT)["detections"]
     assert isinstance(out, DetectionsValue)
     return out
 
@@ -142,17 +160,57 @@ def test_parameters_filter_the_detections(tmp_path: Path) -> None:
     )
 
 
-def test_empty_image_gives_no_detections(tmp_path: Path) -> None:
-    """An empty input is not an error."""
-    assert run_block(make_block(tmp_path), ImageValue()).items == ()
+@pytest.mark.parametrize(
+    ("image", "frames"),
+    [(ImageValue(), None), (None, {"tiles": TilesValue()})],
+)
+def test_empty_image_or_no_frame_gives_no_detections(
+    tmp_path: Path, image: ImageValue | None, frames: dict[str, PortValueBase] | None
+) -> None:
+    """An empty image, or connected tiles without any tile, is not an error."""
+    assert run_block(make_block(tmp_path), image, frames).items == ()
+
+
+def test_crops_from_the_crop_block_are_detected_in_their_windows(tmp_path: Path) -> None:
+    """Crop -> Detect: each crop is cut from the image; boxes stay in crop pixels with the crop's chain."""
+    regions = DetectionsValue(
+        items=(
+            Detection(box=Box(20, 10, 120, 60), class_id="person", region_id="r1"),
+            Detection(box=Box(150, 0, 200, 50), class_id="person", region_id="r2"),
+        )
+    )
+    crop = Crop()
+    crops = crop.run({"image": STORED, "detections": regions}, crop.parse_params({"pad_ratio": 0}), CONTEXT)
+    out = run_block(make_block(tmp_path), frames={"crops": crops["crops"]}, score_threshold=0.7)
+    assert [(item.class_id, item.region_id) for item in out.items] == [
+        ("car", "det-t0-0"),
+        ("car", "det-t1-0"),
+    ]
+    assert [item.transform for item in out.items] == [
+        TransformChain((crop_step(20, 10),)),
+        TransformChain((crop_step(150, 0),)),
+    ]
+    assert out.items[0].box.as_tuple() == pytest.approx((25, 12.5, 75, 37.5))
+    full = [item.transform.box_to_original(item.box) for item in out.items]
+    assert [box.as_tuple() for box in full if box is not None] == [
+        pytest.approx((45, 22.5, 95, 47.5)),
+        pytest.approx((162.5, 18.75, 187.5, 31.25)),
+    ]
+
+
+HALF_PIXEL_TILE = SubImage(
+    image=ImageRef(content_hash="t" * 64, width=50, height=50),
+    transform=TransformChain((crop_step(10.5, 0),)),
+)
 
 
 @pytest.mark.parametrize(
-    ("image", "params", "message"),
+    ("image", "frames", "params", "message"),
     [
-        (None, {"model_id": "other"}, "model 'other' was not given to the worker"),
+        (None, None, {"model_id": "other"}, "model 'other' was not given to the worker"),
         (
             ImageValue(image=ImageRef(content_hash="unknown", width=200, height=100)),
+            None,
             {},
             "can only read a whole stored image",
         ),
@@ -161,17 +219,28 @@ def test_empty_image_gives_no_detections(tmp_path: Path) -> None:
                 image=ImageRef(content_hash=IMAGE_HASH, width=200, height=100),
                 transform=TransformChain((crop_step(10, 10),)),
             ),
+            None,
             {},
             "can only read a whole stored image",
+        ),
+        (
+            None,
+            {"tiles": TilesValue(items=(HALF_PIXEL_TILE,))},
+            {},
+            "can only read a tile or crop cut from its image by whole pixels",
         ),
     ],
 )
 def test_missing_model_or_pixels_fail_the_node(
-    tmp_path: Path, image: ImageValue | None, params: dict[str, object], message: str
+    tmp_path: Path,
+    image: ImageValue | None,
+    frames: dict[str, PortValueBase] | None,
+    params: dict[str, object],
+    message: str,
 ) -> None:
-    """An unknown model, an unknown item or a transformed image is ``BLOCK_FAILED`` on the node."""
+    """An unknown model or item, a transformed image or a frame off the pixel grid is ``BLOCK_FAILED``."""
     with pytest.raises(WorkflowError, match=message) as caught:
-        run_block(make_block(tmp_path), image, **params)
+        run_block(make_block(tmp_path), image, frames, **params)
     assert caught.value.code is WorkflowErrorCode.BLOCK_FAILED and caught.value.node_id == "det"
 
 

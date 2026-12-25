@@ -1,0 +1,1 @@
+The `detect@1` block now takes optional `tiles` (Slice) and `crops` (Crop) inputs: the worker cuts each tile or crop out of the image before inference and keeps its transform chain on the detections, so `Input → Slice → Detect → Stitch` and `Crop → Detect` give correct full-image boxes.

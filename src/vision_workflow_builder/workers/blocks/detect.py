@@ -1,15 +1,19 @@
 """Executor of the Detect block in the ``workflow.run`` worker: ONNX Runtime on CPU.
 
 ``OnnxDetect`` keeps the specification, parameters and validation of ``workflow.blocks.detect.Detect``
-and replaces its ``run``: it opens the item image, letterboxes it to the model input, runs the session
-(``onnx_sessions.SESSIONS``, one per model version and process), decodes the YOLO head, applies NMS,
-maps the boxes back to the frame and builds the detections with the pure ``frame_detections``.
+and replaces its ``run``: it opens the item image, cuts each frame out of it (the whole image, or
+every tile or crop of the optional ``tiles`` and ``crops`` inputs), letterboxes the frame to the model
+input, runs the session (``onnx_sessions.SESSIONS``, one per model version and process), decodes the
+YOLO head, applies NMS, maps the boxes back to the frame and builds the detections with the pure
+``frame_detections``. Each detection keeps its frame's transform chain, so Stitch maps tile boxes to
+the original image.
 
 What the worker knows comes from its input (``DetectRuntime.from_params``): per model id the blob path,
 version, input size and class count (``models.service.run_models`` on the server); the image file of
 each item content hash; and the class set of each node in index order (``BlockContext`` holds it as an
-unordered set). Only a whole stored image (an empty transform chain, as the Input block gives) can be
-read for now; a transformed image or tiles need a pixel source that later blocks will add.
+unordered set). The ``image`` input must be a whole stored image (an empty transform chain, as the
+Input block gives); a frame must be a whole-pixel window of it (``frame_window``), which is what Slice
+and Crop record. No code was copied from karemdm/activelabel or karemdm/continuous-learning.
 """
 
 from collections.abc import Mapping
@@ -27,11 +31,23 @@ from vision_workflow_builder.workers.blocks.yolo import (
     suppress,
     to_frame,
 )
-from vision_workflow_builder.workflow.blocks.detect import Detect, DetectParams, frame_detections
+from vision_workflow_builder.workflow.blocks.detect import (
+    Detect,
+    DetectParams,
+    detection_frames,
+    frame_detections,
+    frame_window,
+)
 from vision_workflow_builder.workflow.errors import WorkflowError, WorkflowErrorCode
 from vision_workflow_builder.workflow.geometry import Box
 from vision_workflow_builder.workflow.graph import Workflow
-from vision_workflow_builder.workflow.ports import DetectionsValue, ImageValue, PortValueBase
+from vision_workflow_builder.workflow.ports import (
+    Detection,
+    DetectionsValue,
+    ImageValue,
+    PortValueBase,
+    SubImage,
+)
 from vision_workflow_builder.workflow.spec import BlockContext
 
 FLOAT16_INPUT = "tensor(float16)"
@@ -151,6 +167,28 @@ class OnnxDetect(Detect):
         with Image.open(path) as source:
             return source.convert("RGB")
 
+    def cut_frame(self, source: Image.Image, image: ImageValue, frame: SubImage, node_id: str) -> Image.Image:
+        """Cut one frame (tile, crop or the whole image) out of the image pixels.
+
+        Args:
+            source: RGB pixels of the input image.
+            image: The input image value.
+            frame: The frame to cut.
+            node_id: Node id, for errors.
+
+        Returns:
+            The RGB frame.
+
+        Raises:
+            WorkflowError: ``BLOCK_FAILED`` when the frame is not a whole-pixel window of the image.
+        """
+        window = frame_window(image, frame)
+        if window is None:
+            raise failure("Detect can only read a tile or crop cut from its image by whole pixels", node_id)
+        if window == (0, 0, source.width, source.height):
+            return source
+        return source.crop(window)
+
     def infer(
         self, model: ModelFile, frame: Image.Image, params: DetectParams, node_id: str
     ) -> list[tuple[Box, int, float]]:
@@ -191,18 +229,19 @@ class OnnxDetect(Detect):
     def run(
         self, inputs: Mapping[str, PortValueBase], params: DetectParams, context: BlockContext
     ) -> Mapping[str, PortValueBase]:
-        """Detect objects in the input image.
+        """Detect objects in the input image, or in each of its tiles or crops.
 
         Args:
-            inputs: The ``image`` value.
+            inputs: The ``image`` value and the optional ``tiles`` and ``crops`` values.
             params: Validated parameters.
             context: Node id and classes.
 
         Returns:
-            The ``detections`` value (empty for an empty image).
+            The ``detections`` value, frame by frame (empty for an empty image or no frame).
 
         Raises:
-            WorkflowError: ``BLOCK_FAILED`` when the model is not given or cannot run.
+            WorkflowError: ``BLOCK_FAILED`` when the model is not given or cannot run, or a frame
+                cannot be cut from the image.
         """
         image = inputs["image"]
         if not isinstance(image, ImageValue) or image.image is None:
@@ -210,14 +249,22 @@ class OnnxDetect(Detect):
         model = self._runtime.models.get(params.model_id)
         if model is None:
             raise failure(f"model {params.model_id!r} was not given to the worker", context.node_id)
-        frame = self.frame_image(image, context.node_id)
-        found = self.infer(model, frame, params, context.node_id)
-        detections = frame_detections(
-            found,
-            frame=image.transform,
-            frame_index=0,
-            class_ids=self._runtime.class_sets.get(context.node_id, ()),
-            params=params,
-            node_id=context.node_id,
-        )
-        return {"detections": DetectionsValue(items=detections)}
+        frames = detection_frames(inputs)
+        if not frames:
+            return {"detections": DetectionsValue()}
+        source = self.frame_image(image, context.node_id)
+        class_ids = self._runtime.class_sets.get(context.node_id, ())
+        detections: list[Detection] = []
+        for index, frame in enumerate(frames):
+            pixels = self.cut_frame(source, image, frame, context.node_id)
+            detections.extend(
+                frame_detections(
+                    self.infer(model, pixels, params, context.node_id),
+                    frame=frame.transform,
+                    frame_index=index,
+                    class_ids=class_ids,
+                    params=params,
+                    node_id=context.node_id,
+                )
+            )
+        return {"detections": DetectionsValue(items=tuple(detections))}

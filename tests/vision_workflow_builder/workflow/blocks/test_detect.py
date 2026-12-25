@@ -5,17 +5,57 @@ from pydantic import ValidationError
 from tests.fixtures.workflow.blocks import edge, make_catalog, node
 
 from vision_workflow_builder.workflow.blocks import Detect, builtin_registry
-from vision_workflow_builder.workflow.blocks.detect import DetectParams, frame_detections, region_id
+from vision_workflow_builder.workflow.blocks.detect import (
+    DetectParams,
+    Window,
+    detection_frames,
+    frame_detections,
+    frame_window,
+    region_id,
+)
 from vision_workflow_builder.workflow.errors import WorkflowError, WorkflowErrorCode
-from vision_workflow_builder.workflow.geometry import Box, TransformChain, crop_step
+from vision_workflow_builder.workflow.geometry import (
+    Affine,
+    Box,
+    TransformChain,
+    crop_step,
+    hflip_step,
+    resize_step,
+)
 from vision_workflow_builder.workflow.graph import Workflow
 from vision_workflow_builder.workflow.planning import plan_workflow
-from vision_workflow_builder.workflow.ports import PortKind
+from vision_workflow_builder.workflow.ports import (
+    CropsValue,
+    ImageRef,
+    ImageValue,
+    PortKind,
+    PortValueBase,
+    SubImage,
+    TilesValue,
+)
 from vision_workflow_builder.workflow.spec import BlockCategory, BlockContext, BlockRef
 
 BLOCK = Detect()
 CONTEXT = BlockContext("det", class_set=frozenset({"car", "bus"}))
 TILE = TransformChain((crop_step(100, 50),))
+PICTURE = ImageRef(content_hash="i" * 64, width=200, height=100)
+WHOLE = ImageValue(image=PICTURE)
+
+
+def sub(width: int, height: int, *steps: Affine, region: str | None = None) -> SubImage:
+    """Build a sub-image of ``PICTURE``.
+
+    Args:
+        width: Sub-image width.
+        height: Sub-image height.
+        *steps: Affine steps of its chain.
+        region: Source region id (crops).
+
+    Returns:
+        The sub-image.
+    """
+    ref = ImageRef(content_hash=f"s{width}x{height}{len(steps)}", width=width, height=height)
+    return SubImage(image=ref, transform=TransformChain(steps), source_region_id=region)
 
 
 def detect_workflow(params: dict[str, object] | None = None) -> Workflow:
@@ -73,10 +113,14 @@ def detections(
 
 
 def test_contract_and_registration() -> None:
-    """Detect is a model slot with one image input and one detections output, registered."""
+    """Detect is a model slot with an image, optional tiles and crops, and one detections output."""
     spec = Detect.spec
     assert spec.ref == BlockRef("detect", 1) and spec.category is BlockCategory.MODEL and spec.class_slot
-    assert [(port.name, port.kind) for port in spec.inputs] == [("image", PortKind.IMAGE)]
+    assert [(port.name, port.kind, port.required) for port in spec.inputs] == [
+        ("image", PortKind.IMAGE, True),
+        ("tiles", PortKind.TILES, False),
+        ("crops", PortKind.CROPS, False),
+    ]
     assert [(port.name, port.kind) for port in spec.outputs] == [("detections", PortKind.DETECTIONS)]
     assert builtin_registry().get(spec.ref).spec is spec
 
@@ -181,3 +225,48 @@ def test_model_version_enters_the_cache_key() -> None:
     with pytest.raises(WorkflowError) as caught:
         plan_workflow(workflow, builtin_registry(), make_catalog(), {"in": "item"}, {})
     assert caught.value.code is WorkflowErrorCode.MISSING_MODEL_VERSION and caught.value.node_id == "det"
+
+
+TILE_A = sub(100, 100, crop_step(0, 0))
+TILE_B = sub(100, 100, crop_step(100, 0))
+CROP = sub(40, 30, crop_step(20, 10), region="r1")
+
+
+@pytest.mark.parametrize(
+    ("inputs", "frames"),
+    [
+        ({"image": WHOLE}, [SubImage(image=PICTURE)]),
+        ({"image": ImageValue()}, []),
+        ({"image": WHOLE, "tiles": TilesValue()}, []),
+        (
+            {"image": WHOLE, "crops": CropsValue(items=(CROP,)), "tiles": TilesValue(items=(TILE_A, TILE_B))},
+            [TILE_A, TILE_B, CROP],
+        ),
+    ],
+)
+def test_detection_frames(inputs: dict[str, PortValueBase], frames: list[SubImage]) -> None:
+    """The whole image alone; tiles then crops once either is connected, even when empty."""
+    assert list(detection_frames(inputs)) == frames
+
+
+@pytest.mark.parametrize(
+    ("image", "frame", "window"),
+    [
+        (WHOLE, SubImage(image=PICTURE), (0, 0, 200, 100)),
+        (WHOLE, TILE_B, (100, 0, 200, 100)),
+        (WHOLE, CROP, (20, 10, 60, 40)),
+        (
+            ImageValue(image=PICTURE, transform=TransformChain((crop_step(5, 5),))),
+            sub(40, 30, crop_step(5, 5), crop_step(20, 10)),
+            (20, 10, 60, 40),
+        ),
+        (WHOLE, sub(40, 30, crop_step(20.5, 10)), None),
+        (WHOLE, sub(100, 50, resize_step(200, 100, 100, 50)), None),
+        (WHOLE, sub(200, 100, hflip_step(200)), None),
+        (WHOLE, sub(40, 30, crop_step(180, 0)), None),
+        (WHOLE, sub(40, 30, crop_step(-1, 0)), None),
+    ],
+)
+def test_frame_window(image: ImageValue, frame: SubImage, window: Window | None) -> None:
+    """Whole-pixel shifts inside the image give a window; scales, flips, fractions and overflow do not."""
+    assert frame_window(image, frame) == window
