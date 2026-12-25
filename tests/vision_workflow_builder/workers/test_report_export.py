@@ -107,7 +107,7 @@ def test_a_cascade_writes_the_report_json_csv_and_an_overlay_the_size_of_the_ima
     raw = (results / names["csv"]).read_bytes()
     assert raw.startswith(b"\xef\xbb\xbf")
     (row,) = list(csv.DictReader(io.StringIO(raw.decode("utf-8-sig"))))
-    assert row["class_name"] == "Vehicle" and row["labels"] == "Car:0.8000" and row["x1"] == "50.0"
+    assert row["class_name"] == "Vehicle" and json.loads(row["labels"]) == [{"class_name": "Car", "score": 0.8}] and row["x1"] == "50.0"
     assert (row["source"], row["score"], row["mask_area"], row["track_id"]) == (
         "detections",
         "0.9000",
@@ -191,3 +191,64 @@ def test_a_mask_of_another_size_is_not_painted(size: tuple[int, int]) -> None:
         painted = draw_overlay(canvas, [region])
     assert painted.size == (WIDTH, HEIGHT)
     assert (painted.getpixel((60, 60)) != (0, 0, 0)) == (size == (WIDTH, HEIGHT))
+
+
+@pytest.mark.parametrize(
+    "box",
+    [(10.2, 10, 10.8, 20), (99.5, 10, 100, 20), (10, 10, 20, 10.4), (30, 30, 30, 30)],
+    ids=["narrow", "right edge", "short", "empty"],
+)
+def test_a_box_smaller_than_a_pixel_is_drawn_without_failing(box: tuple[float, float, float, float]) -> None:
+    """Corners are rounded outwards, so a sliver is at least one pixel and Pillow never raises."""
+    region: dict[str, Any] = {"class_id": "car", "class_name": "Car", "score": 0.5, "box": box, "labels": []}
+    with Image.new("RGB", (WIDTH, HEIGHT), (0, 0, 0)) as canvas:
+        painted = draw_overlay(canvas, [region])
+    assert painted.getpixel((int(box[0]), int(box[1]) + 1)) == class_color("car")
+
+
+def csv_region(**changes: Any) -> dict[str, Any]:
+    """Build one region row for the CSV tests."""
+    region: dict[str, Any] = {
+        "region_id": "r1",
+        "source": "detect",
+        "class_id": "car",
+        "class_name": "Car",
+        "score": 0.5,
+        "box": [1, 2, 3, 4],
+        "labels": [],
+    }
+    return region | changes
+
+
+@pytest.mark.parametrize(
+    ("name", "expected"),
+    [
+        ("=SUM(A1)", "'=SUM(A1)"),
+        ("+1", "'+1"),
+        ("-1", "'-1"),
+        ("@cmd", "'@cmd"),
+        ("\tx", "'\tx"),
+        ("\rx", "'\rx"),
+        ("a,b", "a,b"),
+        ('say "hi"', 'say "hi"'),
+        ("two\nlines", "two\nlines"),
+        ("a:b;c", "a:b;c"),
+    ],
+)
+def test_text_cells_are_defused_against_formulas_and_special_characters_round_trip(name: str, expected: str) -> None:
+    """A leading = + - @ tab or CR gets a quote; commas, quotes, newlines, ':' and ';' survive the csv module."""
+    rows = list(csv.DictReader(io.StringIO(report_csv([csv_region(class_name=name)]), newline="")))
+    assert rows[0]["class_name"] == expected
+
+
+def test_labels_are_a_json_cell_that_keeps_names_with_separators_apart() -> None:
+    """Names holding ':' and ';' decode exactly; the cell starts with '[' so it is never a formula."""
+    labels = [
+        {"class_id": "a", "class_name": "a:0.5;b", "score": 0.5},
+        {"class_id": "b", "class_name": "=x", "score": 0.12345},
+    ]
+    row = next(csv.DictReader(io.StringIO(report_csv([csv_region(labels=labels)]), newline="")))
+    assert json.loads(row["labels"]) == [
+        {"class_name": "a:0.5;b", "score": 0.5},
+        {"class_name": "=x", "score": 0.1235},
+    ]
