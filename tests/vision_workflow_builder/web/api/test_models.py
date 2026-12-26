@@ -54,6 +54,33 @@ def test_import_list_and_read(client: TestClient, tmp_path: Path) -> None:
     assert client.get(f"{BASE}/{model['id']}").json() == model
 
 
+def test_list_searches_names_ignoring_case_and_accents(client: TestClient, tmp_path: Path) -> None:
+    """``q`` keeps the models whose name contains it, pages with a cursor and counts only the matches."""
+    for index, name in enumerate(["Câmera frontal", "camera traseira", "100%_final", "Other"]):
+        body = {
+            "path": str(write_model(tmp_path, f"m{index}.onnx", 0.5 + index / 10, metadata=NAMES)),
+            "name": name,
+        }
+        assert client.post(BASE + "/import", json=body).status_code == 201
+
+    def names(**params: Any) -> list[str]:
+        """List the names of one page."""
+        return [item["name"] for item in client.get(BASE, params={"sort": "name", **params}).json()["items"]]
+
+    assert names(q="CAMERA", order="asc") == ["Câmera frontal", "camera traseira"]
+    assert names(q="  âmer ", order="asc") == ["Câmera frontal", "camera traseira"]
+    assert names(q="0%_f") == ["100%_final"] and names(q="%") == ["100%_final"] and names(q="zzz") == []
+    assert len(names(q="")) == 4 and len(names(q="   ")) == 4
+    page = client.get(BASE, params={"q": "camera", "limit": 1, "sort": "name", "order": "asc"}).json()
+    assert page["total"] == 2 and page["next_cursor"] is not None
+    rest = client.get(
+        BASE,
+        params={"q": "camera", "limit": 1, "sort": "name", "order": "asc"} | {"cursor": page["next_cursor"]},
+    )
+    assert [item["name"] for item in rest.json()["items"]] == ["camera traseira"]
+    assert client.get(BASE, params={"q": "x" * 101}).status_code == 422
+
+
 def test_duplicate_and_unknown_models_use_the_envelope(client: TestClient, tmp_path: Path) -> None:
     """The same file twice is 409 with the existing id; an unknown id is 404."""
     path = write_model(tmp_path, "a.onnx", metadata=NAMES)

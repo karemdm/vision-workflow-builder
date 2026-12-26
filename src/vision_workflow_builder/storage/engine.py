@@ -1,5 +1,6 @@
 """SQLite engine and session factory for a workspace database."""
 
+import unicodedata
 from pathlib import Path
 
 from sqlalchemy import Connection, Engine, create_engine, event
@@ -8,6 +9,23 @@ from sqlalchemy.orm import Session, sessionmaker
 from sqlalchemy.pool import ConnectionPoolEntry
 
 BUSY_TIMEOUT_MS = 10_000
+FOLD_FUNCTION = "vwb_fold"
+"""Name of the SQL function that folds text for case- and accent-insensitive searches."""
+
+
+def fold_text(value: str | None) -> str | None:
+    """Fold text for case- and accent-insensitive comparison.
+
+    Args:
+        value: Text, or ``None`` (SQL ``NULL``).
+
+    Returns:
+        The text decomposed (NFKD), stripped of combining marks and case-folded; ``None`` stays ``None``.
+    """
+    if value is None:
+        return None
+    decomposed = unicodedata.normalize("NFKD", value)
+    return "".join(char for char in decomposed if not unicodedata.combining(char)).casefold()
 
 
 def sqlite_url(db_path: Path) -> str:
@@ -33,6 +51,7 @@ def configure_sqlite_connection(
     """
     del connection_record
     dbapi_connection.isolation_level = None  # we emit BEGIN ourselves
+    dbapi_connection.create_function(FOLD_FUNCTION, 1, fold_text, deterministic=True)
     cursor = dbapi_connection.cursor()
     try:
         cursor.execute("PRAGMA journal_mode=WAL")

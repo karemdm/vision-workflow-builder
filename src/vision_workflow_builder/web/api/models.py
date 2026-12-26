@@ -24,6 +24,7 @@ SortOrder = Literal["asc", "desc"]
 
 router = APIRouter(prefix="/api/v1/models", tags=["models"])
 MODELS = ModelService()
+MAX_SEARCH_LENGTH = 100
 Database = Annotated[WorkspaceDatabase, Depends(get_database)]
 Blobs = Annotated[BlobStore, Depends(get_blob_store)]
 
@@ -47,6 +48,7 @@ def list_models(
     order: SortOrder = "desc",
     limit: Annotated[int, Query(ge=1, le=MAX_LIMIT)] = DEFAULT_LIMIT,
     cursor: str | None = None,
+    q: Annotated[str | None, Query(max_length=MAX_SEARCH_LENGTH)] = None,
 ) -> Paged[ModelResponse]:
     """List imported models with cursor pagination.
 
@@ -56,13 +58,14 @@ def list_models(
         order: ``asc`` or ``desc``.
         limit: Page size.
         cursor: Cursor from the previous page.
+        q: Keep only models whose name contains this text, ignoring case and accents.
 
     Returns:
         The page.
     """
     page = database.read(
         lambda session: MODELS.list_models(
-            session, sort=sort, descending=order == "desc", limit=limit, cursor=cursor
+            session, sort=sort, descending=order == "desc", limit=limit, cursor=cursor, q=q
         )
     )
     return page_of(page, ModelResponse)
