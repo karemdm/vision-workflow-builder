@@ -38,6 +38,8 @@ export interface WorkflowCanvasProps {
   onDropBlock: (ref: string, point: Point) => void;
   /** Holds back the write of the view to the URL, as long as the leave dialog is open. */
   viewWritePaused?: boolean;
+  /** Runs on a click or tap on a block (on tablets it opens the inspector drawer again, even for the selected block). */
+  onNodeClick?: (id: string) => void;
 }
 
 /**
@@ -273,6 +275,7 @@ export function WorkflowCanvas(props: WorkflowCanvasProps): ReactNode {
         nodeTypes={NODE_TYPES}
         onNodesChange={onNodesChange}
         onEdgesChange={onEdgesChange}
+        onNodeClick={(_event, node) => props.onNodeClick?.(node.id)}
         onConnect={(connection) => editor.connect(...endsOf(connection))}
         isValidConnection={(connection) => editor.check(...endsOf(connection as Connection)).ok}
         onMove={onMove}

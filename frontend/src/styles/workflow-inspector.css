@@ -14,9 +14,18 @@
   container-type: inline-size;
 }
 
+/* In the drawer only the Params panel scrolls: the dialog title, the block header and the tab list stay put. */
 .wf-inspector--drawer {
   width: var(--drawer-w);
+  overflow: hidden;
   border: none;
+}
+
+.wf-inspector--drawer .dialog__body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
 }
 
 .wf-inspector__block {
@@ -28,30 +37,40 @@
 
 .wf-inspector__head {
   display: flex;
+  flex: none;
   flex-direction: column;
   gap: var(--space-1);
-  padding: var(--space-3);
+  padding: var(--space-2) var(--space-3) var(--space-3);
   border-bottom: var(--border-width) solid var(--border);
 }
 
+/* The Name label on the left, the inspector's ✕ at the top right of the header (screen spec §6.1.2). */
 .wf-inspector__title-row {
   display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: var(--space-2);
 }
 
-.wf-inspector__title-row .wf-text {
-  flex: 1;
+/* The ✕ keeps its full hit area but does not make the row taller than the label. */
+.wf-inspector__title-row > button {
+  margin-block: calc(var(--space-2) * -1);
 }
 
-.wf-inspector__meta {
+.wf-inspector__meta,
+.wf-inspector__head .wf-field__help {
   margin: 0;
   color: var(--text-2);
   font-size: var(--text-sm);
 }
 
+.wf-inspector__meta {
+  font-size: var(--text-xs);
+}
+
 .wf-inspector__tabs {
   display: flex;
+  flex: none;
   gap: var(--space-1);
   padding: 0 var(--space-3);
   border-bottom: var(--border-width) solid var(--border);
@@ -116,16 +135,18 @@
   border-radius: var(--radius-sm);
 }
 
-.wf-inspector__empty,
-.wf-inspector__lock {
+.wf-inspector__empty {
   margin: 0;
   color: var(--text-2);
 }
 
+/* The draft lock note keeps the banner's info tone (screen spec §6.1.8). */
 .wf-inspector__lock {
-  padding: var(--space-2);
-  background: var(--warning-soft);
-  border-radius: var(--radius-sm);
+  margin: 0 0 var(--space-4);
+}
+
+.wf-inspector__lock p {
+  margin: 0;
 }
 
 .wf-inspector__issues {
@@ -136,6 +157,19 @@
   padding: var(--space-2);
   background: var(--danger-soft);
   border-radius: var(--radius-sm);
+}
+
+.wf-inspector__issues ul {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding-left: var(--space-4);
+}
+
+/* A gap between the message and its Show me link. */
+.wf-inspector__issues li > span {
+  margin-right: var(--space-2);
 }
 
 .wf-inspector__menu {

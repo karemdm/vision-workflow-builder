@@ -53,8 +53,13 @@ describe("issueFields", () => {
     expect([...placed.fields]).toEqual([["classes", { key: "classesRequired" }]]);
   });
 
-  it("words a translated code, and falls back to the English message with the block", () => {
-    expect(issueText(issue("workflow_duplicate_connection", { port: "detections" }), "NMS", i18n)).toBe("NMS: “detections” is connected twice to the same output.");
-    expect(issueText(issue("workflow_brand_new", { message: "odd thing" }), "NMS", i18n)).toBe("NMS: odd thing");
+  it.each([
+    ["en", issue("workflow_duplicate_connection", { port: "detections" }), "NMS: “detections” is connected twice to the same output."],
+    ["pt", issue("workflow_required_input_missing", { port: "detections", message: "required input 'detections' of n is not connected" }), "NMS: a entrada “detections” não está conectada."],
+    ["pt", issue("workflow_block_rule", { params: { rule: "min_le_max" } }), "NMS: O mínimo está acima do máximo."],
+    ["en", issue("workflow_block_rule", { params: { rule: "brand_new" } }), "NMS: a setting is not valid."],
+    ["en", issue("workflow_brand_new", { message: "odd thing" }), "NMS: this block has a problem (workflow_brand_new)."],
+  ])("words the issue in %s by its code and rule, never with the engine text (%j)", (language, given, text) => {
+    expect(issueText(given, "NMS", language === "en" ? i18n : createI18n("pt"))).toBe(text);
   });
 });

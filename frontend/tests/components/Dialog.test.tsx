@@ -30,6 +30,24 @@ function WithInitialFocus(): ReactNode {
   );
 }
 
+/** Closes the dialog after moving the focus to an element outside it, as a save does with the canvas. */
+function MovesFocus(): ReactNode {
+  const [open, setOpen] = useState(true);
+  const target = useRef<HTMLButtonElement>(null);
+  const close = (): void => {
+    target.current?.focus();
+    setOpen(false);
+  };
+  return (
+    <>
+      <button type="button" ref={target}>
+        canvas
+      </button>
+      <Dialog open={open} onClose={vi.fn()} title="T" primaryAction={{ label: "Done", onClick: close }} />
+    </>
+  );
+}
+
 describe("Dialog", () => {
   it("renders nothing when closed", () => {
     renderWithProviders(<Dialog open={false} onClose={vi.fn()} title="T" />);
@@ -115,5 +133,14 @@ describe("Dialog", () => {
     renderWithProviders(<Dialog open onClose={vi.fn()} title="T" footer={<span>extra</span>} variant="sheet" />);
     expect(screen.getByText("extra")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Cancel" })).toBeNull();
+  });
+});
+
+describe("Dialog focus return", () => {
+  it("leaves the focus where the closing action put it", async () => {
+    renderWithProviders(<MovesFocus />);
+    await userEvent.click(screen.getByRole("button", { name: "Done" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(screen.getByRole("button", { name: "canvas" })).toHaveFocus();
   });
 });

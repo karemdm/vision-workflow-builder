@@ -50,6 +50,20 @@ describe("ChoiceFields", () => {
     expect(currentEditor().announcement).not.toBe("");
   });
 
+  it.each([
+    ["a typed letter", (user: ReturnType<typeof userEvent.setup>) => user.keyboard("x")],
+    ["Backspace", (user: ReturnType<typeof userEvent.setup>) => user.keyboard("{Backspace}")],
+    ["a paste", (user: ReturnType<typeof userEvent.setup>) => user.paste("x")],
+  ])("refuses %s in a read-only text field, and says why", async (_name, act) => {
+    installInspectorApi();
+    const user = userEvent.setup();
+    renderInspector(workflowDocument([node("o", "ocr@1", { params: { prompt: "abc" } })]), { catalog, readOnly: true });
+    await user.click(screen.getByRole("textbox", { name: /^Prompt/ }));
+    await act(user);
+    expect(screen.getByRole("textbox", { name: /^Prompt/ })).toHaveValue("abc");
+    expect(currentEditor().announcement).not.toBe("");
+  });
+
   it("shows a long enum as a select with the raw values when there is no translation", async () => {
     installInspectorApi();
     const user = userEvent.setup();

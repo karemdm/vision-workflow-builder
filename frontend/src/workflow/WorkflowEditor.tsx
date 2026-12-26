@@ -281,7 +281,7 @@ function EditorBody({ version, versions, blocks, versionsReady = true }: Workflo
   const newest = Math.max(version.number, versions[0]?.number ?? 0);
   const readOnly = phone || archived || !versionsReady || version.number < newest;
   const { editor, draft } = useDraftedEditor({ initial: version.document, blocks, readOnly, projectId, base: version.number });
-  const save = useSaveVersion({ projectId, editor, draft, onArchived, root });
+  const save = useSaveVersion({ projectId, editor, draft, onArchived, root, number: version.number });
   const { listView, toggleList, openVersion } = useViewParams(phone, newest);
   const closeDialogs = (): void => {
     setQuickAdd(false);
@@ -293,7 +293,8 @@ function EditorBody({ version, versions, blocks, versionsReady = true }: Workflo
   const portActions: PortActions | null = readOnly ? null : { check: editor.check, openConnect: (endpoint, side) => setConnectFrom({ endpoint, side }) };
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>): void => {
     panel.onKeyDown(event);
-    if (!cycleRegion(event) && (event.target as HTMLElement).closest("[role='dialog']") === null) {
+    // The tablet inspector drawer is part of the editor: Ctrl/⌘+S and undo work in it as in the desktop column.
+    if (!cycleRegion(event) && (event.target as HTMLElement).closest("[role='dialog']:not(.wf-inspector--drawer)") === null) {
       editorShortcut(event, { undo: editor.undo, redo: editor.redo, showShortcuts: () => setShortcuts(true), save: save.request });
     }
   };
@@ -332,6 +333,7 @@ function EditorBody({ version, versions, blocks, versionsReady = true }: Workflo
                 key={`${version.number}-${i18n.language}`}
                 editor={editor}
                 onQuickAdd={openQuickAdd} onDropBlock={adder.drop}
+                onNodeClick={tablet ? panel.reopen : undefined}
                 viewWritePaused={draft.guard.open}
               />
             )}

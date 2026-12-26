@@ -158,7 +158,8 @@ export function openedDocument(initial: WorkflowDocument, blocks: readonly Block
 
 /**
  * Keeps the undo history and the announcement; while read-only every edit is refused and "This workflow is
- * read-only." is announced once, while locked every edit is refused and the lock's message is announced. The same
+ * read-only." is announced once, while locked every edit is refused and the lock's message is announced (and shown)
+ * once. The same
  * message twice in a row gets a no-break space, so it is read again.
  * @param initial - The opened document.
  * @param blocks - The block catalog (to tidy a document without positions).
@@ -171,19 +172,22 @@ function useEditCore(initial: WorkflowDocument, blocks: readonly BlockType[], re
   const [opened] = useState(() => openedDocument(initial, blocks));
   const [history, setHistory] = useState<History<WorkflowDocument, EditAction>>(() => startHistory(opened));
   const [announcement, setAnnouncement] = useState("");
-  const [toldReadOnly, setToldReadOnly] = useState(false);
+  const [told, setTold] = useState<{ readOnly: boolean; lock: boolean }>({ readOnly: false, lock: false });
   const toasts = useContext(ToastContext);
   const announce = (message: string): void => setAnnouncement((current) => (message !== "" && current === message ? `${message}\u00a0` : message));
   const edit: EditCore["edit"] = (change, action, message, unlocked = false) => {
     if (lock !== undefined && !unlocked && !readOnly) {
-      // Visible too (screen spec §3.5): a sighted mouse user would otherwise see nothing happen.
-      announce(lock);
-      toasts?.showToast(lock, "warning");
+      // Said once per session (screen spec §6.1.8), and visible too: a sighted mouse user would otherwise see nothing.
+      if (!told.lock) {
+        setTold((current) => ({ ...current, lock: true }));
+        announce(lock);
+        toasts?.showToast(lock, "warning");
+      }
       return false;
     }
     if (readOnly) {
-      if (!toldReadOnly) {
-        setToldReadOnly(true);
+      if (!told.readOnly) {
+        setTold((current) => ({ ...current, readOnly: true }));
         announce(t(`${K}.readOnly.announce`));
       }
       return false;

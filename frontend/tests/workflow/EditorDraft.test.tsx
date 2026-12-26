@@ -97,7 +97,7 @@ describe("EditorDraft", () => {
     store(draft(3));
     renderHarness();
     fireEvent.click(screen.getByRole("button", { name: "add" }));
-    expect(screen.getByTestId("said")).toHaveTextContent("Restore or discard the unsaved changes first.");
+    expect(screen.getByTestId("said")).toHaveTextContent("Restore or discard your unsaved changes before editing.");
     expect(screen.getByTestId("count")).toHaveTextContent("1");
     fireEvent.click(screen.getByRole("button", { name: "Restore" }));
     expect(screen.getByTestId("count")).toHaveTextContent("2");

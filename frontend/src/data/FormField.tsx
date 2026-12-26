@@ -1,4 +1,4 @@
-import { useId, type InputHTMLAttributes, type ReactNode } from "react";
+import { useId, type InputHTMLAttributes, type ReactNode, type Ref } from "react";
 import { CircleAlert } from "lucide-react";
 
 /** Props of {@link FormField}. */
@@ -10,6 +10,8 @@ export interface FormFieldProps extends Omit<InputHTMLAttributes<HTMLInputElemen
   hint?: string;
   /** Error shown next to the field; marks it invalid. */
   error?: string;
+  /** The input element, such as for a dialog's initial focus. */
+  inputRef?: Ref<HTMLInputElement>;
 }
 
 /**
@@ -17,7 +19,7 @@ export interface FormFieldProps extends Omit<InputHTMLAttributes<HTMLInputElemen
  * @param props - Label, value, change handler, hint, error and native input attributes.
  * @returns The field.
  */
-export function FormField({ label, value, onValueChange, hint, error, ...rest }: FormFieldProps): ReactNode {
+export function FormField({ label, value, onValueChange, hint, error, inputRef, ...rest }: FormFieldProps): ReactNode {
   const id = useId();
   const hintId = `${id}-hint`;
   const errorId = `${id}-error`;
@@ -27,6 +29,7 @@ export function FormField({ label, value, onValueChange, hint, error, ...rest }:
       <label htmlFor={id}>{label}</label>
       <input
         {...rest}
+        ref={inputRef}
         id={id}
         className="input"
         value={value}

@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { render, screen, type RenderResult } from "@testing-library/react";
-import { RouterProvider, createMemoryRouter, type RouteObject } from "react-router";
+import { createMemoryRouter, type RouteObject } from "react-router";
+import { RouterProvider } from "react-router/dom";
 import { AppProviders } from "../../src/app/AppProviders";
 import { createQueryClient } from "../../src/app/queryClient";
 import { createRoutes } from "../../src/app/routes";

@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useRef, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { useLocation } from "react-router";
 import { CircleAlert } from "lucide-react";
@@ -33,19 +33,23 @@ function SaveError({ message }: { message: string | null }): ReactNode {
 }
 
 /**
- * The save dialog (screen spec §3.8) and, after a conflict, the conflict dialog in its place (§3.9). While saving the
- * primary button says "Saving…" and is `aria-disabled`, and neither Esc nor Cancel closes the dialog.
+ * The save dialog (screen spec §3.8) and, after a conflict, the conflict dialog in its place (§3.9). The save dialog
+ * opens with the focus on the Note field; the conflict dialog is a dialog of its own, so the focus moves into it (the
+ * Note field it replaces is gone). While saving the primary button says "Saving…" and is `aria-disabled`, and neither
+ * Esc nor Cancel closes the dialog.
  * @param props - The save flow and the number of the new version.
  * @returns The open dialog, or nothing.
  */
 export function SaveDialogs({ save, next: number }: SaveDialogsProps): ReactNode {
   const { t } = useTranslation();
   const { pathname } = useLocation();
+  const noteRef = useRef<HTMLInputElement>(null);
   if (save.open && save.conflict !== null) {
     const latest = save.conflict;
     const next = latest + 1;
     return (
       <Dialog
+        key="conflict"
         open
         onClose={save.close}
         title={t(`${K}.conflict.title`, { latest })}
@@ -68,13 +72,16 @@ export function SaveDialogs({ save, next: number }: SaveDialogsProps): ReactNode
   }
   return (
     <Dialog
+      key="save"
       open={save.open}
       onClose={save.close}
+      initialFocusRef={noteRef}
       title={t(`${K}.save.title`, { number })}
       description={t(`${K}.save.body`)}
       primaryAction={{ label: save.saving ? t(`${K}.save.saving`) : t(`${K}.toolbar.save`), onClick: save.submit, busy: save.saving, disabled: save.locked }}
     >
       <FormField
+        inputRef={noteRef}
         label={t(`${K}.save.note`)}
         value={save.note}
         onValueChange={save.setNote}

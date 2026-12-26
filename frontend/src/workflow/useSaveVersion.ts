@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState, type RefObject } from "react";
+import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type RefObject } from "react";
+import { flushSync } from "react-dom";
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
-import { useLocation, useSearchParams } from "react-router";
+import { useLocation, useNavigate, useSearchParams } from "react-router";
 import { ApiError } from "../api/client";
 import { useToast } from "../components/ToastContext";
 import { focusWorkArea, type DraftControls } from "./EditorDraft";
@@ -77,6 +78,8 @@ export interface SaveVersionOptions {
   onArchived: () => void;
   /** The editor element, whose work area takes the focus when the saved version opens. */
   root: RefObject<HTMLElement | null>;
+  /** The number of the open version. */
+  number: number;
 }
 
 /** The save flow the toolbar and the dialogs use. */
@@ -110,8 +113,12 @@ interface SaveParam {
   asked: boolean;
   /** Opens the dialog (a new history entry, so Back closes it). */
   show: () => void;
-  /** Closes the dialog; `saved` also opens the latest version and asks the new editor to take the focus. */
-  hide: (saved?: boolean) => void;
+  /**
+   * Closes the dialog; `saved` also opens the latest version and asks the new editor to take the focus. The URL is
+   * written at once (not in a transition), so the dialog never shows for a frame after it was answered; `sync` false
+   * is for an effect, where a synchronous write is not allowed. Resolves once the URL is written.
+   */
+  hide: (saved?: boolean, sync?: boolean) => Promise<void>;
 }
 
 /**
@@ -120,24 +127,21 @@ interface SaveParam {
  */
 function useSaveParam(): SaveParam {
   const [params, setParams] = useSearchParams();
+  const navigate = useNavigate();
   const show = (): void =>
     setParams((current) => {
       const next = new URLSearchParams(current);
       next.set(PARAMS.dialog, SAVE_DIALOG);
       return next;
     });
-  const hide = (saved = false): void =>
-    setParams(
-      (current) => {
-        const next = new URLSearchParams(current);
-        next.delete(PARAMS.dialog);
-        if (saved) {
-          next.delete(PARAMS.version);
-        }
-        return next;
-      },
-      { replace: true, state: saved ? { [FOCUS_WORK_STATE]: true } : undefined },
-    );
+  const hide = async (saved = false, sync = true): Promise<void> => {
+    const next = new URLSearchParams(params);
+    next.delete(PARAMS.dialog);
+    if (saved) {
+      next.delete(PARAMS.version);
+    }
+    await navigate({ search: `?${next.toString()}` }, { replace: true, state: saved ? { [FOCUS_WORK_STATE]: true } : undefined, flushSync: sync });
+  };
   return { asked: params.get(PARAMS.dialog) === SAVE_DIALOG, show, hide };
 }
 
@@ -157,31 +161,56 @@ function useMounted(): RefObject<boolean> {
 }
 
 /**
+ * The version each project's editor just saved as new: the editor that opens it (mounted when the answer is cached,
+ * possibly before the router has rendered the URL without `dialog=save`) takes the focus and shows no save dialog.
+ */
+const justSaved = new Map<string, number>();
+
+/**
  * Focuses the work area when the editor opens after a save: the save opened the new version, which mounts a new
  * editor, so the focus would otherwise be lost.
  * @param root - The editor element.
+ * @param projectId - The project.
+ * @param number - The open version.
+ * @returns Whether this editor opened after a save.
  */
-function useFocusAfterSave(root: RefObject<HTMLElement | null>): void {
+function useFocusAfterSave(root: RefObject<HTMLElement | null>, projectId: string, number: number): boolean {
   const { state } = useLocation() as { state: Record<string, unknown> | null };
-  const [afterSave] = useState(() => state?.[FOCUS_WORK_STATE] === true);
+  const [afterSave] = useState(() => justSaved.get(projectId) === number || state?.[FOCUS_WORK_STATE] === true);
   useEffect(() => {
     if (afterSave) {
+      justSaved.delete(projectId);
       focusWorkArea(root.current);
     }
-  }, [afterSave, root]);
+  }, [afterSave, root, projectId]);
+  return afterSave;
 }
 
 /**
- * Save version (toolbar or Ctrl/⌘+S): refused while read-only or without changes (announced); otherwise the graph is
- * checked first, and with issues "Fix 2 issues before saving." is announced and shown instead of opening the dialog.
- * When the check cannot run the dialog opens anyway: the server checks again when saving.
- * @param options - The project, the editor and its draft.
+ * Commits the editor field that has the focus (screen spec §8.2: Ctrl/⌘+S works in text fields too): the fields commit
+ * on blur, so the field loses the focus and takes it back at once.
+ * @param root - The editor element.
+ */
+export function commitFocusedField(root: HTMLElement | null): void {
+  const field = document.activeElement;
+  if (root !== null && field instanceof HTMLElement && root.contains(field) && field.matches("input, textarea")) {
+    field.blur();
+    field.focus({ preventScroll: true });
+  }
+}
+
+/**
+ * Save version (toolbar or Ctrl/⌘+S): commits the focused field first, then (once that edit is in the document) is
+ * refused while read-only, under the draft lock or without changes (announced; the lock also shows a warning);
+ * otherwise the graph is checked first, and with issues "Fix 2 issues before saving." is announced and shown instead
+ * of opening the dialog. When the check cannot run the dialog opens anyway: the server checks again when saving.
+ * @param options - The project, the editor, its draft and the editor element.
  * @param busy - Whether a save is in flight.
  * @param show - Opens the save dialog.
  * @returns The request and whether the check runs.
  */
 function useSaveRequest(options: SaveVersionOptions, busy: boolean, show: () => void): { request: () => void; checking: boolean } {
-  const { projectId, editor, draft } = options;
+  const { projectId, editor, draft, root } = options;
   const { t } = useTranslation();
   const { showToast } = useToast();
   const [checking, setChecking] = useState(false);
@@ -189,7 +218,11 @@ function useSaveRequest(options: SaveVersionOptions, busy: boolean, show: () => 
     editor.announce(message);
     showToast(message, "warning");
   };
-  const request = (): void => {
+  const check = (): void => {
+    if (editor.locked && !editor.readOnly) {
+      refuse(t(`${K}.inspector.locked`));
+      return;
+    }
     if (editor.readOnly || !draft.dirty) {
       editor.announce(t(editor.readOnly ? `${K}.readOnly.announce` : `${K}.toolbar.saveNoChanges`));
       return;
@@ -199,9 +232,18 @@ function useSaveRequest(options: SaveVersionOptions, busy: boolean, show: () => 
     }
     setChecking(true);
     validateWorkflow(projectId, editor.document)
-      .then((check) => (check.issues.length > 0 ? refuse(t(`${K}.save.fixFirst`, { count: check.issues.length })) : show()))
+      .then((result) => (result.issues.length > 0 ? refuse(t(`${K}.save.fixFirst`, { count: result.issues.length })) : show()))
       .catch(show)
       .finally(() => setChecking(false));
+  };
+  // The check of the latest render: the one that holds the field's commit.
+  const latest = useRef(check);
+  useLayoutEffect(() => {
+    latest.current = check;
+  });
+  const request = (): void => {
+    flushSync(() => commitFocusedField(root.current));
+    latest.current();
   };
   return { request, checking };
 }
@@ -223,15 +265,27 @@ export function useSaveVersion(options: SaveVersionOptions): SaveVersion {
   const [note, setNote] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [conflict, setConflict] = useState<number | null>(null);
-  useFocusAfterSave(root);
-  const onSaved = ({ version, created }: SavedVersion): void => {
+  const afterSave = useFocusAfterSave(root, projectId, options.number);
+  // Opened by a save, the URL may still ask for the dialog for a moment: ignore it until it no longer does.
+  const [stale, setStale] = useState(afterSave);
+  if (stale && !param.asked) {
+    setStale(false);
+  }
+  const onSaved = async ({ version, created }: SavedVersion): Promise<void> => {
     draft.clear();
     showToast(t(created ? `${K}.save.done` : `${K}.save.unchanged`, { number: version.number }), "success");
     // When the person left the editor while the save ran, the URL is another page's now.
     if (mounted.current) {
       setConflict(null);
       setNote("");
-      param.hide(true);
+      if (created) {
+        justSaved.set(projectId, version.number);
+      }
+      // The URL is written before the saved version is cached (which mounts a new editor), so that editor opens
+      // without the dialog and with the request to take the focus.
+      await param.hide(true);
+      // The same version (200) keeps this editor, which moves the focus to its work area itself.
+      focusWorkArea(root.current);
     }
   };
   const mutation = useSaveWorkflow(projectId, onSaved);
@@ -260,10 +314,18 @@ export function useSaveVersion(options: SaveVersionOptions): SaveVersion {
     if (!saving) {
       setError(null);
       setConflict(null);
-      param.hide();
+      void param.hide();
     }
   };
+  // No save dialog under the draft lock (a refresh with `?dialog=save` while the restore banner is up): drop it.
+  const dropLocked = useEffectEvent(() => void param.hide(false, false));
+  const locked = editor.locked && !editor.readOnly;
+  useEffect(() => {
+    if (param.asked && locked) {
+      dropLocked();
+    }
+  }, [param.asked, locked]);
   // An archived answer keeps the dialog open to say so, although the editor is read-only by then.
-  const open = param.asked && (!editor.readOnly || error !== null);
+  const open = param.asked && !stale && !locked && (!editor.readOnly || error !== null);
   return { request, checking, open, note, setNote, saving, error, locked: editor.readOnly, conflict, submit, close };
 }

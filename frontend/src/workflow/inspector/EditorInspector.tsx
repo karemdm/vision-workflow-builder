@@ -1,6 +1,8 @@
 import { useCallback, useState, type KeyboardEvent, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Dialog } from "../../components/Dialog";
+import { focusWorkArea } from "../EditorDraft";
+import { REGION_ATTRIBUTE, focusBlock } from "../editorKeys";
 import type { GraphEditor } from "../useGraphEditor";
 import type { BlockType, WorkflowVersion } from "../workflowApi";
 import { Inspector, InspectorContent, inspectorLabel } from "./Inspector";
@@ -14,6 +16,8 @@ export interface InspectorPanel {
   /** The block whose first field takes the focus next, if any. */
   focusNode: string | undefined;
   onFocused: () => void;
+  /** Opens the inspector again for a block (a tap on the block that is already selected, on tablets). */
+  reopen: (id: string) => void;
   /** Handles Enter on a focused block of the canvas: selects it, opens the inspector and focuses its first field. */
   onKeyDown: (event: KeyboardEvent<HTMLElement>) => void;
 }
@@ -53,7 +57,25 @@ export function useInspectorPanel(editor: GraphEditor): InspectorPanel {
     setClosed({ key: `${id}|`, closed: false });
     setFocusNode(id);
   };
-  return { open: !closed.closed, close: () => setClosed({ key, closed: true }), focusNode, onFocused, onKeyDown };
+  const reopen = (id: string): void => setClosed({ key: `${id}|`, closed: false });
+  return { open: !closed.closed, close: () => setClosed({ key, closed: true }), focusNode, onFocused, reopen, onKeyDown };
+}
+
+/**
+ * Moves the focus out of the closing drawer (screen spec §3.8, M7 of the design check): to the selected block on the
+ * canvas, or to the work area (the canvas, or the toolbar in the list view).
+ * @param editor - The graph editor.
+ * @param from - An element inside the editor.
+ */
+function focusAfterDrawer(editor: GraphEditor, from: HTMLElement | null): void {
+  const root = from?.closest<HTMLElement>(".wf-editor") ?? null;
+  const canvas = root?.querySelector<HTMLElement>(`[${REGION_ATTRIBUTE}='canvas']`);
+  const only = editor.selection.nodes.size === 1 ? [...editor.selection.nodes][0] : undefined;
+  if (canvas !== null && canvas !== undefined && only !== undefined) {
+    focusBlock(canvas, only);
+  } else {
+    focusWorkArea(root);
+  }
 }
 
 /** Props of {@link EditorInspector}. */
@@ -69,7 +91,8 @@ export interface EditorInspectorProps {
 
 /**
  * The inspector of the editor with its live check (screen spec §2.1, §8.1): a column on desktops, a drawer on tablets
- * that opens for one selected block and keeps the selection when it closes.
+ * that opens for one selected block and keeps the selection when it closes. The drawer has the shared dialog's title
+ * and ✕ only; closing it (✕, Esc, or the second Esc of a field) gives the focus back to the block.
  * @param props - The editor, catalog, version, project, open state and layout.
  * @returns The inspector, or nothing while closed.
  */
@@ -81,9 +104,14 @@ export function EditorInspector({ editor, blocks, version, projectId, panel, lay
     return panel.open ? <Inspector {...props} /> : null;
   }
   const one = editor.selection.nodes.size === 1;
+  const close = (): void => {
+    const active = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    panel.close();
+    focusAfterDrawer(editor, active);
+  };
   return (
-    <Dialog open={panel.open && one} onClose={panel.close} title={inspectorLabel(editor, t)} variant="drawer" className="wf-inspector wf-inspector--drawer">
-      <InspectorContent {...props} />
+    <Dialog open={panel.open && one} onClose={close} title={inspectorLabel(editor, t)} variant="drawer" className="wf-inspector wf-inspector--drawer">
+      <InspectorContent {...props} onClose={close} drawer />
     </Dialog>
   );
 }

@@ -96,7 +96,19 @@ export function placeIssues(
 }
 
 /**
- * Words an issue of the block list (screen spec §7.4): its translation by code, or the English message with the code.
+ * Words the rule of a `workflow_block_rule` issue by its stable `params.rule` key, never by the engine's English text.
+ * @param issue - The issue.
+ * @param i18n - The translator.
+ * @returns The translated rule message.
+ */
+function ruleDetail(issue: WorkflowIssue, i18n: Translator): string {
+  const rule = typeof issue.params?.rule === "string" ? RULES[issue.params.rule] : undefined;
+  return i18n.t(rule === undefined ? `${K}.inspector.ruleFallback` : `${K}.inspector.errors.${rule.key}`);
+}
+
+/**
+ * Words an issue of the block list (screen spec §7.4) by its `code` (and `params.rule` for block rules). A code the
+ * interface does not know yet says the block has a problem and names the code; the engine's English text is never shown.
  * @param issue - The issue.
  * @param block - The block title.
  * @param i18n - The translator.
@@ -104,6 +116,6 @@ export function placeIssues(
  */
 export function issueText(issue: WorkflowIssue, block: string, i18n: Translator): string {
   const key = `${K}.issues.${issue.code}`;
-  const values = { block, port: issue.port ?? "", detail: issue.message, message: issue.message, code: issue.code };
+  const values = { block, port: issue.port ?? "", detail: ruleDetail(issue, i18n), code: issue.code };
   return i18n.exists(key) ? i18n.t(key, values) : i18n.t(`${K}.inspector.issueFallback`, values);
 }

@@ -39,7 +39,18 @@ export interface DialogProps {
 }
 
 /**
- * Restores focus to the element that had it when the dialog opened.
+ * Tells whether the focus is lost: on the page body, nowhere, or still inside the closing panel.
+ * @param panel - The closing panel, or null.
+ * @returns True when nothing else took the focus.
+ */
+function focusLost(panel: HTMLElement | null): boolean {
+  const active = document.activeElement;
+  return active === null || active === document.body || panel?.contains(active) === true;
+}
+
+/**
+ * Restores focus to the element that had it when the dialog opened, unless the closing action already moved the
+ * focus somewhere else (such as the canvas after a save).
  * @param open - Whether the dialog is open.
  * @param panel - The dialog panel, focused (or its first control) on open.
  * @param initial - The element to focus instead of the first control, when given and mounted.
@@ -55,7 +66,11 @@ function useFocusReturn(open: boolean, panel: RefObject<HTMLDivElement | null>, 
     if (element !== null) {
       (initial?.current ?? getFocusable(element)[0] ?? element).focus();
     }
-    return () => previous?.focus();
+    return () => {
+      if (focusLost(element)) {
+        previous?.focus();
+      }
+    };
   }, [open, panel, initial]);
 }
 

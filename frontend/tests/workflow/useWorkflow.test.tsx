@@ -64,11 +64,14 @@ describe("saving", () => {
     expect(listed(client)).toEqual([4, 3, 2]);
   });
 
-  it("runs onSaved before the saved version is cached, so the editor can clear its draft first", async () => {
+  it("waits for onSaved before the saved version is cached, so the editor can clear its draft and move the URL first", async () => {
     installFakeApi(() => Response.json(workflowVersion(4), { status: 201 }));
     const client = createQueryClient();
     const latestWhenSaved: unknown[] = [];
-    const onSaved = vi.fn(() => latestWhenSaved.push(client.getQueryData(workflowKeys.version("demo", null))));
+    const onSaved = vi.fn(async () => {
+      await Promise.resolve();
+      latestWhenSaved.push(client.getQueryData(workflowKeys.version("demo", null)));
+    });
     const wrapper = ({ children }: { children: ReactNode }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>;
     const { result } = renderHook(() => useSaveWorkflow("demo", onSaved), { wrapper });
     await act(() => result.current.mutateAsync({ document: CHAIN, base_number: 3 }));

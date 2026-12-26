@@ -40,7 +40,7 @@ describe("ParamsTab", () => {
     expect(screen.getByRole("menuitem", { name: "Reset all to default" })).toBeDisabled();
   });
 
-  it("lists the issues no field shows, with their count", () => {
+  it("lists the issues no field shows, with their count, never in the engine's own words", () => {
     installInspectorApi();
     renderInspector(workflowDocument([node("n", "nms@1")]), {
       issues: [
@@ -49,7 +49,8 @@ describe("ParamsTab", () => {
       ],
     });
     expect(screen.getByRole("region", { name: "2 problems in this block" })).toBeInTheDocument();
-    expect(screen.getByText("NMS: odd thing")).toBeInTheDocument();
+    expect(screen.getByText("NMS: this block has a problem (workflow_brand_new).")).toBeInTheDocument();
+    expect(screen.queryByText(/odd thing/)).not.toBeInTheDocument();
     expect(screen.getAllByRole("button", { name: "Show me" })).toHaveLength(1);
   });
 

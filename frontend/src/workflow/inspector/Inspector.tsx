@@ -20,6 +20,11 @@ export interface InspectorProps {
   focusNode: string | undefined;
   onFocused: () => void;
   onClose: () => void;
+  /**
+   * Whether the inspector is inside the tablet drawer, which has its own title and ✕: the block header then has no ✕,
+   * and the second Esc of a field closes the drawer (back to the block) instead of leaving it open.
+   */
+  drawer?: boolean;
 }
 
 /**
