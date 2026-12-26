@@ -25,6 +25,7 @@ from vision_workflow_builder.projects.workflow_versions import WorkflowVersionSe
 from vision_workflow_builder.storage.blobs import BlobStore
 from vision_workflow_builder.storage.project_tables import Item, Task
 from vision_workflow_builder.tasks.errors import TaskError, TaskErrorCode
+from vision_workflow_builder.workers.report_export import SUFFIXES
 
 RESULTS_DIR = "results"
 MAX_ITEMS_PER_RUN = 10_000
@@ -188,7 +189,8 @@ def finalise_workflow_run(activities_dir: Path, activity: Activity, result: dict
     folder = activities_dir / activity.id / RESULTS_DIR
     failed: list[dict[str, str]] = []
     skipped_nodes = 0
-    files = sorted(folder.glob("*.json"))
+    # The Output block writes `<item_id>.report.json` next to each result file; only the result files count.
+    files = sorted(path for path in folder.glob("*.json") if not path.name.endswith(SUFFIXES["json"]))
     for path in files:
         document = read_result_file(path)
         if document.get("status") != "done":
