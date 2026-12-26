@@ -747,7 +747,11 @@
       "undoNothing": "Nada para desfazer",
       "redoNothing": "Nada para refazer",
       "tidy": "Organizar",
-      "more": "Mais ações"
+      "more": "Mais ações",
+      "unsaved": "Alterações não salvas",
+      "save": "Salvar versão",
+      "saveNoChanges": "Não há alterações para salvar",
+      "saveKeys": "Salvar uma nova versão (Ctrl/⌘+S)"
     },
     "regions": {
       "palette": "Blocos",
@@ -874,6 +878,23 @@
       "title": "Sair do editor?",
       "body": "Suas alterações ficam guardadas neste dispositivo e você pode restaurá-las depois.",
       "confirm": "Sair"
+    },
+    "save": {
+      "title": "Salvar versão {number}",
+      "body": "Uma versão salva nunca muda. Rótulos e modelos ficam ligados à versão em que foram feitos.",
+      "note": "Nota (opcional)",
+      "noteCount": "{count}/{max}",
+      "saving": "Salvando…",
+      "done": "Versão {number} salva.",
+      "unchanged": "Nenhuma alteração desde a versão {number}. Nada foi salvo.",
+      "fixFirst": "{count, plural, one {Corrija # problema antes de salvar.} other {Corrija # problemas antes de salvar.}}",
+      "failed": "Não foi possível salvar a versão. Suas alterações continuam aqui."
+    },
+    "conflict": {
+      "title": "A versão {latest} foi salva enquanto você editava",
+      "body": "Suas alterações continuam aqui. Salvar agora cria a versão {next} a partir do seu rascunho, e a versão {latest} continua no histórico.",
+      "openLatest": "Abrir a versão {latest} em outra aba",
+      "saveAnyway": "Salvar como versão {next}"
     },
     "blocks": {
       "class_filter": {
@@ -1042,6 +1063,11 @@
           "keys": "Shift+L",
           "action": "Organizar",
           "where": "Diagrama"
+        },
+        "save": {
+          "keys": "Ctrl/⌘+S",
+          "action": "Salvar uma versão (abre a janela de salvar)",
+          "where": "Editor"
         }
       }
     }

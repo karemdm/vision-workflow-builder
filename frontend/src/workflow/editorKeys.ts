@@ -282,24 +282,29 @@ export interface EditorControls {
   undo: () => void;
   redo: () => void;
   showShortcuts: () => void;
+  /** Saves a version (opens the save dialog). */
+  save: () => void;
 }
 
 /**
- * Runs the editor-wide shortcuts (screen spec §8.2): Ctrl/⌘+Z undoes, Ctrl/⌘+Shift+Z and Ctrl+Y redo, and `?` shows
- * the shortcuts. In a text field they are left to the field (its own undo).
+ * Runs the editor-wide shortcuts (screen spec §8.2): Ctrl/⌘+Z undoes, Ctrl/⌘+Shift+Z and Ctrl+Y redo, `?` shows
+ * the shortcuts and Ctrl/⌘+S saves a version instead of the browser's own Save. In a text field undo, redo and `?`
+ * are left to the field (its own undo); Ctrl/⌘+S works there too.
  * @param event - The keydown event of the editor.
  * @param controls - The actions.
  * @returns True when the key was handled.
  */
 export function editorShortcut(event: KeyboardEvent<HTMLElement>, controls: EditorControls): boolean {
-  if (event.altKey || inField(event)) {
+  if (event.altKey) {
     return false;
   }
   const command = event.ctrlKey || event.metaKey;
+  const field = inField(event);
   const actions: [boolean, () => void][] = [
-    [command && !event.shiftKey && event.code === "KeyZ", controls.undo],
-    [command && ((event.shiftKey && event.code === "KeyZ") || (event.ctrlKey && event.code === "KeyY")), controls.redo],
-    [!command && event.key === "?", controls.showShortcuts],
+    [command && !event.shiftKey && event.code === "KeyS", controls.save],
+    [!field && command && !event.shiftKey && event.code === "KeyZ", controls.undo],
+    [!field && command && ((event.shiftKey && event.code === "KeyZ") || (event.ctrlKey && event.code === "KeyY")), controls.redo],
+    [!field && !command && event.key === "?", controls.showShortcuts],
   ];
   const action = actions.find(([matches]) => matches)?.[1];
   if (action === undefined) {

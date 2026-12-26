@@ -99,12 +99,15 @@ describe("useLocalDraft", () => {
     const storage = memory({ [KEY]: record(2, EDITED) });
     const { result, rerender, onRestore } = renderDraft(storage);
     expect(result.current.offer).toMatchObject({ base: 2, document: EDITED });
+    expect(result.current.startedFrom()).toBe(3);
     rerender(workflowDocument());
     waitForWrite();
     expect(kept(storage)).toMatchObject({ base: 2, document: EDITED });
     act(() => result.current.restore());
     expect(onRestore).toHaveBeenCalledWith(EDITED);
     expect(result.current.offer).toBeNull();
+    // The save checks against the version the restored edits started from.
+    expect(result.current.startedFrom()).toBe(2);
     rerender(EDITED);
     waitForWrite();
     expect(kept(storage)).toMatchObject({ base: 2, document: EDITED });
@@ -186,6 +189,24 @@ function renderGuard(dirty: boolean, atRisk = false) {
   render(<RouterProvider router={router} />);
   return { router, seen };
 }
+
+describe("useLocalDraft after a save", () => {
+  beforeEach(() => void vi.useFakeTimers());
+  afterEach(() => void vi.useRealTimers());
+
+  it("clears the draft after a save, and writes nothing pending, not even when the editor closes", () => {
+    const storage = memory();
+    const { result, rerender, unmount } = renderDraft(storage);
+    rerender(EDITED);
+    waitForWrite();
+    rerender(workflowDocument());
+    act(() => result.current.clear());
+    expect(kept(storage)).toBeUndefined();
+    waitForWrite();
+    unmount();
+    expect(kept(storage)).toBeUndefined();
+  });
+});
 
 describe("useEditorLeaveGuard", () => {
   it("lets every navigation pass without unsaved edits, and does not hold a reload", async () => {

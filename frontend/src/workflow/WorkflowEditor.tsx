@@ -1,25 +1,28 @@
 import { useMemo, useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 import { useSearchParams } from "react-router";
+import { useQueryClient } from "@tanstack/react-query";
 import { ReactFlowProvider, useReactFlow, type ReactFlowInstance } from "@xyflow/react";
 import { Blocks } from "lucide-react";
 import { Button } from "../components/Button";
 import { useProjectId } from "../navigation/useProjectId";
-import { useProject } from "../projects/useProjects";
+import { projectKeys, useProject } from "../projects/useProjects";
 import { BlockPalette, type BlockPaletteProps } from "./BlockPalette";
 import { ConnectDialog, type ConnectTarget } from "./ConnectDialog";
 import { EditorDraft, focusWorkArea, useDraftedEditor } from "./EditorDraft";
 import { REGION_ATTRIBUTE, cycleRegion, editorShortcut, focusBlock } from "./editorKeys";
 import { EditorBanners, PaletteDialogs, PalettePanel, versionQuery } from "./EditorPanels";
-import { EditorToolbar, type ToolbarEditing } from "./EditorToolbar";
+import { EditorToolbar, type ToolbarEditing, type ToolbarSave } from "./EditorToolbar";
 import { GraphListView } from "./GraphListView";
 import { GATE_PORT, blocksAtLimit, indexByRef } from "./blockCatalog";
 import type { Point } from "./placement";
 import { NODE_WIDTH, nodeHeight } from "./graphModel";
 import { K, titlesOf } from "./nodeText";
 import { PortActionsContext, type PortActions } from "./NodePort";
+import { SaveDialogs } from "./SaveDialogs";
 import { ShortcutsDialog } from "./ShortcutsDialog";
 import { actionText, type AddResult, type GraphEditor } from "./useGraphEditor";
+import { useSaveVersion, type SaveVersion } from "./useSaveVersion";
 import { PHONE_QUERY, TABLET_QUERY, useMediaQuery } from "./useMediaQuery";
 import { PARAMS, revealRect } from "./viewport";
 import type { BlockType, WorkflowVersion, WorkflowVersionSummary } from "./workflowApi";
@@ -41,8 +44,8 @@ export interface WorkflowEditorProps {
 /**
  * The loaded editor (issues #62 and #63): banners, toolbar, palette (beside the canvas on desktops, a drawer on
  * tablets, hidden on phones and while read-only), the canvas or the list view, quick add, the connect list, the
- * shortcuts and a polite live region. F6 moves between its regions; Ctrl/⌘+Z and Ctrl/⌘+Shift+Z undo and redo, `?`
- * shows the shortcuts.
+ * shortcuts, the save dialogs and a polite live region. F6 moves between its regions; Ctrl/⌘+Z and Ctrl/⌘+Shift+Z undo
+ * and redo, Ctrl/⌘+S saves a version, `?` shows the shortcuts.
  * @param props - The open version, the version list and the block catalog.
  * @returns The editor.
  */
@@ -185,6 +188,33 @@ function toolbarEditing(editor: GraphEditor, t: ReturnType<typeof useTranslation
 }
 
 /**
+ * The unsaved-changes cue and Save version of the toolbar; none while read-only.
+ * @param readOnly - Whether the editor is read-only.
+ * @param dirty - Whether there are unsaved edits.
+ * @param save - The save flow.
+ * @returns The items, or undefined.
+ */
+function toolbarSave(readOnly: boolean, dirty: boolean, save: SaveVersion): ToolbarSave | undefined {
+  return readOnly ? undefined : { dirty, busy: save.checking || save.saving, onSave: save.request };
+}
+
+/**
+ * The project's archived state: the project's own, or what a refused save said (refreshed from the server then).
+ * @param projectId - The project.
+ * @returns Whether the project is archived, and the callback of a save refused as archived.
+ */
+function useArchived(projectId: string): { archived: boolean; onArchived: () => void } {
+  const client = useQueryClient();
+  const [refused, setRefused] = useState(false);
+  const archived = useProject(projectId).data?.archived === true || refused;
+  const onArchived = (): void => {
+    setRefused(true);
+    void client.invalidateQueries({ queryKey: projectKeys.detail(projectId) });
+  };
+  return { archived, onArchived };
+}
+
+/**
  * The editor inside its React Flow provider.
  * @param props - The open version, the version list and the block catalog.
  * @returns The editor.
@@ -192,7 +222,7 @@ function toolbarEditing(editor: GraphEditor, t: ReturnType<typeof useTranslation
 function EditorBody({ version, versions, blocks, versionsReady = true }: WorkflowEditorProps): ReactNode {
   const { t, i18n } = useTranslation();
   const projectId = useProjectId() ?? "";
-  const archived = useProject(projectId).data?.archived === true;
+  const { archived, onArchived } = useArchived(projectId);
   const phone = useMediaQuery(PHONE_QUERY);
   const tablet = useMediaQuery(TABLET_QUERY);
   const main = useRef<HTMLDivElement>(null);
@@ -204,6 +234,7 @@ function EditorBody({ version, versions, blocks, versionsReady = true }: Workflo
   const newest = Math.max(version.number, versions[0]?.number ?? 0);
   const readOnly = phone || archived || !versionsReady || version.number < newest;
   const { editor, draft } = useDraftedEditor({ initial: version.document, blocks, readOnly, projectId, base: version.number });
+  const save = useSaveVersion({ projectId, editor, draft, onArchived, root });
   const { listView, toggleList, openVersion } = useViewParams(phone, newest);
   const closeDialogs = (): void => {
     setQuickAdd(false);
@@ -214,11 +245,10 @@ function EditorBody({ version, versions, blocks, versionsReady = true }: Workflo
   const portActions: PortActions | null = readOnly ? null : { check: editor.check, openConnect: (endpoint, side) => setConnectFrom({ endpoint, side }) };
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>): void => {
     if (!cycleRegion(event) && (event.target as HTMLElement).closest("[role='dialog']") === null) {
-      editorShortcut(event, { undo: editor.undo, redo: editor.redo, showShortcuts: () => setShortcuts(true) });
+      editorShortcut(event, { undo: editor.undo, redo: editor.redo, showShortcuts: () => setShortcuts(true), save: save.request });
     }
   };
   const paletteProps: BlockPaletteProps = { blocks, onAdd: readOnly ? undefined : adder.add, after: adder.after, full: adder.full };
-  const palette = <BlockPalette {...paletteProps} />;
   return (
     <PortActionsContext.Provider value={portActions}>
       {/* F6 and the editor shortcuts work over the whole editor; each region keeps its own keyboard behaviour. */}
@@ -236,9 +266,10 @@ function EditorBody({ version, versions, blocks, versionsReady = true }: Workflo
           editing={toolbarEditing(editor, t)}
           onShowShortcuts={phone ? undefined : () => setShortcuts(true)}
           compact={tablet}
+          save={toolbarSave(readOnly, draft.dirty, save)}
         />
         <div className="wf-editor__body">
-          {!phone && !tablet && !readOnly && <PalettePanel palette={palette} />}
+          {!phone && !tablet && !readOnly && <PalettePanel palette={<BlockPalette {...paletteProps} />} />}
           <div ref={main} className="wf-editor__main">
             {tablet && !readOnly && (
               <Button className="wf-editor__blocks" icon={Blocks} onClick={() => setDrawer(true)}>
@@ -263,6 +294,7 @@ function EditorBody({ version, versions, blocks, versionsReady = true }: Workflo
         <PaletteDialogs palette={paletteProps} drawer={tablet && drawer} quickAdd={quickAdd} onClose={closeDialogs} />
         <ConnectDialog from={connectFrom} editor={editor} onClose={() => setConnectFrom(null)} />
         <ShortcutsDialog open={shortcuts} onClose={() => setShortcuts(false)} />
+        <SaveDialogs save={save} next={newest + 1} />
       </div>
     </PortActionsContext.Provider>
   );

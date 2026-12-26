@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { ApiError, apiRequest } from "../../src/api/client";
+import { ApiError, apiAnswer, apiRequest } from "../../src/api/client";
 import { installFakeApi, requests } from "../helpers/api";
 
 /**
@@ -18,6 +18,11 @@ describe("apiRequest", () => {
     installFakeApi(() => ({ ok: true }));
     await expect(apiRequest("/health")).resolves.toEqual({ ok: true });
     expect(requests[0]?.url.pathname).toBe("/api/v1/health");
+  });
+
+  it("gives the success status with the body when asked", async () => {
+    installFakeApi(() => Response.json({ id: "v4" }, { status: 201 }));
+    await expect(apiAnswer("/x", { method: "POST" }, {})).resolves.toEqual({ status: 201, body: { id: "v4" } });
   });
 
   it("sends a JSON body with its content type", async () => {

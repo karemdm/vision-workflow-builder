@@ -20,6 +20,7 @@ export const SHORTCUT_ROWS = [
   "duplicate",
   "zoom",
   "tidy",
+  "save",
 ] as const;
 
 /** Props of {@link ShortcutsDialog}. */

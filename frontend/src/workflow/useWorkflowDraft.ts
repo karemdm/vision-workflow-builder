@@ -87,6 +87,10 @@ export interface LocalDraftOptions {
 export interface LocalDraft {
   restore: () => void;
   discard: () => void;
+  /** Removes the draft after a successful save; nothing pending is written, not even when the editor closes. */
+  clear: () => void;
+  /** The version the edits started from: the open version, or the base of a restored draft (for the save's check). */
+  startedFrom: () => number | null;
   /** Whether the document has edits that no version holds. */
   dirty: boolean;
   /** Whether unsaved edits could be lost: the last write of the draft failed (full or blocked storage). */
@@ -97,9 +101,10 @@ export interface LocalDraft {
  * Keeps the unsaved edits of a project in the browser, so a reload or a later visit can restore them. Each edit is
  * written after a short quiet time (and at once when the editor closes or the page is hidden); the draft is removed
  * when the edits are undone back to the open version. Nothing is written while the offered draft waits for an answer
- * (the editor is locked meanwhile). A full or blocked storage leaves the edits in memory only, and says so.
+ * (the editor is locked meanwhile). A full or blocked storage leaves the edits in memory only, and says so. A
+ * successful save clears the draft.
  * @param options - The project, the open version, the documents and the offer.
- * @returns Restore, Discard, whether there are unsaved edits and whether they are at risk.
+ * @returns Restore, Discard, Clear, whether there are unsaved edits and whether they are at risk.
  */
 export function useLocalDraft(options: LocalDraftOptions): LocalDraft {
   const { projectId, base, opened, document, editable, offer, onRestore } = options;
@@ -150,8 +155,12 @@ export function useLocalDraft(options: LocalDraftOptions): LocalDraft {
     removeDraft(storage, projectId);
     offer.answer();
   };
+  const clear = (): void => {
+    pending.current = null;
+    removeDraft(storage, projectId);
+  };
   const changed = editable && dirty;
-  return { restore, discard, dirty: changed, atRisk: changed && failed };
+  return { restore, discard, clear, startedFrom: () => draftBase.current, dirty: changed, atRisk: changed && failed };
 }
 
 /** The leave dialog's state and its two answers. */

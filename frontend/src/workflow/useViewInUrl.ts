@@ -22,6 +22,12 @@ export function useViewInUrl(canvas: RefObject<HTMLElement | null>): ViewInUrl {
   const [params, setParams] = useSearchParams();
   const [initial] = useState(() => parseView(params));
   const timer = useRef<number | undefined>(undefined);
+  // The functional update of `setSearchParams` starts from the query of the render it came from, so the delayed write
+  // uses the latest one: a stale one would drop what changed in the meantime, such as `dialog=save`.
+  const latest = useRef(setParams);
+  useEffect(() => {
+    latest.current = setParams;
+  }, [setParams]);
   useEffect(() => () => window.clearTimeout(timer.current), []);
   const onMove = useCallback(
     (_event: unknown, transform: Transform) => {
@@ -29,11 +35,11 @@ export function useViewInUrl(canvas: RefObject<HTMLElement | null>): ViewInUrl {
       timer.current = window.setTimeout(() => {
         const element = canvas.current;
         if (element !== null && element.clientWidth > 0) {
-          setParams((current) => withView(current, viewOf(transform, element.clientWidth, element.clientHeight)), { replace: true });
+          latest.current((current) => withView(current, viewOf(transform, element.clientWidth, element.clientHeight)), { replace: true });
         }
       }, URL_WRITE_DELAY);
     },
-    [canvas, setParams],
+    [canvas],
   );
   return { initial, onMove };
 }

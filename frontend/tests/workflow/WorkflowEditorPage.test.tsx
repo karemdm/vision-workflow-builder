@@ -2,11 +2,13 @@ import { act, fireEvent, screen, waitFor, within } from "@testing-library/react"
 import { describe, expect, it, vi } from "vitest";
 import { ApiError } from "../../src/api/client";
 import { createI18n } from "../../src/i18n/i18n";
+import { URL_WRITE_DELAY } from "../../src/workflow/viewport";
 import { loadErrorMessage } from "../../src/workflow/WorkflowEditorPage";
-import { requests } from "../helpers/api";
+import { installFakeApi, requests, type FakeRequest } from "../helpers/api";
 import { envelope } from "../helpers/data";
 import { renderPage } from "../helpers/render";
-import { installWorkflowApi, stubFlowDom, stubScreen, versionPage, workflowVersion } from "../helpers/workflow";
+import { project } from "../helpers/projects";
+import { CATALOG, installWorkflowApi, stubFlowDom, stubScreen, versionPage, workflowVersion } from "../helpers/workflow";
 
 const t = createI18n("en").t;
 
@@ -77,5 +79,36 @@ describe("WorkflowEditorPage", () => {
     expect(await screen.findByRole("button", { name: "Nothing to undo" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Restore" })).toBeNull();
     expect(document.querySelectorAll(".wf-node__title")).toHaveLength(3);
+  });
+
+  it("opens the saved version as the latest after a save, with the focus on the canvas and no draft to restore", async () => {
+    stubFlowDom();
+    stubScreen("desktop");
+    let saved = false;
+    installFakeApi((request: FakeRequest) => {
+      const path = request.url.pathname;
+      saved ||= request.method === "POST" && path.endsWith("/versions");
+      const answers: [boolean, unknown][] = [
+        [path.endsWith("/blocks"), { items: CATALOG }],
+        [path.endsWith("/validate"), { valid: true, issues: [] }],
+        [request.method === "POST", Response.json(workflowVersion(4), { status: 201 })],
+        [path.endsWith("/versions"), saved ? versionPage(4, 3, 2, 1) : versionPage(3, 2, 1)],
+        [path.endsWith("/versions/3"), workflowVersion(3)],
+        [path.includes("/versions/"), workflowVersion(4)],
+      ];
+      return answers.find(([matches]) => matches)?.[1] ?? project({ id: "demo" });
+    });
+    const { router } = await renderPage("/p/demo/workflow?v=3");
+    await screen.findByText("NMS", { selector: ".wf-node__title" });
+    fireEvent.click(within(screen.getByRole("navigation", { name: "Blocks" })).getByRole("button", { name: /^NMS/ }));
+    // Lets the pan to the new block reach the URL first.
+    await act(() => new Promise((resolve) => setTimeout(resolve, URL_WRITE_DELAY + 50)));
+    fireEvent.click(within(screen.getByRole("toolbar")).getByRole("button", { name: "Save version" }));
+    fireEvent.click(within(await screen.findByRole("dialog", { name: "Save version 4" })).getByRole("button", { name: "Save version" }));
+    await waitFor(() => expect(screen.getByRole("combobox", { name: "Version" })).toHaveDisplayValue("Version 4 (latest)"));
+    expect(new URLSearchParams(router.state.location.search).has("v")).toBe(false);
+    await waitFor(() => expect(screen.getByRole("application", { name: "Workflow canvas" })).toHaveFocus());
+    expect(document.querySelector(".wf-banner")).toBeNull();
+    expect(screen.queryByText("Unsaved changes")).toBeNull();
   });
 });

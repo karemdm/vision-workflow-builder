@@ -78,8 +78,8 @@ function EditorRegion({ projectId }: { projectId: string }): ReactNode {
 }
 
 /**
- * The Workflow editor page (route `/p/:pid/workflow`, screen spec docs/design/screens/workflow-editor.md), read-only
- * for now: the saved version on a canvas with the block palette, the list view and the version picker.
+ * The Workflow editor page (route `/p/:pid/workflow`, screen spec docs/design/screens/workflow-editor.md): the saved
+ * version on a canvas with the block palette, the list view and the version picker, edited and saved as new versions.
  * @returns The screen.
  */
 export function WorkflowEditorPage(): ReactNode {

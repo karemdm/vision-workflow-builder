@@ -52,6 +52,28 @@ describe("useViewInUrl", () => {
     }
   });
 
+  it("keeps what changed in the query between the move and the write, such as an opened dialog", async () => {
+    vi.useFakeTimers();
+    let move: MoveHandler | undefined;
+    try {
+      vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(800);
+      vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(600);
+      const { router } = renderInRouter(<Probe
+          onReady={(handler) => {
+            move = handler;
+          }}
+        />, { path: "/" });
+      act(() => move?.(null, { x: 0, y: 0, zoom: 1 }));
+      await act(() => router.navigate("/?dialog=save"));
+      act(() => {
+        vi.advanceTimersByTime(URL_WRITE_DELAY);
+      });
+      expect(router.state.location.search).toBe("?dialog=save&zoom=1&x=400&y=300");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("writes nothing while the canvas has no size", () => {
     vi.useFakeTimers();
     let move: MoveHandler | undefined;

@@ -13,7 +13,7 @@ export const PAN_STEP = 40;
 export const URL_WRITE_DELAY = 300;
 
 /** Query parameters of the editor's URL state. */
-export const PARAMS = { version: "v", zoom: "zoom", x: "x", y: "y", view: "view" } as const;
+export const PARAMS = { version: "v", zoom: "zoom", x: "x", y: "y", view: "view", dialog: "dialog" } as const;
 
 /** The view of the canvas as kept in the URL: zoom and the canvas point at the centre of the screen. */
 export interface ViewState {

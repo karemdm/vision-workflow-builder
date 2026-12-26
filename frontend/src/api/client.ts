@@ -55,15 +55,22 @@ async function errorOf(response: Response): Promise<ApiError> {
   return new ApiError(response.status, `http_${response.status}`, response.statusText);
 }
 
+/** A successful answer: its status (such as 200 or 201) and its parsed JSON body. */
+export interface ApiAnswer<T> {
+  status: number;
+  body: T;
+}
+
 /**
- * Calls an API route and returns its JSON body. A JSON `body` is sent with its content type.
+ * Calls an API route and returns its status with its JSON body, for routes whose success status means something
+ * (such as 201 "created" against 200 "unchanged"). A JSON `body` is sent with its content type.
  * @param path - Route below {@link API_PREFIX}, e.g. `/activities`.
  * @param init - Method and other fetch options.
  * @param json - Body to send as JSON, if any.
- * @returns The parsed response body.
+ * @returns The status and the parsed response body.
  * @throws ApiError when the server answers with an error status or cannot be reached.
  */
-export async function apiRequest<T>(path: string, init: RequestInit = {}, json?: unknown): Promise<T> {
+export async function apiAnswer<T>(path: string, init: RequestInit = {}, json?: unknown): Promise<ApiAnswer<T>> {
   const headers = new Headers(init.headers);
   headers.set("Accept", "application/json");
   let body = init.body;
@@ -80,5 +87,17 @@ export async function apiRequest<T>(path: string, init: RequestInit = {}, json?:
   if (!response.ok) {
     throw await errorOf(response);
   }
-  return (await response.json()) as T;
+  return { status: response.status, body: (await response.json()) as T };
+}
+
+/**
+ * Calls an API route and returns its JSON body. A JSON `body` is sent with its content type.
+ * @param path - Route below {@link API_PREFIX}, e.g. `/activities`.
+ * @param init - Method and other fetch options.
+ * @param json - Body to send as JSON, if any.
+ * @returns The parsed response body.
+ * @throws ApiError when the server answers with an error status or cannot be reached.
+ */
+export async function apiRequest<T>(path: string, init: RequestInit = {}, json?: unknown): Promise<T> {
+  return (await apiAnswer<T>(path, init, json)).body;
 }

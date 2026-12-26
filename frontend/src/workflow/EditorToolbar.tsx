@@ -3,7 +3,9 @@ import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import { useReactFlow } from "@xyflow/react";
 import { Keyboard, LayoutGrid, List, Maximize, Network, Redo2, Undo2 } from "lucide-react";
+import { Button } from "../components/Button";
 import { IconButton } from "../components/IconButton";
+import { Tooltip } from "../components/Tooltip";
 import { EditorMoreMenu, type MoreAction } from "./EditorMoreMenu";
 import { REGION_ATTRIBUTE, TOOLBAR_ITEM_ATTRIBUTE, keepToolbarStop, moveInToolbar } from "./editorKeys";
 import { K } from "./nodeText";
@@ -31,6 +33,17 @@ export interface EditorToolbarProps {
   onShowShortcuts?: () => void;
   /** Tablets: Tidy up, Fit, the view switch and the shortcuts go in the "More actions" menu (screen spec §2.2). */
   compact?: boolean;
+  /** The unsaved-changes cue and Save version; absent while read-only. */
+  save?: ToolbarSave;
+}
+
+/** The save items of the toolbar. */
+export interface ToolbarSave {
+  /** Whether the document has edits that no version holds. */
+  dirty: boolean;
+  /** Whether Save version is busy (checking the graph or saving). */
+  busy: boolean;
+  onSave: () => void;
 }
 
 /** The editing items of the toolbar. */
@@ -73,6 +86,34 @@ function HistoryItems({ editing }: { editing: ToolbarEditing }): ReactNode {
 }
 
 /**
+ * The Save version button (screen spec §2.1); its tooltip names the shortcut. With no changes it is `aria-disabled`
+ * and its tooltip says "No changes to save"; it stays focusable so the reason can be read.
+ * @param props - The save items.
+ * @returns The button.
+ */
+function SaveButton({ save }: { save: ToolbarSave }): ReactNode {
+  const { t } = useTranslation();
+  const button = (
+    <Button
+      variant="primary"
+      className="wf-toolbar__save"
+      tabIndex={-1}
+      aria-disabled={!save.dirty || save.busy ? true : undefined}
+      onClick={() => !save.busy && save.onSave()}
+      {...ITEM}
+    >
+      {t(`${K}.toolbar.save`)}
+    </Button>
+  );
+  // One tooltip whatever the state, so the button is not remounted (and does not lose the focus) when it changes.
+  return (
+    <Tooltip label={t(save.dirty ? `${K}.toolbar.saveKeys` : `${K}.toolbar.saveNoChanges`)} placement="bottom-end">
+      {button}
+    </Tooltip>
+  );
+}
+
+/**
  * Fit and the zoom value; they need the canvas, so they are left out in the list view.
  * @returns The toolbar items.
  */
@@ -106,14 +147,15 @@ function useToolbarStop(toolbar: RefObject<HTMLDivElement | null>): void {
 }
 
 /**
- * The editor toolbar (screen spec §2.1): the version picker, undo and redo, Tidy up, Fit with the zoom, the switch
- * between the canvas and the list view and the shortcuts. On tablets the last ones go in a "More actions" menu. Arrow
+ * The editor toolbar (screen spec §2.1): the version picker, the unsaved-changes cue, undo and redo, Tidy up, Fit with
+ * the zoom, the switch between the canvas and the list view, the shortcuts and Save version. On tablets Tidy up, Fit,
+ * the view switch and the shortcuts go in a "More actions" menu. Arrow
  * keys move between its items (`role="toolbar"`, roving tabindex).
  * @param props - The open version, the version list, the view state and the editing items.
  * @returns The toolbar.
  */
 export function EditorToolbar(props: EditorToolbarProps): ReactNode {
-  const { number, versions, onOpenVersion, listView, onToggleListView, listOnly, editing, onShowShortcuts, compact = false } = props;
+  const { number, versions, onOpenVersion, listView, onToggleListView, listOnly, editing, onShowShortcuts, compact = false, save } = props;
   const { t } = useTranslation();
   const flow = useReactFlow();
   const pickerId = useId();
@@ -148,6 +190,12 @@ export function EditorToolbar(props: EditorToolbarProps): ReactNode {
           </option>
         ))}
       </select>
+      {save?.dirty === true && (
+        <span className="wf-toolbar__unsaved">
+          <span className="wf-toolbar__dot" aria-hidden="true" />
+          {t(`${K}.toolbar.unsaved`)}
+        </span>
+      )}
       <span className="wf-toolbar__spacer" />
       {editing !== undefined && <HistoryItems editing={editing} />}
       {compact ? (
@@ -173,6 +221,7 @@ export function EditorToolbar(props: EditorToolbarProps): ReactNode {
           )}
         </>
       )}
+      {save !== undefined && <SaveButton save={save} />}
     </div>
   );
 }

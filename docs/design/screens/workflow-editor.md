@@ -292,7 +292,18 @@ Each `IssueResponse` has `code`, `node_id`, `edge_id`, `port`. Where it appears:
 - 201: dialog closes, toast "Version 4 saved.", picker shows "Version 4 (latest)", draft deleted.
 - 200 (same content as the latest): toast "No changes since version 3. Nothing was saved."
 - `project_archived`: dialog shows the error and switches the editor to read-only.
-- `validation`: shows the translated message in the dialog; nothing is lost.
+- `validation` (and any other failure): shows `save.failed` (or `errors.network`) in the dialog; nothing is lost.
+- `workflow_invalid` (the server's own check found issues): shows `save.fixFirst` in the dialog.
+- The note takes at most 500 characters (the server allows more); the counter is the field's hint. Enter in the
+  note saves.
+- Until live validation (§3.6) and the Issues tab land, **Save version** checks the graph with one
+  `POST …/workflow/validate` before opening the dialog: with issues nothing opens, and `save.fixFirst` is announced and
+  shown as a warning toast; when the check itself fails the dialog opens and the server checks again on save.
+- Without unsaved changes **Save version** stays focusable but `aria-disabled`, its tooltip says
+  `toolbar.saveNoChanges`, and pressing it (or Ctrl/⌘+S) announces the same text. With changes its tooltip names the
+  shortcut (`toolbar.saveKeys`), and the toolbar shows "● Unsaved changes" after the version picker.
+- After 200 or 201 the URL drops `dialog` and `v` (the saved version is the latest) and the focus goes to the
+  canvas (in the list view the toolbar), because the saved version opens as a new editor.
 - The impact preview of 01-product §3.4 (labels made stale, migrate/archive/discard) is added to this
   dialog when labels exist (phase 4); until then the dialog has no impact section.
 
@@ -308,6 +319,12 @@ change, see §10 and Q3). Dialog:
  history.
                          Cancel   Open version 4 in a new tab   [ Save as version 5 ]
 ```
+
+- `base_number` is the version the edits started from: the open version, or the base of a restored draft (§3.5),
+  so a draft restored on top of a newer version meets this dialog too. The first save sends none.
+- The dialog replaces the save dialog (same `?dialog=save`) and keeps the note. "Open version 4 in a new tab" is a
+  link (`?v=4`, new tab), placed before Cancel by the shared `Dialog` footer. **Save as version 5** saves again with
+  `base_number` 4; another conflict updates the numbers. Cancel keeps the edits and the draft.
 
 ### 3.10 Test on a sample (running, partial, failed)
 
@@ -962,6 +979,7 @@ port kind names. Keys live under
 | `toolbar.more` | More actions | Mais ações |
 | `toolbar.save` | Save version | Salvar versão |
 | `toolbar.saveNoChanges` | No changes to save | Não há alterações para salvar |
+| `toolbar.saveKeys` | Save a new version (Ctrl/⌘+S) | Salvar uma nova versão (Ctrl/⌘+S) |
 | `regions.palette` | Blocks | Blocos |
 | `regions.canvas` | Workflow canvas | Diagrama do workflow |
 | `regions.inspector` | Block settings | Configurações do bloco |
@@ -1010,10 +1028,12 @@ port kind names. Keys live under
 | `save.title` | Save version {number} | Salvar versão {number} |
 | `save.body` | A saved version never changes. Labels and models stay tied to the version they were made on. | Uma versão salva nunca muda. Rótulos e modelos ficam ligados à versão em que foram feitos. |
 | `save.note` | Note (optional) | Nota (opcional) |
+| `save.noteCount` | {count}/{max} | {count}/{max} |
 | `save.saving` | Saving… | Salvando… |
 | `save.done` | Version {number} saved. | Versão {number} salva. |
 | `save.unchanged` | No changes since version {number}. Nothing was saved. | Nenhuma alteração desde a versão {number}. Nada foi salvo. |
 | `save.fixFirst` | {count, plural, one {Fix # issue before saving.} other {Fix # issues before saving.}} | {count, plural, one {Corrija # problema antes de salvar.} other {Corrija # problemas antes de salvar.}} |
+| `save.failed` | The version could not be saved. Your changes are still here. | Não foi possível salvar a versão. Suas alterações continuam aqui. |
 | `conflict.title` | Version {latest} was saved while you were editing | A versão {latest} foi salva enquanto você editava |
 | `conflict.body` | Your changes are still here. Saving now makes version {next} from your draft, and version {latest} stays in the history. | Suas alterações continuam aqui. Salvar agora cria a versão {next} a partir do seu rascunho, e a versão {latest} continua no histórico. |
 | `conflict.openLatest` | Open version {latest} in a new tab | Abrir a versão {latest} em outra aba |
@@ -1194,7 +1214,7 @@ shortcuts work only when focus is in the canvas (WCAG 2.1.4), never inside text 
 | Ctrl/⌘+D | Duplicate selection (new ids, no edges to outside); the copies keep their layout, go to the nearest free spot 24 px clear of every block (never over the originals) and are panned into view | canvas |
 | `+` / `-` / `0` / `1` | Zoom in / out / 100 % / fit | canvas |
 | Shift+L | Tidy up | canvas |
-| Ctrl/⌘+S | Save version (opens the dialog) | editor (overrides the browser) |
+| Ctrl/⌘+S | Save version (opens the dialog); works in text fields too | editor (overrides the browser) |
 | Ctrl/⌘+Enter | Run test | editor, when an item is picked |
 | Ctrl/⌘+Shift+L | Toggle list view | editor |
 

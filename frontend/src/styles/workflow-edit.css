@@ -278,3 +278,40 @@
     transition: none;
   }
 }
+
+/* ---------- save and conflict dialogs ---------- */
+.wf-save__error {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: var(--space-3) 0 0;
+  color: var(--danger);
+  font-weight: var(--weight-medium);
+}
+
+.wf-save__error-icon {
+  flex: none;
+  width: var(--icon-sm);
+  height: var(--icon-sm);
+}
+
+.wf-save__open {
+  margin-inline-end: auto;
+}
+
+/* ---------- toolbar: unsaved changes ---------- */
+/* Unsaved-changes cue: a dot and the words (the words are the non-colour cue). */
+.wf-toolbar__unsaved {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--text-2);
+  font-size: var(--text-sm);
+}
+
+.wf-toolbar__dot {
+  width: var(--space-2);
+  height: var(--space-2);
+  background: var(--warning);
+  border-radius: var(--radius-full);
+}

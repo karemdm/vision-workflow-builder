@@ -247,7 +247,7 @@ describe("canvasShortcut", () => {
 
 describe("editShortcut and editorShortcut", () => {
   const editControls = (): EditControls => ({ deleteSelection: vi.fn(), duplicate: vi.fn(), selectAll: vi.fn(), clearSelection: vi.fn(), tidy: vi.fn(), quickAdd: vi.fn() });
-  const editorControls = (): EditorControls => ({ undo: vi.fn(), redo: vi.fn(), showShortcuts: vi.fn() });
+  const editorControls = (): EditorControls => ({ undo: vi.fn(), redo: vi.fn(), showShortcuts: vi.fn(), save: vi.fn() });
 
   /* eslint-disable jsx-a11y/no-static-element-interactions, jsx-a11y/no-noninteractive-tabindex -- test fixtures */
   const renderBoth = (edit: EditControls, editor: EditorControls) =>
@@ -271,6 +271,8 @@ describe("editShortcut and editorShortcut", () => {
     [{ key: "Z", code: "KeyZ", metaKey: true, shiftKey: true }, "redo"],
     [{ key: "y", code: "KeyY", ctrlKey: true }, "redo"],
     [{ key: "?", code: "Slash", shiftKey: true }, "showShortcuts"],
+    [{ key: "s", code: "KeyS", ctrlKey: true }, "save"],
+    [{ key: "s", code: "KeyS", metaKey: true }, "save"],
   ])("%j calls %s", (init, action) => {
     handled.length = 0;
     const edit = editControls();
@@ -281,11 +283,22 @@ describe("editShortcut and editorShortcut", () => {
     expect(handled).toEqual([true]);
   });
 
+  it("saves with Ctrl+S in a field too, instead of the browser's own Save", () => {
+    handled.length = 0;
+    const editor = editorControls();
+    renderBoth(editControls(), editor);
+    const event = new KeyboardEvent("keydown", { key: "s", code: "KeyS", ctrlKey: true, bubbles: true, cancelable: true });
+    screen.getByRole("textbox").dispatchEvent(event);
+    expect(editor.save).toHaveBeenCalledTimes(1);
+    expect(event.defaultPrevented).toBe(true);
+  });
+
   it.each([
     ["a key in a field", "field", { key: "Delete" }],
     ["undo in a field", "field", { key: "z", code: "KeyZ", ctrlKey: true }],
     ["a key with Alt", "canvas", { key: "Delete", altKey: true }],
     ["Meta+Y", "canvas", { key: "y", code: "KeyY", metaKey: true }],
+    ["Ctrl+Shift+S", "canvas", { key: "S", code: "KeyS", ctrlKey: true, shiftKey: true }],
     ["another key", "canvas", { key: "q", code: "KeyQ" }],
   ])("leaves %s alone", (_name, target, init) => {
     handled.length = 0;
