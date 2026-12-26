@@ -1,10 +1,10 @@
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { useLocation, useSearchParams } from "react-router";
-import { Film, Image as ImageIcon, X } from "lucide-react";
+import { X } from "lucide-react";
 import { Button, ButtonLink } from "../components/Button";
 import { CursorPager, isStaleCursor } from "./CursorPager";
-import { itemImageUrl, type Item } from "./dataApi";
+import { itemThumbnailUrl, type Item } from "./dataApi";
 import { ITEMS_CURSOR, JOB_PARAM, patchSearch } from "./dataParams";
 import { useItemsPage } from "./useData";
 
@@ -14,23 +14,16 @@ export interface ItemTileProps {
 }
 
 /**
- * One item as a tile: its image when the server provides one, otherwise a neutral placeholder; always the name and
- * the kind, so the tile means the same with or without a picture.
+ * One item as a tile: its thumbnail, the name and the kind, so the tile means the same when the picture does not load.
  * @param props - The item.
  * @returns The list item.
  */
 export function ItemTile({ item }: ItemTileProps): ReactNode {
   const { t } = useTranslation();
-  const url = itemImageUrl(item);
-  const Icon = item.kind === "frame" ? Film : ImageIcon;
   return (
     <li className="item-tile">
       <div className="item-tile__picture">
-        {url === null ? (
-          <Icon aria-hidden="true" className="item-tile__placeholder" />
-        ) : (
-          <img src={url} alt="" loading="lazy" className="item-tile__image" />
-        )}
+        <img src={itemThumbnailUrl(item)} alt="" loading="lazy" className="item-tile__image" />
       </div>
       <p className="item-tile__name" title={item.source_name}>
         {item.source_name}

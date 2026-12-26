@@ -1,4 +1,4 @@
-import { apiRequest } from "../api/client";
+import { API_PREFIX, apiRequest } from "../api/client";
 import type { Activity } from "../activity/activityApi";
 
 /** Where the data of a task came from (server `SourceKind`). */
@@ -216,13 +216,27 @@ export function getActivity(activityId: string): Promise<Activity> {
   return apiRequest(`/activities/${encodeURIComponent(activityId)}`);
 }
 
+/** Thumbnail sizes (longest side, pixels) the server accepts. */
+export const THUMBNAIL_SIZES = [128, 256, 512] as const;
+
+/** One of {@link THUMBNAIL_SIZES}. */
+export type ThumbnailSize = (typeof THUMBNAIL_SIZES)[number];
+
 /**
- * Tells where the picture of an item comes from. Blob URLs do not exist yet, so there is none: the tile shows a
- * placeholder. When the server serves thumbnails, return their URL here and the tile shows the image.
- * @param _item - The item.
- * @returns The image URL, or `null` while there is none.
+ * Tells where the full picture of an item comes from (a stored image, or the decoded frame of a video).
+ * @param item - The item.
+ * @returns The URL of the original image; it never changes for an item, so browsers keep it.
  */
-// eslint-disable-next-line @typescript-eslint/no-unused-vars -- the seam keeps the item it will need
-export function itemImageUrl(_item: Item): string | null {
-  return null;
+export function itemImageUrl(item: Item): string {
+  return `${API_PREFIX}/items/${encodeURIComponent(item.id)}/image`;
+}
+
+/**
+ * Tells where a small picture of an item comes from, for tiles and pickers.
+ * @param item - The item.
+ * @param size - Longest side in pixels.
+ * @returns The URL of the JPEG thumbnail.
+ */
+export function itemThumbnailUrl(item: Item, size: ThumbnailSize = 256): string {
+  return `${itemImageUrl(item)}?size=${size}`;
 }
