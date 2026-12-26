@@ -1,13 +1,10 @@
 """Tests for vision_workflow_builder.tasks.prediction_results."""
 
 from pathlib import Path
-from typing import cast
 
 import pytest
 from sqlalchemy.orm import Session
 
-from vision_workflow_builder.activities.kinds import WORKFLOW_RUN_KIND
-from vision_workflow_builder.activities.runner import ActivityRunner
 from vision_workflow_builder.core.errors import AppError
 from vision_workflow_builder.storage.pagination import InvalidCursorError
 from vision_workflow_builder.tasks.errors import TaskError
@@ -18,46 +15,10 @@ from vision_workflow_builder.tasks.prediction_results import (
     item_file_path,
     list_results,
     matches,
-    open_run,
     run_summary,
 )
 
-from .conftest import RUN_ID, FakeRunner, region, write_run
-
-
-def opened(activities_dir: Path, kind: str = WORKFLOW_RUN_KIND) -> RunResults:
-    """Open the run the tests write.
-
-    Args:
-        activities_dir: Parent folder of the activity folders.
-        kind: Kind the fake runner gives the activity.
-
-    Returns:
-        The opened run.
-    """
-    return open_run(cast(ActivityRunner, FakeRunner(kind)), activities_dir, RUN_ID)
-
-
-@pytest.fixture
-def run(task_item_ids: list[str], tmp_path: Path) -> RunResults:
-    """Write a run of six items: two with regions, one empty, one failed, two not run yet.
-
-    Args:
-        task_item_ids: Item ids of the task.
-        tmp_path: Temporary folder.
-
-    Returns:
-        The opened run.
-    """
-    ids = task_item_ids
-    finished = {
-        ids[0]: [region("car"), region("car"), region("bus")],
-        ids[1]: [],
-        ids[2]: None,
-        ids[3]: [region("bus")],
-    }
-    write_run(tmp_path, ids, finished)
-    return opened(tmp_path)
+from .conftest import opened, write_run
 
 
 def test_open_run_reads_the_items_in_order_and_the_index(run: RunResults, task_item_ids: list[str]) -> None:

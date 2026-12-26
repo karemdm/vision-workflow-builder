@@ -1,4 +1,4 @@
-"""Prediction results endpoints: list, one item, its files and the summary.
+"""Prediction results endpoints: list, one item, its files, the summary and the whole-run exports.
 
 They read the files of a ``workflow.run`` activity, so they work while the run goes on (items without
 a result are ``pending``). Handlers are plain functions so FastAPI runs them in worker threads. Errors
@@ -10,10 +10,11 @@ from pathlib import Path
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, StreamingResponse
 
 from vision_workflow_builder.activities.runner import ActivityRunner
 from vision_workflow_builder.storage.pagination import DEFAULT_LIMIT, MAX_LIMIT
+from vision_workflow_builder.tasks.prediction_export import csv_chunks, finished_rows, jsonl_chunks
 from vision_workflow_builder.tasks.prediction_results import (
     FileKind,
     RunResults,
@@ -195,3 +196,45 @@ def get_item_json(
         The JSON.
     """
     return send_item_file(activity_id, item_id, "json", runner, activities_dir)
+
+
+@router.get("/export.csv")
+def export_csv(
+    activity_id: str, database: Database, runner: Runner, activities_dir: ActivitiesDir
+) -> StreamingResponse:
+    """Stream the regions of every item done so far as one CSV (formula-safe, UTF-8 with a BOM).
+
+    Args:
+        activity_id: The prediction (activity id).
+        database: Workspace database.
+        runner: Activity runner.
+        activities_dir: Parent folder of the activity folders.
+
+    Returns:
+        The CSV download.
+    """
+    run = open_run(runner, activities_dir, activity_id)
+    rows = database.read(lambda session: finished_rows(session, run))
+    headers = {"Content-Disposition": f'attachment; filename="predictions-{run.activity_id}.csv"'}
+    return StreamingResponse(csv_chunks(run, rows), media_type="text/csv; charset=utf-8", headers=headers)
+
+
+@router.get("/export.jsonl")
+def export_jsonl(
+    activity_id: str, database: Database, runner: Runner, activities_dir: ActivitiesDir
+) -> StreamingResponse:
+    """Stream one JSON line per item done so far: status, trace, regions.
+
+    Args:
+        activity_id: The prediction (activity id).
+        database: Workspace database.
+        runner: Activity runner.
+        activities_dir: Parent folder of the activity folders.
+
+    Returns:
+        The JSON Lines download.
+    """
+    run = open_run(runner, activities_dir, activity_id)
+    rows = database.read(lambda session: finished_rows(session, run))
+    headers = {"Content-Disposition": f'attachment; filename="predictions-{run.activity_id}.jsonl"'}
+    return StreamingResponse(jsonl_chunks(run, rows), media_type="application/x-ndjson", headers=headers)
