@@ -43,7 +43,7 @@ vwb = "vision_workflow_builder.cli.main:main"
 where = ["src"]
 
 [tool.setuptools.package-data]
-vision_workflow_builder = ["locales/*.json", "web/static/**/*"]
+vision_workflow_builder = ["locales/*.json", "web/static/**/*", "workflow/templates/*.json"]
 
 [tool.setuptools_scm]
 fallback_version = "0.0.0"

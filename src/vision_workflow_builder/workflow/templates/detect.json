@@ -1,0 +1,67 @@
+{
+  "document": {
+    "edges": [
+      {
+        "id": "e1",
+        "source": {
+          "node": "input",
+          "port": "image"
+        },
+        "target": {
+          "node": "detect",
+          "port": "image"
+        }
+      },
+      {
+        "id": "e2",
+        "source": {
+          "node": "detect",
+          "port": "detections"
+        },
+        "target": {
+          "node": "output",
+          "port": "detections"
+        }
+      },
+      {
+        "id": "e3",
+        "source": {
+          "node": "input",
+          "port": "image"
+        },
+        "target": {
+          "node": "output",
+          "port": "image"
+        }
+      }
+    ],
+    "nodes": [
+      {
+        "block": "input@1",
+        "id": "input"
+      },
+      {
+        "block": "detect@1",
+        "id": "detect"
+      },
+      {
+        "block": "output@1",
+        "id": "output"
+      }
+    ],
+    "schema_version": 1
+  },
+  "id": "detect",
+  "order": 2,
+  "recommended": true,
+  "setup": [
+    {
+      "kind": "model",
+      "node": "detect"
+    },
+    {
+      "kind": "class_set",
+      "node": "detect"
+    }
+  ]
+}

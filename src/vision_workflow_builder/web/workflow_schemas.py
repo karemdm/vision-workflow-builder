@@ -177,3 +177,65 @@ class BlockCatalogResponse(StrictModel):
     """
 
     items: list[BlockTypeResponse]
+
+
+class TemplateSetupResponse(StrictModel):
+    """One thing still to set up after choosing a template.
+
+    Attributes:
+        node: Node id in the template document.
+        kind: ``model``, ``class_set``, ``gate_classes`` or ``prompts``.
+    """
+
+    node: str
+    kind: str
+
+
+class MissingBlockResponse(StrictModel):
+    """A block of a template that this server does not have yet.
+
+    Attributes:
+        ref: Block reference (``type@version``).
+        name_key: i18n key of the block name.
+    """
+
+    ref: str
+    name_key: str
+
+
+class WorkflowTemplateResponse(StrictModel):
+    """A workflow template.
+
+    Attributes:
+        id: Template id.
+        order: Position in the catalog, ascending.
+        recommended: Whether the wizard marks it "Recommended".
+        name_key: i18n key of the template name.
+        summary_key: i18n key of the one-sentence summary.
+        example_key: i18n key of the example output.
+        document: The workflow document, in the current schema version.
+        setup: What is still needed before the workflow can be saved and run.
+        available: Whether every block of the template is registered.
+        missing_blocks: Blocks that are not registered; empty when ``available``.
+    """
+
+    id: str
+    order: int
+    recommended: bool
+    name_key: str
+    summary_key: str
+    example_key: str
+    document: dict[str, Any]
+    setup: list[TemplateSetupResponse]
+    available: bool
+    missing_blocks: list[MissingBlockResponse]
+
+
+class WorkflowTemplateCatalogResponse(StrictModel):
+    """The template catalog (a fixed, bounded list, so not paged).
+
+    Attributes:
+        items: Every template ordered by ``order``.
+    """
+
+    items: list[WorkflowTemplateResponse]

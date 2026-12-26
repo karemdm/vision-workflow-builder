@@ -1,0 +1,1 @@
+Added `GET /api/v1/workflow-templates` and the pure `workflow/templates/` package: one JSON workflow document per template (Detect objects, Small objects, Blank canvas) with its setup slots, plus a catalog that reports which templates the registered blocks can build and which blocks are missing.

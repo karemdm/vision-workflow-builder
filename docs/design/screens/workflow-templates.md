@@ -290,17 +290,17 @@ reads it.
 pt keeps English technical terms (workflow, SAHI, zero-shot, SAM, crop, tile) and says "bloco". Keys live
 under `wizard.*` (and `workflowEditor.templateDialog.*` for the editor) in
 `frontend/src/i18n/locales/{en,pt}.json`; ICU plurals. Existing template names, summaries and examples
-stay. pt uses "modelo" for both *template* and *model* today; see Q6.
+stay. pt says "template" for a template (Q6); "modelo" means only the ML model.
 
 | Key (suffix) | en | pt |
 |---|---|---|
 | `template.notSure` | Not sure? Pick “{name}”. | Em dúvida? Escolha “{name}”. |
-| `template.available` | {available} of {total} templates can be used now; the others need blocks that are still being built. | {available} de {total} modelos podem ser usados agora; os outros precisam de blocos que ainda estão sendo feitos. |
+| `template.available` | {available} of {total} templates can be used now; the others need blocks that are still being built. | {available} de {total} templates podem ser usados agora; os outros precisam de blocos que ainda estão sendo feitos. |
 | `template.comingSoon` | Coming soon | Em breve |
 | `template.needsBlocks` | Needs the {blocks} {count, plural, one {block} other {blocks}}, which {count, plural, one {is} other {are}} not available yet. | Precisa {count, plural, one {do bloco} other {dos blocos}} {blocks}, que ainda não {count, plural, one {está disponível} other {estão disponíveis}}. |
-| `template.loadError` | Could not load the templates. | Não foi possível carregar os modelos. |
-| `template.pickOne` | Pick a template. Blank canvas starts with no blocks. | Escolha um modelo. A tela em branco começa sem blocos. |
-| `template.unavailableNow` | The template you chose before cannot be used now. Pick another one. | O modelo que você escolheu antes não pode ser usado agora. Escolha outro. |
+| `template.loadError` | Could not load the templates. | Não foi possível carregar os templates. |
+| `template.pickOne` | Pick a template. Blank canvas starts with no blocks. | Escolha um template. A tela em branco começa sem blocos. |
+| `template.unavailableNow` | The template you chose before cannot be used now. Pick another one. | O template que você escolheu antes não pode ser usado agora. Escolha outro. |
 | `template.outcomeSaved` | Version 1 of the workflow is saved when you create the project. | A versão 1 do workflow é salva quando você cria o projeto. |
 | `template.outcomeSetup` | Version 1 is saved when you choose a model for each model block in the next step; otherwise the workflow opens in the editor for you to finish. | A versão 1 é salva quando você escolhe um modelo para cada bloco de modelo no próximo passo; senão o workflow abre no editor para você terminar. |
 | `blocks.canvas` → `blocks.blankPath` | Image › Output (diagram of Blank) | Imagem › Saída |
@@ -310,7 +310,7 @@ stay. pt uses "modelo" for both *template* and *model* today; see Q6.
 | `classes.chooseLater` | Choose later | Escolher depois |
 | `classes.allClasses` | Without a model, the block will use every project class, in this order. | Sem modelo, o bloco usa todas as classes do projeto, nesta ordem. |
 | `classes.gateClass` | Run segmentation when this class is found | Rodar a segmentação quando esta classe for encontrada |
-| `classes.modelsCleared` | Model choices of the previous template were cleared. | As escolhas de modelo do modelo anterior foram apagadas. |
+| `classes.modelsCleared` | Model choices of the previous template were cleared. | As escolhas de modelo do template anterior foram apagadas. |
 | `review.outcomeSaved` | Version 1 will be saved. | A versão 1 será salva. |
 | `review.outcomeDraft` | Opens in the workflow editor to finish: | Abre no editor de workflow para terminar: |
 | `review.setupModel` | choose a model for the {block} block | escolher um modelo para o bloco {block} |
@@ -319,7 +319,7 @@ stay. pt uses "modelo" for both *template* and *model* today; see Q6.
 | `review.openEditor` | Open the editor | Abrir o editor |
 | `toast.createdWithVersion` | Project created with version 1 of its workflow. | Projeto criado com a versão 1 do workflow. |
 | `toast.createdDraft` | Project created. Finish the workflow, then save version 1. | Projeto criado. Termine o workflow e salve a versão 1. |
-| version note | Created from the template “{name}” | Criado a partir do modelo “{name}” |
+| version note | Created from the template “{name}” | Criado a partir do template “{name}” |
 | editor phone empty | Open this project on a larger screen to start its workflow. | Abra este projeto numa tela maior para começar o workflow. |
 
 Removed: `wizard.review.templateLater` and the "applied when the workflow editor arrives" half of
@@ -402,10 +402,30 @@ Small, merged at once; review fixes go in the next PR.
 - **Q5** Is it acceptable that creation is three calls from the browser (project, classes, workflow), with
   retries repeating only what failed, or should the server get one call that creates the project, classes
   and version 1 together, so a half-created project cannot happen?
-- **Q6** In pt the wizard calls a template "modelo", the same word used for a model ("Escolha um modelo"
+- **Q6** In pt the wizard called a template "modelo", the same word used for a model ("Escolha um modelo"
   could mean either, and the Classes step now shows both). Should pt say "modelo de workflow" for templates,
   keep "template" in English like other technical terms, or keep "modelo" for both?
 - **Q7** Should the editor's empty-state dialog also mark "Recommended" on Detect objects, or only the
   wizard?
 - **Q8** For Blank canvas, is saving Image → Output as version 1 right (same as the editor's blank canvas),
   or should Blank create the project with no workflow version at all?
+
+## Answers (2026-12-26)
+
+From the issue #66 comment of the project lead.
+
+**Project lead decisions**
+
+- **Q1** When a template still needs setup (e.g. Detect with no model), Create makes the project and opens
+  the editor with an unsaved local draft and the issues listed. Invalid versions are still refused.
+- **Q2** Templates whose blocks are not built yet stay in place, disabled, with "Coming soon" and the
+  missing blocks named; they turn on when the server registers the blocks.
+- **Q6** In pt the template is called "template" (English term kept); "modelo" means only the ML model.
+- **Q8** Blank canvas saves Image → Output as version 1.
+
+**Working proposals, open to review by the project lead**
+
+- **Q3** Step 3 offers one optional model choice per model block ("Choose later" by default).
+- **Q4** The Template step needs a choice before Next.
+- **Q5** Three browser calls (project, classes, workflow), each retried on its own.
+- **Q7** "Recommended" badge in the wizard only.
