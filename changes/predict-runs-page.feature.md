@@ -1,0 +1,1 @@
+The Predict (batch) tab now starts a prediction on a task or a job with a chosen saved workflow version (the latest preselected), shows the blocks it will run and why Predict is disabled, and lists the project's past runs a page at a time; starting opens the run's page.

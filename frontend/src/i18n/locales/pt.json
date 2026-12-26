@@ -1346,5 +1346,78 @@
         }
       }
     }
+  },
+  "predict": {
+    "loading": "Carregando…",
+    "queue": {
+      "cpu": "fila de CPU",
+      "gpu": "fila de GPU"
+    },
+    "new": {
+      "title": "Nova predição",
+      "runOn": "Executar em",
+      "scopeTask": "Uma tarefa",
+      "scopeJob": "Um job",
+      "scopeItems": "Itens que eu escolhi",
+      "scopeItemsLater": "Escolher itens um a um chega em uma próxima etapa.",
+      "task": "Tarefa",
+      "chooseTask": "Escolha uma tarefa",
+      "moreTasks": "Carregar mais tarefas",
+      "job": "Job",
+      "chooseJob": "Escolha um job",
+      "moreJobs": "Carregar mais jobs",
+      "taskOption": "{name} ({count, plural, one {# imagem} other {# imagens}})",
+      "taskOptionVideo": "{name} (vídeo · {count, plural, one {# quadro} other {# quadros}})",
+      "jobOption": "Job {number, number} ({count, plural, one {# item} other {# itens}})",
+      "workflow": "Workflow",
+      "versionLatest": "Versão {number} (mais recente) · salva em {date}",
+      "version": "Versão {number} · salva em {date}",
+      "openEditor": "Abrir no editor",
+      "pathLabel": "Blocos desta versão na ordem de execução",
+      "summary": "{count, plural, one {# imagem} other {# imagens}} · {queue} · os resultados ficam guardados por imagem, você pode parar e continuar.",
+      "predict": "Predizer",
+      "noVersion": "Salve uma versão do workflow primeiro.",
+      "noItems": "Importe imagens ou vídeos primeiro.",
+      "noOutput": "Esta versão não tem bloco Output, então não haveria relatório. Adicione um no editor.",
+      "modelMissing": "Um modelo deste workflow não está mais em Modelos.",
+      "noScope": "Escolha uma tarefa ou um job para executar.",
+      "archived": "Este projeto está arquivado, então nenhuma predição pode começar.",
+      "openModels": "Abrir Modelos",
+      "import": "Importar",
+      "queued": "Predição na fila: {count, plural, one {# imagem} other {# imagens}}.",
+      "loadError": "Não foi possível carregar as tarefas ou as versões do workflow."
+    },
+    "errors": {
+      "versionGone": "Esta versão do workflow não existe mais. Escolha outra.",
+      "scopeGone": "Esta tarefa ou job não está mais no projeto. Escolha outro.",
+      "invalid": "Esta escolha não pode ser executada: não tem itens, ou tem mais do que uma execução comporta.",
+      "network": "Não foi possível falar com o servidor. Tente de novo.",
+      "generic": "A predição não pôde começar. Tente de novo."
+    },
+    "runs": {
+      "title": "Execuções",
+      "empty": "Nenhuma predição ainda. Escolha onde executar e clique em Predizer.",
+      "loadError": "Não foi possível carregar as execuções.",
+      "pager": "Páginas de execuções",
+      "name": "{name} · v{version}",
+      "unnamed": "Predição",
+      "totals": "{done, number} de {total, number} concluídas · {failed, plural, =0 {nenhuma falhou} one {# com falha} other {# com falha}}"
+    },
+    "status": {
+      "waiting": "Aguardando na {queue}",
+      "running": "Em execução",
+      "stopping": "Parando depois da imagem atual…",
+      "stopped": "Parada · {done} de {total} guardadas",
+      "interrupted": "Interrompida",
+      "done": "Concluída",
+      "failed": "Falhou"
+    },
+    "progress": "{done, number} de {total, number} concluídas",
+    "detail": {
+      "title": "Predição",
+      "purpose": "Progresso e resultados de uma execução.",
+      "later": "O progresso e os resultados desta execução aparecerão aqui em uma próxima etapa.",
+      "back": "Voltar às execuções"
+    }
   }
 }

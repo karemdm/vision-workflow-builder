@@ -1346,5 +1346,78 @@
         }
       }
     }
+  },
+  "predict": {
+    "loading": "Loading…",
+    "queue": {
+      "cpu": "CPU queue",
+      "gpu": "GPU queue"
+    },
+    "new": {
+      "title": "New prediction",
+      "runOn": "Run on",
+      "scopeTask": "A task",
+      "scopeJob": "A job",
+      "scopeItems": "Items I chose",
+      "scopeItemsLater": "Choosing single items arrives in a later step.",
+      "task": "Task",
+      "chooseTask": "Choose a task",
+      "moreTasks": "Load more tasks",
+      "job": "Job",
+      "chooseJob": "Choose a job",
+      "moreJobs": "Load more jobs",
+      "taskOption": "{name} ({count, plural, one {# image} other {# images}})",
+      "taskOptionVideo": "{name} (video · {count, plural, one {# frame} other {# frames}})",
+      "jobOption": "Job {number, number} ({count, plural, one {# item} other {# items}})",
+      "workflow": "Workflow",
+      "versionLatest": "Version {number} (latest) · saved {date}",
+      "version": "Version {number} · saved {date}",
+      "openEditor": "Open in editor",
+      "pathLabel": "Blocks of this version in run order",
+      "summary": "{count, plural, one {# image} other {# images}} · {queue} · results are kept per image, you can stop and continue.",
+      "predict": "Predict",
+      "noVersion": "Save a workflow version first.",
+      "noItems": "Import images or videos first.",
+      "noOutput": "This version has no Output block, so there would be no report. Add one in the editor.",
+      "modelMissing": "A model of this workflow is no longer in Models.",
+      "noScope": "Choose a task or a job to run on.",
+      "archived": "This project is archived, so no prediction can start.",
+      "openModels": "Open Models",
+      "import": "Import",
+      "queued": "Prediction queued: {count, plural, one {# image} other {# images}}.",
+      "loadError": "Could not load the tasks or the workflow versions."
+    },
+    "errors": {
+      "versionGone": "This workflow version no longer exists. Choose another one.",
+      "scopeGone": "This task or job is no longer in the project. Choose another one.",
+      "invalid": "This choice cannot run: it has no items, or more than a run can hold.",
+      "network": "The server could not be reached. Try again.",
+      "generic": "The prediction could not start. Try again."
+    },
+    "runs": {
+      "title": "Runs",
+      "empty": "No predictions yet. Choose what to run on and press Predict.",
+      "loadError": "Could not load the runs.",
+      "pager": "Run pages",
+      "name": "{name} · v{version}",
+      "unnamed": "Prediction",
+      "totals": "{done, number} of {total, number} done · {failed, plural, =0 {none failed} one {# failed} other {# failed}}"
+    },
+    "status": {
+      "waiting": "Waiting in the {queue}",
+      "running": "Running",
+      "stopping": "Stopping after the current image…",
+      "stopped": "Stopped · {done} of {total} kept",
+      "interrupted": "Interrupted",
+      "done": "Done",
+      "failed": "Failed"
+    },
+    "progress": "{done, number} of {total, number} done",
+    "detail": {
+      "title": "Prediction",
+      "purpose": "Progress and results of one run.",
+      "later": "The progress and the results of this run will show here in a later step.",
+      "back": "Back to runs"
+    }
   }
 }
