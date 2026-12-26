@@ -1414,6 +1414,65 @@
           "where": "Editor"
         }
       }
+    },
+    "test": {
+      "title": "Test on a sample",
+      "show": "Show the test on a sample",
+      "hide": "Hide the test on a sample",
+      "pick": "Pick an image to run the workflow on.",
+      "pickButton": "Pick an image",
+      "change": "Change image",
+      "use": "Use this image",
+      "noItems": "Import images first.",
+      "importImages": "Import images",
+      "run": "Run test",
+      "runAgain": "Run again",
+      "cancel": "Cancel",
+      "ready": "Ready to run on this image.",
+      "starting": "Starting the test…",
+      "queued": "Waiting in the {queue} queue ({ahead, plural, =0 {next} other {# ahead}})",
+      "running": "Running the workflow on the image…",
+      "finished": "Finished in {time}",
+      "stopped": "Stopped at {block}: {reason}",
+      "itemFailed": "The test failed: {reason}",
+      "failed": "The test stopped before it finished: {reason}",
+      "cancelled": "Test cancelled.",
+      "outOfDate": "The workflow changed since this test.",
+      "outOfDateBadge": "Out of date",
+      "startErrors": {
+        "invalid": "Fix the issues of the workflow before testing it.",
+        "archived": "This project is archived, so tests cannot run.",
+        "modelMissing": "A Detect block uses a model that is not imported any more.",
+        "itemGone": "This image is no longer in the project. Pick another one.",
+        "other": "The test could not start. Try again."
+      },
+      "blocks": "Blocks in run order",
+      "outputs": "{count, plural, one {# output} other {# outputs}}",
+      "skippedBy": "by {gate}",
+      "notRunAfter": "after {block} failed",
+      "status": {
+        "waiting": "Waiting",
+        "running": "Running",
+        "ran": "Ran",
+        "cached": "Cached",
+        "skipped": "Skipped",
+        "failed": "Failed",
+        "notRun": "Not run"
+      },
+      "output": "Output on the image",
+      "overlayAlt": "{name} with what the workflow found drawn on it",
+      "regions": "{count, plural, =0 {Nothing found} one {# region found} other {# regions found}}",
+      "noOverlay": "Add an Output block to see the regions drawn on the image.",
+      "picker": {
+        "task": "Task",
+        "items": "Images of the task",
+        "previous": "Previous page",
+        "next": "Next page",
+        "loading": "Loading…",
+        "loadError": "The images could not be loaded.",
+        "retry": "Try again",
+        "empty": "This task has no images."
+      }
     }
   },
   "predict": {

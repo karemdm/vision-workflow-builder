@@ -1,0 +1,230 @@
+/* The test on a sample of the workflow editor (screen spec §3.10, §6.3): the panel under the canvas, its strip, the
+   blocks in run order, the output image and the image picker. Existing tokens only. */
+
+/* ---------- panel ---------- */
+.wf-sample {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: var(--space-2);
+  max-height: min(40vh, 40%);
+  padding: var(--space-2) var(--space-3);
+  overflow: auto;
+  background: var(--bg-surface);
+  border: var(--border-width) solid var(--border);
+  border-radius: var(--radius-md);
+}
+
+.wf-sample__head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.wf-sample__title {
+  margin-right: auto;
+  font-size: var(--text-md);
+  font-weight: var(--weight-semibold);
+}
+
+.wf-sample__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.wf-sample__body[hidden] {
+  display: none;
+}
+
+/* ---------- strip ---------- */
+.wf-sample__strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+}
+
+.wf-sample__item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.wf-sample__thumb {
+  flex: none;
+  width: var(--touch);
+  height: var(--touch);
+  object-fit: cover;
+  background: var(--bg-surface-2);
+  border-radius: var(--radius-sm);
+}
+
+.wf-sample__name {
+  max-width: 16rem;
+  overflow: hidden;
+  font-weight: var(--weight-medium);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.wf-sample__message {
+  flex: 1;
+  min-width: 12rem;
+  color: var(--text-2);
+}
+
+.wf-sample__results {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.wf-sample__results--stale {
+  opacity: 0.6;
+}
+
+/* ---------- blocks in run order ---------- */
+.wf-steps {
+  display: flex;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0 0 var(--space-1);
+  overflow-x: auto;
+  list-style: none;
+}
+
+.wf-step {
+  flex: none;
+}
+
+.wf-step__button {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  min-height: var(--touch);
+  padding: var(--space-1) var(--space-2);
+  color: var(--text);
+  font: inherit;
+  font-size: var(--text-sm);
+  text-align: left;
+  background: var(--bg-surface-2);
+  border: var(--border-width) solid var(--border);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.wf-step__button:hover {
+  background: var(--bg-hover);
+}
+
+.wf-step__icon {
+  flex: none;
+  width: var(--icon-sm);
+  height: var(--icon-sm);
+}
+
+.wf-step__name {
+  font-weight: var(--weight-medium);
+}
+
+.wf-step__details {
+  color: var(--text-2);
+}
+
+.wf-step--ran .wf-step__icon,
+.wf-step--cached .wf-step__icon {
+  color: var(--success);
+}
+
+.wf-step--skipped .wf-step__icon,
+.wf-step--notRun .wf-step__icon,
+.wf-step--waiting .wf-step__icon {
+  color: var(--text-muted);
+}
+
+.wf-step--running .wf-step__icon {
+  color: var(--info);
+}
+
+.wf-step--failed .wf-step__button {
+  background: var(--danger-soft);
+  border-color: var(--danger);
+}
+
+.wf-step--failed .wf-step__icon {
+  color: var(--danger);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .wf-step--running .wf-step__icon {
+    animation: wf-step-spin 1s linear infinite;
+  }
+}
+
+@keyframes wf-step-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* ---------- output ---------- */
+.wf-sample-output {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-1);
+  margin: 0;
+}
+
+.wf-sample-output__image {
+  max-width: 100%;
+  max-height: 18rem;
+  object-fit: contain;
+  background: var(--bg-surface-2);
+  border-radius: var(--radius-sm);
+}
+
+.wf-sample-output__caption {
+  color: var(--text-2);
+  font-size: var(--text-sm);
+}
+
+/* ---------- picker ---------- */
+.wf-sample-picker__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  gap: var(--space-2);
+  margin: var(--space-3) 0 0;
+  padding: 0;
+  border: 0;
+}
+
+.wf-sample-picker__tile {
+  cursor: pointer;
+}
+
+.wf-sample-picker__tile:has(:checked) {
+  background: var(--bg-selected);
+  border-color: var(--accent);
+}
+
+.wf-sample-picker__tile:has(:focus-visible) {
+  outline: var(--focus-width) solid var(--focus-ring);
+  outline-offset: var(--focus-offset);
+}
+
+.wf-sample-picker__pager {
+  display: flex;
+  justify-content: space-between;
+  margin-top: var(--space-2);
+}
+
+.wf-sample-picker__empty {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+}

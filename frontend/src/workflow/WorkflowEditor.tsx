@@ -20,6 +20,7 @@ import type { Point } from "./placement";
 import { NODE_WIDTH, nodeHeight } from "./graphModel";
 import { K, titlesOf } from "./nodeText";
 import { PortActionsContext, type PortActions } from "./NodePort";
+import { SampleTestPanel } from "./sample/SampleTestPanel";
 import { SaveDialogs } from "./SaveDialogs";
 import { ShortcutsDialog } from "./ShortcutsDialog";
 import { actionText, type AddResult, type GraphEditor } from "./useGraphEditor";
@@ -45,7 +46,8 @@ export interface WorkflowEditorProps {
 /**
  * The loaded editor (issues #62 and #63): banners, toolbar, palette (beside the canvas on desktops, a drawer on
  * tablets, hidden on phones and while read-only), the canvas or the list view, quick add, the connect list, the
- * shortcuts, the save dialogs, the inspector (a column on desktops, a drawer on tablets) and a polite live region. F6
+ * shortcuts, the save dialogs, the inspector (a column on desktops, a drawer on tablets), the test on a sample under
+ * the canvas (not on phones) and a polite live region. F6
  * moves between its regions; Ctrl/⌘+Z and Ctrl/⌘+Shift+Z undo and redo, Ctrl/⌘+S saves a version, `?` shows the
  * shortcuts.
  * @param props - The open version, the version list and the block catalog.
@@ -340,6 +342,7 @@ function EditorBody({ version, versions, blocks, versionsReady = true }: Workflo
           </div>
           {!phone && <EditorInspector editor={editor} blocks={blocks} version={version} projectId={projectId} panel={panel} layout={tablet ? "drawer" : "column"} />}
         </div>
+        {!phone && <SampleTestPanel editor={editor} projectId={projectId} base={version.number} />}
         <EditorOverlays {...{ editor, save, quickAdd, connectFrom, shortcuts, palette: paletteProps, drawer: tablet && drawer, next: newest + 1 }}
           onClose={closeDialogs} onCloseConnect={() => setConnectFrom(null)} onCloseShortcuts={() => setShortcuts(false)} />
       </div>
