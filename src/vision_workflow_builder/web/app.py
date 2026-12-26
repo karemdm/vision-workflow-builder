@@ -23,6 +23,7 @@ from vision_workflow_builder.web.api import (
     activities,
     imports,
     items,
+    prediction_results,
     predictions,
     projects,
     system,
@@ -238,6 +239,7 @@ def create_app(
     app.include_router(items.router)
     app.include_router(workflow_versions.router)
     app.include_router(predictions.router)
+    app.include_router(prediction_results.router)
     app.include_router(block_catalog.router)
     app.include_router(model_registry.router)
     for extra in extra_routers:

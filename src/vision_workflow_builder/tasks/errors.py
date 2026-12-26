@@ -16,6 +16,7 @@ class TaskErrorCode(StrEnum):
     ITEM_IMAGE_UNREADABLE = "item_image_unreadable"
     INVALID_TRANSITION = "job_invalid_transition"
     PREDICTION_NO_OUTPUT = "prediction_no_output"
+    RESULT_NOT_FOUND = "result_not_found"
     VALIDATION = "validation_error"
 
 

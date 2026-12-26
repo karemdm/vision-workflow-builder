@@ -30,6 +30,7 @@ ERROR_STATUS: dict[str, int] = {
     "class_name_taken": 409,
     "job_invalid_transition": 409,
     "prediction_no_output": 422,
+    "result_not_found": 404,
     "validation_error": 422,
     "invalid_cursor": 400,
     INTERNAL_ERROR: 500,
