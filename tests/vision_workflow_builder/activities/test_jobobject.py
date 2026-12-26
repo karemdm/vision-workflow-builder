@@ -66,10 +66,13 @@ def test_closing_the_job_kills_its_processes() -> None:
     """Every process of the job ends when the job handle closes, as it does when the server dies."""
     job = KillOnCloseJob()
     with subprocess.Popen([sys.executable, "-c", SLEEP_CODE]) as process:
+        watched = psutil.Process(process.pid)
         try:
             assert job.assign(process.pid) is True
             job.close()
             process.wait(WAIT_SECONDS)
         finally:
             process.kill()
-    assert not psutil.pid_exists(process.pid)
+    # Not ``pid_exists``: Windows hands a freed pid to the next new process, which under load can be
+    # one of the other test workers' children. ``is_running`` also compares the creation time.
+    assert not watched.is_running()
