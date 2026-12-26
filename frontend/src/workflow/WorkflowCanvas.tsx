@@ -36,6 +36,8 @@ export interface WorkflowCanvasProps {
   onQuickAdd: () => void;
   /** Adds the block of a dropped palette row at a canvas point. */
   onDropBlock: (ref: string, point: Point) => void;
+  /** Holds back the write of the view to the URL, as long as the leave dialog is open. */
+  viewWritePaused?: boolean;
 }
 
 /**
@@ -246,7 +248,7 @@ export function WorkflowCanvas(props: WorkflowCanvasProps): ReactNode {
   const { t } = useTranslation();
   const helpId = useId();
   const region = useRef<HTMLDivElement>(null);
-  const { initial, onMove } = useViewInUrl(region);
+  const { initial, onMove } = useViewInUrl(region, props.viewWritePaused);
   const { readOnly } = editor;
   const { nodes, edges, onNodesChange, onEdgesChange } = useFlowState(editor);
   const { onKeyDown, onDragOver, onDrop } = useCanvasInput(props);
