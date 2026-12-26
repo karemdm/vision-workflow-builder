@@ -1,24 +1,33 @@
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "../components/Button";
 import { Dialog } from "../components/Dialog";
+import { REGION_ATTRIBUTE } from "./editorKeys";
 import { EditorBanner } from "./EditorPanels";
 import { K } from "./nodeText";
-import type { GraphEditor } from "./useGraphEditor";
-import { useEditorLeaveGuard, useLocalDraft } from "./useWorkflowDraft";
+import { openedDocument, useGraphEditor, type GraphEditor } from "./useGraphEditor";
+import { useDraftOffer, useEditorLeaveGuard, useLocalDraft, type EditorLeaveGuard } from "./useWorkflowDraft";
+import type { BlockType, WorkflowDocument } from "./workflowApi";
 import type { WorkflowDraft } from "./workflowDraft";
+
+/** When a draft was kept, as text, and whether that was today (the copy differs, e.g. pt "às 10:42" / "em 25 de dez."). */
+export interface DraftTime {
+  text: string;
+  sameDay: boolean;
+}
 
 /**
  * Writes when a draft was kept: the time alone on the same day, the date and the time otherwise.
  * @param iso - The time (ISO 8601).
  * @param language - The interface language.
  * @param now - The current time (tests pass a fixed one).
- * @returns The text.
+ * @returns The text and whether it is today.
  */
-export function draftTime(iso: string, language: string, now: Date = new Date()): string {
+export function draftTime(iso: string, language: string, now: Date = new Date()): DraftTime {
   const date = new Date(iso);
   const sameDay = date.toDateString() === now.toDateString();
-  return new Intl.DateTimeFormat(language, sameDay ? { timeStyle: "short" } : { dateStyle: "medium", timeStyle: "short" }).format(date);
+  const text = new Intl.DateTimeFormat(language, sameDay ? { timeStyle: "short" } : { dateStyle: "medium", timeStyle: "short" }).format(date);
+  return { text, sameDay };
 }
 
 /** Props of {@link DraftBanner}. */
@@ -38,8 +47,9 @@ export interface DraftBannerProps {
  */
 export function DraftBanner({ draft, newest, onRestore, onDiscard }: DraftBannerProps): ReactNode {
   const { t, i18n } = useTranslation();
-  const time = draftTime(draft.savedAt, i18n.language);
-  const prompt = draft.base === null ? t(`${K}.draft.restorePromptNoBase`, { time }) : t(`${K}.draft.restorePrompt`, { time, number: draft.base });
+  const { text: time, sameDay } = draftTime(draft.savedAt, i18n.language);
+  const key = `${K}.draft.${draft.base === null ? "restorePromptNoBase" : "restorePrompt"}${sameDay ? "" : "Day"}`;
+  const prompt = t(key, { time, number: draft.base });
   const newer = newest !== null && (draft.base === null || draft.base < newest);
   return (
     <EditorBanner
@@ -58,33 +68,83 @@ export function DraftBanner({ draft, newest, onRestore, onDiscard }: DraftBanner
   );
 }
 
-/** Props of {@link EditorDraft}. */
-export interface EditorDraftProps {
-  editor: GraphEditor;
+/** The local draft's part of the editor screen. */
+export interface DraftControls {
+  /** The draft that waits for Restore or Discard, or null. */
+  offer: WorkflowDraft | null;
+  restore: () => void;
+  discard: () => void;
+  guard: EditorLeaveGuard;
+}
+
+/** What {@link useDraftedEditor} needs. */
+export interface DraftedEditorOptions {
+  initial: WorkflowDocument;
+  blocks: readonly BlockType[];
+  readOnly: boolean;
   projectId: string;
   /** The open version, or null when the project has no version yet. */
   base: number | null;
 }
 
 /**
- * The local draft of the editor (screen spec §3.5): keeps the unsaved edits on this device, offers to restore a draft
- * of an earlier visit, and asks before leaving the editor with unsaved edits. Nothing is kept while read-only.
- * @param props - The graph editor, the project and the open version.
- * @returns The restore banner and the leave dialog.
+ * The graph editor with its local draft (screen spec §3.5). While a draft of an earlier visit waits for Restore or
+ * Discard the editor is locked: every edit is refused and "Restore or discard the unsaved changes first." is
+ * announced, so no edit is made that the draft would not keep.
+ * @param options - The opened document, the catalog, the read-only state, the project and the open version.
+ * @returns The editor and the draft controls.
  */
-export function EditorDraft({ editor, projectId, base }: EditorDraftProps): ReactNode {
+export function useDraftedEditor(options: DraftedEditorOptions): { editor: GraphEditor; draft: DraftControls } {
+  const { initial, blocks, readOnly, projectId, base } = options;
   const { t } = useTranslation();
-  const draft = useLocalDraft({ projectId, base, opened: editor.opened, document: editor.document, editable: !editor.readOnly, onRestore: editor.restore });
-  const guard = useEditorLeaveGuard(draft.dirty);
+  const [opened] = useState(() => openedDocument(initial, blocks));
+  const offer = useDraftOffer({ projectId, base, opened, editable: !readOnly });
+  const editor = useGraphEditor(opened, blocks, readOnly, offer.draft === null ? undefined : t(`${K}.draft.answerFirst`));
+  const local = useLocalDraft({ projectId, base, opened, document: editor.document, editable: !readOnly, offer, onRestore: editor.restore });
+  const guard = useEditorLeaveGuard(local.dirty, local.atRisk);
+  return { editor, draft: { offer: offer.draft, restore: local.restore, discard: local.discard, guard } };
+}
+
+/**
+ * Moves the focus to the work area after the restore banner closes: the canvas, or in the list view the toolbar.
+ * @param root - The editor element.
+ */
+export function focusWorkArea(root: HTMLElement | null): void {
+  const canvas = root?.querySelector<HTMLElement>(`[${REGION_ATTRIBUTE}='canvas']`);
+  (canvas ?? root?.querySelector<HTMLElement>(`[${REGION_ATTRIBUTE}='toolbar'] [tabindex='0']`))?.focus();
+}
+
+/** Props of {@link EditorDraft}. */
+export interface EditorDraftProps {
+  draft: DraftControls;
+  /** The open version, or null when the project has no version yet. */
+  base: number | null;
+  /** Runs after Restore or Discard (moves the focus out of the closing banner). */
+  onAnswered: () => void;
+}
+
+/**
+ * The restore banner and the leave dialog of the local draft (screen spec §3.5).
+ * @param props - The draft controls, the open version and what to do after an answer.
+ * @returns The banner and the dialog.
+ */
+export function EditorDraft({ draft, base, onAnswered }: EditorDraftProps): ReactNode {
+  const { t } = useTranslation();
+  const answer = (choice: () => void): void => {
+    choice();
+    onAnswered();
+  };
   return (
     <>
-      {draft.offer !== null && <DraftBanner draft={draft.offer} newest={base} onRestore={draft.restore} onDiscard={draft.discard} />}
+      {draft.offer !== null && (
+        <DraftBanner draft={draft.offer} newest={base} onRestore={() => answer(draft.restore)} onDiscard={() => answer(draft.discard)} />
+      )}
       <Dialog
-        open={guard.open}
-        onClose={guard.stay}
+        open={draft.guard.open}
+        onClose={draft.guard.stay}
         title={t(`${K}.leave.title`)}
         description={t(`${K}.leave.body`)}
-        primaryAction={{ label: t(`${K}.leave.confirm`), onClick: guard.leave }}
+        primaryAction={{ label: t(`${K}.leave.confirm`), onClick: draft.guard.leave }}
       />
     </>
   );

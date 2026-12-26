@@ -138,6 +138,18 @@ describe("useGraphEditor selection and checks", () => {
     expect(result.current.document).toBe(SINGLE);
   });
 
+  it("refuses every edit while locked, saying why each time, but lets Restore pass", () => {
+    const { result } = renderHook(() => useGraphEditor(SINGLE, CATALOG, false, "Answer first."), { wrapper: Providers });
+    act(() => void result.current.add(block(), { x: 0, y: 0 }));
+    expect(result.current.announcement).toBe("Answer first.");
+    act(() => result.current.tidy());
+    expect(result.current.announcement).toBe("Answer first.\u00a0");
+    expect(result.current.document).toBe(SINGLE);
+    act(() => result.current.restore(CHAIN));
+    expect(result.current.document).toBe(CHAIN);
+    expect(result.current.tidyRuns).toBe(1);
+  });
+
   it("refuses every edit while read-only and says so once", () => {
     const { result } = renderEditor(SINGLE, true);
     act(() => result.current.selectAll());

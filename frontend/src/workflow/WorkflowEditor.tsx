@@ -8,7 +8,7 @@ import { useProjectId } from "../navigation/useProjectId";
 import { useProject } from "../projects/useProjects";
 import { BlockPalette, type BlockPaletteProps } from "./BlockPalette";
 import { ConnectDialog, type ConnectTarget } from "./ConnectDialog";
-import { EditorDraft } from "./EditorDraft";
+import { EditorDraft, focusWorkArea, useDraftedEditor } from "./EditorDraft";
 import { REGION_ATTRIBUTE, cycleRegion, editorShortcut, focusBlock } from "./editorKeys";
 import { EditorBanners, PaletteDialogs, PalettePanel, versionQuery } from "./EditorPanels";
 import { EditorToolbar, type ToolbarEditing } from "./EditorToolbar";
@@ -19,7 +19,7 @@ import { NODE_WIDTH, nodeHeight } from "./graphModel";
 import { K, titlesOf } from "./nodeText";
 import { PortActionsContext, type PortActions } from "./NodePort";
 import { ShortcutsDialog } from "./ShortcutsDialog";
-import { actionText, useGraphEditor, type AddResult, type GraphEditor } from "./useGraphEditor";
+import { actionText, type AddResult, type GraphEditor } from "./useGraphEditor";
 import { PHONE_QUERY, TABLET_QUERY, useMediaQuery } from "./useMediaQuery";
 import { PARAMS, revealRect } from "./viewport";
 import type { BlockType, WorkflowVersion, WorkflowVersionSummary } from "./workflowApi";
@@ -34,6 +34,8 @@ export interface WorkflowEditorProps {
   /** The saved versions, newest first (may still be loading: empty). */
   versions: readonly WorkflowVersionSummary[];
   blocks: readonly BlockType[];
+  /** Whether the version list has loaded; until then the version is read-only (it may be an older one). */
+  versionsReady?: boolean;
 }
 
 /**
@@ -187,20 +189,21 @@ function toolbarEditing(editor: GraphEditor, t: ReturnType<typeof useTranslation
  * @param props - The open version, the version list and the block catalog.
  * @returns The editor.
  */
-function EditorBody({ version, versions, blocks }: WorkflowEditorProps): ReactNode {
+function EditorBody({ version, versions, blocks, versionsReady = true }: WorkflowEditorProps): ReactNode {
   const { t, i18n } = useTranslation();
   const projectId = useProjectId() ?? "";
   const archived = useProject(projectId).data?.archived === true;
   const phone = useMediaQuery(PHONE_QUERY);
   const tablet = useMediaQuery(TABLET_QUERY);
   const main = useRef<HTMLDivElement>(null);
+  const root = useRef<HTMLDivElement>(null);
   const [drawer, setDrawer] = useState(false);
   const [quickAdd, setQuickAdd] = useState(false);
   const [shortcuts, setShortcuts] = useState(false);
   const [connectFrom, setConnectFrom] = useState<ConnectTarget | null>(null);
   const newest = Math.max(version.number, versions[0]?.number ?? 0);
-  const readOnly = phone || archived || version.number < newest;
-  const editor = useGraphEditor(version.document, blocks, readOnly);
+  const readOnly = phone || archived || !versionsReady || version.number < newest;
+  const { editor, draft } = useDraftedEditor({ initial: version.document, blocks, readOnly, projectId, base: version.number });
   const { listView, toggleList, openVersion } = useViewParams(phone, newest);
   const closeDialogs = (): void => {
     setQuickAdd(false);
@@ -220,9 +223,9 @@ function EditorBody({ version, versions, blocks }: WorkflowEditorProps): ReactNo
     <PortActionsContext.Provider value={portActions}>
       {/* F6 and the editor shortcuts work over the whole editor; each region keeps its own keyboard behaviour. */}
       {/* eslint-disable-next-line jsx-a11y/no-static-element-interactions */}
-      <div className="wf-editor" onKeyDown={onKeyDown}>
+      <div ref={root} className="wf-editor" onKeyDown={onKeyDown}>
         <EditorBanners phone={phone} archived={archived} number={version.number} newest={newest} projectId={projectId} />
-        <EditorDraft editor={editor} projectId={projectId} base={version.number} />
+        <EditorDraft draft={draft} base={version.number} onAnswered={() => focusWorkArea(root.current)} />
         <EditorToolbar
           number={version.number}
           versions={versions}
