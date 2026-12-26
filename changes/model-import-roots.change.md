@@ -1,0 +1,1 @@
+Model import now shares the root and symlink checks of the data import (`check_inside_roots`), and the models module documents why model imports are not restricted to roots (local single-user app) and what would change otherwise.

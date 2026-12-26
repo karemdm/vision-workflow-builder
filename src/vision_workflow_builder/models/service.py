@@ -1,17 +1,26 @@
 """Import, list and resolve models: the model registry of the workspace.
 
-An import reads a local ``.onnx`` file (the path is checked like a data import source, see
-``tasks/importing.py``), checks that the Detect block can run it (``models/inspection.py``), stores the
-file as a content-addressed blob and writes one row. The SHA-256 of the file is the model **version**:
-it names the blob and enters the cache key of every block that runs the model, so a different file is
+An import reads a local ``.onnx`` file, checks that the Detect block can run it (``models/inspection.py``),
+stores the file as a content-addressed blob and writes one row. The SHA-256 of the file is the model
+**version**: it names the blob and enters the cache key of every block that runs the model, so a different file is
 always a different version and never reuses cached outputs.
+
+Import roots: the path is checked exactly like a data import source, with the same helpers
+(``check_lexically``, ``check_inside_roots`` in ``tasks/importing.py``): absolute text without ``..``,
+UNC, device or reserved names, then the resolved real path (symlinks followed) must be an existing regular
+file with the ``.onnx`` suffix and at most ``MAX_MODEL_BYTES``. No root restriction is applied by default
+(decision of issue #103): the app is local and single-user, so the person who picks a path already has
+that file-system access, and the data imports work the same way. ``get_model_roots`` in
+``web/api/models.py`` (and ``get_import_roots`` for data) is the one place that would pass roots to the
+service, which already enforces them on the typed and the resolved path. If the app were ever served to
+other users, both imports would have to read an administrator-configured list of roots there (or replace
+the path by an upload), since a typed server path would otherwise expose any file the server can read.
 
 ``run_models`` turns the Detect nodes of a workflow document into what the ``workflow.run`` worker
 needs: the model version of each node (cache keys) and, per model id, the blob path, input size and
 class count and head kind.
 """
 
-import os
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import datetime
@@ -30,7 +39,7 @@ from vision_workflow_builder.storage.blobs import BlobStore
 from vision_workflow_builder.storage.ids import new_id
 from vision_workflow_builder.storage.model_tables import ModelRecord
 from vision_workflow_builder.storage.pagination import DEFAULT_LIMIT, Page, paginate
-from vision_workflow_builder.tasks.importing import check_lexically, unsafe_path
+from vision_workflow_builder.tasks.importing import check_inside_roots, check_lexically
 
 ONNX_SUFFIX = ".onnx"
 MAX_MODEL_BYTES = 2 * 1024**3
@@ -143,14 +152,11 @@ def resolve_model_file(raw: str, allowed_roots: Sequence[Path] = ()) -> Path:
     path = Path(raw)
     if not path.is_absolute():
         raise path_error("the path must be absolute")
-    roots = [Path(os.path.abspath(root)) for root in allowed_roots]
-    if roots and not any(path.is_relative_to(root) for root in roots):
-        raise unsafe_path()
+    check_inside_roots(path, allowed_roots)
     if not path.is_file():
         raise path_error("the path is not an existing file")
     resolved = path.resolve()
-    if roots and not any(resolved.is_relative_to(root.resolve()) for root in roots):  # a symlink led outside
-        raise unsafe_path()
+    check_inside_roots(resolved, allowed_roots, resolved=True)  # a symlink may lead outside
     if resolved.suffix.lower() != ONNX_SUFFIX:
         raise path_error("only .onnx model files can be imported")
     if resolved.stat().st_size > MAX_MODEL_BYTES:
