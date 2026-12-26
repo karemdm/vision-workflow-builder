@@ -1,17 +1,22 @@
 import { useId, type ReactNode } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { PackageOpen } from "lucide-react";
+import { Badge } from "../../components/Badge";
 import { Button } from "../../components/Button";
-import { formatBytes } from "../../data/formatters";
 import { pageHref } from "../../navigation/pages";
 import { useProjectId } from "../../navigation/useProjectId";
 import { K } from "../nodeText";
 import { messageText, useFieldControls } from "./fieldContext";
 import { FieldFrame, FieldLabel, describedBy, fieldIds } from "./FieldFrame";
 import type { ModelSummary } from "./inspectorApi";
+import { isEndToEnd, shortHash } from "./modelFacts";
+import { modelFacts } from "./ModelOption";
+import { ModelPicker } from "./ModelPicker";
 import type { ParamSchema } from "./paramSchema";
-import { isChanged, paramValue, type FieldMessage } from "./paramValues";
+import { isChanged, type FieldMessage } from "./paramValues";
+import { inspectorKeys } from "./useInspectorData";
 
 /** Props of the special widgets (model slot and class lists). */
 export interface SpecialFieldProps {
@@ -22,45 +27,72 @@ export interface SpecialFieldProps {
 }
 
 /**
- * The line under a chosen model: its class count and import date, and the link to it in Models.
+ * The lines under a chosen model (model-picker spec §4.1): class count, input size and the "NMS in model" badge; the
+ * short version hash, the import date and the link to it in Models.
  * @param props - The model and the project.
- * @returns The line.
+ * @returns The lines.
  */
-function ModelSummaryLine({ model, projectId }: { model: ModelSummary; projectId: string }): ReactNode {
+function ModelSummaryLines({ model, projectId }: { model: ModelSummary; projectId: string }): ReactNode {
   const { t, i18n } = useTranslation();
   const date = new Intl.DateTimeFormat(i18n.language, { dateStyle: "medium" }).format(new Date(model.created_at));
   return (
-    <p className="wf-field__help wf-model__summary">
-      <span>{t(`${K}.inspector.model.summary`, { count: model.class_names.length, date })}</span>
-      <Link className="link" to={pageHref("modelVersion", { pid: projectId, modelId: model.id })}>
-        {t(`${K}.inspector.model.openInModels`)}
-      </Link>
-    </p>
+    <>
+      <p className="wf-field__help wf-model__summary">
+        <span>{modelFacts(model, t)}</span>
+        {isEndToEnd(model) && <Badge>{t(`${K}.inspector.model.headEndToEnd`)}</Badge>}
+      </p>
+      <p className="wf-field__help wf-model__summary">
+        <span>{t(`${K}.inspector.model.version`, { hash: shortHash(model.version), date })}</span>
+        <Link className="link" to={pageHref("modelVersion", { pid: projectId, modelId: model.id })}>
+          {t(`${K}.inspector.model.openInModels`)}
+        </Link>
+      </p>
+    </>
   );
 }
 
 /**
- * The Detect model slot (screen spec §6.1.5, decision D5): a plain select of the imported models, sorted by name, so a
- * Detect workflow can be built and saved; issue 103 part 4 replaces it with the full picker. States: loading, no model
- * yet, none chosen, chosen, missing, load error, and read-only (the name as text). Changing the model is one undo
- * step and never changes the class set.
+ * The empty state of the slot when no model is imported (screen spec §6.1.5).
+ * @param props - The project.
+ * @returns The note with Open Models.
+ */
+function NoModelYet({ projectId }: { projectId: string }): ReactNode {
+  const { t } = useTranslation();
+  return (
+    <div className="wf-model__empty">
+      <PackageOpen aria-hidden="true" className="wf-model__icon" />
+      <p>{t(`${K}.inspector.model.empty`)}</p>
+      <Link className="link" to={pageHref("models", { pid: projectId })}>
+        {t(`${K}.inspector.model.openModels`)}
+      </Link>
+    </div>
+  );
+}
+
+/**
+ * The Detect model slot (model-picker spec §4–§6): the searchable, paged picker, then the chosen model's facts.
+ * States: loading (skeleton), no model imported, none chosen, chosen, missing (the id names no model), load error
+ * (the id as read-only text with Try again) and read-only or draft lock (the name as read-only text). Choosing a
+ * model is one undo step.
  * @param props - The parameter, label, help and flash.
  * @returns The slot.
  */
 export function ModelSlot({ param, label, help, flashing }: SpecialFieldProps): ReactNode {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const controls = useFieldControls();
   const projectId = useProjectId() ?? "";
   const ids = fieldIds(useId());
-  const value = paramValue(controls.node.params, param);
-  const id = typeof value === "string" ? value : "";
-  const { list, failed, retry } = controls.models;
-  const chosen = list?.find((model) => model.id === id);
-  const missing = id !== "" && list !== undefined && chosen === undefined;
+  const queryClient = useQueryClient();
+  const { id, chosen, missing, loading, failed, anyImported, retry } = controls.model;
   const message: FieldMessage | undefined = missing ? { key: "missingModel" } : controls.messages.get(param.name);
   const described = describedBy(ids, { help: help !== "", hint: false, error: message !== undefined });
   const frame = { ids, name: param.name, help, flashing, error: message === undefined ? undefined : messageText(message, t) };
   const labelNode = <FieldLabel text={label} changed={isChanged(controls.node.params, param)} />;
+  // The chosen model is already known: cached, the slot does not fall back to its skeleton (and keeps the focus).
+  const choose = (model: ModelSummary): void => {
+    queryClient.setQueryData(inspectorKeys.model(model.id), model);
+    controls.commit(param, model.id, label);
+  };
   if (controls.frozen || failed) {
     return (
       <FieldFrame {...frame} label={labelNode}>
@@ -73,56 +105,22 @@ export function ModelSlot({ param, label, help, flashing }: SpecialFieldProps): 
             </Button>
           </p>
         )}
-        {chosen !== undefined && <ModelSummaryLine model={chosen} projectId={projectId} />}
+        {chosen !== undefined && <ModelSummaryLines model={chosen} projectId={projectId} />}
       </FieldFrame>
     );
   }
-  if (list === undefined) {
+  if (loading || (anyImported === false && id === "")) {
     return (
       <FieldFrame {...frame}>
         <span className="wf-field__label">{labelNode}</span>
-        <div className="wf-model__skeleton" aria-busy="true" />
-      </FieldFrame>
-    );
-  }
-  if (list.length === 0) {
-    return (
-      <FieldFrame {...frame}>
-        <span className="wf-field__label">{labelNode}</span>
-        <div className="wf-model__empty">
-          <PackageOpen aria-hidden="true" className="wf-model__icon" />
-          <p>{t(`${K}.inspector.model.empty`)}</p>
-          <Link className="link" to={pageHref("models", { pid: projectId })}>
-            {t(`${K}.inspector.model.openModels`)}
-          </Link>
-        </div>
+        {loading ? <div className="wf-model__skeleton" aria-busy="true" /> : <NoModelYet projectId={projectId} />}
       </FieldFrame>
     );
   }
   return (
     <FieldFrame {...frame} label={labelNode}>
-      <select
-        id={ids.input}
-        className="input"
-        value={id}
-        aria-invalid={message === undefined ? undefined : true}
-        aria-describedby={described}
-        onChange={(event) => void controls.commit(param, event.target.value, label)}
-      >
-        {missing ? (
-          <option value={id} disabled>
-            {t(`${K}.inspector.model.missing`, { id })}
-          </option>
-        ) : (
-          <option value="">{t(`${K}.inspector.model.choose`)}</option>
-        )}
-        {list.map((model) => (
-          <option key={model.id} value={model.id}>
-            {t(`${K}.inspector.model.option`, { name: model.name, size: formatBytes(model.size_bytes, i18n.language) })}
-          </option>
-        ))}
-      </select>
-      {chosen !== undefined && <ModelSummaryLine model={chosen} projectId={projectId} />}
+      <ModelPicker buttonId={ids.input} chosen={chosen} missingId={missing ? id : undefined} describedBy={described} onChoose={choose} />
+      {chosen !== undefined && <ModelSummaryLines model={chosen} projectId={projectId} />}
     </FieldFrame>
   );
 }

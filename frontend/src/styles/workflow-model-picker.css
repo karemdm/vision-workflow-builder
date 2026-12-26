@@ -1,0 +1,146 @@
+/* The Detect model picker (model-picker spec §4, §10): the combobox button, its popover with the search box and the
+   options, and the class mapping table. Existing tokens only. On a tablet the popover pushes the fields down instead
+   of floating (floating layers clip inside the drawer). */
+
+/* ---------- picker ---------- */
+.wf-picker {
+  position: relative;
+}
+
+.wf-picker__button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  width: 100%;
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+}
+
+.wf-picker__button-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.wf-picker__chevron,
+.wf-picker__search-icon,
+.wf-picker__check {
+  flex: none;
+  width: var(--icon-sm);
+  height: var(--icon-sm);
+}
+
+.wf-picker__popover {
+  position: absolute;
+  z-index: var(--z-popover);
+  top: calc(100% + var(--space-1));
+  right: 0;
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  max-height: 60vh;
+  background: var(--bg-surface);
+  border: var(--border-width) solid var(--border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-popover);
+}
+
+.wf-picker__search {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2);
+  color: var(--text-2);
+  border-bottom: var(--border-width) solid var(--border);
+}
+
+.wf-picker__search .input {
+  flex: 1;
+  min-width: 0;
+}
+
+.wf-picker__list {
+  flex: 1;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.wf-picker__option {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-height: var(--touch);
+  padding: var(--space-2) var(--space-3);
+  border-bottom: var(--border-width) solid var(--border);
+  cursor: pointer;
+}
+
+.wf-picker__option:hover {
+  background: var(--bg-hover);
+}
+
+.wf-picker__option--selected {
+  background: var(--bg-selected);
+}
+
+.wf-picker__option--active {
+  outline: var(--focus-width) solid var(--focus-ring);
+  outline-offset: calc(-1 * var(--focus-width));
+}
+
+.wf-picker__line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--text-2);
+  font-size: var(--text-sm);
+}
+
+.wf-picker__line--head {
+  justify-content: space-between;
+  color: var(--text);
+  font-size: var(--text-md);
+}
+
+.wf-picker__name {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-weight: var(--weight-medium);
+}
+
+.wf-picker__classes {
+  font-family: var(--font-mono);
+}
+
+.wf-picker__note {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  color: var(--text-2);
+  font-size: var(--text-sm);
+}
+
+.wf-picker__footer {
+  padding: var(--space-2) var(--space-3);
+  border-top: var(--border-width) solid var(--border);
+}
+
+@media (max-width: 1023px) {
+  .wf-picker__popover {
+    position: static;
+    margin-top: var(--space-1);
+    box-shadow: none;
+  }
+}
+
+.wf-model__summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}

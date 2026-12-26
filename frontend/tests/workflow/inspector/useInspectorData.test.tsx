@@ -1,6 +1,6 @@
 import { renderHook, waitFor } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { inspectorKeys, useLiveIssues, useModels, useProjectClasses } from "../../../src/workflow/inspector/useInspectorData";
+import { inspectorKeys, useLiveIssues, useModelPages, useModelState, useProjectClasses } from "../../../src/workflow/inspector/useInspectorData";
 import type { WorkflowDocument } from "../../../src/workflow/workflowApi";
 import { requests } from "../../helpers/api";
 import { catalogClass, installInspectorApi, model } from "../../helpers/inspector";
@@ -20,15 +20,27 @@ function renderLive(projectId = "demo") {
 const validations = () => requests.filter((request) => request.url.pathname.endsWith("/validate"));
 
 describe("useInspectorData", () => {
-  it("loads the models only when asked, and the classes of a project", async () => {
+  it("loads the model pages only when asked, and the classes of a project", async () => {
     installInspectorApi({ models: [model()], classes: [catalogClass("c1", "car")] });
-    const { result } = renderHook(() => ({ models: useModels(true), off: useModels(false), classes: useProjectClasses("demo"), none: useProjectClasses("") }), {
+    const { result } = renderHook(() => ({ models: useModelPages("", true), off: useModelPages("x", false), classes: useProjectClasses("demo"), none: useProjectClasses("") }), {
       wrapper: Providers,
     });
-    await waitFor(() => expect(result.current.models.data?.items).toHaveLength(1));
+    await waitFor(() => expect(result.current.models.data?.pages[0]?.items).toHaveLength(1));
     await waitFor(() => expect(result.current.classes.data?.[0]?.name).toBe("car"));
+    expect(result.current.off.fetchStatus).toBe("idle");
     expect(result.current.none.fetchStatus).toBe("idle");
     expect(inspectorKeys.classes("demo")).toEqual(["projects", "demo", "classes"]);
+  });
+
+  it.each([
+    { id: "m1", chosen: "yolo-cars", missing: false },
+    { id: "gone", chosen: undefined, missing: true },
+    { id: "", chosen: undefined, missing: false },
+  ])("reads the chosen model $id by id, and an unknown id as missing", async ({ id, chosen, missing }) => {
+    installInspectorApi({ models: [model()] });
+    const { result } = renderHook(() => useModelState(id, true), { wrapper: Providers });
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    expect(result.current).toMatchObject({ chosen: chosen === undefined ? undefined : { name: chosen }, missing, failed: false, anyImported: true });
   });
 
   it("checks nothing before the first edit", async () => {

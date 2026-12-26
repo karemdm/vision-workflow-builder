@@ -10,14 +10,14 @@ import { keepInList } from "../QuickAdd";
 import type { GraphEditor } from "../useGraphEditor";
 import { TextField } from "./ChoiceFields";
 import { FieldContext, editingControls, type FieldControls } from "./fieldContext";
-import { fieldIds } from "./FieldFrame";
+import { FIELD_CONTROLS, fieldIds } from "./FieldFrame";
 import type { WorkflowIssue } from "./inspectorApi";
 import { CLASS_SET_FIELD, placeIssues } from "./issueFields";
 import { NAME_MAX_LENGTH, renameNode, resetParams } from "./paramEdits";
 import { entryOf, entryParams, formEntries, type FormEntry } from "./paramForm";
 import { ParamsTab } from "./ParamsTab";
 import { PortsTab } from "./PortsTab";
-import { useModels, useProjectClasses } from "./useInspectorData";
+import { useModelState, useProjectClasses } from "./useInspectorData";
 import { classNamer } from "./upstreamClasses";
 
 /** How long a field brought back by undo or redo flashes. */
@@ -98,14 +98,14 @@ function useViewState(props: BlockInspectorProps, root: RefObject<HTMLDivElement
       keepInList(panel, field);
     }
     if (root.current?.contains(document.activeElement) === true) {
-      field?.querySelector<HTMLElement>("input, select")?.focus();
+      field?.querySelector<HTMLElement>(FIELD_CONTROLS)?.focus();
     }
     const timer = setTimeout(() => setView((current) => ({ ...current, flash: undefined })), FLASH_MS);
     return () => clearTimeout(timer);
   }, [view.flash, view.travel, root]);
   useEffect(() => {
     if (focusFirst) {
-      root.current?.querySelector<HTMLElement>(".wf-fields :is(input, select)")?.focus();
+      root.current?.querySelector<HTMLElement>(`.wf-fields :is(${FIELD_CONTROLS})`)?.focus();
       onFocused();
     }
   }, [focusFirst, onFocused, root]);
@@ -123,7 +123,8 @@ function useControls(props: BlockInspectorProps, showPort: FieldControls["showPo
   const { editor, node, projectId, issues, drawer = false, onClose } = props;
   const { t } = useTranslation();
   const classes = useProjectClasses(projectId).data ?? [];
-  const models = useModels(node.block?.class_slot === true);
+  const modelId = node.params.model_id;
+  const model = useModelState(typeof modelId === "string" ? modelId : "", node.block?.class_slot === true);
   const title = nodeTitle(node, t);
   const fieldOf = (name: string): string | undefined => {
     const entry = entryOf(entries, name);
@@ -143,7 +144,7 @@ function useControls(props: BlockInspectorProps, showPort: FieldControls["showPo
     leave: drawer ? onClose : () => leaveToCanvas(node.id),
     undo: editor.undo,
     classes,
-    models: { list: models.data?.items, failed: models.isError, retry: () => void models.refetch() },
+    model,
     showPort,
   };
   return { controls, blockIssues: placed.block };

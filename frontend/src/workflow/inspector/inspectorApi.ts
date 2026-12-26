@@ -1,17 +1,24 @@
 import { apiRequest } from "../../api/client";
-import type { Paged } from "../../data/dataApi";
+import { queryOf, type Paged } from "../../data/dataApi";
 import type { ProjectClass } from "../../projects/projectsApi";
 /** The issue and validate types and the validate call are shared with the save flow (one definition, in workflowApi). */
 export { validateWorkflow, type WorkflowCheck as ValidationResult, type WorkflowIssue } from "../workflowApi";
 
-/** Models the Detect model slot lists (screen spec §6.1.5: first page, sorted by name). */
-export const MODEL_LIST_LIMIT = 100;
+/** Models per page of the model picker (model-picker spec §4.1: paged, sorted by name). */
+export const MODEL_PAGE_SIZE = 50;
 
-/** An imported model (server `ModelResponse`, the fields the slot uses). */
+/** An imported model (server `ModelResponse`, the fields the picker uses). */
 export interface ModelSummary {
   id: string;
   name: string;
+  /** SHA-256 of the file: a new file is always a new model. */
+  version: string;
+  input_width: number;
+  input_height: number;
+  /** Class names in model index order. */
   class_names: string[];
+  /** `raw` (the Detect block runs NMS) or `end_to_end` (NMS inside the model). */
+  head: string;
   size_bytes: number;
   created_at: string;
 }
@@ -20,12 +27,22 @@ export interface ModelSummary {
 export type { ProjectClass };
 
 /**
- * Lists the imported models, sorted by name.
- * @returns The first page of models.
+ * Lists one page of the imported models, sorted by name, whose name holds a text (case and accents ignored).
+ * @param search - The text; empty for every model.
+ * @param cursor - The cursor of the page; null for the first one.
+ * @returns The page.
  */
-export function listModels(): Promise<Paged<ModelSummary>> {
-  const query = new URLSearchParams({ sort: "name", order: "asc", limit: String(MODEL_LIST_LIMIT) });
-  return apiRequest<Paged<ModelSummary>>(`/models?${query.toString()}`);
+export function listModels(search: string, cursor: string | null): Promise<Paged<ModelSummary>> {
+  return apiRequest<Paged<ModelSummary>>(`/models${queryOf({ sort: "name", order: "asc", limit: MODEL_PAGE_SIZE, cursor, q: search.trim() })}`);
+}
+
+/**
+ * Reads one model (`404 model_not_found` when the id names none).
+ * @param modelId - The model.
+ * @returns The model.
+ */
+export function getModel(modelId: string): Promise<ModelSummary> {
+  return apiRequest<ModelSummary>(`/models/${encodeURIComponent(modelId)}`);
 }
 
 /**

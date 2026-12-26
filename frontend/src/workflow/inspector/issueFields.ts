@@ -16,6 +16,7 @@ export const CLASS_SET_FIELD = "class_set";
 const RULES: Readonly<Record<string, { key: string; field: string }>> = {
   classes_required: { key: "classesRequired", field: "classes" },
   model_required: { key: "noModel", field: "model_id" },
+  model_not_found: { key: "missingModel", field: "model_id" },
   class_not_in_set: { key: "notInSet", field: "classes" },
   min_le_max: { key: "minAboveMax", field: "" },
 };

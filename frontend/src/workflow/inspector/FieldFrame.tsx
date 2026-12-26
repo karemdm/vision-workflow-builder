@@ -3,6 +3,9 @@ import { useTranslation } from "react-i18next";
 import { CircleAlert } from "lucide-react";
 import { K } from "../nodeText";
 
+/** The controls of a field that take the focus (after a reset, an undo, or Enter on the block). */
+export const FIELD_CONTROLS = "input, select, .wf-picker__button";
+
 /** The ids that link a field's input to its help, hint and error. */
 export interface FieldIds {
   input: string;
@@ -79,7 +82,7 @@ export function FieldFrame({ ids, name, label, help, hint, error, onReset, flash
   const root = useRef<HTMLDivElement>(null);
   const reset = (): void => {
     onReset?.();
-    root.current?.querySelector<HTMLElement>("input, select")?.focus();
+    root.current?.querySelector<HTMLElement>(FIELD_CONTROLS)?.focus();
   };
   return (
     <div ref={root} className={flashing ? "wf-field wf-field--flash" : "wf-field"} data-param={name}>
