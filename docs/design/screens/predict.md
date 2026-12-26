@@ -179,7 +179,7 @@ starting, watching, cancelling and reading results are light tasks:
 ### 5.1 Start a run
 
 1. Choose the scope and the version; the summary line updates (count from the task, job or selection).
-2. **Predict** sends one request (§10 B1). On 201 the page goes to the new run's detail
+2. **Predict** sends one request (§10 B1). On 202 (accepted) the page goes to the new run's detail
    (`/runs/:runId`), a polite toast says "Prediction queued: 1,240 images.", and the Activity drawer shows
    it as "Predict · March import" in the CPU queue.
 3. Errors keep the form as it was and show the message under the button (`model_not_found` with **Open
@@ -418,7 +418,7 @@ activities API. Every list is cursor paged with `{items, next_cursor, total, tot
    calls `submit_workflow_run`; same limits and errors (`model_not_found`, validation of `item_ids`, project
    and version not found). Adds to the stored summary a `scope` `{kind, id, label}` so the runs list can
    name the run without reading `input.json`. If Q2 = refuse, it answers `predict_no_output` when the
-   version has no `output` node. Answers 201 with the activity.
+   version has no `output` node. Answers 202 (accepted) with the queued activity.
 2. **B2 List runs (needed).** `kind` filter on `GET /activities` (repeatable), or a thin
    `GET /projects/{pid}/predictions` over it; either way paged and sorted by `created_at`.
 3. **B3 Read results (needed).** Under `/api/v1/predictions/{activity_id}`:
