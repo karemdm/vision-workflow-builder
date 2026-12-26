@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { HISTORY_LIMIT, record, redo, startHistory, undo } from "../../src/workflow/editHistory";
+import { HISTORY_LIMIT, amend, record, redo, startHistory, undo } from "../../src/workflow/editHistory";
 
 describe("editHistory", () => {
   it("records, undoes and redoes with the action of each step", () => {
@@ -25,5 +25,12 @@ describe("editHistory", () => {
       history = record(history, step, `step ${step}`);
     }
     expect([history.past.length, history.past[0]?.state]).toEqual([HISTORY_LIMIT, 5]);
+  });
+
+  it("amends the present without a new step, dropping the redo steps", () => {
+    const history = undo(record(record(startHistory<string, string>("a"), "b", "to b"), "c", "to c"));
+    const amended = amend(history, "b2");
+    expect([amended.present, amended.past.length, amended.future]).toEqual(["b2", 1, []]);
+    expect(amend(amended, "b2")).toBe(amended);
   });
 });

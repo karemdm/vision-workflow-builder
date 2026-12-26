@@ -3,7 +3,7 @@ import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import { ToastContext } from "../components/ToastContext";
 import { indexByRef } from "./blockCatalog";
-import { record, redo, startHistory, undo, type History } from "./editHistory";
+import { amend, record, redo, startHistory, undo, type History } from "./editHistory";
 import {
   addAfter,
   addNode,
@@ -31,10 +31,33 @@ export interface Selection {
 /** Nothing selected. */
 export const NO_SELECTION: Selection = { nodes: new Set(), edges: new Set() };
 
-/** What an edit did, for the undo and redo tooltips: the i18n key `workflowEditor.history.<kind>` and its values. */
+/** The edits of the inspector (screen spec §6.1.4), whose labels are `workflowEditor.inspector.history.<kind>`. */
+export const INSPECTOR_KINDS = ["changeParam", "resetParam", "resetAll", "rename"] as const;
+
+/** The block (and its parameter) an edit changed, so undo and redo can show it again in the inspector. */
+export interface EditTarget {
+  node: string;
+  param?: string;
+}
+
+/**
+ * What an edit did, for the undo and redo tooltips: the i18n key `workflowEditor.history.<kind>` (or
+ * `workflowEditor.inspector.history.<kind>` for the inspector's) and its values.
+ */
 export interface EditAction {
-  kind: "add" | "connect" | "disconnect" | "delete" | "move" | "duplicate" | "tidy" | "restore";
+  kind: "add" | "connect" | "disconnect" | "delete" | "move" | "duplicate" | "tidy" | "restore" | (typeof INSPECTOR_KINDS)[number];
   values: Record<string, string | number>;
+  /** The block the edit changed, for the inspector's edits. */
+  target?: EditTarget;
+  /** Edits with the same merge key in a row count as one step (the arrow-key steps of one focused field). */
+  merge?: string;
+}
+
+/** The block (and parameter) the last undo or redo went back to, with a counter so each one is told apart. */
+export interface TravelTarget extends EditTarget {
+  count: number;
+  /** The selection the undo or redo made: while it is still the current one, the travel is fresh. */
+  selection: Selection;
 }
 
 /** What {@link GraphEditor.add} did: the new node, where it went and whether it was connected. */
@@ -51,6 +74,8 @@ export interface GraphEditor {
   opened: WorkflowDocument;
   graph: GraphView;
   readOnly: boolean;
+  /** Whether edits wait for the restore banner to be answered (screen spec §3.5). */
+  locked: boolean;
   selection: Selection;
   setSelection: Dispatch<SetStateAction<Selection>>;
   /** The action Undo would revert, and the one Redo would make again. */
@@ -76,6 +101,13 @@ export interface GraphEditor {
    * the view (screen spec §3.5).
    */
   restore: (document: WorkflowDocument) => void;
+  /**
+   * Makes an edit of the inspector as one undo step (or as part of the last one, with the same merge key); returns
+   * false when it was refused (read-only or locked), which announces why.
+   */
+  update: (change: (current: WorkflowDocument) => WorkflowDocument, action: EditAction) => boolean;
+  /** Where the last undo or redo of an inspector edit went back to, so the inspector can show the field. */
+  travelTarget: TravelTarget | undefined;
   /** Tidies up every block (screen spec §4.6). */
   tidy: () => void;
   /** How many times Tidy up or Restore ran, so the canvas fits the view after each run. */
@@ -94,7 +126,11 @@ export interface GraphEditor {
  * @returns The text, or undefined when there is no edit.
  */
 export function actionText(action: EditAction | undefined, t: TFunction): string | undefined {
-  return action === undefined ? undefined : t(`${K}.history.${action.kind}`, action.values);
+  if (action === undefined) {
+    return undefined;
+  }
+  const inspector = (INSPECTOR_KINDS as readonly string[]).includes(action.kind);
+  return t(`${K}.${inspector ? "inspector.history" : "history"}.${action.kind}`, action.values);
 }
 
 /** The history, the live-region message and the guarded edit of {@link useGraphEditor}. */
@@ -152,7 +188,11 @@ function useEditCore(initial: WorkflowDocument, blocks: readonly BlockType[], re
       }
       return false;
     }
-    setHistory((current) => record(current, change(current.present), action));
+    setHistory((current) => {
+      const last = current.past.at(-1)?.action;
+      const merged = action.merge !== undefined && current.future.length === 0 && last?.merge === action.merge;
+      return merged ? amend(current, change(current.present)) : record(current, change(current.present), action);
+    });
     if (message !== undefined) {
       announce(message);
     }
@@ -278,13 +318,20 @@ export function useGraphEditor(initial: WorkflowDocument, blocks: readonly Block
   const { opened, history, announcement, announce, edit, travel } = useEditCore(initial, blocks, readOnly, lock);
   const [selection, setSelection] = useState<Selection>(NO_SELECTION);
   const [tidyRuns, setTidyRuns] = useState(0);
+  const [travelTarget, setTravelTarget] = useState<TravelTarget | undefined>(undefined);
   const document = history.present;
   const graph = useMemo(() => buildGraph(document, blocks), [document, blocks]);
   const byRef = useMemo(() => indexByRef(blocks), [blocks]);
   const context: EditContext = { document, graph, blocks, selection, setSelection, edit, countTidy: () => setTidyRuns((count) => count + 1), t };
+  // Undoing an inspector edit selects its block again, so the inspector shows the field (screen spec §6.1.4).
   const step = (direction: "undo" | "redo"): void => {
+    const target = (direction === "undo" ? history.past : history.future).at(-1)?.action.target;
     if (travel(direction)) {
-      setSelection(NO_SELECTION);
+      const selected = target === undefined ? NO_SELECTION : { nodes: new Set([target.node]), edges: new Set<string>() };
+      setSelection(selected);
+      if (target !== undefined) {
+        setTravelTarget((current) => ({ ...target, count: (current?.count ?? 0) + 1, selection: selected }));
+      }
     }
   };
   return {
@@ -292,6 +339,7 @@ export function useGraphEditor(initial: WorkflowDocument, blocks: readonly Block
     opened,
     graph,
     readOnly,
+    locked: lock !== undefined,
     selection,
     setSelection,
     undoAction: readOnly ? undefined : history.past.at(-1)?.action,
@@ -306,6 +354,8 @@ export function useGraphEditor(initial: WorkflowDocument, blocks: readonly Block
         context.countTidy();
       }
     },
+    update: (change, action) => edit(change, action),
+    travelTarget,
     tidyRuns,
     undo: () => step("undo"),
     redo: () => step("redo"),

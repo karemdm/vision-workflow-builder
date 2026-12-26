@@ -1,0 +1,748 @@
+[
+  {
+    "ref": "attach_labels@1",
+    "type": "attach_labels",
+    "version": 1,
+    "category": "regions",
+    "name_key": "workflowEditor.blocks.attach_labels.name",
+    "help_key": "workflowEditor.blocks.attach_labels.help",
+    "icon": "tags",
+    "device": "cpu",
+    "class_slot": false,
+    "inputs": [
+      {
+        "name": "detections",
+        "kind": "detections",
+        "required": true,
+        "multiple": false
+      },
+      {
+        "name": "classifications",
+        "kind": "classifications",
+        "required": true,
+        "multiple": false
+      },
+      {
+        "name": "when",
+        "kind": "boolean",
+        "required": false,
+        "multiple": false
+      }
+    ],
+    "outputs": [
+      {
+        "name": "detections",
+        "kind": "detections",
+        "required": true,
+        "multiple": false
+      }
+    ],
+    "max_per_workflow": null,
+    "params_schema": {
+      "additionalProperties": false,
+      "properties": {
+        "top_k": {
+          "default": 1,
+          "maximum": 100,
+          "minimum": 1,
+          "title": "Top K",
+          "type": "integer"
+        },
+        "min_score": {
+          "default": 0.0,
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Min Score",
+          "type": "number"
+        }
+      },
+      "title": "AttachLabelsParams",
+      "type": "object"
+    }
+  },
+  {
+    "ref": "class_filter@1",
+    "type": "class_filter",
+    "version": 1,
+    "category": "logic",
+    "name_key": "workflowEditor.blocks.class_filter.name",
+    "help_key": "workflowEditor.blocks.class_filter.help",
+    "icon": "filter",
+    "device": "cpu",
+    "class_slot": false,
+    "inputs": [
+      {
+        "name": "detections",
+        "kind": "detections",
+        "required": true,
+        "multiple": false
+      },
+      {
+        "name": "when",
+        "kind": "boolean",
+        "required": false,
+        "multiple": false
+      }
+    ],
+    "outputs": [
+      {
+        "name": "detections",
+        "kind": "detections",
+        "required": true,
+        "multiple": false
+      }
+    ],
+    "max_per_workflow": null,
+    "params_schema": {
+      "$defs": {
+        "FilterMode": {
+          "enum": [
+            "keep",
+            "drop"
+          ],
+          "title": "FilterMode",
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "properties": {
+        "classes": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Classes",
+          "type": "array"
+        },
+        "mode": {
+          "$ref": "#/$defs/FilterMode",
+          "default": "keep"
+        }
+      },
+      "title": "ClassFilterParams",
+      "type": "object"
+    }
+  },
+  {
+    "ref": "condition@1",
+    "type": "condition",
+    "version": 1,
+    "category": "logic",
+    "name_key": "workflowEditor.blocks.condition.name",
+    "help_key": "workflowEditor.blocks.condition.help",
+    "icon": "split",
+    "device": "cpu",
+    "class_slot": false,
+    "inputs": [
+      {
+        "name": "detections",
+        "kind": "detections",
+        "required": true,
+        "multiple": false
+      },
+      {
+        "name": "when",
+        "kind": "boolean",
+        "required": false,
+        "multiple": false
+      }
+    ],
+    "outputs": [
+      {
+        "name": "signal",
+        "kind": "boolean",
+        "required": true,
+        "multiple": false
+      }
+    ],
+    "max_per_workflow": null,
+    "params_schema": {
+      "additionalProperties": false,
+      "properties": {
+        "classes": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Classes",
+          "type": "array"
+        },
+        "min_count": {
+          "default": 1,
+          "minimum": 1,
+          "title": "Min Count",
+          "type": "integer"
+        },
+        "min_score": {
+          "default": 0.0,
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Min Score",
+          "type": "number"
+        }
+      },
+      "title": "ConditionParams",
+      "type": "object"
+    }
+  },
+  {
+    "ref": "crop@1",
+    "type": "crop",
+    "version": 1,
+    "category": "regions",
+    "name_key": "workflowEditor.blocks.crop.name",
+    "help_key": "workflowEditor.blocks.crop.help",
+    "icon": "crop",
+    "device": "cpu",
+    "class_slot": false,
+    "inputs": [
+      {
+        "name": "image",
+        "kind": "image",
+        "required": true,
+        "multiple": false
+      },
+      {
+        "name": "detections",
+        "kind": "detections",
+        "required": true,
+        "multiple": false
+      },
+      {
+        "name": "when",
+        "kind": "boolean",
+        "required": false,
+        "multiple": false
+      }
+    ],
+    "outputs": [
+      {
+        "name": "crops",
+        "kind": "crops",
+        "required": true,
+        "multiple": false
+      }
+    ],
+    "max_per_workflow": null,
+    "params_schema": {
+      "additionalProperties": false,
+      "properties": {
+        "pad_ratio": {
+          "default": 0.1,
+          "maximum": 10.0,
+          "minimum": 0.0,
+          "title": "Pad Ratio",
+          "type": "number"
+        },
+        "pad_pixels": {
+          "default": 0.0,
+          "maximum": 10000.0,
+          "minimum": 0.0,
+          "title": "Pad Pixels",
+          "type": "number"
+        },
+        "square": {
+          "default": false,
+          "title": "Square",
+          "type": "boolean"
+        }
+      },
+      "title": "CropParams",
+      "type": "object"
+    }
+  },
+  {
+    "ref": "detect@1",
+    "type": "detect",
+    "version": 1,
+    "category": "model",
+    "name_key": "workflowEditor.blocks.detect.name",
+    "help_key": "workflowEditor.blocks.detect.help",
+    "icon": "scan-search",
+    "device": "cpu",
+    "class_slot": true,
+    "inputs": [
+      {
+        "name": "image",
+        "kind": "image",
+        "required": true,
+        "multiple": false
+      },
+      {
+        "name": "tiles",
+        "kind": "tiles",
+        "required": false,
+        "multiple": false
+      },
+      {
+        "name": "crops",
+        "kind": "crops",
+        "required": false,
+        "multiple": false
+      },
+      {
+        "name": "when",
+        "kind": "boolean",
+        "required": false,
+        "multiple": false
+      }
+    ],
+    "outputs": [
+      {
+        "name": "detections",
+        "kind": "detections",
+        "required": true,
+        "multiple": false
+      }
+    ],
+    "max_per_workflow": null,
+    "params_schema": {
+      "additionalProperties": false,
+      "properties": {
+        "model_id": {
+          "default": "",
+          "maxLength": 64,
+          "title": "Model Id",
+          "type": "string"
+        },
+        "score_threshold": {
+          "default": 0.25,
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Score Threshold",
+          "type": "number"
+        },
+        "iou_threshold": {
+          "default": 0.7,
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Iou Threshold",
+          "type": "number"
+        },
+        "max_detections": {
+          "default": 300,
+          "maximum": 10000,
+          "minimum": 1,
+          "title": "Max Detections",
+          "type": "integer"
+        },
+        "classes": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Classes",
+          "type": "array"
+        }
+      },
+      "title": "DetectParams",
+      "type": "object"
+    }
+  },
+  {
+    "ref": "input@1",
+    "type": "input",
+    "version": 1,
+    "category": "input",
+    "name_key": "workflowEditor.blocks.input.name",
+    "help_key": "workflowEditor.blocks.input.help",
+    "icon": "image",
+    "device": "cpu",
+    "class_slot": false,
+    "inputs": [
+      {
+        "name": "when",
+        "kind": "boolean",
+        "required": false,
+        "multiple": false
+      }
+    ],
+    "outputs": [
+      {
+        "name": "image",
+        "kind": "image",
+        "required": true,
+        "multiple": false
+      }
+    ],
+    "max_per_workflow": 1,
+    "params_schema": {
+      "additionalProperties": false,
+      "properties": {},
+      "title": "InputParams",
+      "type": "object"
+    }
+  },
+  {
+    "ref": "nms@1",
+    "type": "nms",
+    "version": 1,
+    "category": "logic",
+    "name_key": "workflowEditor.blocks.nms.name",
+    "help_key": "workflowEditor.blocks.nms.help",
+    "icon": "layers",
+    "device": "cpu",
+    "class_slot": false,
+    "inputs": [
+      {
+        "name": "detections",
+        "kind": "detections",
+        "required": true,
+        "multiple": false
+      },
+      {
+        "name": "when",
+        "kind": "boolean",
+        "required": false,
+        "multiple": false
+      }
+    ],
+    "outputs": [
+      {
+        "name": "detections",
+        "kind": "detections",
+        "required": true,
+        "multiple": false
+      }
+    ],
+    "max_per_workflow": null,
+    "params_schema": {
+      "additionalProperties": false,
+      "properties": {
+        "iou_threshold": {
+          "default": 0.5,
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Iou Threshold",
+          "type": "number"
+        },
+        "class_agnostic": {
+          "default": false,
+          "title": "Class Agnostic",
+          "type": "boolean"
+        }
+      },
+      "title": "NmsParams",
+      "type": "object"
+    }
+  },
+  {
+    "ref": "output@1",
+    "type": "output",
+    "version": 1,
+    "category": "output",
+    "name_key": "workflowEditor.blocks.output.name",
+    "help_key": "workflowEditor.blocks.output.help",
+    "icon": "file-output",
+    "device": "cpu",
+    "class_slot": false,
+    "inputs": [
+      {
+        "name": "image",
+        "kind": "image",
+        "required": true,
+        "multiple": false
+      },
+      {
+        "name": "detections",
+        "kind": "detections",
+        "required": false,
+        "multiple": true
+      },
+      {
+        "name": "instances",
+        "kind": "instances",
+        "required": false,
+        "multiple": true
+      },
+      {
+        "name": "when",
+        "kind": "boolean",
+        "required": false,
+        "multiple": false
+      }
+    ],
+    "outputs": [
+      {
+        "name": "report",
+        "kind": "report",
+        "required": true,
+        "multiple": false
+      }
+    ],
+    "max_per_workflow": 1,
+    "params_schema": {
+      "additionalProperties": false,
+      "properties": {
+        "include_masks": {
+          "default": true,
+          "title": "Include Masks",
+          "type": "boolean"
+        }
+      },
+      "title": "OutputParams",
+      "type": "object"
+    }
+  },
+  {
+    "ref": "score_size_filter@1",
+    "type": "score_size_filter",
+    "version": 1,
+    "category": "logic",
+    "name_key": "workflowEditor.blocks.score_size_filter.name",
+    "help_key": "workflowEditor.blocks.score_size_filter.help",
+    "icon": "sliders-horizontal",
+    "device": "cpu",
+    "class_slot": false,
+    "inputs": [
+      {
+        "name": "detections",
+        "kind": "detections",
+        "required": true,
+        "multiple": false
+      },
+      {
+        "name": "when",
+        "kind": "boolean",
+        "required": false,
+        "multiple": false
+      }
+    ],
+    "outputs": [
+      {
+        "name": "detections",
+        "kind": "detections",
+        "required": true,
+        "multiple": false
+      }
+    ],
+    "max_per_workflow": null,
+    "params_schema": {
+      "$defs": {
+        "MeasureIn": {
+          "enum": [
+            "box",
+            "original"
+          ],
+          "title": "MeasureIn",
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "properties": {
+        "min_score": {
+          "default": 0.0,
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Min Score",
+          "type": "number"
+        },
+        "min_width": {
+          "default": 0.0,
+          "minimum": 0.0,
+          "title": "Min Width",
+          "type": "number"
+        },
+        "max_width": {
+          "anyOf": [
+            {
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Max Width"
+        },
+        "min_height": {
+          "default": 0.0,
+          "minimum": 0.0,
+          "title": "Min Height",
+          "type": "number"
+        },
+        "max_height": {
+          "anyOf": [
+            {
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Max Height"
+        },
+        "min_area": {
+          "default": 0.0,
+          "minimum": 0.0,
+          "title": "Min Area",
+          "type": "number"
+        },
+        "max_area": {
+          "anyOf": [
+            {
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Max Area"
+        },
+        "measure_in": {
+          "$ref": "#/$defs/MeasureIn",
+          "default": "original"
+        },
+        "drop_empty": {
+          "default": true,
+          "title": "Drop Empty",
+          "type": "boolean"
+        }
+      },
+      "title": "ScoreSizeFilterParams",
+      "type": "object"
+    }
+  },
+  {
+    "ref": "slice@1",
+    "type": "slice",
+    "version": 1,
+    "category": "preprocess",
+    "name_key": "workflowEditor.blocks.slice.name",
+    "help_key": "workflowEditor.blocks.slice.help",
+    "icon": "grid-3x3",
+    "device": "cpu",
+    "class_slot": false,
+    "inputs": [
+      {
+        "name": "image",
+        "kind": "image",
+        "required": true,
+        "multiple": false
+      },
+      {
+        "name": "when",
+        "kind": "boolean",
+        "required": false,
+        "multiple": false
+      }
+    ],
+    "outputs": [
+      {
+        "name": "tiles",
+        "kind": "tiles",
+        "required": true,
+        "multiple": false
+      }
+    ],
+    "max_per_workflow": null,
+    "params_schema": {
+      "additionalProperties": false,
+      "properties": {
+        "tile_size": {
+          "default": 640,
+          "minimum": 1,
+          "title": "Tile Size",
+          "type": "integer"
+        },
+        "overlap_ratio": {
+          "default": 0.2,
+          "exclusiveMaximum": 1.0,
+          "minimum": 0.0,
+          "title": "Overlap Ratio",
+          "type": "number"
+        },
+        "include_full_image": {
+          "default": false,
+          "title": "Include Full Image",
+          "type": "boolean"
+        }
+      },
+      "title": "SliceParams",
+      "type": "object"
+    }
+  },
+  {
+    "ref": "stitch@1",
+    "type": "stitch",
+    "version": 1,
+    "category": "regions",
+    "name_key": "workflowEditor.blocks.stitch.name",
+    "help_key": "workflowEditor.blocks.stitch.help",
+    "icon": "combine",
+    "device": "cpu",
+    "class_slot": false,
+    "inputs": [
+      {
+        "name": "detections",
+        "kind": "detections",
+        "required": true,
+        "multiple": true
+      },
+      {
+        "name": "tiles",
+        "kind": "tiles",
+        "required": false,
+        "multiple": false
+      },
+      {
+        "name": "when",
+        "kind": "boolean",
+        "required": false,
+        "multiple": false
+      }
+    ],
+    "outputs": [
+      {
+        "name": "detections",
+        "kind": "detections",
+        "required": true,
+        "multiple": false
+      }
+    ],
+    "max_per_workflow": null,
+    "params_schema": {
+      "additionalProperties": false,
+      "properties": {
+        "iou_threshold": {
+          "default": 0.5,
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Iou Threshold",
+          "type": "number"
+        },
+        "class_agnostic": {
+          "default": false,
+          "title": "Class Agnostic",
+          "type": "boolean"
+        },
+        "drop_cut_boxes": {
+          "default": true,
+          "title": "Drop Cut Boxes",
+          "type": "boolean"
+        },
+        "cut_overlap": {
+          "default": 0.8,
+          "exclusiveMinimum": 0.0,
+          "maximum": 1.0,
+          "title": "Cut Overlap",
+          "type": "number"
+        },
+        "cut_score_ratio": {
+          "default": 1.0,
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Cut Score Ratio",
+          "type": "number"
+        }
+      },
+      "title": "StitchParams",
+      "type": "object"
+    }
+  }
+]

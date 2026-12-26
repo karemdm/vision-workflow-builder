@@ -63,3 +63,14 @@ export function redo<State, Action>(history: History<State, Action>): History<St
   }
   return { past: [...history.past, { state: history.present, action: step.action }], present: step.state, future: history.future.slice(0, -1) };
 }
+
+/**
+ * Changes the present state without a new step, so several changes count as the last one (the arrow-key steps of
+ * one number field, screen spec §6.1.4). The redo steps are dropped, as with {@link record}.
+ * @param history - The history.
+ * @param next - The new present state.
+ * @returns The new history; the same one when the state did not change.
+ */
+export function amend<State, Action>(history: History<State, Action>, next: State): History<State, Action> {
+  return next === history.present ? history : { ...history, present: next, future: [] };
+}

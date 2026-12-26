@@ -730,6 +730,267 @@
     }
   },
   "workflowEditor": {
+    "inspector": {
+      "name": "Name",
+      "close": "Close block settings",
+      "region": "Block settings: {block}",
+      "regionPlain": "Block settings",
+      "noParams": "This block has no settings.",
+      "changed": "changed",
+      "advancedCount": "{count, plural, one {Advanced (#)} other {Advanced (#)}}",
+      "advancedChanged": "Advanced ({count} · {changed} changed)",
+      "more": "More block actions",
+      "resetAll": "Reset all to default",
+      "resetDefault": "Reset to default",
+      "increase": "Increase {label}",
+      "decrease": "Decrease {label}",
+      "noLimit": "No limit",
+      "share": "= {percent} %",
+      "shareOfBox": "= {percent} % of the box",
+      "minimum": "Minimum",
+      "maximum": "Maximum",
+      "dependsOn": "Used only when {other} is on.",
+      "needsTiles": "Needs the tiles input connected to work.",
+      "showPort": "Show port",
+      "blockIssues": "{count, plural, one {# problem in this block} other {# problems in this block}}",
+      "showMe": "Show me",
+      "issueFallback": "{block}: {message}",
+      "locked": "Restore or discard your unsaved changes before editing.",
+      "goToBanner": "Go to the banner",
+      "selectionList": "Selected blocks",
+      "severalSelected": "{count, plural, one {# block selected} other {# blocks selected}}",
+      "tidySelection": "Tidy up selection",
+      "delete": "Delete",
+      "connection": "Connection",
+      "connectionPath": "{source} → {target}",
+      "unknownBlock": "Remove this block to edit the workflow.",
+      "loadError": "Block settings could not be loaded.",
+      "nothing": "Select a block to change it.",
+      "summaryBlocks": "{blocks, plural, one {# block} other {# blocks}} · {models, plural, one {# model block} other {# model blocks}}",
+      "summaryVersion": "Version {number}",
+      "counter": "{count} / {max}",
+      "inputs": "Inputs",
+      "outputs": "Outputs",
+      "tabs": {
+        "params": "Params",
+        "ports": "Ports"
+      },
+      "units": {
+        "px": "pixels",
+        "px2": "square pixels",
+        "pxShort": "px",
+        "px2Short": "px²"
+      },
+      "errors": {
+        "notNumber": "Enter a number.",
+        "integer": "Enter a whole number.",
+        "empty": "Enter a value. The default is {default}.",
+        "range": "Enter a number from {min} to {max}.",
+        "minOnly": "Enter {min} or more.",
+        "exclusiveMax": "Enter a number from {min} up to, but not including, {max}.",
+        "exclusiveMin": "Enter a number above {min} and up to {max}.",
+        "maxLength": "Use at most {max} characters.",
+        "minAboveMax": "The minimum is above the maximum.",
+        "classesRequired": "Choose at least one class.",
+        "noModel": "Choose a model.",
+        "missingModel": "This model is no longer in Models. Choose another.",
+        "notInSet": "Not in this block's classes any more.",
+        "notUpstream": "The blocks before this one never find {class}.",
+        "emptyClassSet": "Add at least one class to this block.",
+        "invalid": "This value is not valid for this block.",
+        "notChanged": "{param} was not changed: {reason}"
+      },
+      "model": {
+        "label": "Model",
+        "choose": "Choose a model…",
+        "option": "{name} · {size}",
+        "summary": "{count, plural, one {# class} other {# classes}} · imported {date}",
+        "empty": "No model yet. Import an ONNX detection model to use this block.",
+        "openModels": "Open Models",
+        "openInModels": "Open in Models",
+        "missing": "Missing model ({id})",
+        "loadError": "Could not load the models."
+      },
+      "classes": {
+        "remove": "Remove {name}",
+        "emptySet": "No classes yet. Add the classes this model finds.",
+        "all": "All classes of this block",
+        "only": "Only these",
+        "tickOne": "Tick at least one class, or choose All.",
+        "showOthers": "{count, plural, one {Show the other one (#)} other {Show the others (#)}}",
+        "notUpstream": "Not found by the blocks before this one",
+        "noUpstream": "Connect a block that finds classes first, such as Detect.",
+        "filter": "Filter classes",
+        "selectAll": "Select all",
+        "clear": "Clear"
+      },
+      "history": {
+        "changeParam": "change {param} on {block}",
+        "resetParam": "reset {param} on {block}",
+        "resetAll": "reset all params on {block}",
+        "rename": "rename {block}"
+      }
+    },
+    "params": {
+      "detect": {
+        "model_id": {
+          "label": "Model",
+          "help": "The ONNX detection model this block runs."
+        },
+        "class_set": {
+          "label": "Classes of this block",
+          "help": "The order must match the model's classes: the model's first class becomes the first one here."
+        },
+        "classes": {
+          "label": "Classes to keep",
+          "help": "Keep every class of this block, or only some."
+        },
+        "score_threshold": {
+          "label": "Minimum score",
+          "help": "Detections below this score are dropped. Lower finds more objects but more mistakes."
+        },
+        "iou_threshold": {
+          "label": "Overlap to merge (IoU)",
+          "help": "Boxes of one class that overlap more than this are merged into the best one."
+        },
+        "max_detections": {
+          "label": "Most detections per image",
+          "help": "Keeps only the best ones in each image or tile."
+        }
+      },
+      "slice": {
+        "tile_size": {
+          "label": "Tile size",
+          "help": "Side of each square tile. Smaller tiles find small objects but take longer."
+        },
+        "overlap_ratio": {
+          "label": "Overlap",
+          "help": "How much of a tile the next one covers again, so objects on a border are not cut."
+        },
+        "include_full_image": {
+          "label": "Also use the whole image",
+          "help": "Adds the full image as one more tile, to find large objects too."
+        }
+      },
+      "stitch": {
+        "iou_threshold": {
+          "label": "Overlap limit (IoU)",
+          "help": "Boxes overlapping a kept box more than this are removed. Lower removes more."
+        },
+        "class_agnostic": {
+          "label": "Compare across classes",
+          "help": "Also remove overlapping boxes of different classes."
+        },
+        "drop_cut_boxes": {
+          "label": "Drop boxes cut by a tile border",
+          "help": "Keeps the fuller box instead. Needs the tiles input."
+        },
+        "cut_overlap": {
+          "label": "Cover needed to replace",
+          "help": "How much of a cut box a larger box must cover to replace it."
+        },
+        "cut_score_ratio": {
+          "label": "Score needed to replace",
+          "help": "The larger box needs at least this share of the cut box's score. 1 means as confident."
+        }
+      },
+      "nms": {
+        "iou_threshold": {
+          "label": "Overlap limit (IoU)",
+          "help": "Boxes overlapping a kept box more than this are removed. Lower removes more."
+        },
+        "class_agnostic": {
+          "label": "Compare across classes",
+          "help": "Also remove overlapping boxes of different classes."
+        }
+      },
+      "class_filter": {
+        "mode": {
+          "label": "What to do",
+          "options": {
+            "keep": "Keep only these",
+            "drop": "Drop these"
+          }
+        },
+        "classes": {
+          "label": "Classes",
+          "help": "The classes this block keeps or drops."
+        }
+      },
+      "score_size_filter": {
+        "min_score": {
+          "label": "Minimum score",
+          "help": "Detections below this score are dropped."
+        },
+        "width": {
+          "label": "Width",
+          "help": "Leave the maximum empty for no limit."
+        },
+        "height": {
+          "label": "Height",
+          "help": "Leave the maximum empty for no limit."
+        },
+        "area": {
+          "label": "Area",
+          "help": "Leave the maximum empty for no limit."
+        },
+        "measure_in": {
+          "label": "Measure in",
+          "options": {
+            "original": "Pixels of the original image",
+            "box": "The box's own frame (tile or crop)"
+          }
+        },
+        "drop_empty": {
+          "label": "Drop empty boxes",
+          "help": "Removes boxes with no width or height."
+        }
+      },
+      "crop": {
+        "pad_ratio": {
+          "label": "Padding",
+          "help": "Space added on each side, as a share of the box. 0.1 adds 10 %."
+        },
+        "pad_pixels": {
+          "label": "Extra padding",
+          "help": "Pixels added on each side, on top of the padding."
+        },
+        "square": {
+          "label": "Make square",
+          "help": "Uses the longer side for both, centred on the box."
+        }
+      },
+      "attach_labels": {
+        "top_k": {
+          "label": "Classes per region",
+          "help": "How many of the best classes of each crop are added to its detection."
+        },
+        "min_score": {
+          "label": "Minimum score",
+          "help": "Classes below this score are not added."
+        }
+      },
+      "condition": {
+        "classes": {
+          "label": "Classes",
+          "help": "A detection of any of these counts."
+        },
+        "min_count": {
+          "label": "Minimum count",
+          "help": "How many matching detections let the next blocks run. 1 means at least one."
+        },
+        "min_score": {
+          "label": "Minimum score",
+          "help": "Detections below this score do not count."
+        }
+      },
+      "output": {
+        "include_masks": {
+          "label": "Include masks",
+          "help": "Adds each region's mask to the report. Turn off for smaller reports."
+        }
+      }
+    },
     "toolbar": {
       "label": "Editor tools",
       "versionPicker": "Version",

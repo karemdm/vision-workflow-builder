@@ -127,6 +127,7 @@
   --drawer-w: 420px;
   --node-w: 240px; /* workflow canvas node */
   --palette-w: 240px; /* workflow block palette */
+  --inspector-w: 360px; /* workflow block inspector */
   --dialog-w: 520px;
   --dialog-w-wide: 720px; /* wide dialogs such as the keyboard shortcuts */
   --measure: 70ch;

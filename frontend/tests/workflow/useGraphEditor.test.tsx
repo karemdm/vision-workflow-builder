@@ -140,6 +140,7 @@ describe("useGraphEditor selection and checks", () => {
 
   it("refuses every edit while locked, saying why each time, but lets Restore pass", () => {
     const { result } = renderHook(() => useGraphEditor(SINGLE, CATALOG, false, "Answer first."), { wrapper: Providers });
+    expect(result.current.locked).toBe(true);
     act(() => void result.current.add(block(), { x: 0, y: 0 }));
     expect(result.current.announcement).toBe("Answer first.");
     act(() => result.current.tidy());
@@ -161,5 +162,29 @@ describe("useGraphEditor selection and checks", () => {
     expect(result.current.announcement).toBe("");
     expect(result.current.document).toBe(SINGLE);
     expect(result.current.undoAction).toBeUndefined();
+  });
+});
+
+describe("useGraphEditor inspector edits", () => {
+  it("records inspector edits, merges a run with one merge key, and selects the block again on undo and redo", () => {
+    const { result } = renderEditor(SINGLE);
+    const target = { node: "a", param: "iou_threshold" };
+    const set = (value: number) => (current: WorkflowDocument) => ({ ...current, nodes: current.nodes.map((entry) => ({ ...entry, params: { iou_threshold: value } })) });
+    const action = { kind: "changeParam" as const, values: { param: "Overlap", block: "NMS" }, target, merge: "a/iou" };
+    expect(result.current.locked).toBe(false);
+    act(() => void result.current.update(set(0.6), action));
+    act(() => void result.current.update(set(0.7), action));
+    expect(result.current.document.nodes[0]?.params).toEqual({ iou_threshold: 0.7 });
+    act(() => result.current.undo());
+    expect(result.current.document).toBe(SINGLE);
+    expect(result.current.announcement).toBe("Undone: change Overlap on NMS.");
+    expect([...result.current.selection.nodes]).toEqual(["a"]);
+    expect(result.current.travelTarget).toMatchObject({ ...target, count: 1, selection: result.current.selection });
+    act(() => result.current.redo());
+    expect(result.current.travelTarget?.count).toBe(2);
+    act(() => void result.current.update(set(0.8), { ...action, merge: undefined }));
+    expect(result.current.undoAction?.kind).toBe("changeParam");
+    act(() => result.current.undo());
+    expect(result.current.document.nodes[0]?.params).toEqual({ iou_threshold: 0.7 });
   });
 });

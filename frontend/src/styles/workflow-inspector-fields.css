@@ -1,0 +1,282 @@
+/* Workflow editor inspector fields (docs/design/screens/workflow-editor.md §6.1.2–6.1.7): labels, help, errors,
+   number, checkbox, radio, text, pair, class list, model slot and ports. Tokens only. */
+
+/* ---------- fields ---------- */
+.wf-fields {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.wf-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  border-radius: var(--radius-sm);
+  transition: background-color var(--dur-base) var(--ease-out);
+}
+
+.wf-field--flash {
+  background: var(--bg-selected);
+}
+
+.wf-field__label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-weight: var(--weight-medium);
+}
+
+.wf-field__dot {
+  width: 6px;
+  height: 6px;
+  background: var(--accent);
+  border-radius: var(--radius-full);
+}
+
+.wf-field__help {
+  margin: 0;
+  color: var(--text-2);
+  font-size: var(--text-sm);
+}
+
+.wf-field__error {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-1);
+  margin: 0;
+  color: var(--danger);
+  font-size: var(--text-sm);
+}
+
+.wf-field__error-icon {
+  flex: none;
+  width: var(--icon-sm);
+  height: var(--icon-sm);
+}
+
+.wf-field__reset {
+  align-self: flex-start;
+  min-height: var(--touch);
+  padding: 0 var(--space-1);
+}
+
+.wf-inspector input[readonly],
+.wf-number--readonly .wf-number__input {
+  background: var(--bg-surface-2);
+}
+
+/* ---------- number input with unit and step buttons ---------- */
+.wf-number {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.wf-number__input {
+  flex: 1;
+  min-width: 0;
+}
+
+.wf-number__unit {
+  color: var(--text-2);
+  font-size: var(--text-sm);
+}
+
+.wf-number__steps {
+  display: flex;
+  flex-direction: column;
+}
+
+.wf-number__step {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--touch);
+  height: calc(var(--touch) / 2);
+  padding: 0;
+  color: var(--text-2);
+  background: none;
+  border: var(--border-width) solid var(--border-control);
+  cursor: pointer;
+}
+
+.wf-number__step:hover {
+  background: var(--bg-hover);
+}
+
+/* ---------- checkboxes, radios, text ---------- */
+.wf-check {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--touch);
+}
+
+.wf-check--disabled {
+  color: var(--text-muted);
+}
+
+.wf-radios {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+
+.wf-text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.wf-text__count {
+  align-self: flex-end;
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+}
+
+/* ---------- min and max pairs: side by side, stacked when narrow ---------- */
+.wf-pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+
+.wf-pair > legend {
+  margin-bottom: var(--space-1);
+}
+
+.wf-pair__side {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.wf-pair__label {
+  color: var(--text-2);
+  font-size: var(--text-sm);
+}
+
+@container (max-width: 320px) {
+  .wf-pair {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ---------- class lists ---------- */
+.wf-classes {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.wf-classes__tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.wf-classes__list {
+  max-height: calc(10 * var(--touch));
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.wf-classes--set .wf-classes__list {
+  padding-left: var(--space-4);
+  list-style: decimal;
+}
+
+.wf-classes__stale {
+  text-decoration: line-through;
+}
+
+.wf-classes__others {
+  color: var(--text-muted);
+}
+
+/* ---------- advanced settings, ports, model ---------- */
+.wf-advanced {
+  margin-top: var(--space-4);
+}
+
+.wf-advanced > summary {
+  min-height: var(--touch);
+  padding: var(--space-2) 0;
+  font-weight: var(--weight-medium);
+  cursor: pointer;
+}
+
+.wf-ports {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0 0 var(--space-4);
+  padding: 0;
+  list-style: none;
+}
+
+.wf-ports__row {
+  display: flex;
+  flex-direction: column;
+  padding: var(--space-2);
+  border-radius: var(--radius-sm);
+}
+
+.wf-ports__row:focus-visible {
+  outline: var(--focus-width) solid var(--focus-ring);
+  outline-offset: var(--focus-offset);
+}
+
+.wf-ports__name {
+  font-family: var(--font-mono);
+}
+
+.wf-model__summary,
+.wf-model__empty {
+  margin: 0;
+  color: var(--text-2);
+  font-size: var(--text-sm);
+}
+
+.wf-model__empty {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.wf-model__icon {
+  flex: none;
+  width: var(--icon-md);
+  height: var(--icon-md);
+}
+
+.wf-model__skeleton {
+  height: var(--touch);
+  background: var(--bg-hover);
+  border-radius: var(--radius-sm);
+}
+
+@media (forced-colors: active) {
+  .wf-field__dot {
+    outline: var(--border-width) solid CanvasText;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wf-field {
+    transition: none;
+  }
+
+  .wf-field--flash {
+    background: none;
+  }
+}
