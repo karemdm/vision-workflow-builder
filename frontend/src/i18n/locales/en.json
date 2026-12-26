@@ -1461,8 +1461,73 @@
     "detail": {
       "title": "Prediction",
       "purpose": "Progress and results of one run.",
-      "later": "The progress and the results of this run will show here in a later step.",
-      "back": "Back to runs"
+      "back": "Back to runs",
+      "version": "workflow v{version}",
+      "progressLine": "{percent}% · {queue}",
+      "summaryDone": "{count, number} done",
+      "summaryFailed": "{count, plural, one {# failed} other {# failed}}",
+      "summaryRegions": "{count, plural, one {# region} other {# regions}}",
+      "summaryClasses": ": {classes}",
+      "classCount": "{name} {count, number}",
+      "separator": " · ",
+      "moreClasses": "+{count} more",
+      "fewerClasses": "Show fewer",
+      "loadError": "Could not load this prediction.",
+      "retry": "Retry"
+    },
+    "resume": "Resume",
+    "resumed": "Continuing: {count, plural, one {# image} other {# images}} left.",
+    "cancel": {
+      "title": "Stop this prediction?",
+      "body": "The {done} images already done are kept. You can continue later from image {next}.",
+      "confirm": "Stop prediction"
+    },
+    "discard": {
+      "title": "Discard this prediction?",
+      "body": "Discard keeps the {done} results already written, but the run will not continue.",
+      "confirm": "Discard"
+    },
+    "stoppedBanner": "Stopped. {done} images are done and kept.",
+    "interruptedBanner": "Interrupted: the server stopped during this run. {done} images are done and kept; you can resume or discard it.",
+    "failedBanner": "This prediction failed. The results already written can still be browsed.",
+    "failedBannerMessage": "This prediction failed: {message}. The results already written can still be browsed.",
+    "finishedBanner": "Finished: {count} images in {duration}.",
+    "duration": {
+      "seconds": "{count} s",
+      "minutes": "{count} min",
+      "hours": "{hours} h {minutes} min"
+    },
+    "olderVersion": "This run used version {run}; the latest is {latest}.",
+    "notFound": "This prediction does not exist.",
+    "filter": {
+      "status": "Status",
+      "all": "All",
+      "withRegions": "With regions",
+      "nothing": "Nothing found",
+      "failed": "Failed",
+      "notRun": "Not run yet",
+      "class": "Class",
+      "any": "Any"
+    },
+    "results": {
+      "title": "Results",
+      "pager": "Result pages",
+      "empty": "No item matches these filters.",
+      "loadError": "Could not load the results.",
+      "legend": "◌ = not run yet"
+    },
+    "tile": {
+      "name": "{name}, {count, plural, one {# region} other {# regions}}",
+      "failed": "{name}, failed",
+      "notRun": "{name}, not run yet",
+      "frame": "frame {index} · {time}",
+      "removed": "Removed item",
+      "failedMark": "failed"
+    },
+    "viewer": {
+      "title": "Result viewer",
+      "none": "Choose an image to see its result.",
+      "later": "The result viewer of this image arrives in a later step."
     }
   }
 }

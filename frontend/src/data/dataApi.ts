@@ -227,7 +227,7 @@ export type ThumbnailSize = (typeof THUMBNAIL_SIZES)[number];
  * @param item - The item.
  * @returns The URL of the original image; it never changes for an item, so browsers keep it.
  */
-export function itemImageUrl(item: Item): string {
+export function itemImageUrl(item: Pick<Item, "id">): string {
   return `${API_PREFIX}/items/${encodeURIComponent(item.id)}/image`;
 }
 
@@ -237,6 +237,6 @@ export function itemImageUrl(item: Item): string {
  * @param size - Longest side in pixels.
  * @returns The URL of the JPEG thumbnail.
  */
-export function itemThumbnailUrl(item: Item, size: ThumbnailSize = 256): string {
+export function itemThumbnailUrl(item: Pick<Item, "id">, size: ThumbnailSize = 256): string {
   return `${itemImageUrl(item)}?size=${size}`;
 }

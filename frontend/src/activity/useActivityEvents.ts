@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { API_PREFIX } from "../api/client";
+import { activityOfFrame, emitActivitySignal } from "./activityEventBus";
 import { activityKeys, type ActivityPages } from "./useActivities";
 
 /** Events that change an activity's state or place: the lists are loaded again. */
@@ -18,6 +19,9 @@ export const ACTIVITY_STATE_EVENTS = [
 
 /** Event with the progress of a running activity: patched into the loaded lists without a request. */
 export const PROGRESS_EVENT = "activity.progress";
+
+/** Event with a log line of an activity; a prediction sends one per finished item. */
+export const LOG_EVENT = "activity.log";
 
 /** The part of `EventSource` the hook uses, so tests can pass a fake. */
 export interface EventStream {
@@ -66,7 +70,16 @@ export function applyProgress(queryClient: QueryClient, frame: ProgressFrame): v
 }
 
 /**
- * Follows the server events and keeps the activity lists current while mounted.
+ * Passes an event on to the screens that follow one activity (see `activityEventBus`).
+ * @param event - The event.
+ */
+function forward(event: MessageEvent<string>): void {
+  emitActivitySignal({ type: event.type, activityId: activityOfFrame(event.data) });
+}
+
+/**
+ * Follows the server events and keeps the activity lists current while mounted; every event is also passed on to
+ * the screens that follow one activity, such as the detail of a prediction.
  * @param open - Opens the stream (defaults to the browser `EventSource`).
  */
 export function useActivityEvents(open: EventStreamFactory = browserEventStream): void {
@@ -79,6 +92,9 @@ export function useActivityEvents(open: EventStreamFactory = browserEventStream)
     const refresh = () => void queryClient.invalidateQueries({ queryKey: activityKeys.all });
     for (const type of ACTIVITY_STATE_EVENTS) {
       stream.addEventListener(type, refresh);
+    }
+    for (const type of [...ACTIVITY_STATE_EVENTS, PROGRESS_EVENT, LOG_EVENT]) {
+      stream.addEventListener(type, forward);
     }
     stream.addEventListener(PROGRESS_EVENT, (event) => {
       applyProgress(queryClient, JSON.parse(event.data) as ProgressFrame);
