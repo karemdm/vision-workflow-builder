@@ -120,3 +120,19 @@ def test_read_json_returns_none_for_unusable_files(run: RunResults, content: str
     """A broken, non-object or missing file is ``None``."""
     (run.results_dir / "x.json").write_text(content, encoding="utf-8")
     assert read_json(run, "x.json") is None and read_json(run, "absent.json") is None
+
+
+def test_skipped_items_are_counted_in_a_warning(
+    session: Session, run: RunResults, task_item_ids: list[str], caplog: pytest.LogCaptureFixture
+) -> None:
+    """Both exports keep going and log how many items they left out."""
+    (run.results_dir / f"{task_item_ids[3]}.report.json").unlink()
+    (run.results_dir / f"{task_item_ids[0]}.json").unlink()
+    rows = finished_rows(session, run)
+    with caplog.at_level("WARNING"):
+        list(csv_chunks(run, rows))
+        list(jsonl_chunks(run, rows))
+    assert [record.getMessage().split(" left out ")[1] for record in caplog.records] == [
+        "1 unreadable item(s)",
+        "1 unreadable item(s)",
+    ]

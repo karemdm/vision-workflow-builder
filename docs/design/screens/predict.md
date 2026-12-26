@@ -433,10 +433,21 @@ activities API. Every list is cursor paged with `{items, next_cursor, total, tot
      result_not_found` when absent; paths built from the validated `item_id` only (never from the request
      path text).
    - `GET /summary`: counts per status and per class (from `index.jsonl`), for the summary line and filters.
+   - Notes (as built): `GET /results/{item_id}` leaves out the raw `outputs` of the result document
+     (they duplicate the report). The `status` filter values are `with_regions`, `nothing_found`, `failed`
+     and `pending` (plus `done`). The results API returns class ids only; names and colours come from the
+     project classes. There are no separate mask files: masks are RLE inside the report.
+   - Robustness: the index is rewritten on resume with a bounded retry when Windows reports the file as
+     held open, and readers retry the same way. `GET /summary` also returns `unreadable`: finished items
+     whose result file (or report file, for an item with regions) is missing. The UI may show it as a
+     quiet note; it is not an error state.
 4. **B4 Whole-run export (needed).** `GET /predictions/{id}/export.csv` and `/export.jsonl`, streamed, in
    run order, items done so far; CSV columns = `item_id, source_name, frame_index, timestamp_seconds` + the
    report columns, same BOM and formula defusing as `report_export.py` (reuse `safe_cell` and
    `report_csv`, do not copy them).
+   Notes (as built): an item whose file is missing or unreadable mid-run is left out and the export goes
+   on; the count is the `unreadable` field of the summary and a warning in the server log (a streamed
+   response cannot carry it in headers).
 5. **B5 Item image (needed, shared with Data and #64).** `GET /api/v1/items/{item_id}/image` (the blob with
    its content type, `Cache-Control` immutable since blobs are content-addressed) and
    `?size=256` thumbnails (cached next to the blob). This also fills `itemImageUrl()` in the Items grid and

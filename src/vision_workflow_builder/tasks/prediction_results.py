@@ -306,6 +306,23 @@ def item_file_path(run: RunResults, item_id: str, kind: FileKind) -> Path:
     return path
 
 
+def is_unreadable(run: RunResults, item_id: str, entry: dict[str, Any]) -> bool:
+    """Tell whether a finished item lost a file that its index entry relies on.
+
+    Args:
+        run: The opened run.
+        item_id: Item id (a member of the run).
+        entry: Its index entry.
+
+    Returns:
+        ``True`` when the result file is gone, or the report file is gone for an item with regions
+        (a file deleted or cleaned while the run went on).
+    """
+    if not (run.results_dir / f"{item_id}.json").is_file():
+        return True
+    return bool(entry["region_count"]) and not (run.results_dir / (item_id + SUFFIXES["json"])).is_file()
+
+
 def run_summary(run: RunResults) -> dict[str, Any]:
     """Count the items of a run per status and the regions per class.
 
@@ -313,12 +330,17 @@ def run_summary(run: RunResults) -> dict[str, Any]:
         run: The opened run.
 
     Returns:
-        ``{total, done, failed, pending, with_regions, nothing_found, regions, classes}`` where
+        ``{total, done, failed, pending, with_regions, nothing_found, regions, unreadable, classes}``
+        where ``unreadable`` counts finished items whose result or report file is missing (see
+        :func:`is_unreadable`; the exports leave them out) and
         ``classes`` lists ``{class_id, regions, items}`` by regions, most first.
     """
     counts = {"done": 0, "failed": 0, "with_regions": 0, "nothing_found": 0, "regions": 0}
     per_class: dict[str, dict[str, int]] = {}
-    for entry in (run.index[item_id] for item_id in run.item_ids if item_id in run.index):
+    unreadable = 0
+    for item_id in (item_id for item_id in run.item_ids if item_id in run.index):
+        entry = run.index[item_id]
+        unreadable += is_unreadable(run, item_id, entry)
         counts[entry["status"]] += 1
         counts["regions"] += entry["region_count"]
         if entry["status"] == "done":
@@ -336,5 +358,6 @@ def run_summary(run: RunResults) -> dict[str, Any]:
         "total": total,
         **counts,
         "pending": total - counts["done"] - counts["failed"],
+        "unreadable": unreadable,
         "classes": classes,
     }

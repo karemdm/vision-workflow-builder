@@ -90,6 +90,7 @@ class RunSummary(StrictModel):
         with_regions: Done items with at least one region.
         nothing_found: Done items without a region.
         regions: Regions in all finished items.
+        unreadable: Finished items whose result or report file is missing (left out of the exports).
         classes: Totals per class, most regions first.
     """
 
@@ -100,4 +101,5 @@ class RunSummary(StrictModel):
     with_regions: int
     nothing_found: int
     regions: int
+    unreadable: int
     classes: list[ClassTotal]

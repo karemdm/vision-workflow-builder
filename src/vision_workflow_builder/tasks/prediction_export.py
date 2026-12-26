@@ -9,14 +9,17 @@ spreadsheet never runs a region or a file name as a formula.
 import csv
 import io
 import json
+import logging
 from collections.abc import Iterator
 from typing import Any
 
 from sqlalchemy.orm import Session
 
 from vision_workflow_builder.tasks.prediction_results import RunResults, item_metadata, result_entry
+from vision_workflow_builder.workers.file_retry import read_text_with_retry
 from vision_workflow_builder.workers.report_export import CSV_COLUMNS, SUFFIXES, csv_rows, safe_cell
 
+LOGGER = logging.getLogger(__name__)
 BOM = b"\xef\xbb\xbf"
 CSV_PREFIX = ("item_id", "source_name", "frame_index", "timestamp_seconds")
 
@@ -47,10 +50,22 @@ def read_json(run: RunResults, name: str) -> dict[str, Any] | None:
         The object, or ``None`` when the file is missing or unreadable.
     """
     try:
-        document = json.loads((run.results_dir / name).read_text(encoding="utf-8"))
+        document = json.loads(read_text_with_retry(run.results_dir / name))
     except (OSError, ValueError):
         return None
     return document if isinstance(document, dict) else None
+
+
+def log_skipped(run: RunResults, skipped: int, export: str) -> None:
+    """Warn that an export left out items whose files could not be read.
+
+    Args:
+        run: The opened run.
+        skipped: Items left out.
+        export: Export format name.
+    """
+    if skipped:
+        LOGGER.warning("export %s of %s left out %d unreadable item(s)", export, run.activity_id, skipped)
 
 
 def csv_chunks(run: RunResults, rows: list[dict[str, Any]]) -> Iterator[bytes]:
@@ -61,15 +76,20 @@ def csv_chunks(run: RunResults, rows: list[dict[str, Any]]) -> Iterator[bytes]:
         rows: Finished items (see :func:`finished_rows`).
 
     Yields:
-        The header first, then the lines of each item that has regions.
+        The header first, then the lines of each item that has regions. An item whose report cannot
+        be read is left out and counted in a warning of the log (and in the summary's ``unreadable``).
     """
     out = io.StringIO()
     writer = csv.writer(out, lineterminator="\n")
     writer.writerow((*CSV_PREFIX, *CSV_COLUMNS))
     yield BOM + out.getvalue().encode("utf-8")
+    skipped = 0
     for row in rows:
-        report = read_json(run, row["item_id"] + SUFFIXES["json"]) if row["region_count"] else None
+        if not row["region_count"]:
+            continue
+        report = read_json(run, row["item_id"] + SUFFIXES["json"])
         if report is None:
+            skipped += 1
             continue
         out.seek(0)
         out.truncate()
@@ -81,6 +101,7 @@ def csv_chunks(run: RunResults, rows: list[dict[str, Any]]) -> Iterator[bytes]:
         ]
         writer.writerows([*prefix, *cells] for cells in csv_rows(report["regions"]))
         yield out.getvalue().encode("utf-8")
+    log_skipped(run, skipped, "csv")
 
 
 def jsonl_chunks(run: RunResults, rows: list[dict[str, Any]]) -> Iterator[bytes]:
@@ -91,11 +112,14 @@ def jsonl_chunks(run: RunResults, rows: list[dict[str, Any]]) -> Iterator[bytes]
         rows: Finished items (see :func:`finished_rows`).
 
     Yields:
-        One UTF-8 line per item whose result file can be read.
+        One UTF-8 line per item whose result file can be read; the others are counted in a warning of
+        the log (and in the summary's ``unreadable``).
     """
+    skipped = 0
     for row in rows:
         result = read_json(run, row["item_id"] + ".json")
         if result is None:
+            skipped += 1
             continue
         report = read_json(run, row["item_id"] + SUFFIXES["json"]) or {}
         line = {
@@ -112,3 +136,4 @@ def jsonl_chunks(run: RunResults, rows: list[dict[str, Any]]) -> Iterator[bytes]
             "skipped_nodes": report.get("skipped_nodes", []),
         }
         yield (json.dumps(line, ensure_ascii=False) + "\n").encode("utf-8")
+    log_skipped(run, skipped, "jsonl")

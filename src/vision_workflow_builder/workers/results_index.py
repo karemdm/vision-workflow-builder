@@ -18,6 +18,7 @@ from collections.abc import Callable, Iterable, Mapping
 from pathlib import Path
 from typing import Any
 
+from vision_workflow_builder.workers.file_retry import read_text_with_retry
 from vision_workflow_builder.workers.report_export import SUFFIXES, write_atomic
 
 INDEX_NAME = "index.jsonl"
@@ -94,7 +95,7 @@ def read_index(results_dir: Path) -> dict[str, dict[str, Any]]:
     """
     entries: dict[str, dict[str, Any]] = {}
     try:
-        text = index_path(results_dir).read_text(encoding="utf-8")
+        text = read_text_with_retry(index_path(results_dir))
     except OSError:
         return entries
     for line in text.splitlines():
