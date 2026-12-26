@@ -1,6 +1,7 @@
 import { createContext, useContext } from "react";
 import type { TFunction } from "i18next";
 import type { GraphView, NodeView } from "../graphModel";
+import type { ClassSetControls } from "./classSetControls";
 import { K } from "../nodeText";
 import type { GraphEditor } from "../useGraphEditor";
 import type { ProjectClass } from "./inspectorApi";
@@ -10,7 +11,7 @@ import type { FieldMessage } from "./paramValues";
 import type { ModelState } from "./useInspectorData";
 
 /** What every field of the open block needs: its values, how to commit, and the messages placed on it. */
-export interface FieldControls {
+export interface FieldControls extends ClassSetControls {
   node: NodeView;
   graph: GraphView;
   /** The block title (its name, or the block type's name). */
@@ -38,6 +39,8 @@ export interface FieldControls {
   undo: () => void;
   /** The project's classes (empty until loaded). */
   classes: readonly ProjectClass[];
+  /** Whether the project's classes are loading or could not be loaded, and how to load them again. */
+  classesLoad: { loading: boolean; failed: boolean; retry: () => void };
   /** The chosen model, when the block has a model slot. */
   model: ModelState;
   /** Opens the Ports tab on a port (Show port). */

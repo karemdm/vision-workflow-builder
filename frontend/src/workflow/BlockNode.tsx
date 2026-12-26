@@ -39,9 +39,10 @@ export type BlockFlowNode = Node<BlockNodeData, "block">;
  * @param props - The class set.
  * @returns The line, or nothing for a block without a class set.
  */
-function ClassesLine({ classes }: { classes: string[] | null }): ReactNode {
+function ClassesLine({ classSet }: { classSet: (string | null)[] | null }): ReactNode {
   const { t, i18n } = useTranslation();
-  if (classes === null || classes.length === 0) {
+  const classes = (classSet ?? []).filter((id): id is string => id !== null);
+  if (classes.length === 0) {
     return null;
   }
   const shown = classes.slice(0, SHOWN_CLASSES);
@@ -100,7 +101,7 @@ export function BlockNode({ id, data, selected }: NodeProps<BlockFlowNode>): Rea
         <VersionBadge view={view} />
       </div>
       <p className="wf-node__meta">{nodeMeta(view, t)}</p>
-      <ClassesLine classes={view.classSet} />
+      <ClassesLine classSet={view.classSet} />
       {/* The ports handle their arrow keys and Esc first, so React Flow does not move or unselect the block meanwhile. */}
       {/* eslint-disable-next-line jsx-a11y/no-static-element-interactions */}
       <div className="wf-node__ports" onKeyDown={(event) => moveInNode(event) && event.stopPropagation()}>

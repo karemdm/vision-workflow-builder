@@ -42,6 +42,17 @@ export function setParam(document: WorkflowDocument, nodeId: string, name: strin
 }
 
 /**
+ * Sets the class set of a model slot (`node.class_set`); a node without a class set (not a model slot) is left as is.
+ * @param document - The document.
+ * @param nodeId - The node.
+ * @param set - The new class set.
+ * @returns The new document; the same one when nothing changed.
+ */
+export function setClassSet(document: WorkflowDocument, nodeId: string, set: readonly (string | null)[]): WorkflowDocument {
+  return withNode(document, nodeId, (node) => (node.class_set === null || sameValue(node.class_set, set) ? node : { ...node, class_set: [...set] }));
+}
+
+/**
  * Removes stored parameters, which then take their defaults.
  * @param document - The document.
  * @param nodeId - The node.

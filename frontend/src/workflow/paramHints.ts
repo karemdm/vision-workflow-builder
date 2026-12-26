@@ -25,6 +25,8 @@ export interface ParamHint {
   dependsOn?: string;
   /** When on, this boolean needs the `tiles` input connected (a context note, not an error). */
   needsTiles?: boolean;
+  /** Not used when the chosen model applies its own NMS (`end_to_end` head): read-only with a note, value kept. */
+  skippedByModelNms?: boolean;
 }
 
 /** Paired bounds shown side by side in one fieldset: the group name (its label key) and the two parameters. */
@@ -56,7 +58,7 @@ export const BLOCK_HINTS: Readonly<Record<string, BlockHints>> = {
       model_id: { widget: "model" },
       classes: { widget: "ownClasses" },
       score_threshold: SHARE,
-      iou_threshold: { ...SHARE, advanced: true },
+      iou_threshold: { ...SHARE, advanced: true, skippedByModelNms: true },
       max_detections: { step: 10, advanced: true },
     },
   },

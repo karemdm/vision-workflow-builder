@@ -65,7 +65,7 @@ function isNode(value: unknown): value is DocumentNode {
     return false;
   }
   const classes = value.class_set;
-  const classSetOk = classes === null || (Array.isArray(classes) && classes.every((name) => typeof name === "string"));
+  const classSetOk = classes === null || (Array.isArray(classes) && classes.every((name) => typeof name === "string" || name === null));
   return typeof value.id === "string" && typeof value.block === "string" && isRecord(value.params) && isRecord(value.ui) && classSetOk;
 }
 

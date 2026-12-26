@@ -9,6 +9,7 @@ import { K, nodeMeta, nodeTitle } from "../nodeText";
 import { keepInList } from "../QuickAdd";
 import type { GraphEditor } from "../useGraphEditor";
 import { TextField } from "./ChoiceFields";
+import { useClassSetControls } from "./classSetControls";
 import { FieldContext, editingControls, type FieldControls } from "./fieldContext";
 import { FIELD_CONTROLS, fieldIds } from "./FieldFrame";
 import type { WorkflowIssue } from "./inspectorApi";
@@ -122,10 +123,12 @@ function useViewState(props: BlockInspectorProps, root: RefObject<HTMLDivElement
 function useControls(props: BlockInspectorProps, showPort: FieldControls["showPort"], entries: readonly FormEntry[]): { controls: FieldControls; blockIssues: WorkflowIssue[] } {
   const { editor, node, projectId, issues, drawer = false, onClose } = props;
   const { t } = useTranslation();
-  const classes = useProjectClasses(projectId).data ?? [];
+  const classQuery = useProjectClasses(projectId);
+  const classes = classQuery.data ?? [];
   const modelId = node.params.model_id;
   const model = useModelState(typeof modelId === "string" ? modelId : "", node.block?.class_slot === true);
   const title = nodeTitle(node, t);
+  const classSet = useClassSetControls({ editor, node, title, classes });
   const fieldOf = (name: string): string | undefined => {
     const entry = entryOf(entries, name);
     return entry === undefined ? (name === CLASS_SET_FIELD && node.block?.class_slot === true ? name : undefined) : entry.key;
@@ -138,12 +141,14 @@ function useControls(props: BlockInspectorProps, showPort: FieldControls["showPo
     frozen: editor.readOnly || editor.locked,
     locked: editor.locked && !editor.readOnly,
     ...editingControls({ editor, node, title }),
+    ...classSet,
     announce: editor.announce,
     messages: placed.fields,
     // In the drawer the second Esc of a field closes it, which gives the focus back to the block.
     leave: drawer ? onClose : () => leaveToCanvas(node.id),
     undo: editor.undo,
     classes,
+    classesLoad: { loading: classQuery.isPending, failed: classQuery.isError, retry: () => void classQuery.refetch() },
     model,
     showPort,
   };

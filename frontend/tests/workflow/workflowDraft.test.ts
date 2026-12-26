@@ -55,6 +55,9 @@ describe("workflowDraft", () => {
     expect(readDraft(storage, "p1")).toEqual(DRAFT);
     writeDraft(storage, "p1", { ...DRAFT, base: null });
     expect(readDraft(storage, "p1")?.base).toBeNull();
+    const skipping = { ...DRAFT, document: workflowDocument([node("d", "detect@1", { class_set: [null, "c1"] })]) };
+    writeDraft(storage, "p1", skipping);
+    expect(readDraft(storage, "p1")).toEqual(skipping);
     expect(readDraft(storage, "p2")).toBeNull();
     removeDraft(storage, "p1");
     expect(storage.data).toEqual({});

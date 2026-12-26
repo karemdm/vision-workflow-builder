@@ -37,7 +37,7 @@ export function upstreamClasses(graph: GraphView, nodeId: string): UpstreamClass
       queue.push(source.id);
       if (source.block?.class_slot === true) {
         hasSlot = true;
-        (source.classSet ?? []).forEach((id) => ids.add(id));
+        (source.classSet ?? []).forEach((id) => id !== null && ids.add(id));
       }
     }
   }

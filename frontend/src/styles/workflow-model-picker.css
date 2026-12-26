@@ -144,3 +144,153 @@
   align-items: center;
   gap: var(--space-2);
 }
+
+/* ---------- class mapping ---------- */
+.wf-mapping__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.wf-mapping__head h4,
+.wf-mapping__status {
+  margin: 0;
+}
+
+.wf-mapping__status {
+  color: var(--text-2);
+  font-size: var(--text-sm);
+}
+
+.wf-mapping__scroll {
+  max-height: calc(11 * var(--touch));
+  overflow-y: auto;
+  border: var(--border-width) solid var(--border);
+  border-radius: var(--radius-sm);
+}
+
+.wf-mapping {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-sm);
+}
+
+.wf-mapping th {
+  position: sticky;
+  z-index: var(--z-sticky);
+  top: 0;
+  padding: var(--space-2);
+  color: var(--text-2);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
+  text-align: left;
+  background: var(--bg-surface);
+  border-bottom: var(--border-width) solid var(--border);
+}
+
+.wf-mapping td {
+  padding: var(--space-2);
+  vertical-align: middle;
+  border-bottom: var(--border-width) solid var(--border);
+}
+
+.wf-mapping tr:last-child td {
+  border-bottom: none;
+}
+
+.wf-mapping__index {
+  width: 1%;
+  color: var(--text-2);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.wf-mapping__model {
+  font-family: var(--font-mono);
+  overflow-wrap: anywhere;
+}
+
+.wf-mapping__select {
+  width: 100%;
+  min-width: 0;
+}
+
+.wf-mapping__beyond s {
+  color: var(--text-muted);
+}
+
+.wf-mapping__note {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  color: var(--text);
+  background: var(--warning-soft);
+  border: var(--border-width) solid var(--warning);
+  border-radius: var(--radius-sm);
+}
+
+.wf-mapping__note p {
+  margin: 0;
+}
+
+.wf-mapping__note-icon {
+  flex: none;
+  width: var(--icon-md);
+  height: var(--icon-md);
+  color: var(--warning);
+}
+
+.wf-mapping__actions,
+.wf-mapping__confirm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.wf-mapping__confirm {
+  flex-basis: 100%;
+  padding: var(--space-2) var(--space-3);
+  background: var(--bg-surface-2);
+  border: var(--border-width) solid var(--border);
+  border-radius: var(--radius-md);
+}
+
+.wf-mapping__confirm p {
+  flex-basis: 100%;
+  margin: 0;
+}
+
+.wf-mapping__skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+/* Narrow inspector (zoom): each row stacks "1 · car" over its select. */
+@media (max-width: 320px) {
+  .wf-mapping thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .wf-mapping tr {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    border-bottom: var(--border-width) solid var(--border);
+  }
+
+  .wf-mapping td {
+    border-bottom: none;
+  }
+
+  .wf-mapping td:last-child {
+    grid-column: 1 / -1;
+  }
+}

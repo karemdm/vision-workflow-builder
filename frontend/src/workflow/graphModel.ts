@@ -50,7 +50,8 @@ export interface NodeView {
   label: string | undefined;
   /** A newer version of this block type, when the catalog has one. */
   newerVersion: number | undefined;
-  classSet: string[] | null;
+  /** The Detect class set: project class ids by model class index; null = that model class is not used. */
+  classSet: (string | null)[] | null;
   params: Record<string, unknown>;
   inputs: PortView[];
   outputs: PortView[];
@@ -148,7 +149,7 @@ export function savedPosition(ui: Record<string, unknown>): { x: number; y: numb
  * @param node - The node, or the ports of a block about to be added.
  * @returns The height in canvas units.
  */
-export function nodeHeight(node: { inputs: readonly unknown[]; outputs: readonly unknown[]; classSet: readonly string[] | null }): number {
+export function nodeHeight(node: { inputs: readonly unknown[]; outputs: readonly unknown[]; classSet: readonly (string | null)[] | null }): number {
   const rows = Math.max(node.inputs.length, node.outputs.length);
   return NODE_HEAD + rows * PORT_ROW + (node.classSet === null ? 0 : CLASSES_LINE);
 }

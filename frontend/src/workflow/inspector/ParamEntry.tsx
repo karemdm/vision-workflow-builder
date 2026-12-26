@@ -8,6 +8,7 @@ import { OwnClassesField, UpstreamClassesField } from "./ClassFields";
 import { ModelSlot } from "./ModelSlot";
 import { messageText, useFieldControls, type FieldControls } from "./fieldContext";
 import { FieldFrame, FieldLabel, describedBy, fieldIds } from "./FieldFrame";
+import { isEndToEnd } from "./modelFacts";
 import { NumberField } from "./NumberField";
 import { nodeParamValue, paramHelp, paramLabel, type FieldEntry, type FormEntry, type PairEntry, type Translator } from "./paramForm";
 import type { ParamSchema } from "./paramSchema";
@@ -45,6 +46,9 @@ function fieldNote(field: FieldEntry, controls: FieldControls, i18n: Translator 
   const { t, language } = i18n;
   const value = paramValue(controls.node.params, param);
   const switchParam = hint.dependsOn;
+  if (skippedByModel(hint, controls)) {
+    return t(`${K}.inspector.iou.notUsedEndToEnd`);
+  }
   if (switchParam !== undefined && switchedOff(hint, controls)) {
     return t(`${K}.inspector.dependsOn`, { other: paramLabel(controls.node.type, switchParam, switchParam, i18n) });
   }
@@ -66,6 +70,16 @@ function switchedOff(hint: ParamHint, controls: FieldControls): boolean {
 }
 
 /**
+ * Tells whether a field is not used because the chosen model applies its own NMS (model-picker spec §5.6).
+ * @param hint - The field's hints.
+ * @param controls - The fields' controls (the chosen model).
+ * @returns True for the IoU field of a Detect block whose model has an `end_to_end` head.
+ */
+function skippedByModel(hint: ParamHint, controls: FieldControls): boolean {
+  return hint.skippedByModelNms === true && isEndToEnd(controls.model.chosen);
+}
+
+/**
  * The widget of a single parameter, by its schema shape or its special hint.
  * @param props - The entry, ids, label, errors and the parse error callback.
  * @returns The widget.
@@ -82,7 +96,7 @@ function FieldWidget(props: {
   const { param, hint } = field;
   const controls = useFieldControls();
   const { t, i18n } = useTranslation();
-  const readOnly = controls.frozen || switchedOff(hint, controls);
+  const readOnly = controls.frozen || switchedOff(hint, controls) || skippedByModel(hint, controls);
   const value = paramValue(controls.node.params, param);
   const commit = (next: unknown, merge?: string): void => void controls.commit(param, next, label, merge);
   const common = { ids, readOnly, describedBy: props.describedBy, invalid };
@@ -141,7 +155,7 @@ function SingleField({ field, flash }: { field: FieldEntry; flash: string | unde
   const special = hint.widget;
   if (special !== undefined) {
     const Widget = { model: ModelSlot, ownClasses: OwnClassesField, upstreamClasses: UpstreamClassesField }[special];
-    return <Widget param={param} label={label} help={help} flashing={flash === param.name} />;
+    return <Widget param={param} label={label} help={help} flashing={flash === param.name} flash={flash} />;
   }
   // A checkbox and a radio group label themselves; a select takes the field label.
   const self = param.kind === "boolean" || (param.kind === "enum" && param.options.length <= MAX_RADIOS);

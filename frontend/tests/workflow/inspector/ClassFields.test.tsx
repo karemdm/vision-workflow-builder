@@ -1,4 +1,4 @@
-import { screen, within } from "@testing-library/react";
+import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { catalogClass, currentEditor, installInspectorApi, renderInspector } from "../../helpers/inspector";
@@ -8,20 +8,6 @@ const CLASSES = [catalogClass("c1", "car", 0), catalogClass("c2", "truck", 1), c
 const params = () => currentEditor().document.nodes[0]?.params;
 
 describe("ClassFields", () => {
-  it("lists a Detect block's classes read-only, in order, by name", async () => {
-    installInspectorApi({ classes: CLASSES });
-    renderInspector(workflowDocument([node("d", "detect@1", { class_set: ["c2", "c1"] })]));
-    const truck = await screen.findByText("truck");
-    expect(within(truck.closest("ol") ?? document.body).getAllByRole("listitem").map((item) => item.textContent)).toEqual(["truck", "car"]);
-    expect(screen.getByText("Classes of this block (2)")).toBeInTheDocument();
-  });
-
-  it("says when the class set is empty", () => {
-    installInspectorApi();
-    renderInspector(workflowDocument([node("d", "detect@1", { class_set: [] })]));
-    expect(screen.getByText("No classes yet. Add the classes this model finds.")).toBeInTheDocument();
-  });
-
   it("keeps every class until Only these, and never stores an empty list", async () => {
     installInspectorApi({ classes: CLASSES });
     const user = userEvent.setup();
