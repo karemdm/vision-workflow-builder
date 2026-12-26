@@ -4,7 +4,7 @@ Document shape (schema version 1)::
 
     {
       "schema_version": 1,
-      "nodes": [{"id": "det", "block": "detect@1", "params": {...}, "class_set": ["vehicle"], "ui": {}}],
+      "nodes": [{"id": "det", "block": "detect@1", "params": {...}, "class_set": ["vehicle", null]}],
       "edges": [{"id": "e1", "source": {"node": "in", "port": "image"},
                  "target": {"node": "det", "port": "image"}}]
     }

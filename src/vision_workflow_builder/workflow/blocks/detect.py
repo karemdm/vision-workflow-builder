@@ -2,7 +2,8 @@
 
 The block is a model slot: its ``model_id`` names a model of the registry (``models/``) and its class
 set maps the model's class indexes to project classes **by position** (model class ``i`` becomes
-``class_set[i]``; model classes past the end of the class set are dropped). The model version enters
+``class_set[i]``; model classes past the end of the class set, and entries that are ``null`` ("Not
+used"), are dropped). The model version enters
 the node's cache key through the ``model_versions`` given to the planner, so importing another file
 never reuses cached outputs.
 
@@ -154,7 +155,7 @@ def frame_detections(
     *,
     frame: TransformChain,
     frame_index: int,
-    class_ids: Sequence[str],
+    class_ids: Sequence[str | None],
     params: DetectParams,
     node_id: str,
 ) -> tuple[Detection, ...]:
@@ -164,7 +165,8 @@ def frame_detections(
         found: ``(box in frame pixels, model class index, score)`` per candidate (after NMS).
         frame: Chain from the original image to the frame; every detection carries it.
         frame_index: Index of the frame (0 for a whole image).
-        class_ids: The node's class set in index order (model class ``i`` is ``class_ids[i]``).
+        class_ids: The node's class set in index order (model class ``i`` is ``class_ids[i]``; ``None``
+            drops it).
         params: Validated parameters.
         node_id: Id of the Detect node.
 
@@ -173,11 +175,12 @@ def frame_detections(
     """
     keep = frozenset(params.classes)
     candidates = [
-        (box, class_ids[index], min(max(score, 0.0), 1.0))
+        (box, class_id, min(max(score, 0.0), 1.0))
         for box, index, score in found
         if 0 <= index < len(class_ids)
+        and (class_id := class_ids[index]) is not None
         and score >= params.score_threshold
-        and (not keep or class_ids[index] in keep)
+        and (not keep or class_id in keep)
     ]
     candidates.sort(key=lambda entry: (-entry[2], entry[0].as_tuple(), entry[1]))
     return tuple(

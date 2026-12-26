@@ -409,7 +409,7 @@ def node(
     node_id: str,
     block: str,
     params: dict[str, object] | None = None,
-    class_set: tuple[str, ...] | None = None,
+    class_set: tuple[str | None, ...] | None = None,
 ) -> Node:
     """Build a node."""
     return Node.model_validate(

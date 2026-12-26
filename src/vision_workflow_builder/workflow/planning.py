@@ -121,7 +121,7 @@ def compute_cache_key(
     inputs: Sequence[tuple[str, str, str]],
     content_hash: str | None = None,
     model_version: str | None = None,
-    class_set: Iterable[str] = (),
+    class_set: Iterable[str | None] = (),
 ) -> str:
     """Compute a Merkle cache key.
 
@@ -131,7 +131,8 @@ def compute_cache_key(
         inputs: ``(input port, upstream cache key, upstream output port)`` per connected input.
         content_hash: Content hash of the item, for input blocks.
         model_version: Version of the model a model slot runs, if any.
-        class_set: Class ids of a model slot's class set, in index order (the order is part of the key).
+        class_set: Class ids of a model slot's class set, in index order, ``None`` for a model class
+            that is not used (the order and the skipped entries are part of the key).
 
     Returns:
         The SHA-256 key.

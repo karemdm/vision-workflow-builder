@@ -54,7 +54,10 @@ def write_model(folder: Path, **options: Any) -> ModelFile:
 
 
 def make_block(
-    tmp_path: Path, model: ModelFile | None = None, sessions: SessionCache | None = None
+    tmp_path: Path,
+    model: ModelFile | None = None,
+    sessions: SessionCache | None = None,
+    class_set: tuple[str | None, ...] = ("person", "car"),
 ) -> OnnxDetect:
     """Build the executor with a 200 x 100 image and the model ``m``.
 
@@ -62,6 +65,7 @@ def make_block(
         tmp_path: Temporary folder.
         model: Model ``m``; the synthetic detector by default.
         sessions: Session cache; a fresh one by default.
+        class_set: Class set of the node ``det``.
 
     Returns:
         The executor.
@@ -71,7 +75,7 @@ def make_block(
     runtime = DetectRuntime(
         models={"m": model or write_model(tmp_path)},
         images={IMAGE_HASH: str(image)},
-        class_sets={"det": ("person", "car")},
+        class_sets={"det": class_set},
     )
     return OnnxDetect(runtime, SessionCache() if sessions is None else sessions)
 
@@ -159,6 +163,13 @@ def test_parameters_filter_the_detections(tmp_path: Path) -> None:
     assert [item.score for item in run_block(block, iou_threshold=1.0).items] == pytest.approx(
         [0.9, 0.8, 0.5]
     )
+
+
+def test_model_classes_marked_not_used_are_dropped(tmp_path: Path) -> None:
+    """A ``None`` entry of the class set drops that model class, also before the limit."""
+    block = make_block(tmp_path, class_set=(None, "car"))
+    assert [item.class_id for item in run_block(block, score_threshold=0.3).items] == ["car"]
+    assert len(run_block(block, max_detections=1, iou_threshold=1.0, score_threshold=0.3).items) == 1
 
 
 def test_class_filters_run_before_the_limit(tmp_path: Path) -> None:
@@ -312,6 +323,8 @@ def test_runtime_from_worker_params() -> None:
         == "end_to_end"
     )
     assert runtime.images == {"h": "a.png"} and runtime.class_sets == {"det": ("car", "bus")}
+    skipped = Workflow(nodes=(node("det", "detect@1", {"model_id": "m"}, ("car", None)),), edges=())
+    assert DetectRuntime.from_params(params, skipped).class_sets == {"det": ("car", None)}
     assert DetectRuntime.from_params({}, Workflow(nodes=(), edges=())) == DetectRuntime()
     for broken in ({"path": "m.onnx"}, entry | {"class_count": "two"}, None):
         with pytest.raises(ValueError, match="invalid model entry 'm'"):

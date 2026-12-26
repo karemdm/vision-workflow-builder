@@ -158,10 +158,14 @@ def test_cycle_is_reported_and_stops_class_checks() -> None:
         ((), ["workflow_empty_class_set"]),
         (("car", "car"), ["workflow_duplicate_class"]),
         (("car", "zebra"), ["workflow_unknown_class"]),
+        ((None, None), ["workflow_empty_class_set"]),
+        (("car", None, "car"), ["workflow_duplicate_class"]),
+        ((None, "zebra"), ["workflow_unknown_class"]),
+        (("car", None, "bus"), []),
     ],
 )
-def test_model_slot_class_sets(class_set: tuple[str, ...] | None, codes: list[str]) -> None:
-    """A model slot needs a non-empty class set of distinct catalog classes."""
+def test_model_slot_class_sets(class_set: tuple[str | None, ...] | None, codes: list[str]) -> None:
+    """A model slot needs one or more distinct catalog classes; ``None`` entries are skipped."""
     workflow = Workflow(
         nodes=(
             node("in", "image_input@1"),

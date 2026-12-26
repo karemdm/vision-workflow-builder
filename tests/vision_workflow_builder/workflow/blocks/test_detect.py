@@ -89,13 +89,16 @@ def found(*entries: tuple[tuple[float, float, float, float], int, float]) -> lis
 
 
 def detections(
-    params: dict[str, object], *entries: tuple[tuple[float, float, float, float], int, float]
+    params: dict[str, object],
+    *entries: tuple[tuple[float, float, float, float], int, float],
+    class_ids: tuple[str | None, ...] = ("car", "bus"),
 ) -> list[tuple[str, str, float]]:
     """Run ``frame_detections`` on tile 2 and summarise the output.
 
     Args:
         params: Detect parameters.
         *entries: ``(corners, class index, score)``.
+        class_ids: Class set of the node, ``None`` for a model class that is not used.
 
     Returns:
         ``(region id, class id, score)`` per detection.
@@ -104,7 +107,7 @@ def detections(
         found(*entries),
         frame=TILE,
         frame_index=2,
-        class_ids=("car", "bus"),
+        class_ids=class_ids,
         params=DetectParams.model_validate(params),
         node_id="det",
     )
@@ -210,6 +213,15 @@ def test_frame_detections_filter_and_clamp() -> None:
     assert detections({"score_threshold": 0.7}, *entries) == [("det-t2-0", "car", 1.0)]
     assert detections({"classes": ["bus"]}, *entries) == [("det-t2-0", "bus", 0.6)]
     assert detections({"max_detections": 1}, *entries) == [("det-t2-0", "car", 1.0)]
+
+
+def test_frame_detections_drop_the_classes_marked_not_used() -> None:
+    """A model class mapped to ``None`` is dropped; the others keep their positions."""
+    entries = (((0, 0, 4, 4), 0, 0.9), ((0, 0, 4, 4), 1, 0.8), ((0, 0, 4, 4), 2, 0.7))
+    assert detections({}, *entries, class_ids=("car", None, "bus")) == [
+        ("det-t2-0", "car", 0.9),
+        ("det-t2-1", "bus", 0.7),
+    ]
 
 
 def test_model_version_enters_the_cache_key() -> None:

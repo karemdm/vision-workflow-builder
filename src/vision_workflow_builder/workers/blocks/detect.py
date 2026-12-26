@@ -87,12 +87,12 @@ class DetectRuntime:
     Attributes:
         models: Models by model id.
         images: Image file by item content hash.
-        class_sets: Class set of each node, in index order.
+        class_sets: Class set of each node, in index order (``None``: model class not used).
     """
 
     models: Mapping[str, ModelFile] = field(default_factory=dict)
     images: Mapping[str, str] = field(default_factory=dict)
-    class_sets: Mapping[str, tuple[str, ...]] = field(default_factory=dict)
+    class_sets: Mapping[str, tuple[str | None, ...]] = field(default_factory=dict)
 
     @classmethod
     def from_params(cls, params: Mapping[str, Any], workflow: Workflow) -> "DetectRuntime":
@@ -268,7 +268,11 @@ class OnnxDetect(Detect):
         source = self.frame_image(image, context.node_id)
         class_ids = self._runtime.class_sets.get(context.node_id, ())
         keep = frozenset(params.classes)
-        allowed = [number for number, class_id in enumerate(class_ids) if not keep or class_id in keep]
+        allowed = [
+            number
+            for number, class_id in enumerate(class_ids)
+            if class_id is not None and (not keep or class_id in keep)
+        ]
         detections: list[Detection] = []
         for index, frame in enumerate(frames):
             pixels = self.cut_frame(source, image, frame, context.node_id)

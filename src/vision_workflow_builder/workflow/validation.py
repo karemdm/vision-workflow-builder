@@ -73,7 +73,8 @@ class WorkflowAnalysis:
             if edge.target.node == node.id and self.input_carries_classes(edge)
             for class_id in self.classes.get(edge.source.node, frozenset())
         )
-        return BlockContext(node.id, frozenset(node.class_set or ()), input_classes)
+        used = frozenset(class_id for class_id in node.class_set or () if class_id is not None)
+        return BlockContext(node.id, used, input_classes)
 
     def input_carries_classes(self, edge: Edge) -> bool:
         """Tell whether an edge feeds a class-carrying input.
@@ -317,7 +318,8 @@ def class_set_issues(node: Node, block: BlockType[Any], catalog: ClassCatalog) -
         catalog: Project class catalog.
 
     Returns:
-        Problems with the class set.
+        Problems with the class set. ``None`` entries (model classes that are not used) are skipped;
+        at least one entry must name a class.
     """
     if not block.spec.class_slot:
         if node.class_set is None:
@@ -327,16 +329,17 @@ def class_set_issues(node: Node, block: BlockType[Any], catalog: ClassCatalog) -
                 Code.UNEXPECTED_CLASS_SET, f"{block.spec.ref} is not a model slot", node_id=node.id
             )
         ]
-    if not node.class_set:
+    mapped = [class_id for class_id in node.class_set or () if class_id is not None]
+    if not mapped:
         return [
             ValidationIssue(Code.EMPTY_CLASS_SET, f"model slot {node.id} has no classes", node_id=node.id)
         ]
     issues: list[ValidationIssue] = []
-    if len(set(node.class_set)) != len(node.class_set):
+    if len(set(mapped)) != len(mapped):
         issues.append(
             ValidationIssue(Code.DUPLICATE_CLASS, f"class set of {node.id} repeats a class", node_id=node.id)
         )
-    issues.extend(unknown_class_issues(node.id, node.class_set, catalog))
+    issues.extend(unknown_class_issues(node.id, mapped, catalog))
     return issues
 
 
