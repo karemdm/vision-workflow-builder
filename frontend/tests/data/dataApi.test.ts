@@ -3,6 +3,7 @@ import {
   getActivity,
   getTask,
   itemImageUrl,
+  itemThumbnailUrl,
   listItems,
   listJobs,
   listTasks,
@@ -73,7 +74,12 @@ describe("import routes", () => {
 });
 
 describe("itemImageUrl", () => {
-  it("has no image until the server serves thumbnails", () => {
-    expect(itemImageUrl(item())).toBeNull();
+  it("points at the original image of the item by id only", () => {
+    expect(itemImageUrl(item({ id: "i 1/x" }))).toBe("/api/v1/items/i%201%2Fx/image");
+  });
+
+  it("asks for a 256 px thumbnail by default and for another allowed size on request", () => {
+    expect(itemThumbnailUrl(item())).toBe("/api/v1/items/i1/image?size=256");
+    expect(itemThumbnailUrl(item(), 512)).toBe("/api/v1/items/i1/image?size=512");
   });
 });

@@ -22,6 +22,7 @@ from vision_workflow_builder.web import events, static
 from vision_workflow_builder.web.api import (
     activities,
     imports,
+    items,
     predictions,
     projects,
     system,
@@ -234,6 +235,7 @@ def create_app(
     app.include_router(projects.router)
     app.include_router(tasks.router)
     app.include_router(imports.router)
+    app.include_router(items.router)
     app.include_router(workflow_versions.router)
     app.include_router(predictions.router)
     app.include_router(block_catalog.router)

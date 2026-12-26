@@ -7,7 +7,7 @@ import { envelope, item, paged } from "../helpers/data";
 import { renderInRouter } from "../helpers/render";
 
 describe("ItemTile", () => {
-  it("shows a placeholder with the name and the kind while there is no image URL", () => {
+  it("shows the thumbnail with the name and the kind", () => {
     const { container } = renderInRouter(
       <ul>
         <ItemTile item={item({ kind: "frame", source_name: "clip.mp4", frame_index: 1200 })} />
@@ -15,7 +15,7 @@ describe("ItemTile", () => {
     );
     expect(screen.getByText("clip.mp4")).toBeInTheDocument();
     expect(screen.getByText("Frame · frame 1,200")).toBeInTheDocument();
-    expect(container.querySelector("img")).toBeNull();
+    expect(container.querySelector("img")).toHaveAttribute("src", "/api/v1/items/i1/image?size=256");
   });
 });
 
