@@ -12,6 +12,7 @@ class TaskErrorCode(StrEnum):
     TASK_NOT_FOUND = "task_not_found"
     JOB_NOT_FOUND = "job_not_found"
     INVALID_TRANSITION = "job_invalid_transition"
+    PREDICTION_NO_OUTPUT = "prediction_no_output"
     VALIDATION = "validation_error"
 
 

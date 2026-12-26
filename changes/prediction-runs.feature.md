@@ -1,0 +1,1 @@
+`POST /api/v1/projects/{id}/predictions` starts a `workflow.run` over a task, a job or picked items (the server resolves the item ids), refuses a workflow version without an Output block (`prediction_no_output`), and records the scope and the version in the run; `GET /api/v1/activities` accepts a repeatable `kind` filter.

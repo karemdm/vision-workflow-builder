@@ -26,6 +26,7 @@ ERROR_STATUS: dict[str, int] = {
     "workflow_invalid": 422,
     "class_name_taken": 409,
     "job_invalid_transition": 409,
+    "prediction_no_output": 422,
     "validation_error": 422,
     "invalid_cursor": 400,
     INTERNAL_ERROR: 500,
