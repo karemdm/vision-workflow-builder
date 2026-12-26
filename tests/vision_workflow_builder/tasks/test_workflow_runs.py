@@ -237,6 +237,9 @@ def test_worker_output_is_finalised(session: Session, project: SimpleNamespace, 
     summary = finalise_workflow_run(activities, activity, result)  # type: ignore[arg-type]
     assert summary["done"] == 3 and summary["failed_items"] == [] and summary["skipped_nodes"] >= 0
     assert summary["results"] == "results"
+    # The Output block's report files sit next to the result files and are not counted.
+    (activities / "a1" / "results" / "extra.report.json").write_text(json.dumps({"regions": []}))
+    assert finalise_workflow_run(activities, activity, result)["done"] == 3  # type: ignore[arg-type]
     (activities / "a1" / "results" / "extra.json").write_text(
         json.dumps(
             {"item_id": "x", "status": "failed", "error": {"code": "boom"}, "trace": [{"status": "skipped"}]}
