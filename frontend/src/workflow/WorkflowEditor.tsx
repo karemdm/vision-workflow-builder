@@ -216,6 +216,51 @@ function useArchived(projectId: string): { archived: boolean; onArchived: () => 
   return { archived, onArchived };
 }
 
+/** What {@link EditorOverlays} shows: the live region and the editor's dialogs. */
+interface EditorOverlaysProps {
+  /** The graph editor (its announcement and the connect target). */
+  editor: GraphEditor;
+  /** The save flow. */
+  save: SaveVersion;
+  /** The palette shown in the drawer and quick add. */
+  palette: BlockPaletteProps;
+  /** Whether the palette drawer is open. */
+  drawer: boolean;
+  /** Whether quick add is open. */
+  quickAdd: boolean;
+  /** The port the connect list starts from, or null when closed. */
+  connectFrom: ConnectTarget | null;
+  /** Whether the shortcuts dialog is open. */
+  shortcuts: boolean;
+  /** The number the next saved version gets. */
+  next: number;
+  /** Closes the palette drawer and quick add. */
+  onClose: () => void;
+  /** Closes the connect list. */
+  onCloseConnect: () => void;
+  /** Closes the shortcuts dialog. */
+  onCloseShortcuts: () => void;
+}
+
+/**
+ * The editor's polite live region and its dialogs (palette, connect, shortcuts, save).
+ * @param props - The editor, the save flow and which dialogs are open.
+ * @returns The live region and the dialogs.
+ */
+function EditorOverlays(props: EditorOverlaysProps): ReactNode {
+  return (
+    <>
+      <p className="visually-hidden" role="status" aria-live="polite">
+        {props.editor.announcement}
+      </p>
+      <PaletteDialogs palette={props.palette} drawer={props.drawer} quickAdd={props.quickAdd} onClose={props.onClose} />
+      <ConnectDialog from={props.connectFrom} editor={props.editor} onClose={props.onCloseConnect} />
+      <ShortcutsDialog open={props.shortcuts} onClose={props.onCloseShortcuts} />
+      <SaveDialogs save={props.save} next={props.next} />
+    </>
+  );
+}
+
 /**
  * The editor inside its React Flow provider.
  * @param props - The open version, the version list and the block catalog.
@@ -293,13 +338,8 @@ function EditorBody({ version, versions, blocks, versionsReady = true }: Workflo
           </div>
           {!phone && <EditorInspector editor={editor} blocks={blocks} version={version} projectId={projectId} panel={panel} layout={tablet ? "drawer" : "column"} />}
         </div>
-        <p className="visually-hidden" role="status" aria-live="polite">
-          {editor.announcement}
-        </p>
-        <PaletteDialogs palette={paletteProps} drawer={tablet && drawer} quickAdd={quickAdd} onClose={closeDialogs} />
-        <ConnectDialog from={connectFrom} editor={editor} onClose={() => setConnectFrom(null)} />
-        <ShortcutsDialog open={shortcuts} onClose={() => setShortcuts(false)} />
-        <SaveDialogs save={save} next={newest + 1} />
+        <EditorOverlays {...{ editor, save, quickAdd, connectFrom, shortcuts, palette: paletteProps, drawer: tablet && drawer, next: newest + 1 }}
+          onClose={closeDialogs} onCloseConnect={() => setConnectFrom(null)} onCloseShortcuts={() => setShortcuts(false)} />
       </div>
     </PortActionsContext.Provider>
   );

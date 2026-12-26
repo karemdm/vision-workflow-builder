@@ -9,6 +9,7 @@ import type { WorkflowVersion } from "../../src/workflow/workflowApi";
 import { WORKFLOW_DRAFT_FORMAT, draftKey } from "../../src/workflow/workflowDraft";
 import { installFakeApi, requests, type FakeRequest } from "../helpers/api";
 import { envelope } from "../helpers/data";
+import { inspectorRead } from "../helpers/inspector";
 import { project } from "../helpers/projects";
 import { renderInRouter } from "../helpers/render";
 import { CATALOG, CHAIN, stubFlowDom, stubScreen, versionPage, workflowVersion } from "../helpers/workflow";
@@ -33,7 +34,7 @@ function installServer({ issues = [], saves = [] }: Server): void {
     if (path.endsWith("/versions") && request.method === "POST") {
       return answers.shift() ?? envelope(500, "internal_error");
     }
-    return project({ id: "demo" });
+    return inspectorRead(path) ?? project({ id: "demo" });
   });
 }
 
