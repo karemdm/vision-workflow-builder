@@ -1414,6 +1414,65 @@
           "where": "Editor"
         }
       }
+    },
+    "test": {
+      "title": "Testar em uma amostra",
+      "show": "Mostrar o teste em uma amostra",
+      "hide": "Ocultar o teste em uma amostra",
+      "pick": "Escolha uma imagem para rodar o workflow.",
+      "pickButton": "Escolher imagem",
+      "change": "Trocar imagem",
+      "use": "Usar esta imagem",
+      "noItems": "Importe imagens primeiro.",
+      "importImages": "Importar imagens",
+      "run": "Rodar teste",
+      "runAgain": "Rodar de novo",
+      "cancel": "Cancelar",
+      "ready": "Pronto para rodar nesta imagem.",
+      "starting": "Iniciando o teste…",
+      "queued": "Aguardando na fila {queue} ({ahead, plural, =0 {a próxima} other {# na frente}})",
+      "running": "Rodando o workflow na imagem…",
+      "finished": "Concluído em {time}",
+      "stopped": "Parou em {block}: {reason}",
+      "itemFailed": "O teste falhou: {reason}",
+      "failed": "O teste parou antes de terminar: {reason}",
+      "cancelled": "Teste cancelado.",
+      "outOfDate": "O workflow mudou desde este teste.",
+      "outOfDateBadge": "Desatualizado",
+      "startErrors": {
+        "invalid": "Corrija os problemas do workflow antes de testá-lo.",
+        "archived": "Este projeto está arquivado, então os testes não podem rodar.",
+        "modelMissing": "Um bloco Detect usa um modelo que não está mais importado.",
+        "itemGone": "Esta imagem não está mais no projeto. Escolha outra.",
+        "other": "Não foi possível iniciar o teste. Tente de novo."
+      },
+      "blocks": "Blocos na ordem em que rodam",
+      "outputs": "{count, plural, one {# saída} other {# saídas}}",
+      "skippedBy": "por {gate}",
+      "notRunAfter": "depois que {block} falhou",
+      "status": {
+        "waiting": "Aguardando",
+        "running": "Rodando",
+        "ran": "Rodou",
+        "cached": "Em cache",
+        "skipped": "Pulado",
+        "failed": "Falhou",
+        "notRun": "Não rodou"
+      },
+      "output": "Saída na imagem",
+      "overlayAlt": "{name} com o que o workflow encontrou desenhado nela",
+      "regions": "{count, plural, =0 {Nada encontrado} one {# região encontrada} other {# regiões encontradas}}",
+      "noOverlay": "Adicione um bloco Output para ver as regiões desenhadas na imagem.",
+      "picker": {
+        "task": "Task",
+        "items": "Imagens da task",
+        "previous": "Página anterior",
+        "next": "Próxima página",
+        "loading": "Carregando…",
+        "loadError": "Não foi possível carregar as imagens.",
+        "retry": "Tentar de novo",
+        "empty": "Esta task não tem imagens."
+      }
     }
   },
   "predict": {
