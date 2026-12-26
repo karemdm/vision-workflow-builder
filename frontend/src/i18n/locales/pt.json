@@ -1461,8 +1461,73 @@
     "detail": {
       "title": "Predição",
       "purpose": "Progresso e resultados de uma execução.",
-      "later": "O progresso e os resultados desta execução aparecerão aqui em uma próxima etapa.",
-      "back": "Voltar às execuções"
+      "back": "Voltar às execuções",
+      "version": "workflow v{version}",
+      "progressLine": "{percent}% · {queue}",
+      "summaryDone": "{count, number} concluídas",
+      "summaryFailed": "{count, plural, one {# com falha} other {# com falha}}",
+      "summaryRegions": "{count, plural, one {# região} other {# regiões}}",
+      "summaryClasses": ": {classes}",
+      "classCount": "{name} {count, number}",
+      "separator": " · ",
+      "moreClasses": "+{count} mais",
+      "fewerClasses": "Mostrar menos",
+      "loadError": "Não foi possível carregar esta predição.",
+      "retry": "Tentar de novo"
+    },
+    "resume": "Continuar",
+    "resumed": "Continuando: {count, plural, one {falta # imagem} other {faltam # imagens}}.",
+    "cancel": {
+      "title": "Parar esta predição?",
+      "body": "As {done} imagens já concluídas ficam guardadas. Você pode continuar depois a partir da imagem {next}.",
+      "confirm": "Parar predição"
+    },
+    "discard": {
+      "title": "Descartar esta predição?",
+      "body": "Descartar mantém os {done} resultados já gravados, mas a execução não continua.",
+      "confirm": "Descartar"
+    },
+    "stoppedBanner": "Parada. {done} imagens estão concluídas e guardadas.",
+    "interruptedBanner": "Interrompida: o servidor parou durante esta execução. {done} imagens estão concluídas e guardadas; você pode continuar ou descartar.",
+    "failedBanner": "Esta predição falhou. Os resultados já gravados ainda podem ser vistos.",
+    "failedBannerMessage": "Esta predição falhou: {message}. Os resultados já gravados ainda podem ser vistos.",
+    "finishedBanner": "Concluída: {count} imagens em {duration}.",
+    "duration": {
+      "seconds": "{count} s",
+      "minutes": "{count} min",
+      "hours": "{hours} h {minutes} min"
+    },
+    "olderVersion": "Esta execução usou a versão {run}; a mais recente é a {latest}.",
+    "notFound": "Esta predição não existe.",
+    "filter": {
+      "status": "Situação",
+      "all": "Todas",
+      "withRegions": "Com regiões",
+      "nothing": "Nada encontrado",
+      "failed": "Com falha",
+      "notRun": "Ainda não executadas",
+      "class": "Classe",
+      "any": "Qualquer"
+    },
+    "results": {
+      "title": "Resultados",
+      "pager": "Páginas de resultados",
+      "empty": "Nenhum item corresponde a estes filtros.",
+      "loadError": "Não foi possível carregar os resultados.",
+      "legend": "◌ = ainda não executada"
+    },
+    "tile": {
+      "name": "{name}, {count, plural, one {# região} other {# regiões}}",
+      "failed": "{name}, com falha",
+      "notRun": "{name}, ainda não executada",
+      "frame": "quadro {index} · {time}",
+      "removed": "Item removido",
+      "failedMark": "com falha"
+    },
+    "viewer": {
+      "title": "Visualizador de resultado",
+      "none": "Escolha uma imagem para ver o resultado.",
+      "later": "O visualizador do resultado desta imagem chega em uma próxima etapa."
     }
   }
 }

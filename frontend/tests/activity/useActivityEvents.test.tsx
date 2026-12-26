@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { renderHook } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
+import { onActivitySignal } from "../../src/activity/activityEventBus";
 import { activityKeys, type ActivityPages } from "../../src/activity/useActivities";
 import { browserEventStream, useActivityEvents, type EventStream } from "../../src/activity/useActivityEvents";
 import { activity, page } from "../helpers/api";
@@ -67,6 +68,15 @@ describe("useActivityEvents", () => {
       [0.5, "epoch 1"],
       [0.1, ""],
     ]);
+  });
+
+  it.each(["activity.done", "activity.progress", "activity.log"])("passes %s on to the screens that follow one run", (type) => {
+    const { stream } = mount();
+    const listener = vi.fn();
+    const stop = onActivitySignal(listener);
+    stream.fire(type, { activity_id: "r1", data: { progress: 0.5, message: "" } });
+    stop();
+    expect(listener).toHaveBeenCalledWith({ type, activityId: "r1" });
   });
 
   it("closes the stream on unmount", () => {

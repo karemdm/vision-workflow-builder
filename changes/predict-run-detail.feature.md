@@ -1,0 +1,1 @@
+The run detail of Predict shows the progress of a prediction live from the server events, lets you stop it (after a confirmation), resume or discard it, explains a stopped, interrupted or failed run, and lists its results a page at a time with status and class filters, tiles filling in as items finish.
