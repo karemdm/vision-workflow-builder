@@ -12,6 +12,8 @@ export interface DialogAction {
   variant?: "primary" | "danger";
   /** Disables the button, e.g. while the action is running, so it cannot be sent twice. */
   disabled?: boolean;
+  /** Marks the button `aria-disabled` while the action runs: it keeps the focus but clicks do nothing. */
+  busy?: boolean;
 }
 
 /** Props of {@link Dialog}. */
@@ -125,7 +127,12 @@ export function Dialog({
             {primaryAction !== undefined && (
               <>
                 <Button onClick={onClose}>{t("common.cancel")}</Button>
-                <Button variant={primaryAction.variant ?? "primary"} onClick={primaryAction.onClick} disabled={primaryAction.disabled}>
+                <Button
+                  variant={primaryAction.variant ?? "primary"}
+                  onClick={() => primaryAction.busy !== true && primaryAction.onClick()}
+                  disabled={primaryAction.disabled}
+                  aria-disabled={primaryAction.busy === true ? true : undefined}
+                >
                   {primaryAction.label}
                 </Button>
               </>

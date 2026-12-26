@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from "react";
+import { useIsMutating } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { Button } from "../components/Button";
 import { Dialog } from "../components/Dialog";
@@ -6,6 +7,7 @@ import { REGION_ATTRIBUTE } from "./editorKeys";
 import { EditorBanner } from "./EditorPanels";
 import { K } from "./nodeText";
 import { openedDocument, useGraphEditor, type GraphEditor } from "./useGraphEditor";
+import { workflowKeys } from "./useWorkflow";
 import { useDraftOffer, useEditorLeaveGuard, useLocalDraft, type EditorLeaveGuard } from "./useWorkflowDraft";
 import type { BlockType, WorkflowDocument } from "./workflowApi";
 import type { WorkflowDraft } from "./workflowDraft";
@@ -74,6 +76,12 @@ export interface DraftControls {
   offer: WorkflowDraft | null;
   restore: () => void;
   discard: () => void;
+  /** Removes the draft after a successful save. */
+  clear: () => void;
+  /** The version the edits started from: the open version, or the base of a restored draft. */
+  startedFrom: () => number | null;
+  /** Whether the document has edits that no version holds. */
+  dirty: boolean;
   guard: EditorLeaveGuard;
 }
 
@@ -90,19 +98,22 @@ export interface DraftedEditorOptions {
 /**
  * The graph editor with its local draft (screen spec §3.5). While a draft of an earlier visit waits for Restore or
  * Discard the editor is locked: every edit is refused and "Restore or discard the unsaved changes first." is
- * announced, so no edit is made that the draft would not keep.
+ * announced, so no edit is made that the draft would not keep. While a save is in flight a reload gets the browser's
+ * own question (screen spec §3.5).
  * @param options - The opened document, the catalog, the read-only state, the project and the open version.
  * @returns The editor and the draft controls.
  */
 export function useDraftedEditor(options: DraftedEditorOptions): { editor: GraphEditor; draft: DraftControls } {
   const { initial, blocks, readOnly, projectId, base } = options;
+  const saving = useIsMutating({ mutationKey: workflowKeys.save(projectId) }) > 0;
   const { t } = useTranslation();
   const [opened] = useState(() => openedDocument(initial, blocks));
   const offer = useDraftOffer({ projectId, base, opened, editable: !readOnly });
   const editor = useGraphEditor(opened, blocks, readOnly, offer.draft === null ? undefined : t(`${K}.draft.answerFirst`));
   const local = useLocalDraft({ projectId, base, opened, document: editor.document, editable: !readOnly, offer, onRestore: editor.restore });
-  const guard = useEditorLeaveGuard(local.dirty, local.atRisk);
-  return { editor, draft: { offer: offer.draft, restore: local.restore, discard: local.discard, guard } };
+  const guard = useEditorLeaveGuard(local.dirty, local.atRisk || saving);
+  const draft = { offer: offer.draft, restore: local.restore, discard: local.discard, clear: local.clear, startedFrom: local.startedFrom, dirty: local.dirty, guard };
+  return { editor, draft };
 }
 
 /**

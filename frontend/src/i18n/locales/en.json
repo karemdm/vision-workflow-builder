@@ -747,7 +747,11 @@
       "undoNothing": "Nothing to undo",
       "redoNothing": "Nothing to redo",
       "tidy": "Tidy up",
-      "more": "More actions"
+      "more": "More actions",
+      "unsaved": "Unsaved changes",
+      "save": "Save version",
+      "saveNoChanges": "No changes to save",
+      "saveKeys": "Save a new version (Ctrl/⌘+S)"
     },
     "regions": {
       "palette": "Blocks",
@@ -874,6 +878,23 @@
       "title": "Leave the editor?",
       "body": "Your changes are kept on this device and you can restore them later.",
       "confirm": "Leave"
+    },
+    "save": {
+      "title": "Save version {number}",
+      "body": "A saved version never changes. Labels and models stay tied to the version they were made on.",
+      "note": "Note (optional)",
+      "noteCount": "{count}/{max}",
+      "saving": "Saving…",
+      "done": "Version {number} saved.",
+      "unchanged": "No changes since version {number}. Nothing was saved.",
+      "fixFirst": "{count, plural, one {Fix # issue before saving.} other {Fix # issues before saving.}}",
+      "failed": "The version could not be saved. Your changes are still here."
+    },
+    "conflict": {
+      "title": "Version {latest} was saved while you were editing",
+      "body": "Your changes are still here. Saving now makes version {next} from your draft, and version {latest} stays in the history.",
+      "openLatest": "Open version {latest} in a new tab",
+      "saveAnyway": "Save as version {next}"
     },
     "blocks": {
       "class_filter": {
@@ -1042,6 +1063,11 @@
           "keys": "Shift+L",
           "action": "Tidy up",
           "where": "Canvas"
+        },
+        "save": {
+          "keys": "Ctrl/⌘+S",
+          "action": "Save a version (opens the save dialog)",
+          "where": "Editor"
         }
       }
     }

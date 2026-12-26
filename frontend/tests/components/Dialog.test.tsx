@@ -95,6 +95,16 @@ describe("Dialog", () => {
     expect(onPrimary).not.toHaveBeenCalled();
   });
 
+  it("keeps a busy primary action focusable but ignores its clicks", async () => {
+    const onPrimary = vi.fn();
+    renderWithProviders(<Dialog open onClose={vi.fn()} title="T" primaryAction={{ label: "Saving", onClick: onPrimary, busy: true }} />);
+    const button = screen.getByRole("button", { name: "Saving" });
+    expect(button).toHaveAttribute("aria-disabled", "true");
+    expect(button).toBeEnabled();
+    await userEvent.click(button);
+    expect(onPrimary).not.toHaveBeenCalled();
+  });
+
   it("opens as a drawer on the start side, with an extra class on the panel", () => {
     renderWithProviders(<Dialog open onClose={vi.fn()} title="T" variant="drawer-start" className="extra" />);
     expect(screen.getByRole("dialog")).toHaveClass("dialog", "dialog--drawer-start", "extra");

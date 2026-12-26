@@ -1,9 +1,25 @@
-import { renderHook, waitFor } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
-import { useBlockCatalog, useWorkflowVersion, useWorkflowVersions, workflowKeys } from "../../src/workflow/useWorkflow";
-import { requests } from "../helpers/api";
+import type { ReactNode } from "react";
+import { act, renderHook, waitFor } from "@testing-library/react";
+import { QueryClientProvider } from "@tanstack/react-query";
+import { describe, expect, it, vi } from "vitest";
+import { createQueryClient } from "../../src/app/queryClient";
+import {
+  cacheSavedVersion,
+  useBlockCatalog,
+  useSaveWorkflow,
+  useWorkflowVersion,
+  useWorkflowVersions,
+  workflowKeys,
+} from "../../src/workflow/useWorkflow";
+import type { Paged } from "../../src/data/dataApi";
+import type { WorkflowVersionSummary } from "../../src/workflow/workflowApi";
+import { installFakeApi, requests } from "../helpers/api";
 import { Providers } from "../helpers/render";
-import { CATALOG, installWorkflowApi, versionPage, workflowVersion } from "../helpers/workflow";
+import { CATALOG, CHAIN, installWorkflowApi, versionPage, workflowVersion } from "../helpers/workflow";
+
+/** The numbers of the cached version list. */
+const listed = (client: ReturnType<typeof createQueryClient>) =>
+  client.getQueryData<Paged<WorkflowVersionSummary>>(workflowKeys.versions("demo"))?.items.map((item) => item.number);
 
 describe("workflowKeys", () => {
   it("names the latest version apart from numbered ones", () => {
@@ -31,5 +47,33 @@ describe("workflow hooks", () => {
     const { result } = renderHook(() => useWorkflowVersion("demo", null), { wrapper: Providers });
     await waitFor(() => expect(result.current.isError).toBe(true));
     expect(requests).toHaveLength(1);
+  });
+});
+
+describe("saving", () => {
+  it("caches a saved version as the latest and first in the list, once", () => {
+    installWorkflowApi({ list: versionPage(4, 3, 2) });
+    const client = createQueryClient();
+    client.setQueryData(workflowKeys.versions("demo"), versionPage(3, 2));
+    cacheSavedVersion(client, "demo", workflowVersion(4));
+    expect(client.getQueryData(workflowKeys.version("demo", null))).toEqual(workflowVersion(4));
+    expect(client.getQueryData(workflowKeys.version("demo", 4))).toEqual(workflowVersion(4));
+    expect(listed(client)).toEqual([4, 3, 2]);
+    expect(client.getQueryData<Paged<WorkflowVersionSummary>>(workflowKeys.versions("demo"))?.items[0]).not.toHaveProperty("document");
+    cacheSavedVersion(client, "demo", workflowVersion(4));
+    expect(listed(client)).toEqual([4, 3, 2]);
+  });
+
+  it("runs onSaved before the saved version is cached, so the editor can clear its draft first", async () => {
+    installFakeApi(() => Response.json(workflowVersion(4), { status: 201 }));
+    const client = createQueryClient();
+    const latestWhenSaved: unknown[] = [];
+    const onSaved = vi.fn(() => latestWhenSaved.push(client.getQueryData(workflowKeys.version("demo", null))));
+    const wrapper = ({ children }: { children: ReactNode }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>;
+    const { result } = renderHook(() => useSaveWorkflow("demo", onSaved), { wrapper });
+    await act(() => result.current.mutateAsync({ document: CHAIN, base_number: 3 }));
+    expect(onSaved).toHaveBeenCalledWith({ version: workflowVersion(4), created: true });
+    expect(latestWhenSaved).toEqual([undefined]);
+    expect(client.getQueryData(workflowKeys.version("demo", null))).toEqual(workflowVersion(4));
   });
 });

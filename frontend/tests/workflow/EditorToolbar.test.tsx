@@ -128,3 +128,27 @@ describe("EditorToolbar", () => {
     expect(props.onToggleListView).toHaveBeenCalledTimes(1);
   });
 });
+
+describe("EditorToolbar save", () => {
+  it.each([
+    [true, false, "Save a new version (Ctrl/⌘+S)", null],
+    [false, false, "No changes to save", "true"],
+    [true, true, "Save a new version (Ctrl/⌘+S)", "true"],
+  ])("shows the unsaved cue (dirty %s, busy %s) and Save version described as %j", (dirty, busy, description, disabled) => {
+    const onSave = vi.fn();
+    renderToolbar({ save: { dirty, busy, onSave } });
+    expect(screen.queryByText("Unsaved changes") !== null).toBe(dirty);
+    const save = screen.getByRole("button", { name: "Save version" });
+    expect(save).toHaveAccessibleDescription(description);
+    expect(save.getAttribute("aria-disabled")).toBe(disabled);
+    fireEvent.click(save);
+    // Without changes the click still runs, so the editor can say why nothing opens; while busy it does nothing.
+    expect(onSave).toHaveBeenCalledTimes(busy ? 0 : 1);
+  });
+
+  it("shows neither the cue nor Save version while read-only", () => {
+    renderToolbar();
+    expect(screen.queryByRole("button", { name: "Save version" })).toBeNull();
+    expect(screen.queryByText("Unsaved changes")).toBeNull();
+  });
+});

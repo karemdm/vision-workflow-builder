@@ -1,4 +1,4 @@
-import { apiRequest } from "../api/client";
+import { apiAnswer, apiRequest } from "../api/client";
 import type { Paged } from "../data/dataApi";
 
 /** Most versions the version picker lists (the server pages by 500 at most). */
@@ -47,6 +47,38 @@ export interface WorkflowDocument {
   schema_version: number;
   nodes: DocumentNode[];
   edges: DocumentEdge[];
+}
+
+/** One problem found in a workflow document (server `IssueResponse`). */
+export interface WorkflowIssue {
+  /** Engine error code, such as `workflow_cycle`. */
+  code: string;
+  /** Plain English explanation, the fallback of an unknown code. */
+  message: string;
+  node_id?: string | null;
+  edge_id?: string | null;
+  port?: string | null;
+  params?: Record<string, unknown>;
+}
+
+/** What `POST …/workflow/validate` answers (server `ValidateResponse`). */
+export interface WorkflowCheck {
+  valid: boolean;
+  issues: WorkflowIssue[];
+}
+
+/** What a save sends (server `SaveVersionRequest`). */
+export interface SaveVersionBody {
+  document: WorkflowDocument;
+  note?: string | null;
+  /** The version the draft started from; null for the first save. A newer latest version answers 409. */
+  base_number: number | null;
+}
+
+/** What a save gave: the version, and whether it was created (201) or the latest one was unchanged (200). */
+export interface SavedVersion {
+  version: WorkflowVersion;
+  created: boolean;
 }
 
 /** A port of a block type (server `BlockPortResponse`). */
@@ -118,4 +150,27 @@ export function listWorkflowVersions(projectId: string): Promise<Paged<WorkflowV
 export async function listBlocks(): Promise<BlockType[]> {
   const catalog = await apiRequest<{ items: BlockType[] }>("/blocks");
   return catalog.items;
+}
+
+/**
+ * Checks a workflow document without saving it.
+ * @param projectId - The project.
+ * @param document - The document.
+ * @returns Whether it is valid and every issue found.
+ */
+export function validateWorkflow(projectId: string, document: WorkflowDocument): Promise<WorkflowCheck> {
+  return apiRequest<WorkflowCheck>(`${workflowPath(projectId)}/validate`, { method: "POST" }, { document });
+}
+
+/**
+ * Saves a workflow document as the next version.
+ * @param projectId - The project.
+ * @param body - The document, the optional note and the version the draft started from.
+ * @returns The new version (201), or the unchanged latest one (200) when the document equals it.
+ * @throws ApiError 409 `workflow_version_conflict` (`params.latest_number`) when a newer version was saved, 422
+ *   `workflow_invalid` (`params.issues`) when the graph has issues, 409 `project_archived`, 422 `validation`.
+ */
+export async function saveWorkflowVersion(projectId: string, body: SaveVersionBody): Promise<SavedVersion> {
+  const answer = await apiAnswer<WorkflowVersion>(`${workflowPath(projectId)}/versions`, { method: "POST" }, body);
+  return { version: answer.body, created: answer.status === 201 };
 }

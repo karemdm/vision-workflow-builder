@@ -1,0 +1,96 @@
+import type { ReactNode } from "react";
+import { useTranslation } from "react-i18next";
+import { useLocation } from "react-router";
+import { CircleAlert } from "lucide-react";
+import { Dialog } from "../components/Dialog";
+import { FormField } from "../data/FormField";
+import { K } from "./nodeText";
+import { NOTE_MAX, type SaveVersion } from "./useSaveVersion";
+import { PARAMS } from "./viewport";
+
+/** Props of {@link SaveDialogs}. */
+export interface SaveDialogsProps {
+  save: SaveVersion;
+  /** The number the new version gets: one after the newest saved version. */
+  next: number;
+}
+
+/**
+ * Why the last save was refused, read out at once.
+ * @param props - The message, or null.
+ * @returns The message, or nothing.
+ */
+function SaveError({ message }: { message: string | null }): ReactNode {
+  if (message === null) {
+    return null;
+  }
+  return (
+    <p className="wf-save__error" role="alert">
+      <CircleAlert aria-hidden="true" className="wf-save__error-icon" />
+      <span>{message}</span>
+    </p>
+  );
+}
+
+/**
+ * The save dialog (screen spec §3.8) and, after a conflict, the conflict dialog in its place (§3.9). While saving the
+ * primary button says "Saving…" and is `aria-disabled`, and neither Esc nor Cancel closes the dialog.
+ * @param props - The save flow and the number of the new version.
+ * @returns The open dialog, or nothing.
+ */
+export function SaveDialogs({ save, next: number }: SaveDialogsProps): ReactNode {
+  const { t } = useTranslation();
+  const { pathname } = useLocation();
+  if (save.open && save.conflict !== null) {
+    const latest = save.conflict;
+    const next = latest + 1;
+    return (
+      <Dialog
+        open
+        onClose={save.close}
+        title={t(`${K}.conflict.title`, { latest })}
+        description={t(`${K}.conflict.body`, { latest, next })}
+        footer={
+          <a className="link wf-save__open" href={`${pathname}?${PARAMS.version}=${latest}`} target="_blank" rel="noopener noreferrer">
+            {t(`${K}.conflict.openLatest`, { latest })}
+          </a>
+        }
+        primaryAction={{
+          label: save.saving ? t(`${K}.save.saving`) : t(`${K}.conflict.saveAnyway`, { next }),
+          onClick: save.submit,
+          busy: save.saving,
+          disabled: save.locked,
+        }}
+      >
+        <SaveError message={save.error} />
+      </Dialog>
+    );
+  }
+  return (
+    <Dialog
+      open={save.open}
+      onClose={save.close}
+      title={t(`${K}.save.title`, { number })}
+      description={t(`${K}.save.body`)}
+      primaryAction={{ label: save.saving ? t(`${K}.save.saving`) : t(`${K}.toolbar.save`), onClick: save.submit, busy: save.saving, disabled: save.locked }}
+    >
+      <FormField
+        label={t(`${K}.save.note`)}
+        value={save.note}
+        onValueChange={save.setNote}
+        maxLength={NOTE_MAX}
+        hint={t(`${K}.save.noteCount`, { count: save.note.length, max: NOTE_MAX })}
+        readOnly={save.saving}
+        onKeyDown={(event) => {
+          if (event.key === "Enter") {
+            event.preventDefault();
+            if (!save.saving && !save.locked) {
+              save.submit();
+            }
+          }
+        }}
+      />
+      <SaveError message={save.error} />
+    </Dialog>
+  );
+}
