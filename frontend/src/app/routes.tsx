@@ -4,6 +4,7 @@ import { AppShell } from "../layout/AppShell";
 import { ProjectLayout } from "../layout/ProjectLayout";
 import { DATA_ELEMENTS, DATA_EXTRA_ROUTES } from "../data/dataRoutes";
 import { PAGE_IDS, getPage, type PageId } from "../navigation/pages";
+import { PREDICT_ELEMENTS, PREDICT_EXTRA_ROUTES } from "../predict/predictRoutes";
 import { ActivityPage } from "../pages/ActivityPage";
 import { NotFoundPage } from "../pages/NotFoundPage";
 import { PlaceholderPage } from "../pages/PlaceholderPage";
@@ -24,7 +25,7 @@ export const BUILT_PAGES: readonly PageId[] = ["projects", "wizard", "workflowEd
  */
 export function pageRoute(id: PageId): RouteObject {
   const { path } = getPage(id);
-  const element = DATA_ELEMENTS[id] ?? <PlaceholderPage key={id} pageId={id} />;
+  const element = DATA_ELEMENTS[id] ?? PREDICT_ELEMENTS[id] ?? <PlaceholderPage key={id} pageId={id} />;
   return path === "" ? { index: true, element } : { path, element };
 }
 
@@ -66,6 +67,7 @@ export function createRoutes(): RouteObject[] {
           children: [
             ...scopeRoutes("project"),
             ...DATA_EXTRA_ROUTES,
+            ...PREDICT_EXTRA_ROUTES,
             ...WORKFLOW_ROUTES,
             { path: "label", element: <RedirectKeepingLocation to="annotate" /> },
             { path: "deploy", element: <RedirectKeepingLocation to="predict" /> },
