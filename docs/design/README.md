@@ -35,6 +35,7 @@ a **database** for pagination at scale, a **reorderable activity queue**, and a 
 | [07-block-execution.md](07-block-execution.md) | Decision: workers import the pure `workflow/` library; model block executors live in workers |
 | [screens/workflow-editor.md](screens/workflow-editor.md) | Workflow editor screen spec: layout per breakpoint, states, interactions, copy, accessibility, PR split |
 | [screens/predict.md](screens/predict.md) | Predict (batch) screen spec: runs, partial results, cancel and resume, the result on the full image with the per-region report, exports, backend changes |
+| [screens/workflow-templates.md](screens/workflow-templates.md) | Workflow templates spec: the eight templates as backend workflow documents served by a catalog route, availability of templates whose blocks are not built yet, the wizard's Template and Classes steps, saving version 1 or opening an editor draft, the editor's empty-state dialog, copy and PR split |
 
 ## 3. Design principles
 
