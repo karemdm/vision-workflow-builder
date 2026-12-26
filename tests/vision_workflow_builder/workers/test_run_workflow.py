@@ -264,8 +264,9 @@ def test_failed_items_are_reported_and_retried(tmp_path: Path) -> None:
     items[1]["path"] = str(tmp_path / "i" / "missing.png")
     _, messages = run_worker(activity, make_params(liar, items))
     assert result_of(messages)["failed"] == 2
-    assert stored(activity, "item0")["error"]["code"] == "workflow_invalid_block_output"
-    assert stored(activity, "item1")["error"]["code"] == "unreadable_image"
+    first, second = stored(activity, "item0")["error"], stored(activity, "item1")["error"]
+    assert (first["code"], first["node"]) == ("workflow_invalid_block_output", "liar")
+    assert (second["code"], second["node"]) == ("unreadable_image", None)
     assert [(line["item_id"], line["status"], line["error_code"]) for line in index_lines(activity)] == [
         ("item0", "failed", "workflow_invalid_block_output"),
         ("item1", "failed", "unreadable_image"),
