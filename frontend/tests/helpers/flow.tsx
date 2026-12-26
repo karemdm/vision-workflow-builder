@@ -21,6 +21,7 @@ export interface CanvasOptions extends RenderOptions {
   lock?: string;
   onQuickAdd?: WorkflowCanvasProps["onQuickAdd"];
   onDropBlock?: WorkflowCanvasProps["onDropBlock"];
+  onNodeClick?: WorkflowCanvasProps["onNodeClick"];
   openConnect?: () => void;
 }
 
@@ -33,7 +34,7 @@ function CanvasWithEditor({ document, options }: { document: WorkflowDocument; o
   const actions = options.editable === true ? { check: editor.check, openConnect: options.openConnect ?? vi.fn() } : null;
   return (
     <PortActionsContext.Provider value={actions}>
-      <WorkflowCanvas editor={editor} onQuickAdd={options.onQuickAdd ?? vi.fn()} onDropBlock={options.onDropBlock ?? vi.fn()} />
+      <WorkflowCanvas editor={editor} onQuickAdd={options.onQuickAdd ?? vi.fn()} onDropBlock={options.onDropBlock ?? vi.fn()} onNodeClick={options.onNodeClick} />
     </PortActionsContext.Provider>
   );
 }

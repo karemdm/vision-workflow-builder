@@ -1,3 +1,4 @@
+import { useState, type ReactNode } from "react";
 import { fireEvent, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { SaveDialogs } from "../../src/workflow/SaveDialogs";
@@ -22,18 +23,32 @@ function flow(overrides: Partial<SaveVersion> = {}): SaveVersion {
   };
 }
 
+/** Shows the save dialog, then the conflict once the button below is clicked, as a refused save does. */
+function ConflictAfterSave({ save }: { save: SaveVersion }): ReactNode {
+  const [conflict, setConflict] = useState<number | null>(null);
+  return (
+    <>
+      <button type="button" onClick={() => setConflict(5)}>
+        conflict
+      </button>
+      <SaveDialogs save={{ ...save, conflict }} next={4} />
+    </>
+  );
+}
+
 /** Renders the dialogs at the editor's route. */
 function renderDialogs(save: SaveVersion, language: "en" | "pt" = "en") {
   return renderInRouter(<SaveDialogs save={save} next={4} />, { path: "/p/demo/workflow?dialog=save", language });
 }
 
 describe("SaveDialogs", () => {
-  it("asks for an optional note, counts it and saves on Enter", () => {
+  it("asks for an optional note, focuses it first, counts it and saves on Enter", () => {
     const save = flow({ note: "Added a crop" });
     renderDialogs(save);
     const dialog = screen.getByRole("dialog", { name: "Save version 4" });
     expect(dialog).toHaveAccessibleDescription("A saved version never changes. Labels and models stay tied to the version they were made on.");
     const note = screen.getByRole("textbox", { name: "Note (optional)" });
+    expect(note).toHaveFocus();
     expect(note).toHaveAttribute("maxLength", "500");
     expect(note).toHaveAccessibleDescription("12/500");
     fireEvent.change(note, { target: { value: "Added a crop after Detect" } });
@@ -74,10 +89,13 @@ describe("SaveDialogs", () => {
       "Abrir a versão 5 em outra aba",
       "Salvar como versão 6",
     ],
-  ] as const)("shows the conflict in place of the save dialog (%s)", (language, title, body, open, again) => {
-    const save = flow({ conflict: 5 });
-    renderDialogs(save, language);
-    expect(screen.getByRole("dialog", { name: title })).toHaveAccessibleDescription(body);
+  ] as const)("shows the conflict in place of the save dialog, with focus inside it (%s)", (language, title, body, open, again) => {
+    const save = flow();
+    renderInRouter(<ConflictAfterSave save={save} />, { path: "/p/demo/workflow?dialog=save", language });
+    fireEvent.click(screen.getByRole("button", { name: "conflict" }));
+    const dialog = screen.getByRole("dialog", { name: title });
+    expect(dialog).toHaveAccessibleDescription(body);
+    expect(dialog).toContainElement(document.activeElement as HTMLElement);
     const link = screen.getByRole("link", { name: open });
     expect(link).toHaveAttribute("href", "/p/demo/workflow?v=5");
     expect(link).toHaveAttribute("target", "_blank");

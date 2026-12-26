@@ -1,6 +1,8 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-import { RouterProvider, createBrowserRouter } from "react-router";
+import { createBrowserRouter } from "react-router";
+// The DOM build of the provider honours `flushSync` navigations (the editor closes its save dialog with one).
+import { RouterProvider } from "react-router/dom";
 import { AppProviders } from "./app/AppProviders";
 import { createQueryClient } from "./app/queryClient";
 import { createRoutes } from "./app/routes";

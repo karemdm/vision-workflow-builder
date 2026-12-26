@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type ClipboardEvent, type KeyboardEvent, type ReactNode, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 import { X } from "lucide-react";
 import { IconButton } from "../../components/IconButton";
@@ -40,6 +40,8 @@ export interface BlockInspectorProps {
   focusFirst: boolean;
   onFocused: () => void;
   onClose: () => void;
+  /** Whether the inspector is inside the tablet drawer (its title and ✕ are the drawer's; Esc closes it). */
+  drawer?: boolean;
 }
 
 /** The view state of the block inspector: tab, Advanced, Show port and the flash after undo. */
@@ -118,7 +120,7 @@ function useViewState(props: BlockInspectorProps, root: RefObject<HTMLDivElement
  * @returns The controls and the issues no field shows.
  */
 function useControls(props: BlockInspectorProps, showPort: FieldControls["showPort"], entries: readonly FormEntry[]): { controls: FieldControls; blockIssues: WorkflowIssue[] } {
-  const { editor, node, projectId, issues } = props;
+  const { editor, node, projectId, issues, drawer = false, onClose } = props;
   const { t } = useTranslation();
   const classes = useProjectClasses(projectId).data ?? [];
   const models = useModels(node.block?.class_slot === true);
@@ -137,7 +139,8 @@ function useControls(props: BlockInspectorProps, showPort: FieldControls["showPo
     ...editingControls({ editor, node, title }),
     announce: editor.announce,
     messages: placed.fields,
-    leave: () => leaveToCanvas(node.id),
+    // In the drawer the second Esc of a field closes it, which gives the focus back to the block.
+    leave: drawer ? onClose : () => leaveToCanvas(node.id),
     undo: editor.undo,
     classes,
     models: { list: models.data?.items, failed: models.isError, retry: () => void models.refetch() },
@@ -146,13 +149,23 @@ function useControls(props: BlockInspectorProps, showPort: FieldControls["showPo
   return { controls, blockIssues: placed.block };
 }
 
+/** Props of {@link InspectorHeader}. */
+interface InspectorHeaderProps {
+  controls: FieldControls;
+  editor: GraphEditor;
+  onClose: () => void;
+  /** Whether the drawer's own ✕ closes the inspector (the header then has none). */
+  drawer: boolean;
+}
+
 /**
- * The header of the block inspector (screen spec §6.1.2): the name field, block · category · version, the block's
- * help, and ✕. Esc on the header itself (not in the name field) closes the inspector.
- * @param props - The controls, the graph editor and the close handler.
+ * The header of the block inspector (screen spec §6.1.2): the name field (the block's name as its placeholder), block ·
+ * category · version, the block's help, and ✕ at the top right (none in the drawer, which has its own). Esc on the
+ * header itself (not in the name field) closes the inspector.
+ * @param props - The controls, the graph editor, the close handler and whether it is in the drawer.
  * @returns The header.
  */
-function InspectorHeader({ controls, editor, onClose }: { controls: FieldControls; editor: GraphEditor; onClose: () => void }): ReactNode {
+function InspectorHeader({ controls, editor, onClose, drawer }: InspectorHeaderProps): ReactNode {
   const { t } = useTranslation();
   const ids = fieldIds(useId());
   const { node, title } = controls;
@@ -171,9 +184,18 @@ function InspectorHeader({ controls, editor, onClose }: { controls: FieldControl
         <label className="wf-field__label" htmlFor={ids.input}>
           {t(`${K}.inspector.name`)}
         </label>
-        <IconButton label={t(`${K}.inspector.close`)} icon={X} onClick={onClose} tooltipPlacement="bottom-end" />
+        {!drawer && <IconButton label={t(`${K}.inspector.close`)} icon={X} onClick={onClose} tooltipPlacement="bottom-end" />}
       </div>
-      <TextField ids={ids} readOnly={controls.frozen} describedBy={undefined} invalid={false} value={node.label ?? ""} maxLength={NAME_MAX_LENGTH} onCommit={rename} />
+      <TextField
+        ids={ids}
+        readOnly={controls.frozen}
+        describedBy={undefined}
+        invalid={false}
+        value={node.label ?? ""}
+        placeholder={node.block === undefined ? undefined : t(node.block.name_key, { defaultValue: node.type })}
+        maxLength={NAME_MAX_LENGTH}
+        onCommit={rename}
+      />
       <p className="wf-inspector__meta">{`${nodeMeta(node, t)} · ${t(`${K}.node.version`, { version: node.version })}`}</p>
       {node.block !== undefined && <p className="wf-field__help">{blockHelp(node.block, t)}</p>}
     </div>
@@ -200,6 +222,12 @@ export function BlockInspector(props: BlockInspectorProps): ReactNode {
       editor.announce(t(`${K}.inspector.history.resetAll`, { block: controls.title }));
     }
   };
+  // Pasting into a read-only field changes nothing: say why (screen spec §6.1.8); typed keys are told by each field.
+  const onPaste = (event: ClipboardEvent<HTMLDivElement>): void => {
+    if (controls.frozen && (event.target as HTMLElement).matches("input, textarea")) {
+      controls.refuse();
+    }
+  };
   const onTabKey = (event: KeyboardEvent<HTMLDivElement>): void => {
     const step = { ArrowRight: 1, ArrowLeft: -1 }[event.key];
     if (step !== undefined) {
@@ -209,9 +237,9 @@ export function BlockInspector(props: BlockInspectorProps): ReactNode {
     }
   };
   return (
-    <div ref={root} className="wf-inspector__block">
+    <div ref={root} className="wf-inspector__block" onPaste={onPaste}>
       <FieldContext.Provider value={controls}>
-        <InspectorHeader controls={controls} editor={editor} onClose={onClose} />
+        <InspectorHeader controls={controls} editor={editor} onClose={onClose} drawer={props.drawer === true} />
       </FieldContext.Provider>
       {/* eslint-disable-next-line jsx-a11y/interactive-supports-focus */}
       <div role="tablist" className="wf-inspector__tabs" onKeyDown={onTabKey}>

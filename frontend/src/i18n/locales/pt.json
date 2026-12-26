@@ -754,7 +754,7 @@
       "showPort": "Mostrar porta",
       "blockIssues": "{count, plural, one {# problema neste bloco} other {# problemas neste bloco}}",
       "showMe": "Mostrar",
-      "issueFallback": "{block}: {message}",
+      "issueFallback": "{block}: este bloco tem um problema ({code}).",
       "locked": "Restaure ou descarte suas alterações não salvas antes de editar.",
       "goToBanner": "Ir para o aviso",
       "selectionList": "Blocos selecionados",
@@ -829,7 +829,8 @@
         "resetParam": "voltar {param} ao padrão em {block}",
         "resetAll": "voltar todos os parâmetros ao padrão em {block}",
         "rename": "renomear {block}"
-      }
+      },
+      "ruleFallback": "uma configuração não é válida."
     },
     "params": {
       "detect": {
@@ -1113,10 +1114,22 @@
       "catalog": "Não foi possível carregar a lista de blocos."
     },
     "issues": {
-      "workflow_duplicate_connection": "{block}: “{port}” está conectada duas vezes à mesma saída.",
       "workflow_block_limit_exceeded": "{block}: este workflow tem mais blocos deste tipo do que o permitido.",
+      "workflow_block_rule": "{block}: {detail}",
+      "workflow_class_not_in_upstream": "{block}: filtra uma classe que o bloco anterior nunca encontra.",
+      "workflow_class_set_too_long": "{block}: tem mais classes que o seu modelo.",
+      "workflow_cycle": "Estes blocos formam um ciclo; o workflow precisa seguir em um só sentido.",
+      "workflow_duplicate_connection": "{block}: “{port}” está conectada duas vezes à mesma saída.",
+      "workflow_empty_class_set": "{block}: escolha pelo menos uma classe.",
+      "workflow_input_already_connected": "{block}: “{port}” tem mais de uma conexão.",
+      "workflow_invalid_params": "{block}: um parâmetro não é válido.",
+      "workflow_kind_mismatch": "{block}: “{port}” recebe um tipo de dado errado.",
+      "workflow_missing_model_version": "{block}: escolha um modelo.",
       "workflow_model_not_found": "{block}: o modelo não está mais em Modelos.",
-      "workflow_class_set_too_long": "{block}: tem mais classes que o seu modelo."
+      "workflow_required_input_missing": "{block}: a entrada “{port}” não está conectada.",
+      "workflow_unknown_block": "{block}: este bloco não está instalado.",
+      "workflow_unknown_class": "{block}: usa uma classe que não está no projeto.",
+      "workflow_unknown_port": "{block}: a porta “{port}” não existe."
     },
     "readOnly": {
       "older": "Você está vendo a versão {number}. A versão {latest} é a mais recente.",
@@ -1134,8 +1147,7 @@
       "newerSaved": "A versão {latest} foi salva depois disso.",
       "restore": "Restaurar",
       "discard": "Descartar",
-      "restored": "Alterações não salvas restauradas.",
-      "answerFirst": "Restaure ou descarte as alterações não salvas primeiro."
+      "restored": "Alterações não salvas restauradas."
     },
     "leave": {
       "title": "Sair do editor?",

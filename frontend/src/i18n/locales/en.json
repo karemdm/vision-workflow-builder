@@ -754,7 +754,7 @@
       "showPort": "Show port",
       "blockIssues": "{count, plural, one {# problem in this block} other {# problems in this block}}",
       "showMe": "Show me",
-      "issueFallback": "{block}: {message}",
+      "issueFallback": "{block}: this block has a problem ({code}).",
       "locked": "Restore or discard your unsaved changes before editing.",
       "goToBanner": "Go to the banner",
       "selectionList": "Selected blocks",
@@ -829,7 +829,8 @@
         "resetParam": "reset {param} on {block}",
         "resetAll": "reset all params on {block}",
         "rename": "rename {block}"
-      }
+      },
+      "ruleFallback": "a setting is not valid."
     },
     "params": {
       "detect": {
@@ -1113,10 +1114,22 @@
       "catalog": "The list of blocks could not be loaded."
     },
     "issues": {
-      "workflow_duplicate_connection": "{block}: “{port}” is connected twice to the same output.",
       "workflow_block_limit_exceeded": "{block}: this workflow has more of this block than it may hold.",
+      "workflow_block_rule": "{block}: {detail}",
+      "workflow_class_not_in_upstream": "{block}: filters a class the previous block never finds.",
+      "workflow_class_set_too_long": "{block}: has more classes than its model.",
+      "workflow_cycle": "These blocks form a loop; a workflow must flow one way.",
+      "workflow_duplicate_connection": "{block}: “{port}” is connected twice to the same output.",
+      "workflow_empty_class_set": "{block}: choose at least one class.",
+      "workflow_input_already_connected": "{block}: “{port}” has more than one connection.",
+      "workflow_invalid_params": "{block}: a parameter is not valid.",
+      "workflow_kind_mismatch": "{block}: “{port}” gets the wrong kind of data.",
+      "workflow_missing_model_version": "{block}: choose a model.",
       "workflow_model_not_found": "{block}: the model is no longer in Models.",
-      "workflow_class_set_too_long": "{block}: has more classes than its model."
+      "workflow_required_input_missing": "{block}: input “{port}” is not connected.",
+      "workflow_unknown_block": "{block}: this block is not installed.",
+      "workflow_unknown_class": "{block}: uses a class that is not in the project.",
+      "workflow_unknown_port": "{block}: port “{port}” does not exist."
     },
     "readOnly": {
       "older": "You are looking at version {number}. Version {latest} is the latest.",
@@ -1134,8 +1147,7 @@
       "newerSaved": "Version {latest} was saved since.",
       "restore": "Restore",
       "discard": "Discard",
-      "restored": "Restored the unsaved changes.",
-      "answerFirst": "Restore or discard the unsaved changes first."
+      "restored": "Restored the unsaved changes."
     },
     "leave": {
       "title": "Leave the editor?",

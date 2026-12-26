@@ -139,6 +139,8 @@ export interface TextFieldProps extends WidgetProps {
   /** The committed text. */
   value: string;
   maxLength?: number;
+  /** Shown while the text is empty, such as the block's name for the Name field. */
+  placeholder?: string;
   /** Commits the text on blur or Enter. */
   onCommit: (text: string) => void;
 }
@@ -150,7 +152,7 @@ export interface TextFieldProps extends WidgetProps {
  * @returns The input.
  */
 export function TextField(props: TextFieldProps): ReactNode {
-  const { ids, readOnly, describedBy, invalid, value, maxLength, onCommit } = props;
+  const { ids, readOnly, describedBy, invalid, value, maxLength, placeholder, onCommit } = props;
   const { t } = useTranslation();
   const controls = useFieldControls();
   const [draft, setDraft] = useState<string | null>(null);
@@ -174,7 +176,7 @@ export function TextField(props: TextFieldProps): ReactNode {
     } else if ((event.ctrlKey || event.metaKey) && event.code === "KeyZ" && !event.shiftKey && draft === null) {
       event.preventDefault();
       controls.undo();
-    } else if (readOnly && event.key.length === 1 && !event.ctrlKey && !event.metaKey) {
+    } else if (readOnly && !event.ctrlKey && !event.metaKey && (event.key.length === 1 || event.key === "Backspace" || event.key === "Delete")) {
       controls.refuse();
     }
   };
@@ -184,6 +186,7 @@ export function TextField(props: TextFieldProps): ReactNode {
         id={ids.input}
         className="input"
         value={text}
+        placeholder={placeholder}
         readOnly={readOnly}
         aria-invalid={invalid ? true : undefined}
         aria-describedby={describedBy}

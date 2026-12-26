@@ -1,4 +1,4 @@
-import { screen } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useEffect, type ReactNode } from "react";
 import { describe, expect, it } from "vitest";
@@ -19,9 +19,17 @@ function Harness({ document, layout }: { document: WorkflowDocument; layout: "co
     inspectorEditor.current = editor;
   });
   return (
-    <>
-      <button type="button" className="react-flow__node" data-id="n" onKeyDown={panel.onKeyDown}>
-        Canvas block
+    <div className="wf-editor">
+      <div data-wf-region="canvas">
+        <button type="button" className="react-flow__node" data-id="n" onKeyDown={panel.onKeyDown}>
+          Canvas block
+        </button>
+        <button type="button" className="react-flow__node" data-id="d">
+          Detect block
+        </button>
+      </div>
+      <button type="button" onClick={() => panel.reopen("d")}>
+        Tap detect
       </button>
       <button type="button" onClick={() => editor.setSelection({ nodes: new Set(["d"]), edges: new Set() })}>
         Select detect
@@ -30,7 +38,7 @@ function Harness({ document, layout }: { document: WorkflowDocument; layout: "co
         Select both
       </button>
       <EditorInspector editor={editor} blocks={BUILTINS} version={workflowVersion(3, document)} projectId="demo" panel={panel} layout={layout} />
-    </>
+    </div>
   );
 }
 
@@ -76,5 +84,19 @@ describe("EditorInspector", () => {
     expect(screen.getByRole("dialog", { name: /^Block settings: / })).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Select both" }));
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
+  it("keeps only the drawer's own ✕, gives the focus back to the block on Esc and opens again on a tap of that block", async () => {
+    const user = userEvent.setup();
+    renderHarness("drawer");
+    await user.click(screen.getByRole("button", { name: "Select detect" }));
+    const drawer = screen.getByRole("dialog", { name: /^Block settings: / });
+    expect(screen.queryByRole("button", { name: "Close block settings" })).not.toBeInTheDocument();
+    expect(within(drawer).getAllByRole("button", { name: "Close" })).toHaveLength(1);
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Detect block" })).toHaveFocus();
+    await user.click(screen.getByRole("button", { name: "Tap detect" }));
+    expect(screen.getByRole("dialog", { name: /^Block settings: / })).toBeInTheDocument();
   });
 });

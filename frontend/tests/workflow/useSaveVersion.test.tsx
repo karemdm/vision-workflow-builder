@@ -1,8 +1,8 @@
-import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { ApiError } from "../../src/api/client";
 import { createI18n } from "../../src/i18n/i18n";
-import { conflictLatest, saveErrorMessage } from "../../src/workflow/useSaveVersion";
+import { commitFocusedField, conflictLatest, saveErrorMessage } from "../../src/workflow/useSaveVersion";
 import { URL_WRITE_DELAY } from "../../src/workflow/viewport";
 import { WorkflowEditor } from "../../src/workflow/WorkflowEditor";
 import type { WorkflowVersion } from "../../src/workflow/workflowApi";
@@ -12,7 +12,7 @@ import { envelope } from "../helpers/data";
 import { inspectorRead } from "../helpers/inspector";
 import { project } from "../helpers/projects";
 import { renderInRouter } from "../helpers/render";
-import { CATALOG, CHAIN, stubFlowDom, stubScreen, versionPage, workflowVersion } from "../helpers/workflow";
+import { CATALOG, CHAIN, stubFlowDom, stubScreen, versionPage, workflowDocument, workflowVersion } from "../helpers/workflow";
 
 /** An issue of the validate endpoint. */
 const ISSUE = { code: "workflow_cycle", message: "cycle", node_id: null, edge_id: null, port: null, params: {} };
@@ -69,6 +69,18 @@ function pressSave(): void {
   fireEvent.click(within(screen.getByRole("toolbar")).getByRole("button", { name: "Save version" }));
 }
 
+describe("commitFocusedField", () => {
+  it("blurs the field being typed in, so it commits, and gives it the focus back", () => {
+    const committed: string[] = [];
+    const { container } = render(<input aria-label="name" defaultValue="Crop" onBlur={(event) => committed.push(event.target.value)} />);
+    const input = screen.getByRole("textbox", { name: "name" });
+    input.focus();
+    commitFocusedField(container);
+    expect(committed).toEqual(["Crop"]);
+    expect(input).toHaveFocus();
+  });
+});
+
 describe("conflictLatest and saveErrorMessage", () => {
   const t = createI18n("en").t;
 
@@ -113,6 +125,20 @@ describe("useSaveVersion in the editor", () => {
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     expect(dialogParam(router)).toBeNull();
     expect(localStorage.getItem(draftKey("demo"))).toBeNull();
+    await waitFor(() => expect(document.querySelector("[data-wf-region='canvas']")).toHaveFocus());
+  });
+
+  it("offers no save dialog while the restore banner is up: drops it from the URL and says why on Ctrl+S", async () => {
+    installServer({});
+    const draft = workflowDocument(CHAIN.nodes.slice(0, 1));
+    localStorage.setItem(draftKey("demo"), JSON.stringify({ format: WORKFLOW_DRAFT_FORMAT, base: 3, savedAt: new Date().toISOString(), document: draft }));
+    const { router } = await renderEditor("?dialog=save");
+    expect(screen.getByRole("button", { name: "Restore" })).toBeInTheDocument();
+    expect(screen.queryByRole("dialog")).toBeNull();
+    await waitFor(() => expect(dialogParam(router)).toBeNull());
+    fireEvent.keyDown(screen.getByRole("application", { name: "Workflow canvas" }), { key: "s", code: "KeyS", ctrlKey: true });
+    expect(screen.getByText("Restore or discard your unsaved changes before editing.", { selector: "[aria-live='polite']" })).toBeInTheDocument();
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 
   it("refuses to open the dialog while the graph has issues, and says how many", async () => {

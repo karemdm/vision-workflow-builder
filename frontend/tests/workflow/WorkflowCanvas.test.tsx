@@ -59,6 +59,13 @@ describe("WorkflowCanvas", () => {
     expect(tab()).toBe("Class filter › detections to Score and size filter › detections");
   });
 
+  it("reports a click on a block, so a tablet can open the drawer again for the selected block", async () => {
+    const onNodeClick = vi.fn();
+    renderCanvas(CHAIN, { onNodeClick });
+    fireEvent.click(await screen.findByText("NMS", { selector: ".wf-node__title" }));
+    expect(onNodeClick).toHaveBeenCalledWith("n");
+  });
+
   it("hides the React Flow attribution (credited in the app menu)", async () => {
     renderCanvas();
     await screen.findByText("NMS", { selector: ".wf-node__title" });

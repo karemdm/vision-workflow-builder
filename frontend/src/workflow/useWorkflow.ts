@@ -93,19 +93,20 @@ export function cacheSavedVersion(client: QueryClient, projectId: string, versio
 }
 
 /**
- * Saves the workflow of a project as a new version (screen spec §3.8) and caches the answer. `onSaved` runs first,
- * before the cache opens the new version (which mounts a new editor), so the editor can still clear its local draft.
+ * Saves the workflow of a project as a new version (screen spec §3.8) and caches the answer. `onSaved` runs first (and
+ * is awaited), before the cache opens the new version (which mounts a new editor), so the editor can still clear its
+ * local draft and write the URL the new editor opens with.
  * @param projectId - The project.
  * @param onSaved - Runs with the answer before it is cached.
  * @returns The mutation; its variable is the save body.
  */
-export function useSaveWorkflow(projectId: string, onSaved: (saved: SavedVersion) => void) {
+export function useSaveWorkflow(projectId: string, onSaved: (saved: SavedVersion) => void | Promise<void>) {
   const client = useQueryClient();
   return useMutation<SavedVersion, Error, SaveVersionBody>({
     mutationKey: workflowKeys.save(projectId),
     mutationFn: (body) => saveWorkflowVersion(projectId, body),
-    onSuccess: (saved) => {
-      onSaved(saved);
+    onSuccess: async (saved) => {
+      await onSaved(saved);
       cacheSavedVersion(client, projectId, saved.version);
     },
   });

@@ -83,26 +83,36 @@
   font-size: var(--text-sm);
 }
 
+/* ▼ and ▲ side by side, each as high as the input: at least 24 px wide with a mouse, 44 x 44 px on touch screens. */
 .wf-number__steps {
   display: flex;
-  flex-direction: column;
+  flex: none;
+  align-self: stretch;
+  gap: var(--space-1);
 }
 
 .wf-number__step {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: var(--touch);
-  height: calc(var(--touch) / 2);
+  width: var(--space-8);
+  min-height: var(--touch);
   padding: 0;
   color: var(--text-2);
   background: none;
   border: var(--border-width) solid var(--border-control);
+  border-radius: var(--radius-sm);
   cursor: pointer;
 }
 
 .wf-number__step:hover {
   background: var(--bg-hover);
+}
+
+@media (pointer: coarse) {
+  .wf-number__step {
+    width: var(--touch);
+  }
 }
 
 /* ---------- checkboxes, radios, text ---------- */
@@ -125,16 +135,26 @@
   border: none;
 }
 
+/* The counter sits inside the box on the right, so it takes no row of its own. */
 .wf-text {
+  position: relative;
   display: flex;
   flex-direction: column;
-  gap: var(--space-1);
+}
+
+.wf-text:has(.wf-text__count) .input {
+  padding-right: var(--space-12);
 }
 
 .wf-text__count {
-  align-self: flex-end;
+  position: absolute;
+  inset-block: 0;
+  right: var(--space-3);
+  display: flex;
+  align-items: center;
   color: var(--text-muted);
   font-size: var(--text-xs);
+  pointer-events: none;
 }
 
 /* ---------- min and max pairs: side by side, stacked when narrow ---------- */

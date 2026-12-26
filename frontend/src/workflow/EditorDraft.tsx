@@ -97,8 +97,8 @@ export interface DraftedEditorOptions {
 
 /**
  * The graph editor with its local draft (screen spec §3.5). While a draft of an earlier visit waits for Restore or
- * Discard the editor is locked: every edit is refused and "Restore or discard the unsaved changes first." is
- * announced, so no edit is made that the draft would not keep. While a save is in flight a reload gets the browser's
+ * Discard the editor is locked: every edit is refused and "Restore or discard your unsaved changes before editing." is
+ * announced once (screen spec §6.1.8), so no edit is made that the draft would not keep. While a save is in flight a reload gets the browser's
  * own question (screen spec §3.5).
  * @param options - The opened document, the catalog, the read-only state, the project and the open version.
  * @returns The editor and the draft controls.
@@ -109,7 +109,7 @@ export function useDraftedEditor(options: DraftedEditorOptions): { editor: Graph
   const { t } = useTranslation();
   const [opened] = useState(() => openedDocument(initial, blocks));
   const offer = useDraftOffer({ projectId, base, opened, editable: !readOnly });
-  const editor = useGraphEditor(opened, blocks, readOnly, offer.draft === null ? undefined : t(`${K}.draft.answerFirst`));
+  const editor = useGraphEditor(opened, blocks, readOnly, offer.draft === null ? undefined : t(`${K}.inspector.locked`));
   const local = useLocalDraft({ projectId, base, opened, document: editor.document, editable: !readOnly, offer, onRestore: editor.restore });
   const guard = useEditorLeaveGuard(local.dirty, local.atRisk || saving);
   const draft = { offer: offer.draft, restore: local.restore, discard: local.discard, clear: local.clear, startedFrom: local.startedFrom, dirty: local.dirty, guard };
