@@ -205,6 +205,8 @@ def test_list_pagination_filters_and_move(tmp_path: Path) -> None:
         assert rest["next_cursor"] is None and len(rest["items"]) == 1
         by_project = client.get(BASE, params={"project_id": "p", "queue": "light"}).json()
         assert by_project["total"] == 2
+        assert client.get(BASE, params={"kind": ["debug.sleep", "x"]}).json()["total"] == 3
+        assert client.get(BASE, params={"kind": "workflow.run"}).json()["total"] == 0
         moved = client.patch(f"{BASE}/{submitted[2].id}/position", json={"position": 0})
         assert moved.status_code == 200
         waiting = client.get(BASE, params={"status": ["waiting"], "sort": "position", "order": "asc"}).json()[

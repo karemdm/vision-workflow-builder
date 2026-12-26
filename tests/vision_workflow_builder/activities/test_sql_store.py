@@ -154,13 +154,17 @@ def test_update_and_filters(store: SqlActivityStore) -> None:
 def test_page_filters_sorts_and_follows_cursor(store: SqlActivityStore) -> None:
     """Pages follow the cursor and honour status, queue and project filters."""
     for number in range(5):
-        store.add(make_activity(f"a{number}", number, project_id="p" if number % 2 else None))
+        kind = "other.kind" if number == 3 else "debug.sleep"
+        store.add(make_activity(f"a{number}", number, project_id="p" if number % 2 else None, kind=kind))
     first = store.page(limit=2)
     assert [item.id for item in first.items] == ["a4", "a3"] and first.total == 5
     second = store.page(limit=2, cursor=first.next_cursor)
     assert [item.id for item in second.items] == ["a2", "a1"]
     ascending = store.page(sort="position", descending=False, project_id="p")
     assert [item.id for item in ascending.items] == ["a1", "a3"] and ascending.next_cursor is None
+    only_other = store.page(kinds=["other.kind"])
+    assert [item.id for item in only_other.items] == ["a3"] and only_other.total == 1
+    assert store.page(kinds=["other.kind", "debug.sleep"]).total == 5 and store.page(kinds=[]).total == 5
     assert store.page(statuses=[ActivityStatus.DONE]).total == 0
     assert store.page(queue="cpu").total == 0
     with pytest.raises(InvalidCursorError):
