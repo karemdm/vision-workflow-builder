@@ -336,6 +336,14 @@ Small, merged at once; review fixes go in the next PR.
 
 ## 13. Open questions for the project lead
 
+**Answers (2026-12-26, recorded on issue #103).** The project lead answered Q1 (yes: any model class can be "Not
+used"; P2 is merged with `null` entries in `class_set`), Q2 (keep the mapping and show the mismatch note), Q4 (yes,
+from the editor, with a confirmation dialog) and Q7 (both checks block saving; P1 is merged). Working proposals, open
+to review by the project lead: Q3 name matching with case and accent folding, no aliases yet; Q5 `GET /models` gets
+`q` (merged with P2, so §9 item 3 no longer applies and the picker pages instead of loading the whole list); Q6
+separate rows with the short hash until models have a lineage. Wherever this spec says "depends on Q1", read "yes".
+
+
 - **Q1** Should a model class in the middle of the list be skippable ("Not used")? That needs `null`
   entries in `class_set` (backend P2). Without it, only the last model classes can be left out, and
   skipping a middle one means mapping it to some project class and unticking it in "Classes to keep".
