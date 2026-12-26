@@ -1,0 +1,1 @@
+The design of the Detect model picker is written down in `docs/design/screens/model-picker.md`: choosing a model with search, mapping each model class to a project class, the states, the English and Portuguese texts, the backend checks it needs and the open questions.
