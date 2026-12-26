@@ -56,7 +56,7 @@ def issue_params(issue: ValidationIssue) -> dict[str, object]:
         "node_id": issue.node_id,
         "edge_id": issue.edge_id,
         "port": issue.port,
-        "params": {},
+        "params": issue.params,
     }
 
 

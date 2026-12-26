@@ -52,7 +52,9 @@ def test_classes_flow_through_the_catalog_rules() -> None:
 
 def test_empty_selection_is_a_rule_violation() -> None:
     """At least one class must be chosen."""
-    assert BLOCK.validate(BLOCK.parse_params({}), CONTEXT)[0].message == "choose at least one class"
+    (issue,) = BLOCK.validate(BLOCK.parse_params({}), CONTEXT)
+    assert issue.message == "choose at least one class"
+    assert issue.params == {"param": "classes", "rule": "classes_required"}
     assert BLOCK.validate(BLOCK.parse_params({"classes": ["car"]}), CONTEXT) == []
 
 

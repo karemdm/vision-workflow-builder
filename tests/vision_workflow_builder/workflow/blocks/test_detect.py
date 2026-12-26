@@ -142,20 +142,24 @@ def test_params_refuse_out_of_range_values(raw: dict[str, object]) -> None:
 
 
 @pytest.mark.parametrize(
-    ("raw", "messages"),
+    ("raw", "messages", "keys"),
     [
-        ({"model_id": "m"}, []),
-        ({}, ["choose a model"]),
+        ({"model_id": "m"}, [], []),
+        ({}, ["choose a model"], [{"param": "model_id", "rule": "model_required"}]),
         (
             {"model_id": "m", "classes": ["car", "truck", "person"]},
             ["class 'person' is not in the block's class set"],
+            [{"param": "classes", "rule": "class_not_in_set"}],
         ),
     ],
 )
-def test_validation_needs_a_model_and_known_classes(raw: dict[str, object], messages: list[str]) -> None:
+def test_validation_needs_a_model_and_known_classes(
+    raw: dict[str, object], messages: list[str], keys: list[dict[str, str]]
+) -> None:
     """A missing model and a class outside the class set are block rule issues."""
     issues = BLOCK.validate(BLOCK.parse_params(raw), CONTEXT)
     assert [issue.message for issue in issues] == messages
+    assert [issue.params for issue in issues] == keys
     assert all(issue.code is WorkflowErrorCode.BLOCK_RULE for issue in issues)
 
 

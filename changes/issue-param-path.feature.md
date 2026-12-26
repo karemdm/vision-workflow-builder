@@ -1,0 +1,1 @@
+Workflow validation issues now carry `params.param` (the parameter path, dotted when nested) for invalid parameters and parameter rules, and `params.rule` (a stable key such as `min_le_max`) for block rules, so the editor can mark the field and translate the message.

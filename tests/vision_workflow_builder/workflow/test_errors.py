@@ -40,3 +40,19 @@ def test_validation_error_needs_an_issue() -> None:
     """An empty issue list is a programming error."""
     with pytest.raises(ValueError, match="at least one issue"):
         WorkflowValidationError([])
+
+
+@pytest.mark.parametrize(
+    ("issue", "expected"),
+    [
+        (ValidationIssue(WorkflowErrorCode.CYCLE, "x"), {}),
+        (ValidationIssue(WorkflowErrorCode.INVALID_PARAMS, "x", param="a.b"), {"param": "a.b"}),
+        (
+            ValidationIssue(WorkflowErrorCode.BLOCK_RULE, "x", param="p", rule="r"),
+            {"param": "p", "rule": "r"},
+        ),
+    ],
+)
+def test_issue_params_hold_only_what_is_set(issue: ValidationIssue, expected: dict[str, str]) -> None:
+    """``params`` lists the parameter path and rule key when present, else stays empty."""
+    assert issue.params == expected
