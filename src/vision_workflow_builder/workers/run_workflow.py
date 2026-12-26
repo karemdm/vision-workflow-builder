@@ -21,7 +21,8 @@ Output, one file per item at ``<activity folder>/results/<item_id>.json`` writte
     {"version": 1, "run_id", "item_id", "content_hash", "workflow_hash", "status": "done" | "failed",
      "seconds", "outputs": {node: {port: value}},   # outputs of the last nodes of the graph
      "files": {"json", "csv", "overlay"},           # Output block files (below), empty without one
-     "trace": [{"node", "block", "status", "seconds", "skipped_by", "counts"}], "error": null | {...}}
+     "trace": [{"node", "block", "status", "seconds", "skipped_by", "counts"}],
+     "error": null | {"code", "message", "node"}}    # "node": the block that failed, null when none
 
 When the workflow has an Output block (``workers/report_export.py``) three more files are written
 before the result file, next to it: ``<item_id>.report.json`` (regions in original coordinates with
@@ -455,12 +456,12 @@ def run_item(
     except WorkflowError as error:
         document["status"], document["error"] = (
             STATUS_FAILED,
-            {"code": str(error.code), "message": error.message},
+            {"code": str(error.code), "message": error.message, "node": error.node_id},
         )
     except OSError as error:
         document["status"], document["error"] = (
             STATUS_FAILED,
-            {"code": "unreadable_image", "message": str(error)[:200]},
+            {"code": "unreadable_image", "message": str(error)[:200], "node": None},
         )
     document["seconds"] = round(time.perf_counter() - started, 6)
     return document
