@@ -63,4 +63,17 @@ describe("EditorMoreMenu", () => {
     fireEvent.blur(screen.getByRole("menuitem", { name: "Fit" }), { relatedTarget: screen.getByRole("button", { name: "outside" }) });
     expect(screen.queryByRole("menu")).toBeNull();
   });
+
+  it("takes its own name outside the toolbar, as a plain tab stop, and shows a disabled item", () => {
+    const reset = vi.fn();
+    renderWithProviders(<EditorMoreMenu label="Params actions" inToolbar={false} actions={[{ id: "reset", label: "Reset all", icon: List, onSelect: reset, disabled: true }]} />);
+    const button = screen.getByRole("button", { name: "Params actions" });
+    expect(button).not.toHaveAttribute("tabindex");
+    expect(button).not.toHaveAttribute("data-wf-toolbar-item");
+    fireEvent.click(button);
+    expect(screen.getByRole("menu", { name: "Params actions" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("menuitem", { name: "Reset all" }));
+    expect(screen.getByRole("menuitem", { name: "Reset all" })).toBeDisabled();
+    expect(reset).not.toHaveBeenCalled();
+  });
 });

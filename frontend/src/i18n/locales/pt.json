@@ -730,6 +730,267 @@
     }
   },
   "workflowEditor": {
+    "inspector": {
+      "name": "Nome",
+      "close": "Fechar configurações do bloco",
+      "region": "Configurações do bloco: {block}",
+      "regionPlain": "Configurações do bloco",
+      "noParams": "Este bloco não tem configurações.",
+      "changed": "alterado",
+      "advancedCount": "{count, plural, one {Avançado (#)} other {Avançado (#)}}",
+      "advancedChanged": "Avançado ({count} · {changed} alterados)",
+      "more": "Mais ações do bloco",
+      "resetAll": "Voltar tudo ao padrão",
+      "resetDefault": "Voltar ao padrão",
+      "increase": "Aumentar {label}",
+      "decrease": "Diminuir {label}",
+      "noLimit": "Sem limite",
+      "share": "= {percent} %",
+      "shareOfBox": "= {percent} % da caixa",
+      "minimum": "Mínimo",
+      "maximum": "Máximo",
+      "dependsOn": "Usado só quando {other} está ligado.",
+      "needsTiles": "Precisa da entrada tiles conectada para funcionar.",
+      "showPort": "Mostrar porta",
+      "blockIssues": "{count, plural, one {# problema neste bloco} other {# problemas neste bloco}}",
+      "showMe": "Mostrar",
+      "issueFallback": "{block}: {message}",
+      "locked": "Restaure ou descarte suas alterações não salvas antes de editar.",
+      "goToBanner": "Ir para o aviso",
+      "selectionList": "Blocos selecionados",
+      "severalSelected": "{count, plural, one {# bloco selecionado} other {# blocos selecionados}}",
+      "tidySelection": "Organizar seleção",
+      "delete": "Excluir",
+      "connection": "Conexão",
+      "connectionPath": "{source} → {target}",
+      "unknownBlock": "Remova este bloco para editar o workflow.",
+      "loadError": "Não foi possível carregar as configurações do bloco.",
+      "nothing": "Selecione um bloco para alterá-lo.",
+      "summaryBlocks": "{blocks, plural, one {# bloco} other {# blocos}} · {models, plural, one {# bloco de modelo} other {# blocos de modelo}}",
+      "summaryVersion": "Versão {number}",
+      "counter": "{count} / {max}",
+      "inputs": "Entradas",
+      "outputs": "Saídas",
+      "tabs": {
+        "params": "Parâmetros",
+        "ports": "Portas"
+      },
+      "units": {
+        "px": "pixels",
+        "px2": "pixels quadrados",
+        "pxShort": "px",
+        "px2Short": "px²"
+      },
+      "errors": {
+        "notNumber": "Digite um número.",
+        "integer": "Digite um número inteiro.",
+        "empty": "Digite um valor. O padrão é {default}.",
+        "range": "Digite um número de {min} a {max}.",
+        "minOnly": "Digite {min} ou mais.",
+        "exclusiveMax": "Digite um número de {min} até {max}, sem incluir {max}.",
+        "exclusiveMin": "Digite um número acima de {min} e até {max}.",
+        "maxLength": "Use no máximo {max} caracteres.",
+        "minAboveMax": "O mínimo está acima do máximo.",
+        "classesRequired": "Escolha pelo menos uma classe.",
+        "noModel": "Escolha um modelo.",
+        "missingModel": "Este modelo não está mais em Modelos. Escolha outro.",
+        "notInSet": "Não está mais nas classes deste bloco.",
+        "notUpstream": "Os blocos antes deste nunca encontram {class}.",
+        "emptyClassSet": "Adicione pelo menos uma classe a este bloco.",
+        "invalid": "Este valor não é válido para este bloco.",
+        "notChanged": "{param} não foi alterado: {reason}"
+      },
+      "model": {
+        "label": "Modelo",
+        "choose": "Escolha um modelo…",
+        "option": "{name} · {size}",
+        "summary": "{count, plural, one {# classe} other {# classes}} · importado em {date}",
+        "empty": "Nenhum modelo ainda. Importe um modelo de detecção ONNX para usar este bloco.",
+        "openModels": "Abrir Modelos",
+        "openInModels": "Abrir em Modelos",
+        "missing": "Modelo ausente ({id})",
+        "loadError": "Não foi possível carregar os modelos."
+      },
+      "classes": {
+        "remove": "Remover {name}",
+        "emptySet": "Nenhuma classe ainda. Adicione as classes que este modelo encontra.",
+        "all": "Todas as classes deste bloco",
+        "only": "Só estas",
+        "tickOne": "Marque pelo menos uma classe ou escolha Todas.",
+        "showOthers": "{count, plural, one {Mostrar a outra (#)} other {Mostrar as outras (#)}}",
+        "notUpstream": "Não encontrada pelos blocos antes deste",
+        "noUpstream": "Conecte antes um bloco que encontre classes, como Detectar.",
+        "filter": "Filtrar classes",
+        "selectAll": "Selecionar todas",
+        "clear": "Limpar"
+      },
+      "history": {
+        "changeParam": "alterar {param} em {block}",
+        "resetParam": "voltar {param} ao padrão em {block}",
+        "resetAll": "voltar todos os parâmetros ao padrão em {block}",
+        "rename": "renomear {block}"
+      }
+    },
+    "params": {
+      "detect": {
+        "model_id": {
+          "label": "Modelo",
+          "help": "O modelo de detecção ONNX que este bloco roda."
+        },
+        "class_set": {
+          "label": "Classes deste bloco",
+          "help": "A ordem precisa seguir a do modelo: a primeira classe do modelo vira a primeira daqui."
+        },
+        "classes": {
+          "label": "Classes a manter",
+          "help": "Mantenha todas as classes deste bloco ou só algumas."
+        },
+        "score_threshold": {
+          "label": "Score mínimo",
+          "help": "Detecções abaixo deste score são descartadas. Mais baixo acha mais objetos, mas erra mais."
+        },
+        "iou_threshold": {
+          "label": "Sobreposição para juntar (IoU)",
+          "help": "Caixas da mesma classe que se sobrepõem mais que isto viram uma só, a melhor."
+        },
+        "max_detections": {
+          "label": "Máximo de detecções por imagem",
+          "help": "Mantém só as melhores em cada imagem ou parte."
+        }
+      },
+      "slice": {
+        "tile_size": {
+          "label": "Tamanho da parte",
+          "help": "Lado de cada parte quadrada. Partes menores acham objetos pequenos, mas demoram mais."
+        },
+        "overlap_ratio": {
+          "label": "Sobreposição",
+          "help": "Quanto de cada parte a seguinte cobre de novo, para não cortar objetos na borda."
+        },
+        "include_full_image": {
+          "label": "Usar também a imagem inteira",
+          "help": "Adiciona a imagem inteira como mais uma parte, para achar objetos grandes."
+        }
+      },
+      "stitch": {
+        "iou_threshold": {
+          "label": "Limite de sobreposição (IoU)",
+          "help": "Caixas que cobrem uma caixa mantida mais que isto são removidas. Mais baixo remove mais."
+        },
+        "class_agnostic": {
+          "label": "Comparar entre classes",
+          "help": "Remove também caixas sobrepostas de classes diferentes."
+        },
+        "drop_cut_boxes": {
+          "label": "Descartar caixas cortadas na borda",
+          "help": "Mantém a caixa mais completa. Precisa da entrada tiles."
+        },
+        "cut_overlap": {
+          "label": "Cobertura para substituir",
+          "help": "Quanto da caixa cortada uma caixa maior precisa cobrir para substituí-la."
+        },
+        "cut_score_ratio": {
+          "label": "Score para substituir",
+          "help": "A caixa maior precisa de pelo menos esta parte do score da cortada. 1 é o mesmo score."
+        }
+      },
+      "nms": {
+        "iou_threshold": {
+          "label": "Limite de sobreposição (IoU)",
+          "help": "Caixas que cobrem uma caixa mantida mais que isto são removidas. Mais baixo remove mais."
+        },
+        "class_agnostic": {
+          "label": "Comparar entre classes",
+          "help": "Remove também caixas sobrepostas de classes diferentes."
+        }
+      },
+      "class_filter": {
+        "mode": {
+          "label": "O que fazer",
+          "options": {
+            "keep": "Manter só estas",
+            "drop": "Descartar estas"
+          }
+        },
+        "classes": {
+          "label": "Classes",
+          "help": "As classes que este bloco mantém ou descarta."
+        }
+      },
+      "score_size_filter": {
+        "min_score": {
+          "label": "Score mínimo",
+          "help": "Detecções abaixo deste score são descartadas."
+        },
+        "width": {
+          "label": "Largura",
+          "help": "Deixe o máximo vazio para não ter limite."
+        },
+        "height": {
+          "label": "Altura",
+          "help": "Deixe o máximo vazio para não ter limite."
+        },
+        "area": {
+          "label": "Área",
+          "help": "Deixe o máximo vazio para não ter limite."
+        },
+        "measure_in": {
+          "label": "Medir em",
+          "options": {
+            "original": "Pixels da imagem original",
+            "box": "O próprio quadro da caixa (parte ou crop)"
+          }
+        },
+        "drop_empty": {
+          "label": "Descartar caixas vazias",
+          "help": "Remove caixas sem largura ou altura."
+        }
+      },
+      "crop": {
+        "pad_ratio": {
+          "label": "Margem",
+          "help": "Espaço somado em cada lado, como parte da caixa. 0,1 soma 10 %."
+        },
+        "pad_pixels": {
+          "label": "Margem extra",
+          "help": "Pixels somados em cada lado, além da margem."
+        },
+        "square": {
+          "label": "Deixar quadrado",
+          "help": "Usa o lado maior nos dois sentidos, centrado na caixa."
+        }
+      },
+      "attach_labels": {
+        "top_k": {
+          "label": "Classes por região",
+          "help": "Quantas das melhores classes de cada crop vão para a detecção."
+        },
+        "min_score": {
+          "label": "Score mínimo",
+          "help": "Classes abaixo deste score não são adicionadas."
+        }
+      },
+      "condition": {
+        "classes": {
+          "label": "Classes",
+          "help": "Uma detecção de qualquer uma destas conta."
+        },
+        "min_count": {
+          "label": "Quantidade mínima",
+          "help": "Quantas detecções iguais deixam os próximos blocos rodarem. 1 é pelo menos uma."
+        },
+        "min_score": {
+          "label": "Score mínimo",
+          "help": "Detecções abaixo deste score não contam."
+        }
+      },
+      "output": {
+        "include_masks": {
+          "label": "Incluir máscaras",
+          "help": "Adiciona a máscara de cada região ao relatório. Desligue para relatórios menores."
+        }
+      }
+    },
     "toolbar": {
       "label": "Ferramentas do editor",
       "versionPicker": "Versão",

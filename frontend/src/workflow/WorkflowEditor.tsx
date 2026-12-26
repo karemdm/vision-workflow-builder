@@ -14,6 +14,7 @@ import { REGION_ATTRIBUTE, cycleRegion, editorShortcut, focusBlock } from "./edi
 import { EditorBanners, PaletteDialogs, PalettePanel, versionQuery } from "./EditorPanels";
 import { EditorToolbar, type ToolbarEditing, type ToolbarSave } from "./EditorToolbar";
 import { GraphListView } from "./GraphListView";
+import { EditorInspector, useInspectorPanel } from "./inspector/EditorInspector";
 import { GATE_PORT, blocksAtLimit, indexByRef } from "./blockCatalog";
 import type { Point } from "./placement";
 import { NODE_WIDTH, nodeHeight } from "./graphModel";
@@ -44,8 +45,9 @@ export interface WorkflowEditorProps {
 /**
  * The loaded editor (issues #62 and #63): banners, toolbar, palette (beside the canvas on desktops, a drawer on
  * tablets, hidden on phones and while read-only), the canvas or the list view, quick add, the connect list, the
- * shortcuts, the save dialogs and a polite live region. F6 moves between its regions; Ctrl/⌘+Z and Ctrl/⌘+Shift+Z undo
- * and redo, Ctrl/⌘+S saves a version, `?` shows the shortcuts.
+ * shortcuts, the save dialogs, the inspector (a column on desktops, a drawer on tablets) and a polite live region. F6
+ * moves between its regions; Ctrl/⌘+Z and Ctrl/⌘+Shift+Z undo and redo, Ctrl/⌘+S saves a version, `?` shows the
+ * shortcuts.
  * @param props - The open version, the version list and the block catalog.
  * @returns The editor.
  */
@@ -241,9 +243,11 @@ function EditorBody({ version, versions, blocks, versionsReady = true }: Workflo
     setDrawer(false);
   };
   const adder = useAddBlock(editor, blocks, main, setConnectFrom, closeDialogs);
+  const panel = useInspectorPanel(editor);
   const openQuickAdd = (): void => (readOnly ? editor.announce(t(`${K}.readOnly.announce`)) : setQuickAdd(true));
   const portActions: PortActions | null = readOnly ? null : { check: editor.check, openConnect: (endpoint, side) => setConnectFrom({ endpoint, side }) };
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>): void => {
+    panel.onKeyDown(event);
     if (!cycleRegion(event) && (event.target as HTMLElement).closest("[role='dialog']") === null) {
       editorShortcut(event, { undo: editor.undo, redo: editor.redo, showShortcuts: () => setShortcuts(true), save: save.request });
     }
@@ -287,6 +291,7 @@ function EditorBody({ version, versions, blocks, versionsReady = true }: Workflo
               />
             )}
           </div>
+          {!phone && <EditorInspector editor={editor} blocks={blocks} version={version} projectId={projectId} panel={panel} layout={tablet ? "drawer" : "column"} />}
         </div>
         <p className="visually-hidden" role="status" aria-live="polite">
           {editor.announcement}

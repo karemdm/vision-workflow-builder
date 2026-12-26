@@ -11,21 +11,29 @@ export interface MoreAction {
   label: string;
   icon: LucideIcon;
   onSelect: () => void;
+  /** Whether the item is shown but cannot be chosen. */
+  disabled?: boolean;
 }
 
 /** Props of {@link EditorMoreMenu}. */
 export interface EditorMoreMenuProps {
   actions: readonly MoreAction[];
+  /** Name of the menu button and the menu; the toolbar's "More actions" when absent. */
+  label?: string;
+  /** Whether the button is an item of the toolbar (roving tab stop); false makes it a plain tab stop. */
+  inToolbar?: boolean;
 }
 
 /**
  * The "More actions" menu of the toolbar on tablets (screen spec §2.2), holding Tidy up, Fit and the view switch:
  * a menu button, arrow keys between the items, Esc or Tab closes it and focus returns to the button.
- * @param props - The actions.
+ * The inspector reuses it for its Params tab menu (outside the toolbar).
+ * @param props - The actions, the name and whether it sits in the toolbar.
  * @returns The menu button and its menu.
  */
-export function EditorMoreMenu({ actions }: EditorMoreMenuProps): ReactNode {
+export function EditorMoreMenu({ actions, label, inToolbar = true }: EditorMoreMenuProps): ReactNode {
   const { t } = useTranslation();
+  const name = label ?? t(`${K}.toolbar.more`);
   const menuId = useId();
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
@@ -64,9 +72,9 @@ export function EditorMoreMenu({ actions }: EditorMoreMenuProps): ReactNode {
     // eslint-disable-next-line jsx-a11y/no-static-element-interactions
     <div ref={root} className="wf-more" onBlur={onBlur}>
       <IconButton
-        label={t(`${K}.toolbar.more`)}
+        label={name}
         icon={Ellipsis}
-        tabIndex={-1}
+        tabIndex={inToolbar ? -1 : undefined}
         aria-haspopup="menu"
         aria-expanded={open}
         aria-controls={open ? menuId : undefined}
@@ -76,10 +84,10 @@ export function EditorMoreMenu({ actions }: EditorMoreMenuProps): ReactNode {
           // The menu renders on the next frame; then its first item takes the focus.
           requestAnimationFrame(() => items()[0]?.focus());
         }}
-        {...{ [TOOLBAR_ITEM_ATTRIBUTE]: "" }}
+        {...(inToolbar ? { [TOOLBAR_ITEM_ATTRIBUTE]: "" } : {})}
       />
       {open && (
-        <div id={menuId} role="menu" tabIndex={-1} aria-label={t(`${K}.toolbar.more`)} className="wf-more__menu" onKeyDown={onMenuKeyDown}>
+        <div id={menuId} role="menu" tabIndex={-1} aria-label={name} className="wf-more__menu" onKeyDown={onMenuKeyDown}>
           {actions.map((action) => (
             <button
               key={action.id}
@@ -87,6 +95,7 @@ export function EditorMoreMenu({ actions }: EditorMoreMenuProps): ReactNode {
               role="menuitem"
               tabIndex={-1}
               className="wf-more__item"
+              disabled={action.disabled}
               onClick={() => {
                 close(true);
                 action.onSelect();

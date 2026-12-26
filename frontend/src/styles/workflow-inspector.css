@@ -1,0 +1,152 @@
+/* Workflow editor inspector (docs/design/screens/workflow-editor.md §6.1): the column, its header and tabs, the
+   params form generated from each block's schema, and the other selection states. Tokens only. */
+
+/* ---------- the column (desktops) and the drawer (tablets) ---------- */
+.wf-inspector {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  width: var(--inspector-w);
+  min-height: 0;
+  background: var(--bg-surface);
+  border: var(--border-width) solid var(--border);
+  border-radius: var(--radius-md);
+  container-type: inline-size;
+}
+
+.wf-inspector--drawer {
+  width: var(--drawer-w);
+  border: none;
+}
+
+.wf-inspector__block {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.wf-inspector__head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-3);
+  border-bottom: var(--border-width) solid var(--border);
+}
+
+.wf-inspector__title-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.wf-inspector__title-row .wf-text {
+  flex: 1;
+}
+
+.wf-inspector__meta {
+  margin: 0;
+  color: var(--text-2);
+  font-size: var(--text-sm);
+}
+
+.wf-inspector__tabs {
+  display: flex;
+  gap: var(--space-1);
+  padding: 0 var(--space-3);
+  border-bottom: var(--border-width) solid var(--border);
+}
+
+.wf-inspector__tab {
+  min-height: var(--touch);
+  padding: 0 var(--space-3);
+  color: var(--text-2);
+  background: none;
+  border: none;
+  border-bottom: 2px solid transparent;
+  cursor: pointer;
+}
+
+.wf-inspector__tab[aria-selected="true"] {
+  color: var(--text);
+  border-bottom-color: var(--accent);
+  font-weight: var(--weight-medium);
+}
+
+.wf-inspector__panel {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: var(--space-3);
+}
+
+.wf-inspector__state {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  overflow-y: auto;
+}
+
+.wf-inspector__state-title,
+.wf-inspector__issues-title {
+  margin: 0;
+  font-size: var(--text-md);
+  font-weight: var(--weight-semibold);
+}
+
+.wf-inspector__names {
+  margin: 0;
+  padding-left: var(--space-4);
+}
+
+.wf-inspector__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.wf-inspector__raw {
+  margin: 0;
+  padding: var(--space-2);
+  overflow-x: auto;
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  background: var(--bg-surface-2);
+  border-radius: var(--radius-sm);
+}
+
+.wf-inspector__empty,
+.wf-inspector__lock {
+  margin: 0;
+  color: var(--text-2);
+}
+
+.wf-inspector__lock {
+  padding: var(--space-2);
+  background: var(--warning-soft);
+  border-radius: var(--radius-sm);
+}
+
+.wf-inspector__issues {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-bottom: var(--space-4);
+  padding: var(--space-2);
+  background: var(--danger-soft);
+  border-radius: var(--radius-sm);
+}
+
+.wf-inspector__menu {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.wf-chip {
+  display: inline-block;
+  padding: 0 var(--space-2);
+  font-size: var(--text-xs);
+  background: var(--accent-soft);
+  border-radius: var(--radius-full);
+}
