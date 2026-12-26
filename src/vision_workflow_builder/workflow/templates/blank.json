@@ -1,0 +1,32 @@
+{
+  "document": {
+    "edges": [
+      {
+        "id": "e1",
+        "source": {
+          "node": "input",
+          "port": "image"
+        },
+        "target": {
+          "node": "output",
+          "port": "image"
+        }
+      }
+    ],
+    "nodes": [
+      {
+        "block": "input@1",
+        "id": "input"
+      },
+      {
+        "block": "output@1",
+        "id": "output"
+      }
+    ],
+    "schema_version": 1
+  },
+  "id": "blank",
+  "order": 8,
+  "recommended": false,
+  "setup": []
+}
