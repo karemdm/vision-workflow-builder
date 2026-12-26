@@ -1,0 +1,1 @@
+Validating or saving a workflow now reports `workflow_model_not_found` for a Detect block whose model is not imported and `workflow_class_set_too_long` when its class set has more classes than the model (with `param` and `rule`).

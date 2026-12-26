@@ -8,7 +8,7 @@ rules. Validation collects every issue instead of
 stopping at the first, so the editor can show them all at once.
 """
 
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field, replace
 from typing import Any
 
@@ -21,6 +21,7 @@ from vision_workflow_builder.workflow.errors import (
     WorkflowValidationError,
 )
 from vision_workflow_builder.workflow.graph import Edge, Node, Workflow, cycle_edges, topological_order
+from vision_workflow_builder.workflow.model_checks import model_issues
 from vision_workflow_builder.workflow.ports import CLASS_KINDS, can_connect
 from vision_workflow_builder.workflow.registry import BlockRegistry
 from vision_workflow_builder.workflow.spec import GATE_PORT, BlockContext, BlockRef, BlockType
@@ -392,13 +393,20 @@ def check_node_rules(node: Node, catalog: ClassCatalog, analysis: WorkflowAnalys
     )
 
 
-def analyze_workflow(workflow: Workflow, registry: BlockRegistry, catalog: ClassCatalog) -> WorkflowAnalysis:
+def analyze_workflow(
+    workflow: Workflow,
+    registry: BlockRegistry,
+    catalog: ClassCatalog,
+    model_class_counts: Mapping[str, int] | None = None,
+) -> WorkflowAnalysis:
     """Validate a workflow and keep what was learned on the way.
 
     Args:
         workflow: The workflow.
         registry: Known block types.
         catalog: Project class catalog.
+        model_class_counts: Class count of each imported model, by id; Detect nodes are checked
+            against it (see ``model_checks``). Leave it out to skip the model checks.
 
     Returns:
         The analysis; ``issues`` is empty for a valid workflow.
@@ -410,6 +418,8 @@ def analyze_workflow(workflow: Workflow, registry: BlockRegistry, catalog: Class
     check_block_limits(nodes, analysis)
     for node_id, block in analysis.blocks.items():
         analysis.issues.extend(class_set_issues(nodes[node_id], block, catalog))
+        if model_class_counts is not None:
+            analysis.issues.extend(model_issues(nodes[node_id], model_class_counts))
     checked = Workflow(nodes=tuple(nodes.values()), edges=tuple(analysis.edges))
     back_edges = cycle_edges(checked)
     analysis.issues.extend(
@@ -431,7 +441,10 @@ def analyze_workflow(workflow: Workflow, registry: BlockRegistry, catalog: Class
 
 
 def validate_workflow(
-    workflow: Workflow, registry: BlockRegistry, catalog: ClassCatalog
+    workflow: Workflow,
+    registry: BlockRegistry,
+    catalog: ClassCatalog,
+    model_class_counts: Mapping[str, int] | None = None,
 ) -> list[ValidationIssue]:
     """List every problem of a workflow.
 
@@ -439,11 +452,13 @@ def validate_workflow(
         workflow: The workflow.
         registry: Known block types.
         catalog: Project class catalog.
+        model_class_counts: Class count of each imported model, by id; leave it out to skip the
+            model checks.
 
     Returns:
         The issues; empty for a valid workflow.
     """
-    return analyze_workflow(workflow, registry, catalog).issues
+    return analyze_workflow(workflow, registry, catalog, model_class_counts).issues
 
 
 def ensure_valid(workflow: Workflow, registry: BlockRegistry, catalog: ClassCatalog) -> WorkflowAnalysis:
