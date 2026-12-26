@@ -32,7 +32,7 @@ export interface Selection {
 export const NO_SELECTION: Selection = { nodes: new Set(), edges: new Set() };
 
 /** The edits of the inspector (screen spec §6.1.4), whose labels are `workflowEditor.inspector.history.<kind>`. */
-export const INSPECTOR_KINDS = ["changeParam", "resetParam", "resetAll", "rename"] as const;
+export const INSPECTOR_KINDS = ["changeParam", "resetParam", "resetAll", "rename", "mapOne", "matchAll", "unmapRow"] as const;
 
 /** The block (and its parameter) an edit changed, so undo and redo can show it again in the inspector. */
 export interface EditTarget {

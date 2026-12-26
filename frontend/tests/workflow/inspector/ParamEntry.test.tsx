@@ -1,7 +1,7 @@
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
-import { BUILTINS, currentEditor, installInspectorApi, renderInspector } from "../../helpers/inspector";
+import { BUILTINS, currentEditor, installInspectorApi, model, renderInspector } from "../../helpers/inspector";
 import { block, edge, node, workflowDocument } from "../../helpers/workflow";
 
 const params = () => currentEditor().document.nodes[0]?.params;
@@ -35,12 +35,25 @@ describe("ParamEntry", () => {
     expect(screen.queryByRole("button", { name: "Reset to default" })).not.toBeInTheDocument();
   });
 
+});
+
+describe("ParamEntry notes", () => {
   it("makes a dependent field read-only with a note while its switch is off", () => {
     installInspectorApi();
     renderInspector(workflowDocument([node("s", "stitch@1", { params: { drop_cut_boxes: false } })]));
     const cover = screen.getByRole("textbox", { name: "Cover needed to replace" });
     expect(cover).toHaveAttribute("readonly");
     expect(cover).toHaveAccessibleDescription(/Used only when Drop boxes cut by a tile border is on\./);
+  });
+
+  it("makes the IoU of a Detect block read-only with a note while its model applies its own NMS, keeping the value", async () => {
+    installInspectorApi({ models: [model({ head: "end_to_end" })] });
+    renderInspector(workflowDocument([node("d", "detect@1", { params: { model_id: "m1", iou_threshold: 0.3 }, class_set: [] })]), { focusNode: "d" });
+    await screen.findByText("NMS in model");
+    const iou = screen.getByRole("textbox", { name: /Overlap to merge \(IoU\)/ });
+    expect(iou).toHaveAttribute("readonly");
+    expect(iou).toHaveAccessibleDescription(/Not used: this model applies its own NMS\./);
+    expect(params()).toEqual({ model_id: "m1", iou_threshold: 0.3 });
   });
 
   it("says a switch needs the tiles input until it is connected", () => {

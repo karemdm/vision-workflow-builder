@@ -25,6 +25,7 @@ describe("BlockNode", () => {
 
   it.each([
     [["car"], "classes: car"],
+    [[null, "car"], "classes: car"],
     [[], null],
   ])("writes the class set %j", async (classes, text) => {
     renderCanvas(workflowDocument([node("a", "class_filter@1", { class_set: classes })]));

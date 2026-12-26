@@ -1,9 +1,10 @@
 import { useId, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { K } from "../nodeText";
-import { paramHelp, paramLabel } from "./paramForm";
 import { messageText, useFieldControls } from "./fieldContext";
 import { FieldFrame, FieldLabel, describedBy, fieldIds } from "./FieldFrame";
+import { mappedIds } from "./classSetEdits";
+import { ClassMapping } from "./ClassMapping";
 import { CLASS_SET_FIELD } from "./issueFields";
 import type { SpecialFieldProps } from "./ModelSlot";
 import { isChanged, paramValue, type FieldMessage } from "./paramValues";
@@ -13,7 +14,7 @@ import { classNamer, inCatalogOrder, upstreamClasses } from "./upstreamClasses";
 const FILTER_FROM = 8;
 
 /**
- * The class lists of the Params tab (screen spec §6.1.6): the Detect class set (read-only in 63b, decision D7), the
+ * The class lists of the Params tab (screen spec §6.1.6): the Detect class mapping (model-picker spec §5.3), the
  * Detect "Classes to keep", and the classes of Class filter and Condition, offered from what reaches the block.
  */
 
@@ -24,34 +25,6 @@ const FILTER_FROM = 8;
  */
 function idsOf(value: unknown): string[] {
   return Array.isArray(value) ? value.filter((item): item is string => typeof item === "string") : [];
-}
-
-/**
- * The classes of a Detect block (`node.class_set`), read-only in 63b: position, name.
- * @returns The field.
- */
-function ClassSetField(): ReactNode {
-  const { t, i18n } = useTranslation();
-  const controls = useFieldControls();
-  const ids = fieldIds(useId());
-  const set = controls.node.classSet ?? [];
-  const name = classNamer(controls.classes);
-  const label = paramLabel(controls.node.type, CLASS_SET_FIELD, CLASS_SET_FIELD, i18n);
-  const message = controls.messages.get(CLASS_SET_FIELD);
-  return (
-    <FieldFrame ids={ids} name={CLASS_SET_FIELD} help={paramHelp(controls.node.type, CLASS_SET_FIELD, i18n)} error={message === undefined ? undefined : messageText(message, t)} flashing={false}>
-      <h4 className="wf-field__label">{`${label} (${set.length})`}</h4>
-      {set.length === 0 ? (
-        <p className="wf-field__help">{t(`${K}.inspector.classes.emptySet`)}</p>
-      ) : (
-        <ol className="wf-classes wf-classes--set">
-          {set.map((id) => (
-            <li key={id}>{name(id)}</li>
-          ))}
-        </ol>
-      )}
-    </FieldFrame>
-  );
 }
 
 /** Props of {@link ClassChecks}. */
@@ -130,13 +103,13 @@ function ChosenList({ ids }: { ids: readonly string[] }): ReactNode {
 }
 
 /**
- * Detect's "Classes to keep" (screen spec §6.1.6b), after its class set: All classes of this block (stores `[]`) or
+ * Detect's "Classes to keep" (screen spec §6.1.6b), after its class mapping (it offers the mapped classes only): All classes of this block (stores `[]`) or
  * Only these, which reveals the class set as checkboxes. Only these with nothing ticked is not committed, so the
  * stored value never means the opposite of the screen; a ticked class no longer in the class set is struck through.
  * @param props - The parameter, label, help and flash.
  * @returns The class set and the field.
  */
-export function OwnClassesField({ param, label, help, flashing }: SpecialFieldProps): ReactNode {
+export function OwnClassesField({ param, label, help, flashing, flash }: SpecialFieldProps): ReactNode {
   const { t } = useTranslation();
   const controls = useFieldControls();
   const ids = fieldIds(useId());
@@ -144,7 +117,7 @@ export function OwnClassesField({ param, label, help, flashing }: SpecialFieldPr
   const [pendingOnly, setPendingOnly] = useState(false);
   const [refusedEmpty, setRefusedEmpty] = useState(false);
   const only = ticked.length > 0 || pendingOnly;
-  const set = controls.node.classSet ?? [];
+  const set = mappedIds(controls.node.classSet);
   const stale = ticked.filter((id) => !set.includes(id));
   const tickOne: FieldMessage | undefined = only && (ticked.length === 0 || refusedEmpty) ? { key: "tickOne" } : undefined;
   const message = tickOne ?? controls.messages.get(param.name);
@@ -167,7 +140,7 @@ export function OwnClassesField({ param, label, help, flashing }: SpecialFieldPr
   };
   return (
     <>
-      <ClassSetField />
+      <ClassMapping flashing={flash === CLASS_SET_FIELD} />
       <FieldFrame ids={ids} name={param.name} help={help} error={tickOne !== undefined ? t(`${K}.inspector.classes.tickOne`) : message === undefined ? undefined : messageText(message, t)} flashing={flashing}>
         <fieldset className="wf-radios" aria-describedby={described}>
           <legend className="wf-field__label">

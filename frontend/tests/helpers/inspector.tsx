@@ -51,7 +51,7 @@ export function catalogClass(id: string, name: string, position = 0): ProjectCla
 /** What the fake inspector API answers; a Response stands for a failure. */
 export interface InspectorAnswers {
   models?: ModelSummary[] | Response;
-  classes?: ProjectClass[];
+  classes?: ProjectClass[] | Response;
   validate?: (request: FakeRequest) => ValidationResult;
 }
 

@@ -38,7 +38,8 @@ export interface DocumentNode {
   /** Pinned `type@version`. */
   block: string;
   params: Record<string, unknown>;
-  class_set: string[] | null;
+  /** Detect only: project class ids by model class index; a null entry leaves that model class out. */
+  class_set: (string | null)[] | null;
   ui: Record<string, unknown>;
 }
 

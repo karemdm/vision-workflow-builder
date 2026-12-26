@@ -12,7 +12,7 @@ describe("upstreamClasses", () => {
       workflowDocument(
         [
           node("a", "detect@1", { class_set: ["c2"] }),
-          node("b", "detect@1", { class_set: ["c1", "c2"] }),
+          node("b", "detect@1", { class_set: ["c1", null, "c2"] }),
           node("n", "nms@1"),
           node("f", "class_filter@1"),
           node("x", "detect@1", { class_set: ["c3"] }),

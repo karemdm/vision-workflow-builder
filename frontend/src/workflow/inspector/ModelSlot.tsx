@@ -24,6 +24,8 @@ export interface SpecialFieldProps {
   label: string;
   help: string;
   flashing: boolean;
+  /** The parameter (or pseudo-field) that flashes after undo or redo. */
+  flash?: string;
 }
 
 /**
@@ -91,7 +93,7 @@ export function ModelSlot({ param, label, help, flashing }: SpecialFieldProps): 
   // The chosen model is already known: cached, the slot does not fall back to its skeleton (and keeps the focus).
   const choose = (model: ModelSummary): void => {
     queryClient.setQueryData(inspectorKeys.model(model.id), model);
-    controls.commit(param, model.id, label);
+    controls.chooseModel(param, model, label);
   };
   if (controls.frozen || failed) {
     return (
