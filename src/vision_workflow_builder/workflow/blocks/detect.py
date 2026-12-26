@@ -220,13 +220,19 @@ class Detect(BlockType[DetectParams]):
         """
         issues: list[ValidationIssue] = []
         if not params.model_id:
-            issues.append(ValidationIssue(WorkflowErrorCode.BLOCK_RULE, "choose a model"))
+            issues.append(
+                ValidationIssue(
+                    WorkflowErrorCode.BLOCK_RULE, "choose a model", param="model_id", rule="model_required"
+                )
+            )
         unknown = sorted(set(params.classes) - context.class_set)
         if unknown:
             issues.append(
                 ValidationIssue(
                     WorkflowErrorCode.BLOCK_RULE,
                     f"class {unknown[0]!r} is not in the block's class set",
+                    param="classes",
+                    rule="class_not_in_set",
                 )
             )
         return issues

@@ -95,16 +95,21 @@ def pydantic_issues(node_id: str, error: ValidationError) -> list[ValidationIssu
         error: The pydantic error.
 
     Returns:
-        One ``INVALID_PARAMS`` issue per error, with the parameter path.
+        One ``INVALID_PARAMS`` issue per error, with the parameter path (``param`` is unset for an
+        error on the whole parameter object).
     """
-    return [
-        ValidationIssue(
-            Code.INVALID_PARAMS,
-            f"parameter {'.'.join(str(part) for part in item['loc']) or '(root)'}: {item['msg']}",
-            node_id=node_id,
+    issues = []
+    for item in error.errors():
+        path = ".".join(str(part) for part in item["loc"])
+        issues.append(
+            ValidationIssue(
+                Code.INVALID_PARAMS,
+                f"parameter {path or '(root)'}: {item['msg']}",
+                node_id=node_id,
+                param=path or None,
+            )
         )
-        for item in error.errors()
-    ]
+    return issues
 
 
 def check_nodes(workflow: Workflow, registry: BlockRegistry, analysis: WorkflowAnalysis) -> dict[str, Node]:

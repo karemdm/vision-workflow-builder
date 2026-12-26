@@ -123,7 +123,11 @@ class ScoreSizeFilter(BlockType[ScoreSizeFilterParams]):
         )
         return [
             ValidationIssue(
-                WorkflowErrorCode.BLOCK_RULE, f"min_{name} is above max_{name}", port="detections"
+                WorkflowErrorCode.BLOCK_RULE,
+                f"min_{name} is above max_{name}",
+                port="detections",
+                param=f"min_{name}",
+                rule="min_le_max",
             )
             for name, low, high in ranges
             if high is not None and low > high

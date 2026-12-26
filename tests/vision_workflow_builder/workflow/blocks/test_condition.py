@@ -70,7 +70,9 @@ def test_invalid_params_are_refused(params: dict[str, object]) -> None:
 def test_classes_are_referenced_and_at_least_one_is_required() -> None:
     """The chosen classes are the referenced ones; an empty selection is a rule violation."""
     assert BLOCK.referenced_classes(BLOCK.parse_params({"classes": ["car", "x"]})) == {"car", "x"}
-    assert BLOCK.validate(BLOCK.parse_params({}), CONTEXT)[0].message == "choose at least one class"
+    (issue,) = BLOCK.validate(BLOCK.parse_params({}), CONTEXT)
+    assert issue.message == "choose at least one class"
+    assert issue.params == {"param": "classes", "rule": "classes_required"}
     assert BLOCK.validate(BLOCK.parse_params({"classes": ["car"]}), CONTEXT) == []
 
 

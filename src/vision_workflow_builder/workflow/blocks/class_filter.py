@@ -89,7 +89,15 @@ class ClassFilter(BlockType[ClassFilterParams]):
         """
         if params.classes:
             return []
-        return [ValidationIssue(WorkflowErrorCode.BLOCK_RULE, "choose at least one class", port="detections")]
+        return [
+            ValidationIssue(
+                WorkflowErrorCode.BLOCK_RULE,
+                "choose at least one class",
+                port="detections",
+                param="classes",
+                rule="classes_required",
+            )
+        ]
 
     def run(
         self, inputs: Mapping[str, PortValueBase], params: ClassFilterParams, context: BlockContext

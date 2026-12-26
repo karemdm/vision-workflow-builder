@@ -51,6 +51,8 @@ class ValidationIssue:
         node_id: Node the problem is about, if any.
         edge_id: Edge the problem is about, if any.
         port: Port name the problem is about, if any.
+        param: Parameter path the problem is about (dotted for nested values), if any.
+        rule: Stable machine key of the block rule that failed, if any (for example ``min_le_max``).
     """
 
     code: WorkflowErrorCode
@@ -58,6 +60,19 @@ class ValidationIssue:
     node_id: str | None = None
     edge_id: str | None = None
     port: str | None = None
+    param: str | None = None
+    rule: str | None = None
+
+    @property
+    def params(self) -> dict[str, str]:
+        """Describe the optional ``param`` and ``rule`` for a client that translates the message.
+
+        Returns:
+            A dict with only the keys that are set (empty when neither is).
+        """
+        return {
+            key: value for key, value in (("param", self.param), ("rule", self.rule)) if value is not None
+        }
 
 
 class WorkflowError(Exception):

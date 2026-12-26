@@ -76,7 +76,8 @@ class IssueResponse(StrictModel):
         node_id: Node the problem is about, if any.
         edge_id: Edge the problem is about, if any.
         port: Port the problem is about, if any.
-        params: Values for a translated message (empty when the engine gives none).
+        params: Optional ``param`` (parameter path, dotted when nested) and ``rule`` (stable block rule key)
+            so the client can translate the message and mark the field; empty when the engine gives none.
     """
 
     code: str
@@ -102,6 +103,7 @@ class IssueResponse(StrictModel):
             node_id=issue.node_id,
             edge_id=issue.edge_id,
             port=issue.port,
+            params=issue.params,
         )
 
 

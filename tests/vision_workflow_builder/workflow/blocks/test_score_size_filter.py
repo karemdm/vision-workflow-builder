@@ -65,6 +65,9 @@ def test_inverted_ranges_are_rule_violations() -> None:
         "min_height is above max_height",
         "min_area is above max_area",
     ]
+    assert [issue.params for issue in BLOCK.validate(bad, CONTEXT)] == [
+        {"param": f"min_{name}", "rule": "min_le_max"} for name in ("width", "height", "area")
+    ]
     assert BLOCK.validate(BLOCK.parse_params({"min_width": 1, "max_width": 1}), CONTEXT) == []
 
 

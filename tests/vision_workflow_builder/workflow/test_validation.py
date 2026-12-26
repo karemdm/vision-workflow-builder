@@ -218,6 +218,7 @@ def test_invalid_params_still_propagate_classes() -> None:
     analysis = analyze_workflow(Workflow(nodes=nodes, edges=base.edges), make_registry(), make_catalog())
     assert [issue.code for issue in analysis.issues] == [Code.INVALID_PARAMS]
     assert "tile_size" in analysis.issues[0].message
+    assert analysis.issues[0].params == {"param": "tile_size"}
     assert analysis.classes["slice"] == frozenset()
     assert analysis.classes["det"] == frozenset({"vehicle", "person"})
 
