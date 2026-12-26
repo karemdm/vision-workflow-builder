@@ -3,7 +3,12 @@
 import pytest
 from pydantic import ValidationError
 
-from vision_workflow_builder.web.workflow_schemas import NOTE_CAP, IssueResponse, SaveVersionRequest
+from vision_workflow_builder.web.workflow_schemas import (
+    NOTE_CAP,
+    IssueResponse,
+    SampleTestRequest,
+    SaveVersionRequest,
+)
 from vision_workflow_builder.workflow.errors import ValidationIssue, WorkflowErrorCode
 
 
@@ -23,3 +28,13 @@ def test_issue_response_carries_param_and_rule() -> None:
         ValidationIssue(WorkflowErrorCode.BLOCK_RULE, "bad", param="min_width", rule="min_le_max")
     )
     assert ruled.params == {"param": "min_width", "rule": "min_le_max"}
+
+
+@pytest.mark.parametrize(
+    "bad",
+    [{"document": {}}, {"document": {}, "item_id": ""}, {"document": {}, "item_id": "i", "base_number": 0}],
+)
+def test_sample_test_request_needs_an_item_and_a_valid_base(bad: dict[str, object]) -> None:
+    """A test names one item; the base version, when given, is a positive number."""
+    with pytest.raises(ValidationError):
+        SampleTestRequest(**bad)  # type: ignore[arg-type]

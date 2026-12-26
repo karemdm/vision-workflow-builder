@@ -44,6 +44,80 @@ def invalid(detail: str, field: str) -> TaskError:
     return TaskError(TaskErrorCode.VALIDATION, detail, {"field": field})
 
 
+def checked_item_ids(item_ids: Sequence[str]) -> list[str]:
+    """Drop repeated item ids and check how many are left.
+
+    Args:
+        item_ids: Items to run, in order.
+
+    Returns:
+        The ids in order, each once.
+
+    Raises:
+        TaskError: With ``VALIDATION`` when no item is given or there are too many.
+    """
+    ordered = list(dict.fromkeys(item_ids))
+    if not ordered or len(ordered) > MAX_ITEMS_PER_RUN:
+        raise invalid(f"give between 1 and {MAX_ITEMS_PER_RUN} items", "item_ids")
+    return ordered
+
+
+def prepare_document_run(
+    session: Session,
+    blobs: BlobStore,
+    project_id: str,
+    document: dict[str, Any],
+    digest: str,
+    item_ids: Sequence[str],
+    model_versions: dict[str, str] | None = None,
+) -> dict[str, Any]:
+    """Build the worker input for a canonical workflow document and checked item ids.
+
+    Args:
+        session: Read session.
+        blobs: Blob store (gives the image path of each item).
+        project_id: Project that owns the items.
+        document: Canonical workflow document (a saved version, or a validated draft).
+        digest: Its ``workflow_hash``.
+        item_ids: Items to run, in order, each once (see :func:`checked_item_ids`).
+        model_versions: Model version per model-slot node id for slots the registry does not resolve;
+            the Detect nodes get the version of the model they name.
+
+    Returns:
+        ``{"workflow", "workflow_hash", "classes", "model_versions", "models", "items"}``.
+
+    Raises:
+        ModelError: ``model_not_found`` when a Detect node names an unknown model.
+        TaskError: With ``VALIDATION`` when an item is not an item of the project.
+    """
+    classes = ProjectClassCatalog().list_classes(session, project_id)
+    rows = session.scalars(
+        select(Item)
+        .join(Task, Task.id == Item.task_id)
+        .where(Task.project_id == project_id, Item.id.in_(item_ids))
+    ).all()
+    by_id = {row.id: row for row in rows}
+    missing = [item_id for item_id in item_ids if item_id not in by_id]
+    if missing:
+        raise invalid(f"{len(missing)} item(s) are not in the project, first: {missing[0]}", "item_ids")
+    resolved, models = run_models(session, blobs, document)
+    return {
+        "workflow": document,
+        "workflow_hash": digest,
+        "classes": [{"id": entry.id, "name": entry.name} for entry in classes],
+        "model_versions": {**(model_versions or {}), **resolved},
+        "models": models,
+        "items": [
+            {
+                "item_id": item_id,
+                "content_hash": by_id[item_id].blob_hash,
+                "path": str(blobs.path_for(by_id[item_id].blob_hash)),
+            }
+            for item_id in item_ids
+        ],
+    }
+
+
 def prepare_run_params(
     session: Session,
     blobs: BlobStore,
@@ -72,36 +146,11 @@ def prepare_run_params(
         TaskError: With ``VALIDATION`` when no item is given, there are too many, or one is not an item
             of the project.
     """
-    ordered = list(dict.fromkeys(item_ids))
-    if not ordered or len(ordered) > MAX_ITEMS_PER_RUN:
-        raise invalid(f"give between 1 and {MAX_ITEMS_PER_RUN} items", "item_ids")
+    ordered = checked_item_ids(item_ids)
     version = WorkflowVersionService().get(session, project_id, version_number)
-    classes = ProjectClassCatalog().list_classes(session, project_id)
-    rows = session.scalars(
-        select(Item)
-        .join(Task, Task.id == Item.task_id)
-        .where(Task.project_id == project_id, Item.id.in_(ordered))
-    ).all()
-    by_id = {row.id: row for row in rows}
-    missing = [item_id for item_id in ordered if item_id not in by_id]
-    if missing:
-        raise invalid(f"{len(missing)} item(s) are not in the project, first: {missing[0]}", "item_ids")
-    resolved, models = run_models(session, blobs, version.document or {})
-    return {
-        "workflow": version.document,
-        "workflow_hash": version.content_hash,
-        "classes": [{"id": entry.id, "name": entry.name} for entry in classes],
-        "model_versions": {**(model_versions or {}), **resolved},
-        "models": models,
-        "items": [
-            {
-                "item_id": item_id,
-                "content_hash": by_id[item_id].blob_hash,
-                "path": str(blobs.path_for(by_id[item_id].blob_hash)),
-            }
-            for item_id in ordered
-        ],
-    }
+    return prepare_document_run(
+        session, blobs, project_id, version.document or {}, version.content_hash, ordered, model_versions
+    )
 
 
 def submit_workflow_run(

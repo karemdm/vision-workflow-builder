@@ -11,6 +11,7 @@ from vision_workflow_builder.activities.queues import ActivityNeeds
 DEBUG_SLEEP_KIND = "debug.sleep"
 DATA_IMPORT_KIND = "data.import"
 WORKFLOW_RUN_KIND = "workflow.run"
+WORKFLOW_TEST_KIND = "workflow.test"
 WORKERS_PACKAGE = "vision_workflow_builder.workers"
 
 
@@ -50,7 +51,14 @@ WORKFLOW_RUN = WorkerKind(
     needs=ActivityNeeds.COMPUTE,
     resumable=ResumeLevel.EXACT,
 )
-BUILTIN_KINDS: tuple[WorkerKind, ...] = (DEBUG_SLEEP, DATA_IMPORT, WORKFLOW_RUN)
+# A test on a sample from the editor: the same worker on one item, kept apart from the predictions.
+WORKFLOW_TEST = WorkerKind(
+    name=WORKFLOW_TEST_KIND,
+    entry=("-m", f"{WORKERS_PACKAGE}.run_workflow"),
+    needs=ActivityNeeds.COMPUTE,
+    resumable=ResumeLevel.NO,
+)
+BUILTIN_KINDS: tuple[WorkerKind, ...] = (DEBUG_SLEEP, DATA_IMPORT, WORKFLOW_RUN, WORKFLOW_TEST)
 
 
 class KindRegistry:

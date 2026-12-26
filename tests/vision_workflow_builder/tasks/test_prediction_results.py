@@ -27,6 +27,11 @@ def test_open_run_reads_the_items_in_order_and_the_index(run: RunResults, task_i
     assert sorted(run.index) == sorted(task_item_ids[:4])
 
 
+def test_open_run_reads_a_test_on_a_sample_like_a_prediction(run: RunResults, tmp_path: Path) -> None:
+    """A ``workflow.test`` activity stores its result the same way, so it opens the same."""
+    assert opened(tmp_path, "workflow.test") == run
+
+
 def test_open_run_refuses_what_is_not_a_prediction_or_has_no_input(tmp_path: Path) -> None:
     """Another kind of activity is not found; a folder without input.json is ``result_not_found``."""
     with pytest.raises(AppError) as other:
