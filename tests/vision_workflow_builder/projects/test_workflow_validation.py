@@ -12,6 +12,8 @@ from vision_workflow_builder.projects.errors import ProjectError
 from vision_workflow_builder.projects.models import ClassSpec
 from vision_workflow_builder.projects.service import ProjectService
 from vision_workflow_builder.projects.workflow_validation import WorkflowValidationService
+from vision_workflow_builder.storage.model_tables import ModelRecord
+from vision_workflow_builder.workflow.blocks import builtin_registry
 
 
 def document(class_id: str, **changes: Any) -> dict[str, Any]:
@@ -139,3 +141,67 @@ def test_unknown_project_is_refused(session: Session) -> None:
     with pytest.raises(ProjectError) as caught:
         WorkflowValidationService().validate(session, "nope", {}, make_registry())
     assert caught.value.code == "project_not_found"
+
+
+def detect_document(class_ids: list[str], model_id: str) -> dict[str, Any]:
+    """Build a document with an input feeding a real Detect block.
+
+    Args:
+        class_ids: The Detect block's class set.
+        model_id: The model it names.
+
+    Returns:
+        The document.
+    """
+    return {
+        "schema_version": 1,
+        "nodes": [
+            {"id": "in", "block": "input@1"},
+            {"id": "det", "block": "detect@1", "params": {"model_id": model_id}, "class_set": class_ids},
+        ],
+        "edges": [
+            {
+                "id": "e1",
+                "source": {"node": "in", "port": "image"},
+                "target": {"node": "det", "port": "image"},
+            }
+        ],
+    }
+
+
+def test_detect_models_are_checked_against_the_registry(session: Session, clock: FakeClock) -> None:
+    """An unknown model and a class set longer than the model's classes are issues with param and rule."""
+    pid, cid = setup(session, clock)
+    classes = ClassCatalog(clock).update_classes(
+        session, pid, [ClassSpec(id=cid, name="car"), ClassSpec(name="bus")]
+    )
+    session.add(
+        ModelRecord(
+            id="m1",
+            name="one",
+            version="v" * 64,
+            task="detection",
+            format="onnx",
+            input_width=64,
+            input_height=64,
+            class_names=["car"],
+            size_bytes=1,
+        )
+    )
+    session.flush()
+    service, registry = WorkflowValidationService(), builtin_registry()
+    assert service.validate(session, pid, detect_document([cid], "m1"), registry) == []
+    long_set = detect_document([classes[0].id, classes[1].id], "m1")
+    (too_long,) = service.validate(session, pid, long_set, registry)
+    assert (too_long.code.value, too_long.node_id, too_long.param, too_long.rule) == (
+        "workflow_class_set_too_long",
+        "det",
+        "class_set",
+        "class_set_too_long",
+    )
+    (missing,) = service.validate(session, pid, detect_document([cid], "gone"), registry)
+    assert (missing.code.value, missing.param, missing.rule) == (
+        "workflow_model_not_found",
+        "model_id",
+        "model_not_found",
+    )

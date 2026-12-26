@@ -1114,7 +1114,9 @@
     },
     "issues": {
       "workflow_duplicate_connection": "{block}: “{port}” está conectada duas vezes à mesma saída.",
-      "workflow_block_limit_exceeded": "{block}: este workflow tem mais blocos deste tipo do que o permitido."
+      "workflow_block_limit_exceeded": "{block}: este workflow tem mais blocos deste tipo do que o permitido.",
+      "workflow_model_not_found": "{block}: o modelo não está mais em Modelos.",
+      "workflow_class_set_too_long": "{block}: tem mais classes que o seu modelo."
     },
     "readOnly": {
       "older": "Você está vendo a versão {number}. A versão {latest} é a mais recente.",

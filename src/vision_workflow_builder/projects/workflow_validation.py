@@ -1,16 +1,23 @@
 """Check a workflow document against a project without saving anything.
 
 Parsing and every rule come from the workflow engine: the project only supplies its class catalog
-(active classes) and the caller supplies the block registry.
+(active classes) and the caller supplies the block registry. The pure ``workflow`` package may not
+read the model registry, so this layer (which may use the database) loads the models the document's
+Detect blocks name and hands their class counts to validation; saving a version validates through the
+same service, so both report the same model issues.
 """
 
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from vision_workflow_builder.projects.catalog import ClassCatalog as ProjectCatalog
 from vision_workflow_builder.projects.service import load_project
+from vision_workflow_builder.storage.model_tables import ModelRecord
 from vision_workflow_builder.workflow.classes import ClassCatalog, ProjectClass
 from vision_workflow_builder.workflow.errors import ValidationIssue, WorkflowError, WorkflowErrorCode
+from vision_workflow_builder.workflow.graph import Workflow
 from vision_workflow_builder.workflow.hashing import canonical_json
+from vision_workflow_builder.workflow.model_checks import detect_model_ids
 from vision_workflow_builder.workflow.registry import BlockRegistry
 from vision_workflow_builder.workflow.serialization import load_workflow
 from vision_workflow_builder.workflow.validation import validate_workflow
@@ -51,4 +58,22 @@ class WorkflowValidationService:
             ]
         views = self._classes.list_classes(session, project_id)
         catalog = ClassCatalog(ProjectClass(id=view.id, name=view.name) for view in views)
-        return validate_workflow(workflow, registry, catalog)
+        counts = self._model_class_counts(session, workflow)
+        return validate_workflow(workflow, registry, catalog, counts)
+
+    @staticmethod
+    def _model_class_counts(session: Session, workflow: Workflow) -> dict[str, int]:
+        """Count the classes of the imported models the Detect blocks name.
+
+        Args:
+            session: Read session.
+            workflow: The parsed workflow.
+
+        Returns:
+            Class count by model id; ids that name no model are absent.
+        """
+        ids = detect_model_ids(workflow)
+        if not ids:
+            return {}
+        rows = session.execute(select(ModelRecord.id, ModelRecord.class_names).where(ModelRecord.id.in_(ids)))
+        return {model_id: len(names) for model_id, names in rows}

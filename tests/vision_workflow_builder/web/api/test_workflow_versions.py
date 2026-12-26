@@ -279,3 +279,30 @@ def test_input_slice_stitch_nms_saves_with_the_catalog_and_a_second_input_is_ref
         (issue,) = refused.json()["params"]["issues"]
         assert (issue["code"], issue["node_id"]) == ("workflow_block_limit_exceeded", "in2")
         assert client.get(url).json()["total"] == 1
+
+
+def test_validate_reports_an_unknown_detect_model_with_param_and_rule(tmp_path: Path) -> None:
+    """The validate endpoint checks a Detect block's model against the imported models."""
+    app: FastAPI = create_app(Settings(workspace_dir=tmp_path), runtime=True)
+    with TestClient(app, base_url="http://localhost") as client:
+        pid = make_project(client)
+        car = client.put(f"{BASE}/{pid}/classes", json={"classes": [{"name": "car"}]}).json()[0]["id"]
+        nodes = [
+            {"id": "in", "block": "input@1"},
+            {"id": "det", "block": "detect@1", "params": {"model_id": "gone"}, "class_set": [car]},
+        ]
+        link = {
+            "id": "e1",
+            "source": {"node": "in", "port": "image"},
+            "target": {"node": "det", "port": "image"},
+        }
+        document = {"schema_version": 1, "nodes": nodes, "edges": [link]}
+        body = client.post(f"{BASE}/{pid}/workflow/validate", json={"document": document}).json()
+        (issue,) = body["issues"]
+        assert (issue["code"], issue["node_id"], issue["params"]) == (
+            "workflow_model_not_found",
+            "det",
+            {"param": "model_id", "rule": "model_not_found"},
+        )
+        saved = client.post(f"{BASE}/{pid}/workflow/versions", json={"document": document})
+        assert saved.status_code == 422 and saved.json()["params"]["issues"][0]["code"] == issue["code"]
