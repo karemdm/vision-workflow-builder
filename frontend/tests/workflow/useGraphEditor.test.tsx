@@ -46,9 +46,9 @@ describe("useGraphEditor", () => {
 
   it("says a repeated message again, with a no-break space so the live region changes", () => {
     const { result } = renderEditor(SINGLE);
-    act(() => result.current.move(new Map([["a", { x: 8, y: 0 }]])));
+    act(() => void result.current.move(new Map([["a", { x: 8, y: 0 }]])));
     expect(result.current.announcement).toBe("Moved 1 block.");
-    act(() => result.current.move(new Map([["a", { x: 16, y: 0 }]])));
+    act(() => void result.current.move(new Map([["a", { x: 16, y: 0 }]])));
     expect(result.current.announcement).toBe("Moved 1 block.\u00a0");
   });
 
@@ -73,7 +73,7 @@ describe("useGraphEditor", () => {
     expect(copies).toEqual(["a_2"]);
     expect(result.current.announcement).toBe("Duplicated 1 block.");
     expect([...result.current.selection.nodes]).toEqual(["a_2"]);
-    act(() => result.current.move(new Map([["a_2", { x: 800, y: 0 }]])));
+    act(() => void result.current.move(new Map([["a_2", { x: 800, y: 0 }]])));
     expect(result.current.undoAction).toEqual({ kind: "move", values: { count: 1 } });
     act(() => result.current.selectAll());
     act(() => result.current.tidy());
@@ -89,7 +89,7 @@ describe("useGraphEditor", () => {
 describe("useGraphEditor selection and checks", () => {
   it("tidies up every block, not only the selected ones, and says so", () => {
     const { result } = renderEditor();
-    act(() => result.current.move(new Map([["f", { x: 2000, y: 2000 }]])));
+    act(() => void result.current.move(new Map([["f", { x: 2000, y: 2000 }]])));
     act(() => result.current.setSelection({ nodes: new Set(["s", "n"]), edges: new Set() }));
     act(() => result.current.tidy());
     expect(savedPosition(result.current.document.nodes[0]?.ui ?? {})).toEqual({ x: 0, y: 0 });

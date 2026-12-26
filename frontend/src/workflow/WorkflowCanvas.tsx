@@ -86,8 +86,9 @@ function useFlowState(editor: GraphEditor) {
     }
     const moved = changes.getByType("position").flatMap((change) => (change.dragging !== true && change.position !== undefined ? [[change.id, change.position] as const] : []));
     setNodes((current) => changes.applyTo(current));
-    if (moved.length > 0) {
-      editor.move(new Map(moved));
+    if (moved.length > 0 && !editor.move(new Map(moved))) {
+      // A refused move (read-only or locked) snaps the blocks back to where the document has them.
+      setNodes(mergeNodes([], flowNodes, selection.nodes));
     }
   };
   const onEdgesChange = (changes: EdgeChangeset): void => {

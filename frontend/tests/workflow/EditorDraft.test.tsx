@@ -145,4 +145,13 @@ describe("focusWorkArea", () => {
     expect(document.activeElement?.textContent).toBe("b");
     root.remove();
   });
+
+  it("falls back to the toolbar's first control when no item holds the tab stop, as with the version picker", () => {
+    const root = document.createElement("div");
+    root.innerHTML = `<div ${REGION_ATTRIBUTE}="toolbar"><select aria-label="v"><option>1</option></select><button tabindex="-1">a</button></div>`;
+    document.body.append(root);
+    focusWorkArea(root);
+    expect(document.activeElement?.tagName).toBe("SELECT");
+    root.remove();
+  });
 });

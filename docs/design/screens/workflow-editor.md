@@ -227,8 +227,9 @@ list view and test on a sample keep working (testing an older version is useful)
   goes through the conflict flow (§3.9). Restore is one step of the undo history ("restore the unsaved changes").
   Until Restore or Discard the editor is locked: every edit attempt (palette, quick add, keyboard, drop, connect,
   delete) is refused and announced, "Restore or discard the unsaved changes first." (`draft.answerFirst`), so no
-  edit is made that the draft would not keep. After Restore or Discard the focus moves to the canvas (the toolbar in
-  the list view), and after Restore the view fits the workflow, as after Tidy up. The time shows the date too when
+  edit is made that the draft would not keep. The refusal is also shown as a warning toast with the same text, so a
+  sighted mouse user sees why nothing happened, and a refused drag snaps the block back. After Restore or Discard the
+  focus moves to the canvas (in the list view the toolbar's tab stop, or its first control), and after Restore the view fits the workflow, as after Tidy up. The time shows the date too when
   the draft is from another day (pt "guardadas às 10:42" / "guardadas em 25 de dez. de 2026, 10:42"). A draft equal
   to the open version is removed instead of offered.
 - **Leave guard**: leaving the editor's route (sidebar, another page, Back) with unsaved changes opens a dialog

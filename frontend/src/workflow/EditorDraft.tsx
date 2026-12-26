@@ -106,12 +106,16 @@ export function useDraftedEditor(options: DraftedEditorOptions): { editor: Graph
 }
 
 /**
- * Moves the focus to the work area after the restore banner closes: the canvas, or in the list view the toolbar.
+ * Moves the focus to the work area after the restore banner closes: the canvas, or in the list view the toolbar's
+ * tab stop (its first focusable control when no item holds tabindex 0, as when the version picker is the stop).
  * @param root - The editor element.
  */
 export function focusWorkArea(root: HTMLElement | null): void {
   const canvas = root?.querySelector<HTMLElement>(`[${REGION_ATTRIBUTE}='canvas']`);
-  (canvas ?? root?.querySelector<HTMLElement>(`[${REGION_ATTRIBUTE}='toolbar'] [tabindex='0']`))?.focus();
+  const toolbar = `[${REGION_ATTRIBUTE}='toolbar']`;
+  const stop = root?.querySelector<HTMLElement>(`${toolbar} [tabindex='0']`);
+  const first = root?.querySelector<HTMLElement>(`${toolbar} :is(button, select, input, a[href]):not([tabindex='-1']):not(:disabled)`);
+  (canvas ?? stop ?? first)?.focus();
 }
 
 /** Props of {@link EditorDraft}. */
