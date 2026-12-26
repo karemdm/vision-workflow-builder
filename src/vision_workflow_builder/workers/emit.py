@@ -19,6 +19,7 @@ from vision_workflow_builder.workers import parent_watch
 PROTOCOL_VERSION = 1
 CANCEL_FILE_NAME = "cancel"
 SPEC_FILE_NAME = "spec.json"
+INPUT_FILE_PARAM = "input_file"
 DEFAULT_HEARTBEAT_SECONDS = 10.0
 MIN_PROGRESS_INTERVAL_SECONDS = 0.5
 
@@ -52,6 +53,34 @@ def read_spec(activity_dir: Path) -> dict[str, Any]:
     """
     decoded: dict[str, Any] = json.loads((activity_dir / SPEC_FILE_NAME).read_text(encoding="utf-8"))
     return decoded
+
+
+def read_params(activity_dir: Path, spec: dict[str, Any]) -> dict[str, Any]:
+    """Return the worker parameters: those of ``spec.json`` plus the large input file, if named.
+
+    Args:
+        activity_dir: Activity folder.
+        spec: The decoded ``spec.json``.
+
+    Returns:
+        The ``params`` of the spec; when they have an ``input_file`` the fields of that JSON object
+        (a name inside the activity folder) are added and win over the spec's own.
+
+    Raises:
+        ValueError: When the input file is not a JSON object or leaves the activity folder.
+        OSError: When the input file cannot be read.
+    """
+    params: dict[str, Any] = dict(spec.get("params") or {})
+    name = params.pop(INPUT_FILE_PARAM, None)
+    if name is None:
+        return params
+    path = activity_dir / str(name)
+    if path.parent != activity_dir:
+        raise ValueError(f"input file {name!r} is not inside the activity folder")
+    document = json.loads(path.read_text(encoding="utf-8"))
+    if not isinstance(document, dict):
+        raise ValueError(f"input file {name!r} is not a JSON object")
+    return {**params, **document}
 
 
 def cancel_requested(activity_dir: Path) -> bool:
@@ -165,6 +194,14 @@ class Emitter:
             **metrics: Metric values of the epoch.
         """
         self.emit("epoch", epoch=epoch, **metrics)
+
+    def item(self, summary: dict[str, Any]) -> None:
+        """Report that one item of a batch was processed.
+
+        Args:
+            summary: What happened to the item; it needs a text ``item_id``.
+        """
+        self.emit("item", item=summary)
 
     def result(self, result: dict[str, Any]) -> None:
         """Report the result payload.

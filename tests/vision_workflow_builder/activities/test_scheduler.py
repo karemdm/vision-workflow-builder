@@ -299,3 +299,31 @@ def test_discard_only_accepts_interrupted() -> None:
     scheduler.recover_after_restart()
     assert scheduler.discard(activity.id).status is ActivityStatus.CANCELLED
     assert scheduler.get(dependent.id).status is ActivityStatus.CANCELLED
+
+
+def test_cancelled_activity_resumes_only_when_it_keeps_progress() -> None:
+    """A cancelled activity of a resumable kind goes back to waiting; one that keeps nothing does not."""
+    scheduler = make_scheduler()
+    exact = scheduler.submit("run", COMPUTE, resumable=ResumeLevel.EXACT)
+    plain = scheduler.submit("train", COMPUTE)
+    for activity in (exact, plain):
+        scheduler.start(activity.id)
+        scheduler.cancel(activity.id)
+        scheduler.confirm_cancelled(activity.id)
+    resumed = scheduler.resume(exact.id)
+    assert resumed.status is ActivityStatus.WAITING and not resumed.cancel_requested
+    with pytest.raises(ActivityError) as raised:
+        scheduler.resume(plain.id)
+    expect_code(ActivityErrorCode.INVALID_TRANSITION, raised)
+
+
+def test_cancelled_activity_cannot_resume_after_a_dead_dependency() -> None:
+    """Resuming is refused when the activity it waits for failed or was cancelled."""
+    scheduler = make_scheduler()
+    first = scheduler.submit("run", COMPUTE, resumable=ResumeLevel.EXACT)
+    second = scheduler.submit("run", COMPUTE, resumable=ResumeLevel.EXACT, after=first.id)
+    scheduler.cancel(first.id)
+    assert scheduler.get(second.id).status is ActivityStatus.CANCELLED
+    with pytest.raises(ActivityError) as raised:
+        scheduler.resume(second.id)
+    expect_code(ActivityErrorCode.DEPENDENCY_FAILED, raised)

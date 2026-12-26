@@ -8,6 +8,8 @@ DEFAULT_MONITOR_INTERVAL_SECONDS = 0.5
 DEFAULT_KILL_WAIT_SECONDS = 5.0
 CANCEL_FILE_NAME = "cancel"
 SPEC_FILE_NAME = "spec.json"
+INPUT_FILE_NAME = "input.json"
+INPUT_FILE_PARAM = "input_file"
 STDERR_FILE_NAME = "worker-stderr.log"
 
 

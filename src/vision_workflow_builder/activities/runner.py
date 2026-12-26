@@ -42,6 +42,7 @@ from vision_workflow_builder.activities.launcher import (
     KillReason,
     WorkerExit,
     launch_worker,
+    write_input,
 )
 from vision_workflow_builder.activities.models import (
     Activity,
@@ -53,7 +54,12 @@ from vision_workflow_builder.activities.progress import DEFAULT_PROGRESS_INTERVA
 from vision_workflow_builder.activities.protocol import MessageType, WorkerMessage
 from vision_workflow_builder.activities.redact import log_tail, mask_secrets, mask_value, out_of_memory
 from vision_workflow_builder.activities.scheduler import CANCELLABLE_IDLE_STATUSES, Scheduler
-from vision_workflow_builder.activities.settings import STDERR_FILE_NAME, LauncherSettings
+from vision_workflow_builder.activities.settings import (
+    INPUT_FILE_NAME,
+    INPUT_FILE_PARAM,
+    STDERR_FILE_NAME,
+    LauncherSettings,
+)
 from vision_workflow_builder.core.errors import AppError
 
 LOGGER = logging.getLogger(__name__)
@@ -362,24 +368,47 @@ class ActivityRunner:
         project_id: str | None = None,
         priority: ActivityPriority = ActivityPriority.NORMAL,
         after: str | None = None,
+        large_input: Mapping[str, Any] | None = None,
     ) -> Activity:
         """Queue a new activity of a registered kind.
 
         Args:
             kind: Registered kind name.
-            params: Parameters passed to the worker.
+            params: Parameters passed to the worker (stored in the database).
             project_id: Project it belongs to, if any.
             priority: Scheduling priority.
             after: Identifier of an activity that must finish first.
+            large_input: More worker parameters that are too big for the database; they are written
+                to ``input.json`` in the activity folder before the activity can start, and the
+                worker merges them into its parameters.
 
         Returns:
             The waiting activity.
         """
         definition = self.kinds.get(kind)
+        stored = params if large_input is None else {**(params or {}), INPUT_FILE_PARAM: INPUT_FILE_NAME}
         with self._submit_lock:  # the runner cannot start it before "created" is published
-            activity = self._submit_and_publish(kind, definition, params, project_id, priority, after)
+            activity = self._submit_and_publish(kind, definition, stored, project_id, priority, after)
+            if large_input is not None:
+                self._store_input(activity, large_input)
         self.wake()
         return activity
+
+    def _store_input(self, activity: Activity, document: Mapping[str, Any]) -> None:
+        """Write the large input of a new activity; when that fails the activity is cancelled.
+
+        Args:
+            activity: The waiting activity (caller holds the submit lock).
+            document: Input parameters of the worker.
+
+        Raises:
+            OSError: When the file cannot be written (the activity is cancelled first).
+        """
+        try:
+            write_input(self._activities_dir / activity.id, document)
+        except OSError:
+            self.scheduler.cancel(activity.id)
+            raise
 
     def _submit_and_publish(
         self,
@@ -479,7 +508,7 @@ class ActivityRunner:
         return activity
 
     def resume(self, activity_id: str) -> Activity:
-        """Put an interrupted activity back in its queue.
+        """Put an interrupted activity, or a cancelled one that keeps progress, back in its queue.
 
         Args:
             activity_id: Identifier of the activity.
@@ -667,6 +696,12 @@ class ActivityRunner:
             self._publish_log(
                 run.activity_id,
                 {"level": "epoch", "message": f"Epoch {epoch}", "epoch": epoch, "metrics": metrics},
+            )
+        elif message.type is MessageType.ITEM:
+            summary = payload["item"]
+            text = mask_secrets(f"Item {summary['item_id']}: {summary.get('status', 'processed')}")
+            self._publish_log(
+                run.activity_id, {"level": "item", "message": text, "item_id": summary["item_id"]}
             )
         elif message.type is MessageType.RESULT:
             run.result = mask_value(payload["result"])

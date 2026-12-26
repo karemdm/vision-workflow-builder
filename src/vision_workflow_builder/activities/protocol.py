@@ -26,6 +26,7 @@ class MessageType(StrEnum):
     PROGRESS = "progress"
     HEARTBEAT = "heartbeat"
     EPOCH = "epoch"
+    ITEM = "item"
     RESULT = "result"
     DONE = "done"
     ERROR = "error"
@@ -108,6 +109,10 @@ def validate_payload(message_type: MessageType, payload: dict[str, Any]) -> None
         epoch = payload.get("epoch")
         if not isinstance(epoch, int) or isinstance(epoch, bool) or epoch < 0:
             raise ProtocolError("epoch needs a non-negative integer 'epoch'")
+    if message_type is MessageType.ITEM:
+        summary = payload.get("item")
+        if not isinstance(summary, dict) or not isinstance(summary.get("item_id"), str):
+            raise ProtocolError("item needs an object 'item' with a text 'item_id'")
     if message_type is MessageType.RESULT and not isinstance(payload.get("result"), dict):
         raise ProtocolError("result needs an object 'result'")
 

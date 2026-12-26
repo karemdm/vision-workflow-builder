@@ -2,7 +2,8 @@
 
 ``submit_workflow_run`` builds the input of the ``workflow.run`` worker (``workers/run_workflow.py``)
 from a stored workflow version, the project's classes and the chosen items, then queues the activity on
-the ``cpu`` queue. The worker writes one result file per item (result and trace) in the activity folder;
+the ``cpu`` queue with that input as a file in the activity folder (not in the database).
+The worker writes one result file per item (result and trace) in the activity folder;
 ``finalise_workflow_run`` is the runner's finaliser: it reads those files and returns the counts to store.
 There is no results table yet: the files in ``<activity folder>/results`` are the stored trace.
 """
@@ -123,15 +124,20 @@ def submit_workflow_run(
         priority: Scheduling priority.
 
     Returns:
-        The waiting activity (queue ``cpu``). When it is done its folder holds the results.
+        The waiting activity (queue ``cpu``). Its stored params are only the version and item count:
+        the worker input (document, items) goes to ``input.json`` in its folder. When it is done the
+        folder holds the results.
 
     Raises:
         ModelError: ``model_not_found`` when a Detect node names an unknown model.
         ProjectError: When the project or the workflow version does not exist.
         TaskError: With ``VALIDATION`` for a bad item list.
     """
-    params = prepare_run_params(session, blobs, project_id, version_number, item_ids)
-    return runner.submit(WORKFLOW_RUN_KIND, params, project_id=project_id, priority=priority)
+    run_input = prepare_run_params(session, blobs, project_id, version_number, item_ids)
+    summary = {"workflow_version": version_number, "item_count": len(run_input["items"])}
+    return runner.submit(
+        WORKFLOW_RUN_KIND, summary, project_id=project_id, priority=priority, large_input=run_input
+    )
 
 
 def read_result_file(path: Path) -> dict[str, Any]:

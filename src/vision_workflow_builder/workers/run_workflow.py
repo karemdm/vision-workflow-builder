@@ -6,7 +6,8 @@ it, then plans and executes every item with ``workflow.executor.execute``. It ne
 Adapted from the structure of ``import_data`` (same protocol, heartbeat and cancel file) and, for the
 per-item idempotent results, from the checkpoint idea of karemdm/continuous-learning (Apache-2.0).
 
-Parameters (``spec.json`` -> ``params``):
+Parameters (``spec.json`` -> ``params``, plus the object in ``input.json`` of the activity folder when
+``params`` names it in ``input_file``; the server puts the large ones there):
 
 * ``workflow``: the workflow document (a JSON object) and ``workflow_hash``: its ``workflow_hash``.
 * ``classes``: ``[{"id", "name"}]``, the project class catalog.
@@ -29,8 +30,8 @@ region) and ``<item_id>.overlay.png`` (the full image with boxes, labels and mas
 
 Resume level: ``exact``. A run started again in the same folder skips every item whose file says
 ``done`` for the same workflow hash; failed items run again. The ``cancel`` file is polled between
-items. Messages: ``progress``, one ``log`` line per item whose ``item`` field is a JSON summary
-(id, status, seconds, counts), then ``result`` (counts) and ``done``.
+items. Messages: ``progress``, one ``item`` message per item run (a JSON summary: id, status, seconds,
+trace, error), then ``result`` (counts) and ``done``.
 """
 
 import json
@@ -48,6 +49,7 @@ from vision_workflow_builder.workers.emit import (
     Heartbeat,
     activity_dir_from_argv,
     cancel_requested,
+    read_params,
     read_spec,
 )
 from vision_workflow_builder.workers.oriented_image import oriented_size
@@ -117,6 +119,25 @@ def worker_registry(params: Mapping[str, Any], workflow: Workflow) -> BlockRegis
         return build_registry(DetectRuntime.from_params(params, workflow))
     except ValueError as error:
         raise RunInputError("bad_input", str(error)) from error
+
+
+def read_run_params(activity_dir: Path, spec: dict[str, Any]) -> dict[str, Any]:
+    """Read the parameters of the run, including the large input file of the activity folder.
+
+    Args:
+        activity_dir: Activity folder.
+        spec: The decoded ``spec.json``.
+
+    Returns:
+        The parameters.
+
+    Raises:
+        RunInputError: When the input file is missing, unreadable or malformed.
+    """
+    try:
+        return read_params(activity_dir, spec)
+    except (OSError, ValueError) as error:
+        raise RunInputError("bad_input", f"cannot read the run input: {error}") from error
 
 
 def load_run_workflow(params: Mapping[str, Any]) -> Workflow:
@@ -449,7 +470,7 @@ def run_items(
             write_item_result(activity_dir, document)
             counts[document["status"]] += 1
             summary = {key: document[key] for key in ("item_id", "status", "seconds", "trace", "error")}
-            emitter.emit("log", message=f"Item {item['item_id']}: {document['status']}", item=summary)
+            emitter.item(summary)
         emitter.progress((position + 1) / len(items), f"Item {position + 1} of {len(items)}")
     return counts
 
@@ -466,11 +487,11 @@ def run(activity_dir: Path, stream: TextIO | None = None, registry: BlockRegistr
         The exit code: 0 when done or cancelled, 1 after a reported error.
     """
     spec = read_spec(activity_dir)
-    params: dict[str, Any] = spec.get("params") or {}
     emitter = Emitter(spec["activity"], stream)
     emitter.hello(worker="workflow.run")
     with Heartbeat(emitter, interval=HEARTBEAT_SECONDS):
         try:
+            params = read_run_params(activity_dir, spec)
             workflow = load_run_workflow(params)
             counts = run_items(
                 activity_dir,

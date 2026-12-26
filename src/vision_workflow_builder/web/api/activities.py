@@ -205,7 +205,7 @@ def move_activity(
 def resume_activity(
     activity_id: str, runner: Annotated[ActivityRunner, Depends(get_activity_runner)]
 ) -> ActivityResponse:
-    """Put an interrupted activity back in its queue.
+    """Put an interrupted activity, or a cancelled one that keeps its progress, back in its queue.
 
     Args:
         activity_id: Identifier of the activity.

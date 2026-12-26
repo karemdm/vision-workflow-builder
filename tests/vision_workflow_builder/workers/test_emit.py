@@ -15,6 +15,7 @@ from vision_workflow_builder.workers.emit import (
     Heartbeat,
     activity_dir_from_argv,
     cancel_requested,
+    read_params,
     read_spec,
 )
 
@@ -57,13 +58,14 @@ def test_every_helper_writes_a_valid_protocol_line() -> None:
     emitter.progress(0.3, "loading")
     emitter.heartbeat()
     emitter.epoch(2, loss=0.5)
+    emitter.item({"item_id": "i1"})
     emitter.result({"path": Path("x")})
     emitter.done()
     emitter.error("boom", code="oom")
     parsed = [parse_line(text, "a1") for text in stream.getvalue().splitlines()]
     assert [message.type for message in parsed] == list(MessageType)
     assert parsed[0].ts == 10
-    assert parsed[6].payload["result"] == {"path": "x"}
+    assert parsed[7].payload["result"] == {"path": "x"}
 
 
 def test_progress_is_rate_limited_and_clamped() -> None:
@@ -116,3 +118,33 @@ def test_default_stream_is_stdout(capsys: pytest.CaptureFixture[str]) -> None:
     """Without a stream, lines go to stdout."""
     Emitter("a1").done()
     assert json.loads(capsys.readouterr().out)["type"] == "done"
+
+
+def test_read_params_merges_the_input_file(tmp_path: Path) -> None:
+    """The large input file named by ``input_file`` is merged into the params and wins on conflicts."""
+    (tmp_path / "input.json").write_text('{"items": [1], "n": 2}', encoding="utf-8")
+    spec = {"params": {"input_file": "input.json", "n": 1, "keep": True}}
+    assert read_params(tmp_path, spec) == {"items": [1], "n": 2, "keep": True}
+    assert read_params(tmp_path, {"params": {"a": 1}}) == {"a": 1}
+    assert read_params(tmp_path, {}) == {}
+
+
+@pytest.mark.parametrize(
+    ("name", "text", "error"),
+    [
+        ("input.json", "[1]", ValueError),
+        ("input.json", "{", ValueError),
+        ("../x.json", "{}", ValueError),
+        ("missing.json", None, OSError),
+    ],
+)
+def test_read_params_refuses_bad_input_files(
+    tmp_path: Path, name: str, text: str | None, error: type[Exception]
+) -> None:
+    """A missing, malformed, non-object or outside input file raises instead of returning partial params."""
+    folder = tmp_path / "act"
+    folder.mkdir()
+    if text is not None:
+        (folder / name.removeprefix("../")).write_text(text, encoding="utf-8")
+    with pytest.raises(error):
+        read_params(folder, {"params": {"input_file": name}})

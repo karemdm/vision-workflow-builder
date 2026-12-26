@@ -1,0 +1,1 @@
+Workflow runner follow-ups: the worker protocol has an `item` message, a cancelled `workflow.run` activity can be resumed, large run inputs go to `input.json` in the activity folder instead of the database, and the worker is tested as a real subprocess through the runner; `test_jobobject` no longer relies on pid reuse.

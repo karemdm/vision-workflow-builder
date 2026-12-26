@@ -29,6 +29,7 @@ from vision_workflow_builder.activities.jobobject import bind_to_server
 from vision_workflow_builder.activities.protocol import WorkerMessage, parse_line
 from vision_workflow_builder.activities.settings import (
     CANCEL_FILE_NAME,
+    INPUT_FILE_NAME,
     SPEC_FILE_NAME,
     STDERR_FILE_NAME,
     LauncherSettings,
@@ -116,6 +117,27 @@ def write_spec(activity_dir: Path, activity_id: str, spec: Mapping[str, Any]) ->
     target = activity_dir / SPEC_FILE_NAME
     temporary = target.with_suffix(".json.tmp")
     temporary.write_text(json.dumps({**spec, "activity": activity_id}, indent=2), encoding="utf-8")
+    os.replace(temporary, target)
+    return target
+
+
+def write_input(activity_dir: Path, document: Mapping[str, Any]) -> Path:
+    """Write the large input of an activity atomically into its folder.
+
+    The worker finds it through the ``input_file`` parameter of ``spec.json`` and merges it into its
+    parameters, so big inputs (item lists, documents) stay out of the database.
+
+    Args:
+        activity_dir: Activity folder (created when missing).
+        document: Input parameters of the worker.
+
+    Returns:
+        Path of the written file.
+    """
+    activity_dir.mkdir(parents=True, exist_ok=True)
+    target = activity_dir / INPUT_FILE_NAME
+    temporary = target.with_suffix(".json.tmp")
+    temporary.write_text(json.dumps(document), encoding="utf-8")
     os.replace(temporary, target)
     return target
 
