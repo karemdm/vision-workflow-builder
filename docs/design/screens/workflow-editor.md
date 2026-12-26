@@ -664,7 +664,8 @@ only step that makes a version.
 
 `detect.model_id` (string ≤ 64, default `""`) is not a text field. It gets a **model slot** at the top
 of the Params tab, labelled "Model". The full picker (search, versions, foundation vs trained vs
-imported groups, class mapping preview) is **#103 part 4** and gets its own spec; 63b ships the slot,
+imported groups, class mapping preview) is **#103 part 4** and has its own spec,
+[model-picker.md](model-picker.md); 63b ships the slot,
 its states and a minimal chooser so a Detect workflow can be built and saved (issue #63 done-when).
 
 | State | What the slot shows |
@@ -678,7 +679,8 @@ its states and a minimal chooser so a Detect workflow can be built and saved (is
 | Read-only / draft lock | the chosen model's name as read-only text with **Open in Models** |
 
 Changing the model is one undo step "Change Model on {block}". 63b does **not** change the class set
-when the model changes; #103 part 4 decides whether it offers to fill it from the model's class names.
+when the model changes; filling it from the model's class names is specified in
+[model-picker.md §5.2](model-picker.md#52-what-happens-to-the-class-set-when-the-model-changes).
 
 #### 6.1.6 Class lists (class set, Detect classes, Class filter, Condition)
 
@@ -686,6 +688,8 @@ Three different things look alike; the form keeps them apart by label and help.
 
 **a. "Classes of this block"** — `node.class_set`, model slots only (`class_slot: true`, i.e. Detect).
 It is an ordered list: the model's class `i` becomes `class_set[i]` (detect.py), so order matters.
+Read-only in 63b; editing (D7) is replaced by the mapping table of
+[model-picker.md §5.3](model-picker.md#53-the-mapping-table), which supersedes the list below.
 
 - Rows: position number, class name with its colour swatch, **Move up** / **Move down** icon buttons
   (keyboard reordering, no drag-only), **Remove**. Drag handles may be added for pointers.
@@ -909,7 +913,7 @@ filling it from the model. D3's backend change is its own small backend PR befor
 - **D6 Numbers as 0–1 with a percent hint**, no sliders by default (precise typing, works with
   screen readers and pt decimals); a slider can be added per hint later.
 - **D7 Class set editing in 63b** (ordered list, Add / Move / Remove, create class after confirm). It
-  could move to #103 part 4 together with filling it from the model.
+  could move to #103 part 4 together with filling it from the model. Moved: see [model-picker.md](model-picker.md).
 
 #### 6.1.13 Sources
 
