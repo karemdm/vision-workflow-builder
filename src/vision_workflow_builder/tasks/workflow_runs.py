@@ -111,6 +111,7 @@ def submit_workflow_run(
     version_number: int,
     item_ids: Sequence[str],
     priority: ActivityPriority = ActivityPriority.NORMAL,
+    summary_extra: dict[str, Any] | None = None,
 ) -> Activity:
     """Prepare the input and queue a ``workflow.run`` activity.
 
@@ -122,9 +123,11 @@ def submit_workflow_run(
         version_number: Number of the saved workflow version.
         item_ids: Items to run.
         priority: Scheduling priority.
+        summary_extra: More entries for the stored params (for example the scope of a prediction).
 
     Returns:
-        The waiting activity (queue ``cpu``). Its stored params are only the version and item count:
+        The waiting activity (queue ``cpu``). Its stored params are only the version and item count
+        (plus ``summary_extra``):
         the worker input (document, items) goes to ``input.json`` in its folder. When it is done the
         folder holds the results.
 
@@ -134,7 +137,11 @@ def submit_workflow_run(
         TaskError: With ``VALIDATION`` for a bad item list.
     """
     run_input = prepare_run_params(session, blobs, project_id, version_number, item_ids)
-    summary = {"workflow_version": version_number, "item_count": len(run_input["items"])}
+    summary = {
+        **(summary_extra or {}),
+        "workflow_version": version_number,
+        "item_count": len(run_input["items"]),
+    }
     return runner.submit(
         WORKFLOW_RUN_KIND, summary, project_id=project_id, priority=priority, large_input=run_input
     )

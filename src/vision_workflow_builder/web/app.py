@@ -19,7 +19,15 @@ from vision_workflow_builder.core.version import resolve_version
 from vision_workflow_builder.storage.pagination import InvalidCursorError, InvalidPageRequestError
 from vision_workflow_builder.storage.writer import WriterClosedError
 from vision_workflow_builder.web import events, static
-from vision_workflow_builder.web.api import activities, imports, projects, system, tasks, workflow_versions
+from vision_workflow_builder.web.api import (
+    activities,
+    imports,
+    predictions,
+    projects,
+    system,
+    tasks,
+    workflow_versions,
+)
 from vision_workflow_builder.web.api import blocks as block_catalog
 from vision_workflow_builder.web.api import models as model_registry
 from vision_workflow_builder.web.broker import EventBroker
@@ -227,6 +235,7 @@ def create_app(
     app.include_router(tasks.router)
     app.include_router(imports.router)
     app.include_router(workflow_versions.router)
+    app.include_router(predictions.router)
     app.include_router(block_catalog.router)
     app.include_router(model_registry.router)
     for extra in extra_routers:
