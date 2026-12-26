@@ -44,18 +44,30 @@ export interface InspectorAnswers {
 }
 
 /**
+ * What the inspector's read routes answer: the models and the project classes; undefined for any other route. Fake
+ * servers of the whole editor use it too, since the inspector loads both when a block is selected.
+ * @param path - The request path.
+ * @param answers - What each route answers (no models and no classes by default).
+ * @returns The answer, or undefined when the path is not an inspector read.
+ */
+export function inspectorRead(path: string, answers: InspectorAnswers = {}): unknown {
+  if (path.endsWith("/models")) {
+    const models = answers.models ?? [];
+    return models instanceof Response ? models : { items: models, next_cursor: null, total: models.length, total_is_estimate: false };
+  }
+  return path.endsWith("/classes") ? (answers.classes ?? []) : undefined;
+}
+
+/**
  * Installs a fake API for the inspector: the models, the project classes and the validate route.
  * @param answers - What each route answers.
  */
 export function installInspectorApi(answers: InspectorAnswers = {}): void {
   installFakeApi((request) => {
     const path = request.url.pathname;
-    if (path.endsWith("/models")) {
-      const models = answers.models ?? [];
-      return models instanceof Response ? models : { items: models, next_cursor: null, total: models.length, total_is_estimate: false };
-    }
-    if (path.endsWith("/classes")) {
-      return answers.classes ?? [];
+    const read = inspectorRead(path, answers);
+    if (read !== undefined) {
+      return read;
     }
     if (path.endsWith("/validate")) {
       return answers.validate?.(request) ?? { valid: true, issues: [] };

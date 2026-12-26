@@ -7,6 +7,7 @@ import { loadErrorMessage } from "../../src/workflow/WorkflowEditorPage";
 import { installFakeApi, requests, type FakeRequest } from "../helpers/api";
 import { envelope } from "../helpers/data";
 import { renderPage } from "../helpers/render";
+import { inspectorRead } from "../helpers/inspector";
 import { project } from "../helpers/projects";
 import { CATALOG, installWorkflowApi, stubFlowDom, stubScreen, versionPage, workflowVersion } from "../helpers/workflow";
 
@@ -96,7 +97,7 @@ describe("WorkflowEditorPage", () => {
         [path.endsWith("/versions/3"), workflowVersion(3)],
         [path.includes("/versions/"), workflowVersion(4)],
       ];
-      return answers.find(([matches]) => matches)?.[1] ?? project({ id: "demo" });
+      return answers.find(([matches]) => matches)?.[1] ?? inspectorRead(path) ?? project({ id: "demo" });
     });
     const { router } = await renderPage("/p/demo/workflow?v=3");
     await screen.findByText("NMS", { selector: ".wf-node__title" });

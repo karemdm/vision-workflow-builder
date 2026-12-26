@@ -58,6 +58,7 @@ export interface WorkflowIssue {
   node_id?: string | null;
   edge_id?: string | null;
   port?: string | null;
+  /** `param` (the parameter path, dotted when nested) and `rule` (a stable block rule key), when the engine gives them. */
   params?: Record<string, unknown>;
 }
 
