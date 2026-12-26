@@ -331,8 +331,8 @@ function EditorBody({ version, versions, blocks, versionsReady = true }: Workflo
               <WorkflowCanvas
                 key={`${version.number}-${i18n.language}`}
                 editor={editor}
-                onQuickAdd={openQuickAdd}
-                onDropBlock={adder.drop}
+                onQuickAdd={openQuickAdd} onDropBlock={adder.drop}
+                viewWritePaused={draft.guard.open}
               />
             )}
           </div>
