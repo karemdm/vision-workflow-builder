@@ -1,6 +1,7 @@
 """Tests for vision_workflow_builder.activities.runner."""
 
 import contextlib
+import json
 import os
 import threading
 from collections.abc import Callable
@@ -9,10 +10,11 @@ from typing import Any
 
 import pytest
 
+from vision_workflow_builder.activities import runner as runner_module
 from vision_workflow_builder.activities.errors import ActivityError, ActivityErrorCode
 from vision_workflow_builder.activities.kinds import DEBUG_SLEEP_KIND, KindRegistry, WorkerKind
 from vision_workflow_builder.activities.launcher import KillReason, WorkerExit
-from vision_workflow_builder.activities.models import ActivityStatus
+from vision_workflow_builder.activities.models import ActivityStatus, ResumeLevel
 from vision_workflow_builder.activities.protocol import PROTOCOL_VERSION, MessageType, WorkerMessage
 from vision_workflow_builder.activities.queues import ActivityNeeds
 from vision_workflow_builder.activities.runner import (
@@ -41,7 +43,12 @@ from vision_workflow_builder.activities.runner import (
     reported_error,
 )
 from vision_workflow_builder.activities.scheduler import Scheduler
-from vision_workflow_builder.activities.settings import STDERR_FILE_NAME, LauncherSettings
+from vision_workflow_builder.activities.settings import (
+    INPUT_FILE_NAME,
+    INPUT_FILE_PARAM,
+    STDERR_FILE_NAME,
+    LauncherSettings,
+)
 from vision_workflow_builder.activities.store import InMemoryActivityStore
 from vision_workflow_builder.core.errors import AppError
 
@@ -471,6 +478,7 @@ def test_submit_start_progress_and_done(tmp_path: Path) -> None:
     worker.send(MessageType.LOG, message="hello")
     worker.send(MessageType.WARNING, message="careful")
     worker.send(MessageType.EPOCH, epoch=2, loss=0.1)
+    worker.send(MessageType.ITEM, item={"item_id": "i1", "status": "done", "trace": []})
     worker.send(MessageType.HEARTBEAT)
     worker.send(MessageType.RESULT, result={"ok": True})
     worker.send(MessageType.DONE)
@@ -479,11 +487,11 @@ def test_submit_start_progress_and_done(tmp_path: Path) -> None:
     worker.exit(0)
     done = runner.get(activity.id)
     assert done.status is ActivityStatus.DONE and done.result == {"ok": True}
-    assert sink.types(activity.id) == [CREATED, QUEUED, STARTED, PROGRESS, LOG, LOG, LOG, DONE]
+    assert sink.types(activity.id) == [CREATED, QUEUED, STARTED, PROGRESS, LOG, LOG, LOG, LOG, DONE]
     logs = [data for kind, data, _ in sink.events if kind == LOG]
-    assert [log["level"] for log in logs] == ["log", "warning", "epoch"] and logs[2]["metrics"] == {
-        "loss": 0.1
-    }
+    assert [log["level"] for log in logs] == ["log", "warning", "epoch", "item"]
+    assert logs[2]["metrics"] == {"loss": 0.1}
+    assert (logs[3]["message"], logs[3]["item_id"]) == ("Item i1: done", "i1")
     assert PROGRESS not in sink.recorded and DONE in sink.recorded
     assert runner.running_ids == []
 
@@ -914,3 +922,37 @@ def test_cancel_while_the_result_is_being_applied_is_refused(tmp_path: Path) -> 
     ending.join(WAIT_SECONDS)
     runner.stop()
     assert runner.get(activity.id).status is ActivityStatus.DONE
+
+
+def test_large_input_goes_to_a_file_and_a_cancelled_run_resumes_with_it(tmp_path: Path) -> None:
+    """Big worker input is written before the start and not stored; cancelled exact activities resume."""
+    launcher = FakeLauncher()
+    runner, _ = make_runner(tmp_path, launcher)
+    runner.kinds.register(WorkerKind("exact", ("-m", "x"), ActivityNeeds.LIGHT, resumable=ResumeLevel.EXACT))
+    document = {"items": list(range(5))}
+    activity = runner.submit("exact", {"small": 1}, large_input=document)
+    assert activity.params == {"small": 1, INPUT_FILE_PARAM: INPUT_FILE_NAME}
+    assert json.loads((tmp_path / activity.id / INPUT_FILE_NAME).read_text(encoding="utf-8")) == document
+    runner.start_runnable()
+    runner.cancel(activity.id)
+    launcher.workers[activity.id].exit(0)
+    assert runner.get(activity.id).status is ActivityStatus.CANCELLED
+    assert runner.resume(activity.id).status is ActivityStatus.WAITING
+    assert [started.id for started in runner.start_runnable()] == [activity.id]
+    assert not runner.get(activity.id).cancel_requested
+
+
+def test_failing_to_store_the_input_cancels_the_activity(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """When the input file cannot be written the new activity is cancelled instead of left waiting."""
+
+    def refuse(_folder: Path, _document: object) -> None:
+        raise OSError("disk full")
+
+    runner, _ = make_runner(tmp_path)
+    monkeypatch.setattr(runner_module, "write_input", refuse)
+    with pytest.raises(OSError, match="disk full"):
+        runner.submit("light", large_input={"x": 1})
+    (stranded,) = runner.scheduler.list_activities()
+    assert stranded.status is ActivityStatus.CANCELLED

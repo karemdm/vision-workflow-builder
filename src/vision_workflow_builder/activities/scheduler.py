@@ -27,6 +27,7 @@ from vision_workflow_builder.activities.store import ActivityStore
 
 UNFINISHED_STATUSES = frozenset({ActivityStatus.WAITING, ActivityStatus.RUNNING})
 CANCELLABLE_IDLE_STATUSES = frozenset({ActivityStatus.WAITING, ActivityStatus.INTERRUPTED})
+RESUMABLE_STATUSES = frozenset({ActivityStatus.INTERRUPTED, ActivityStatus.CANCELLED})
 BLOCKED_DEPENDENCY_STATUSES = frozenset({ActivityStatus.FAILED, ActivityStatus.CANCELLED})
 INTERRUPTED_MESSAGE = "Interrupted by a restart"
 
@@ -392,18 +393,34 @@ class Scheduler:
             return recovered
 
     def resume(self, activity_id: str) -> Activity:
-        """Put an interrupted activity back in its queue, at its former position.
+        """Put an interrupted or cancelled activity back in its queue, at its former position.
+
+        A cancelled activity can be resumed only when its kind keeps progress (``resumable`` is not
+        ``NO``) and the activity it waits for, if any, did not fail or get cancelled.
 
         Args:
             activity_id: Identifier of the activity.
 
         Returns:
             The waiting activity.
+
+        Raises:
+            ActivityError: With ``INVALID_TRANSITION`` when the activity is not interrupted, or is
+                not cancelled or not resumable; ``DEPENDENCY_FAILED`` when its dependency ended badly.
         """
         with self._lock:
             activity = self._store.get(activity_id)
-            self._require(activity, (ActivityStatus.INTERRUPTED,), "resume")
+            self._require(activity, RESUMABLE_STATUSES, "resume")
+            if activity.status is ActivityStatus.CANCELLED:
+                if activity.resumable is ResumeLevel.NO:
+                    raise ActivityError(
+                        ActivityErrorCode.INVALID_TRANSITION,
+                        f"activity {activity_id} keeps no progress, so it cannot be resumed after a cancel",
+                    )
+                if activity.after is not None:
+                    self._check_dependency(activity.after)
             activity.status = ActivityStatus.WAITING
+            activity.cancel_requested = False
             activity.message = ""
             return self._save(activity)
 

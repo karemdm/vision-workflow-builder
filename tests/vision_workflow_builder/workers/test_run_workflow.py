@@ -22,7 +22,9 @@ from tests.fixtures.workflow.blocks import (
 )
 from tests.vision_workflow_builder.workers.conftest import ACTIVITY_ID, result_of, types_of
 
+from vision_workflow_builder.activities.launcher import write_input
 from vision_workflow_builder.activities.protocol import MessageType, WorkerMessage, parse_line
+from vision_workflow_builder.activities.settings import INPUT_FILE_NAME
 from vision_workflow_builder.workers import run_workflow
 from vision_workflow_builder.workers.blocks.detect import OnnxDetect
 from vision_workflow_builder.workers.emit import CANCEL_FILE_NAME, SPEC_FILE_NAME
@@ -130,7 +132,7 @@ def stored(activity_dir: Path, item_id: str) -> dict[str, Any]:
 
 
 def item_logs(messages: list[WorkerMessage]) -> list[dict[str, Any]]:
-    """Return the per-item summaries carried by ``log`` messages.
+    """Return the per-item summaries carried by ``item`` messages.
 
     Args:
         messages: Parsed worker messages.
@@ -138,7 +140,7 @@ def item_logs(messages: list[WorkerMessage]) -> list[dict[str, Any]]:
     Returns:
         The summaries.
     """
-    return [message.payload["item"] for message in messages if "item" in message.payload]
+    return [message.payload["item"] for message in messages if message.type is MessageType.ITEM]
 
 
 def test_source_values_use_the_oriented_size(tmp_path: Path) -> None:
@@ -426,3 +428,15 @@ def test_output_block_files_are_written_next_to_each_item_result(tmp_path: Path)
         with Image.open(activity / RESULTS_DIR / names["overlay"]) as overlay:
             assert overlay.size == (64, 48)
         assert (activity / RESULTS_DIR / names["csv"]).read_text(encoding="utf-8-sig").count("\n") == 2
+
+
+def test_input_file_replaces_the_params_in_the_spec(tmp_path: Path) -> None:
+    """The workflow and items can come from ``input.json``; a missing file is reported as bad input."""
+    activity = tmp_path / "act"
+    params = make_params(passthrough_workflow(), make_items(tmp_path / "i", 2))
+    write_input(activity, params)
+    code, messages = run_worker(activity, {"input_file": INPUT_FILE_NAME})
+    assert code == 0 and result_of(messages)["done"] == 2
+    (activity / INPUT_FILE_NAME).unlink()
+    code, messages = run_worker(activity, {"input_file": INPUT_FILE_NAME})
+    assert code == 1 and messages[-1].payload["code"] == "bad_input"

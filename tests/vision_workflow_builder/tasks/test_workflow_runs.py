@@ -1,7 +1,10 @@
 """Tests for vision_workflow_builder.tasks.workflow_runs."""
 
 import json
+import os
+import time
 from collections.abc import Iterator
+from functools import partial
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
@@ -11,10 +14,14 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 from tests.fixtures.models.onnx_builder import detector_model
 from tests.fixtures.workflow.blocks import cascade_workflow, edge, model_versions, node
-from tests.vision_workflow_builder.workers.test_run_workflow import make_items, run_worker
+from tests.vision_workflow_builder.workers.test_run_workflow import detect_params, make_items, run_worker
 
-from vision_workflow_builder.activities.kinds import WORKFLOW_RUN_KIND
-from vision_workflow_builder.activities.models import ActivityPriority
+from vision_workflow_builder.activities.kinds import WORKFLOW_RUN_KIND, KindRegistry
+from vision_workflow_builder.activities.models import Activity, ActivityPriority, ActivityStatus
+from vision_workflow_builder.activities.runner import ActivityRunner, RunnerOptions
+from vision_workflow_builder.activities.scheduler import Scheduler
+from vision_workflow_builder.activities.settings import INPUT_FILE_NAME, INPUT_FILE_PARAM, LauncherSettings
+from vision_workflow_builder.activities.store import InMemoryActivityStore
 from vision_workflow_builder.models.errors import ModelError, ModelErrorCode
 from vision_workflow_builder.models.service import ModelImportSpec, ModelService, prepare_import
 from vision_workflow_builder.projects.catalog import ClassCatalog
@@ -35,27 +42,52 @@ from vision_workflow_builder.tasks.workflow_runs import (
 from vision_workflow_builder.workflow.graph import Workflow
 from vision_workflow_builder.workflow.serialization import workflow_hash, workflow_to_document
 
+REPO_ROOT = Path(__file__).resolve().parents[3]
+WORKER_TIMEOUT_SECONDS = 120.0
+
+
+class NullSink:
+    """Event sink that drops everything."""
+
+    def publish(self, event_type: str, data: dict[str, Any], activity_id: str | None = None) -> None:
+        """Ignore a live event.
+
+        Args:
+            event_type: Event type.
+            data: Payload.
+            activity_id: Activity.
+        """
+
 
 class FakeRunner:
     """Records what is submitted."""
 
     def __init__(self) -> None:
         """Start with nothing submitted."""
-        self.calls: list[tuple[str, dict[str, Any], str, object]] = []
+        self.calls: list[tuple[str, dict[str, Any], str, object, dict[str, Any]]] = []
 
-    def submit(self, kind: str, params: dict[str, Any], *, project_id: str, priority: object) -> str:
+    def submit(
+        self,
+        kind: str,
+        params: dict[str, Any],
+        *,
+        project_id: str,
+        priority: object,
+        large_input: dict[str, Any],
+    ) -> str:
         """Record a submission.
 
         Args:
             kind: Activity kind.
-            params: Worker parameters.
+            params: Parameters stored with the activity.
             project_id: Project id.
             priority: Priority.
+            large_input: Worker input too big for the database.
 
         Returns:
             A fake activity id.
         """
-        self.calls.append((kind, params, project_id, priority))
+        self.calls.append((kind, params, project_id, priority, large_input))
         return "activity-1"
 
 
@@ -183,9 +215,10 @@ def test_submit_queues_the_activity(session: Session, project: SimpleNamespace) 
     """The activity is submitted with the prepared input for the project."""
     runner = FakeRunner()
     submit_workflow_run(runner, session, project.blobs, project.project_id, 1, project.ids)  # type: ignore[arg-type]
-    kind, params, project_id, priority = runner.calls[0]
+    kind, params, project_id, priority, large_input = runner.calls[0]
     assert (kind, project_id, priority) == (WORKFLOW_RUN_KIND, project.project_id, ActivityPriority.NORMAL)
-    assert len(params["items"]) == 3
+    assert params == {"workflow_version": 1, "item_count": 3}
+    assert len(large_input["items"]) == 3 and "workflow" in large_input
 
 
 def test_worker_output_is_finalised(session: Session, project: SimpleNamespace, tmp_path: Path) -> None:
@@ -224,3 +257,51 @@ def test_unreadable_result_files_are_refused(tmp_path: Path, text: str) -> None:
         read_result_file(path)
     with pytest.raises(TaskError):
         read_result_file(tmp_path / "missing.json")
+
+
+def wait_for_status(runner: ActivityRunner, activity_id: str) -> Activity:
+    """Wait until an activity reaches a final state.
+
+    Args:
+        runner: Runner that owns the activity.
+        activity_id: Activity to follow.
+
+    Returns:
+        The finished activity.
+    """
+    deadline = time.monotonic() + WORKER_TIMEOUT_SECONDS
+    while time.monotonic() < deadline:
+        activity = runner.get(activity_id)
+        if activity.is_terminal:
+            return activity
+        time.sleep(0.05)
+    raise AssertionError(f"activity {activity_id} did not finish: {runner.get(activity_id).status}")
+
+
+def test_real_worker_subprocess_runs_through_the_runner(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The worker runs as a real subprocess started by the runner, reads its input file and is finalised."""
+    for name in [name for name in os.environ if name.startswith("COV_CORE_")]:
+        monkeypatch.delenv(name)  # workers are excluded from coverage
+    activities = tmp_path / "activities"
+    options = RunnerOptions(
+        launcher_settings=LauncherSettings(heartbeat_timeout=120, cancel_grace=5, monitor_interval=0.05),
+        worker_env={"PYTHONPATH": str(REPO_ROOT / "src")},
+        wake_interval=0.05,
+    )
+    runner = ActivityRunner(
+        Scheduler(InMemoryActivityStore()), KindRegistry(), NullSink(), activities, options=options
+    )
+    runner.register_finaliser(WORKFLOW_RUN_KIND, partial(finalise_workflow_run, activities))
+    runner.start()
+    try:
+        started = runner.submit(WORKFLOW_RUN_KIND, {"item_count": 1}, large_input=detect_params(tmp_path))
+        finished = wait_for_status(runner, started.id)
+    finally:
+        runner.stop()
+    assert finished.status is ActivityStatus.DONE, finished.error
+    assert finished.params == {"item_count": 1, INPUT_FILE_PARAM: INPUT_FILE_NAME}
+    assert finished.result is not None
+    assert (finished.result["items"], finished.result["done"], finished.result["failed_items"]) == (1, 1, [])
+    assert (activities / started.id / "results" / "item0.json").exists()
