@@ -62,6 +62,10 @@ export const BLOCK_HINTS: Readonly<Record<string, BlockHints>> = {
       max_detections: { step: 10, advanced: true },
     },
   },
+  "classify@1": {
+    order: ["model_id", "top_k", "min_score"],
+    params: { model_id: { widget: "model" }, top_k: { step: 1 }, min_score: SHARE },
+  },
   "slice@1": {
     order: ["tile_size", "overlap_ratio", "include_full_image"],
     params: { tile_size: { unit: "px", step: 32 }, overlap_ratio: SHARE, include_full_image: { advanced: true } },

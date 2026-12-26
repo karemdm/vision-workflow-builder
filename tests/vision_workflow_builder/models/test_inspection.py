@@ -3,10 +3,10 @@
 from typing import Any
 
 import pytest
-from tests.fixtures.models.onnx_builder import detector_model, end_to_end_model
+from tests.fixtures.models.onnx_builder import classifier_model, detector_model, end_to_end_model
 
 from vision_workflow_builder.models.errors import ModelError
-from vision_workflow_builder.models.inspection import DetectorFacts, inspect_detector
+from vision_workflow_builder.models.inspection import ModelFacts, inspect_model
 from vision_workflow_builder.models.onnx_header import OnnxHeader, TensorInfo, read_onnx_header
 
 ANCHORS = [(32, 32, 32, 16, 1, 0.9)]
@@ -28,48 +28,46 @@ def header_of(**options: Any) -> OnnxHeader:
 @pytest.mark.parametrize(
     ("options", "given", "expected"),
     [
-        ({"metadata": {"names": NAMES}}, None, DetectorFacts(64, 64, ("person", "car"))),
+        ({"metadata": {"names": NAMES}}, None, ModelFacts(64, 64, ("person", "car"))),
         (
             {"metadata": {"names": "['person', 'car']"}},
             [" person", "car "],
-            DetectorFacts(64, 64, ("person", "car")),
+            ModelFacts(64, 64, ("person", "car")),
         ),
-        ({}, ["a", "b"], DetectorFacts(64, 64, ("a", "b"))),
+        ({}, ["a", "b"], ModelFacts(64, 64, ("a", "b"))),
         (
             {"input_dims": (1, 3, "h", "w"), "metadata": {"imgsz": "[320, 480]", "task": "detect"}},
             ["a", "b"],
-            DetectorFacts(480, 320, ("a", "b")),
+            ModelFacts(480, 320, ("a", "b")),
         ),
         (
             {"input_dims": ("n", 3, 96, None), "metadata": {"imgsz": "640"}},
             ["a", "b"],
-            DetectorFacts(640, 96, ("a", "b")),
+            ModelFacts(640, 96, ("a", "b")),
         ),
-        ({"output_dims": (1, "c", "n")}, ["a", "b"], DetectorFacts(64, 64, ("a", "b"))),
-        ({"output_dims": (1, 8400, 6)}, ["a", "b"], DetectorFacts(64, 64, ("a", "b"))),
-        ({"output_dims": (1, 6, 300)}, ["a", "b"], DetectorFacts(64, 64, ("a", "b"))),
-        ({"output_dims": (1, 300, 6)}, ["a", "b"], DetectorFacts(64, 64, ("a", "b"), "end_to_end")),
+        ({"output_dims": (1, "c", "n")}, ["a", "b"], ModelFacts(64, 64, ("a", "b"))),
+        ({"output_dims": (1, 8400, 6)}, ["a", "b"], ModelFacts(64, 64, ("a", "b"))),
+        ({"output_dims": (1, 6, 300)}, ["a", "b"], ModelFacts(64, 64, ("a", "b"))),
+        ({"output_dims": (1, 300, 6)}, ["a", "b"], ModelFacts(64, 64, ("a", "b"), "end_to_end")),
         (
             {"output_dims": (1, 1000, 6)},
             ["a", "b", "c"],
-            DetectorFacts(64, 64, ("a", "b", "c"), "end_to_end"),
+            ModelFacts(64, 64, ("a", "b", "c"), "end_to_end"),
         ),
-        ({"output_dims": (1, 1001, 6)}, ["a", "b"], DetectorFacts(64, 64, ("a", "b"))),
-        ({"input_dims": (1, "c", 64, 64)}, ["a", "b"], DetectorFacts(64, 64, ("a", "b"))),
+        ({"output_dims": (1, 1001, 6)}, ["a", "b"], ModelFacts(64, 64, ("a", "b"))),
+        ({"input_dims": (1, "c", 64, 64)}, ["a", "b"], ModelFacts(64, 64, ("a", "b"))),
     ],
 )
-def test_detectors_are_read(
-    options: dict[str, Any], given: list[str] | None, expected: DetectorFacts
-) -> None:
+def test_detectors_are_read(options: dict[str, Any], given: list[str] | None, expected: ModelFacts) -> None:
     """Size from fixed dims or ``imgsz``; names from metadata (a dict or a list) or the request."""
-    assert inspect_detector(header_of(**options), given) == expected
+    assert inspect_model(header_of(**options), given) == expected
 
 
 def test_unknown_output_rank_is_accepted() -> None:
     """An output without a declared shape is checked only when the worker runs it."""
     header = header_of()
     header = OnnxHeader(**{**header.__dict__, "outputs": (TensorInfo("out", 1, None),)})
-    assert inspect_detector(header, ["a", "b"]).class_names == ("a", "b")
+    assert inspect_model(header, ["a", "b"]).class_names == ("a", "b")
 
 
 @pytest.mark.parametrize(
@@ -119,7 +117,7 @@ def test_unusable_models_are_refused(
 ) -> None:
     """Every refusal has a stable code and says what is wrong."""
     with pytest.raises(ModelError, match=message) as refused:
-        inspect_detector(header_of(**options), given)
+        inspect_model(header_of(**options), given)
     assert refused.value.code == code
 
 
@@ -134,12 +132,64 @@ def test_models_need_one_input_and_an_output() -> None:
     ):
         changed = OnnxHeader(**{**header.__dict__, "inputs": inputs, "outputs": outputs})
         with pytest.raises(ModelError, match=message):
-            inspect_detector(changed, ["a", "b"])
+            inspect_model(changed, ["a", "b"])
 
 
 def test_an_end_to_end_model_is_classified_from_its_header() -> None:
     """A real ``[1, N, 6]`` model file is read as an end-to-end head; a raw one stays raw."""
     rows = [(10, 10, 30, 30, 0.9, 1)]
     end_to_end = read_onnx_header(end_to_end_model(rows))
-    assert inspect_detector(end_to_end, ["a", "b"]).head == "end_to_end"
-    assert inspect_detector(header_of(), ["a", "b"]).head == "raw"
+    assert inspect_model(end_to_end, ["a", "b"]).head == "end_to_end"
+    assert inspect_model(header_of(), ["a", "b"]).head == "raw"
+
+
+def classifier_header(**options: Any) -> OnnxHeader:
+    """Build a two-class classifier and read its header.
+
+    Args:
+        **options: Options of ``classifier_model``.
+
+    Returns:
+        The header.
+    """
+    return read_onnx_header(classifier_model([0.3, 0.7], **options))
+
+
+CLASSIFIER = ModelFacts(64, 64, ("a", "b"), "class_scores", "classification")
+
+
+@pytest.mark.parametrize(
+    "options",
+    [
+        {},
+        {"output_dims": ("n", 2)},
+        {"output_dims": (1, "classes")},
+        {"output_dims": (1, 2), "metadata": {"task": "classify"}},
+        {"output_dims": (4, 2), "metadata": {"task": "classify"}},
+        {"output_dims": None, "metadata": {"task": "classify"}},
+    ],
+)
+def test_classifiers_are_read(options: dict[str, Any]) -> None:
+    """A ``[1, classes]`` output without a task, or any rank-2 output of a ``classify`` model."""
+    assert inspect_model(classifier_header(**options), ["a", "b"]) == CLASSIFIER
+
+
+@pytest.mark.parametrize(
+    ("options", "message"),
+    [
+        ({"output_dims": (1, 3), "metadata": {"task": "classify"}}, "does not hold 2 class scores"),
+        ({"output_dims": (1, 2, 1), "metadata": {"task": "classify"}}, "rank 3, a classifier output"),
+    ],
+)
+def test_unusable_classifiers_are_refused(options: dict[str, Any], message: str) -> None:
+    """A ``classify`` model needs a rank-2 output with one score per class."""
+    with pytest.raises(ModelError, match=message) as refused:
+        inspect_model(classifier_header(**options), ["a", "b"])
+    assert refused.value.code == "model_invalid"
+
+
+def test_a_classify_model_without_outputs_is_refused() -> None:
+    """The classifier rules also need an output."""
+    header = classifier_header(metadata={"task": "classify"})
+    with pytest.raises(ModelError, match="no output"):
+        inspect_model(OnnxHeader(**{**header.__dict__, "outputs": ()}), ["a", "b"])

@@ -124,6 +124,73 @@
     }
   },
   {
+    "ref": "classify@1",
+    "type": "classify",
+    "version": 1,
+    "category": "model",
+    "name_key": "workflowEditor.blocks.classify.name",
+    "help_key": "workflowEditor.blocks.classify.help",
+    "icon": "tag",
+    "device": "cpu",
+    "class_slot": true,
+    "inputs": [
+      {
+        "name": "image",
+        "kind": "image",
+        "required": true,
+        "multiple": false
+      },
+      {
+        "name": "crops",
+        "kind": "crops",
+        "required": false,
+        "multiple": false
+      },
+      {
+        "name": "when",
+        "kind": "boolean",
+        "required": false,
+        "multiple": false
+      }
+    ],
+    "outputs": [
+      {
+        "name": "classifications",
+        "kind": "classifications",
+        "required": true,
+        "multiple": false
+      }
+    ],
+    "max_per_workflow": null,
+    "params_schema": {
+      "additionalProperties": false,
+      "properties": {
+        "model_id": {
+          "default": "",
+          "maxLength": 64,
+          "title": "Model Id",
+          "type": "string"
+        },
+        "top_k": {
+          "default": 1,
+          "maximum": 100,
+          "minimum": 1,
+          "title": "Top K",
+          "type": "integer"
+        },
+        "min_score": {
+          "default": 0.0,
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Min Score",
+          "type": "number"
+        }
+      },
+      "title": "ClassifyParams",
+      "type": "object"
+    }
+  },
+  {
     "ref": "condition@1",
     "type": "condition",
     "version": 1,
@@ -452,6 +519,12 @@
       {
         "name": "instances",
         "kind": "instances",
+        "required": false,
+        "multiple": true
+      },
+      {
+        "name": "classifications",
+        "kind": "classifications",
         "required": false,
         "multiple": true
       },

@@ -21,6 +21,8 @@ from vision_workflow_builder.workflow.freezing import thaw
 from vision_workflow_builder.workflow.geometry import IDENTITY_CHAIN, crop_step, tile_grid
 from vision_workflow_builder.workflow.graph import Workflow
 from vision_workflow_builder.workflow.ports import (
+    Classification,
+    ClassificationsValue,
     ClassScore,
     DetectionsValue,
     ImageRef,
@@ -311,3 +313,41 @@ def test_rows_name_the_producer_only_when_the_origins_match_the_items(
     report = out["report"]
     assert isinstance(report, ReportValue)
     assert [(row["source_node"], row["source_block"]) for row in rows_of(report)] == expected  # type: ignore[index]
+
+
+def test_whole_image_classifications_are_rows_and_region_ones_are_not() -> None:
+    """A whole-image classification is one row over the image with its best class first.
+
+    A region's classification (Classify after Crop) and an empty one add no row; the producer is named.
+    """
+    car = ClassScore(class_id="car", score=0.8)
+    bus = ClassScore(class_id="bus", score=0.15)
+    items = ClassificationsValue(
+        items=(
+            Classification(top_k=(car, bus)),
+            Classification(region_id="r-1", top_k=(bus,)),
+            Classification(),
+        )
+    )
+    out = BLOCK.run(
+        {"image": IMAGE, "classifications": items},
+        BLOCK.parse_params({}),
+        BlockContext("out", input_origins=(InputOrigin("classifications", "cls", "classify@1", 3),)),
+    )
+    report = out["report"]
+    assert isinstance(report, ReportValue)
+    [row] = rows_of(report)
+    assert row["region_id"].startswith("r-")
+    assert {key: value for key, value in row.items() if key != "region_id"} == {
+        "source": "classifications",
+        "source_node": "cls",
+        "source_block": "classify@1",
+        "class_id": "car",
+        "score": 0.8,
+        "box": [0.0, 0.0, 100.0, 60.0],
+        "track_id": None,
+        "labels": [{"class_id": "bus", "score": 0.15}],
+        "mask": None,
+    }
+    skipped = report_of(classifications=ClassificationsValue(skipped_by="g"))
+    assert skipped.rows == () and skipped.skipped == (ReportSkip(input="classifications", gate="g"),)

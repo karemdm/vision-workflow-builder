@@ -3,11 +3,10 @@
 from sqlalchemy import JSON, BigInteger, CheckConstraint, Index, Integer, String
 from sqlalchemy.orm import Mapped, mapped_column
 
-from vision_workflow_builder.core.model_heads import HEAD_RAW, MODEL_HEADS
+from vision_workflow_builder.core.model_heads import HEAD_RAW, MODEL_HEADS, MODEL_TASKS
 from vision_workflow_builder.storage.base import Base, CreatedAtMixin
 from vision_workflow_builder.storage.project_tables import one_of
 
-MODEL_TASKS = ("detection",)
 MODEL_FORMATS = ("onnx",)
 
 

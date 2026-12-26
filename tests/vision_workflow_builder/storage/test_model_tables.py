@@ -1,4 +1,4 @@
-"""Tests for vision_workflow_builder.storage.model_tables and the r0004 migration."""
+"""Tests for vision_workflow_builder.storage.model_tables and the r0004 to r0006 migrations."""
 
 from pathlib import Path
 
@@ -81,4 +81,27 @@ def test_models_imported_before_r0005_read_as_raw(tmp_path: Path) -> None:
     run_command(url, "upgrade", "head")
     with engine.begin() as connection:
         assert connection.execute(text("SELECT head FROM models")).scalar_one() == "raw"
+    engine.dispose()
+
+
+def test_r0006_accepts_classifiers_and_its_downgrade_drops_them(tmp_path: Path) -> None:
+    """At head a classifier row is valid; back at r0005 it is deleted and refused again."""
+    url = sqlite_url(tmp_path / "db.sqlite")
+    upgrade(url)
+    engine = create_engine(url, poolclass=NullPool)
+    classifier = {
+        **VALID,
+        "id": "'c1'",
+        "version": "'v2'",
+        "task": "'classification'",
+        "head": "'class_scores'",
+    }
+    with engine.begin() as connection:
+        connection.execute(text(INSERT.format(**VALID)))
+        connection.execute(text(INSERT.format(**classifier)))
+    run_command(url, "downgrade", "0005")
+    with engine.begin() as connection:
+        assert connection.execute(text("SELECT id FROM models")).scalars().all() == ["m1"]
+    with pytest.raises(IntegrityError), engine.begin() as connection:
+        connection.execute(text(INSERT.format(**classifier)))
     engine.dispose()

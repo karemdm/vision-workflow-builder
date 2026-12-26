@@ -22,6 +22,7 @@ describe("issueFields", () => {
   it.each([
     [issue("workflow_invalid_params", { params: { param: "classes", rule: "classes_required" } }), "classes", { key: "classesRequired" }],
     [issue("workflow_invalid_params", { params: { param: "model_id", rule: "model_required" } }), "model_id", { key: "noModel" }],
+    [issue("workflow_model_task_mismatch", { params: { param: "model_id", rule: "model_task_mismatch" } }), "model_id", { key: "wrongTask" }],
     [issue("workflow_invalid_params", { params: { param: "classes.0", rule: "class_not_in_set" } }), "classes", { key: "notInSet" }],
     [issue("workflow_invalid_params", { params: { param: "max_width", rule: "min_le_max" } }), "width", { key: "minAboveMax" }],
     [issue("workflow_invalid_params", { params: { param: "score_threshold" } }), "score_threshold", { key: "invalid" }],

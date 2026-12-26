@@ -33,6 +33,7 @@ class WorkflowErrorCode(StrEnum):
     CLASS_NOT_IN_UPSTREAM = "workflow_class_not_in_upstream"
     MODEL_NOT_FOUND = "workflow_model_not_found"
     CLASS_SET_TOO_LONG = "workflow_class_set_too_long"
+    MODEL_TASK_MISMATCH = "workflow_model_task_mismatch"
     BLOCK_RULE = "workflow_block_rule"
     BLOCK_LIMIT_EXCEEDED = "workflow_block_limit_exceeded"
     MISSING_SOURCE_VALUE = "workflow_missing_source_value"

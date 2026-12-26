@@ -12,8 +12,8 @@ Parameters (``spec.json`` -> ``params``, plus the object in ``input.json`` of th
 * ``workflow``: the workflow document (a JSON object) and ``workflow_hash``: its ``workflow_hash``.
 * ``classes``: ``[{"id", "name"}]``, the project class catalog.
 * ``model_versions``: model version per model-slot node id (enters the cache keys).
-* ``models``: per model id ``{"path", "version", "input_width", "input_height", "class_count", "head"}``, the
-  models the Detect executor runs (``models.service.run_models``).
+* ``models``: per model id ``{"path", "version", "input_width", "input_height", "class_count", "head",
+  "task"}``, the models the Detect and Classify executors run (``models.service.run_models``).
 * ``items``: ``[{"item_id", "content_hash", "path"}]``; ``path`` is the image file (a content-addressed blob).
 
 Output, one file per item at ``<activity folder>/results/<item_id>.json`` written atomically::
@@ -43,7 +43,9 @@ from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Any, TextIO
 
-from vision_workflow_builder.workers.blocks.detect import DetectRuntime, OnnxDetect
+from vision_workflow_builder.workers.blocks.classify import OnnxClassify
+from vision_workflow_builder.workers.blocks.detect import OnnxDetect
+from vision_workflow_builder.workers.blocks.model_runtime import ModelRuntime
 from vision_workflow_builder.workers.emit import (
     Emitter,
     Heartbeat,
@@ -56,6 +58,7 @@ from vision_workflow_builder.workers.oriented_image import oriented_size
 from vision_workflow_builder.workers.report_export import export_report
 from vision_workflow_builder.workers.results_index import append_entry, compact_index, entry_from_files
 from vision_workflow_builder.workflow.blocks import builtin_registry
+from vision_workflow_builder.workflow.blocks.classify import Classify
 from vision_workflow_builder.workflow.blocks.detect import Detect
 from vision_workflow_builder.workflow.classes import ClassCatalog, ProjectClass
 from vision_workflow_builder.workflow.errors import WorkflowError
@@ -88,18 +91,20 @@ class RunInputError(Exception):
         self.code = code
 
 
-def build_registry(runtime: DetectRuntime | None = None) -> BlockRegistry:
+def build_registry(runtime: ModelRuntime | None = None) -> BlockRegistry:
     """Build the registry of block types the worker can run.
 
     Args:
         runtime: Models, images and class sets the model block executors need; empty by default.
 
     Returns:
-        The built-in blocks, each model block replaced by its executor (design 07): Detect runs
-        with ONNX Runtime.
+        The built-in blocks, each model block replaced by its executor (design 07): Detect and
+        Classify run with ONNX Runtime.
     """
-    registry = BlockRegistry(block for block in builtin_registry() if block.spec.ref != Detect.spec.ref)
+    replaced = {Detect.spec.ref, Classify.spec.ref}
+    registry = BlockRegistry(block for block in builtin_registry() if block.spec.ref not in replaced)
     registry.register(OnnxDetect(runtime))
+    registry.register(OnnxClassify(runtime))
     return registry
 
 
@@ -117,7 +122,7 @@ def worker_registry(params: Mapping[str, Any], workflow: Workflow) -> BlockRegis
         RunInputError: When the model entries are malformed.
     """
     try:
-        return build_registry(DetectRuntime.from_params(params, workflow))
+        return build_registry(ModelRuntime.from_params(params, workflow))
     except ValueError as error:
         raise RunInputError("bad_input", str(error)) from error
 

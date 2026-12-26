@@ -794,6 +794,7 @@
         "classesRequired": "Choose at least one class.",
         "noModel": "Choose a model.",
         "missingModel": "This model is no longer in Models. Choose another.",
+        "wrongTask": "This model is not the right kind for this block. Choose another.",
         "notInSet": "Not in this block's classes any more.",
         "notUpstream": "The blocks before this one never find {class}.",
         "emptyClassSet": "Add at least one class to this block.",
@@ -804,7 +805,7 @@
       "model": {
         "label": "Model",
         "choose": "Choose a model…",
-        "empty": "No model yet. Import an ONNX detection model to use this block.",
+        "empty": "No model yet. Import an ONNX model to use this block.",
         "openModels": "Open Models",
         "openInModels": "Open in Models",
         "missing": "Missing model ({id})",
@@ -902,6 +903,24 @@
         "max_detections": {
           "label": "Most detections per image",
           "help": "Keeps only the best ones in each image or tile."
+        }
+      },
+      "classify": {
+        "model_id": {
+          "label": "Model",
+          "help": "The ONNX classification model this block runs."
+        },
+        "class_set": {
+          "label": "Classes of this block",
+          "help": "The order must match the model's classes: the model's first class becomes the first one here."
+        },
+        "top_k": {
+          "label": "Classes per image or crop",
+          "help": "How many of the best classes are kept for each image or crop."
+        },
+        "min_score": {
+          "label": "Minimum score",
+          "help": "Classes below this score are dropped."
         }
       },
       "slice": {
@@ -1171,6 +1190,7 @@
       "workflow_kind_mismatch": "{block}: “{port}” gets the wrong kind of data.",
       "workflow_missing_model_version": "{block}: choose a model.",
       "workflow_model_not_found": "{block}: the model is no longer in Models.",
+      "workflow_model_task_mismatch": "{block}: its model is not the right kind for this block.",
       "workflow_required_input_missing": "{block}: input “{port}” is not connected.",
       "workflow_unknown_block": "{block}: this block is not installed.",
       "workflow_unknown_class": "{block}: uses a class that is not in the project.",
@@ -1260,6 +1280,10 @@
       "detect": {
         "name": "Detect",
         "help": "Finds objects with an imported ONNX detection model and returns their boxes and classes."
+      },
+      "classify": {
+        "name": "Classify",
+        "help": "Gives each image, or each crop, its best classes with an imported ONNX classification model."
       }
     },
     "quickAdd": {

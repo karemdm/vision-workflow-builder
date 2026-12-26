@@ -84,6 +84,7 @@ BASE = "/api/v1/projects"
 BUILTIN = [
     "attach_labels@1",
     "class_filter@1",
+    "classify@1",
     "condition@1",
     "crop@1",
     "detect@1",

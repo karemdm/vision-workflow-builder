@@ -31,6 +31,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from vision_workflow_builder.workflow.errors import ValidationIssue, WorkflowError, WorkflowErrorCode
 from vision_workflow_builder.workflow.geometry import IDENTITY, Affine, Box, TransformChain
+from vision_workflow_builder.workflow.model_checks import model_choice_issues
 from vision_workflow_builder.workflow.ports import (
     CropsValue,
     Detection,
@@ -221,13 +222,7 @@ class Detect(BlockType[DetectParams]):
         Returns:
             ``BLOCK_RULE`` issues.
         """
-        issues: list[ValidationIssue] = []
-        if not params.model_id:
-            issues.append(
-                ValidationIssue(
-                    WorkflowErrorCode.BLOCK_RULE, "choose a model", param="model_id", rule="model_required"
-                )
-            )
+        issues = model_choice_issues(params.model_id)
         unknown = sorted(set(params.classes) - context.class_set)
         if unknown:
             issues.append(

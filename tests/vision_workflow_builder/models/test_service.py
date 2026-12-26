@@ -7,7 +7,7 @@ from typing import Any
 
 import pytest
 from sqlalchemy.orm import Session
-from tests.fixtures.models.onnx_builder import detector_model, end_to_end_model
+from tests.fixtures.models.onnx_builder import classifier_model, detector_model, end_to_end_model
 
 from vision_workflow_builder.core.errors import AppError
 from vision_workflow_builder.models import service
@@ -16,8 +16,8 @@ from vision_workflow_builder.models.service import (
     ModelImportSpec,
     ModelService,
     ModelView,
-    detect_nodes,
     import_model,
+    model_nodes,
     resolve_model_file,
     run_models,
 )
@@ -169,24 +169,28 @@ def test_list_pages_and_unknown_model(session: Session, tmp_path: Path) -> None:
     assert missing.value.code == "model_not_found"
 
 
-def test_run_models_resolves_detect_nodes(session: Session, tmp_path: Path) -> None:
-    """Each Detect node gets its model version; the worker gets one entry per model."""
+def test_run_models_resolves_model_nodes(session: Session, tmp_path: Path) -> None:
+    """Each Detect and Classify node gets its model version; the worker gets one entry per model."""
     blobs = BlobStore(tmp_path / "blobs")
     view = import_model(
         blobs, writer(session), ModelImportSpec(path=str(write_model(tmp_path, metadata=NAMES)))
     )
+    classifier_path = tmp_path / "classifier.onnx"
+    classifier_path.write_bytes(classifier_model([0.2, 0.8], metadata=NAMES))
+    classifier = import_model(blobs, writer(session), ModelImportSpec(path=str(classifier_path)))
     document = {
         "nodes": [
             {"id": "in", "block": "input@1"},
             {"id": "d1", "block": "detect@1", "params": {"model_id": view.id}},
             {"id": "d2", "block": "detect@1", "params": {"model_id": view.id}},
+            {"id": "c1", "block": "classify@1", "params": {"model_id": classifier.id}},
             {"id": "d3", "block": "detect@1", "params": {}},
             {"id": "x", "block": "other@1", "params": {"model_id": "ignored"}},
         ]
     }
-    assert detect_nodes(document) == {"d1": view.id, "d2": view.id}
+    assert model_nodes(document) == {"d1": view.id, "d2": view.id, "c1": classifier.id}
     versions, models = run_models(session, blobs, document)
-    assert versions == {"d1": view.version, "d2": view.version}
+    assert versions == {"d1": view.version, "d2": view.version, "c1": classifier.version}
     assert models == {
         view.id: {
             "path": str(blobs.path_for(view.version)),
@@ -195,7 +199,17 @@ def test_run_models_resolves_detect_nodes(session: Session, tmp_path: Path) -> N
             "input_height": 64,
             "class_count": 2,
             "head": "raw",
-        }
+            "task": "detection",
+        },
+        classifier.id: {
+            "path": str(blobs.path_for(classifier.version)),
+            "version": classifier.version,
+            "input_width": 64,
+            "input_height": 64,
+            "class_count": 2,
+            "head": "class_scores",
+            "task": "classification",
+        },
     }
     with pytest.raises(ModelError) as unknown:
         run_models(

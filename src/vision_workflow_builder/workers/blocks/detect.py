@@ -9,25 +9,26 @@ graph), maps the boxes back to the frame and builds the detections with the pure
 ``frame_detections``. Each detection keeps its frame's transform chain, so Stitch maps tile boxes to
 the original image.
 
-What the worker knows comes from its input (``DetectRuntime.from_params``): per model id the blob path,
-version, input size and class count (``models.service.run_models`` on the server); the image file of
-each item content hash; and the class set of each node in index order (``BlockContext`` holds it as an
-unordered set). The ``image`` input must be a whole stored image (an empty transform chain, as the
-Input block gives); a frame must be a whole-pixel window of it (``frame_window``), which is what Slice
-and Crop record. No code was copied from karemdm/activelabel or karemdm/continuous-learning.
+What the worker knows comes from its input (``ModelRuntime`` in ``model_runtime.py``, which also reads
+the pixels: the ``image`` input must be a whole stored image and a frame a whole-pixel window of it).
+No code was copied from karemdm/activelabel or karemdm/continuous-learning.
 """
 
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass, field
-from typing import Any
 
 import numpy as np
 from PIL import Image
 
+from vision_workflow_builder.workers.blocks.model_runtime import (
+    ModelFile,
+    ModelRuntime,
+    cut_frame,
+    failure,
+    load_source,
+)
 from vision_workflow_builder.workers.blocks.onnx_sessions import SESSIONS, ModelLoadError, SessionCache
 from vision_workflow_builder.workers.blocks.yolo import (
     HEAD_END_TO_END,
-    HEAD_RAW,
     OutputLayoutError,
     decode,
     decode_end_to_end,
@@ -36,166 +37,37 @@ from vision_workflow_builder.workers.blocks.yolo import (
     survivors,
     to_frame,
 )
-from vision_workflow_builder.workers.oriented_image import load_oriented
 from vision_workflow_builder.workflow.blocks.detect import (
     Detect,
     DetectParams,
     detection_frames,
     frame_detections,
-    frame_window,
 )
-from vision_workflow_builder.workflow.errors import WorkflowError, WorkflowErrorCode
 from vision_workflow_builder.workflow.geometry import Box
-from vision_workflow_builder.workflow.graph import Workflow
 from vision_workflow_builder.workflow.ports import (
     Detection,
     DetectionsValue,
     ImageValue,
     PortValueBase,
-    SubImage,
 )
 from vision_workflow_builder.workflow.spec import BlockContext
 
 FLOAT16_INPUT = "tensor(float16)"
-
-
-@dataclass(frozen=True)
-class ModelFile:
-    """A model the worker may run.
-
-    Attributes:
-        path: Model file (the blob named by the version).
-        version: SHA-256 of the file; keys the session cache.
-        input_width: Network input width.
-        input_height: Network input height.
-        class_count: Number of model classes.
-        head: ``raw`` or ``end_to_end`` (see ``core/model_heads.py``).
-    """
-
-    path: str
-    version: str
-    input_width: int
-    input_height: int
-    class_count: int
-    head: str = HEAD_RAW
-
-
-@dataclass(frozen=True)
-class DetectRuntime:
-    """What the Detect executor needs besides its parameters.
-
-    Attributes:
-        models: Models by model id.
-        images: Image file by item content hash.
-        class_sets: Class set of each node, in index order (``None``: model class not used).
-    """
-
-    models: Mapping[str, ModelFile] = field(default_factory=dict)
-    images: Mapping[str, str] = field(default_factory=dict)
-    class_sets: Mapping[str, tuple[str | None, ...]] = field(default_factory=dict)
-
-    @classmethod
-    def from_params(cls, params: Mapping[str, Any], workflow: Workflow) -> "DetectRuntime":
-        """Build the runtime from the worker input.
-
-        Args:
-            params: Worker parameters (``models`` and ``items``).
-            workflow: The loaded workflow (class sets).
-
-        Returns:
-            The runtime.
-
-        Raises:
-            ValueError: When a model entry is malformed.
-        """
-        models: dict[str, ModelFile] = {}
-        for model_id, entry in (params.get("models") or {}).items():
-            try:
-                models[str(model_id)] = ModelFile(
-                    path=str(entry["path"]),
-                    version=str(entry["version"]),
-                    input_width=int(entry["input_width"]),
-                    input_height=int(entry["input_height"]),
-                    class_count=int(entry["class_count"]),
-                    head=str(entry.get("head", HEAD_RAW)),
-                )
-            except (KeyError, TypeError, ValueError) as error:
-                raise ValueError(f"invalid model entry {model_id!r}: {error}") from error
-        images = {
-            str(item["content_hash"]): str(item["path"])
-            for item in params.get("items") or []
-            if isinstance(item, dict) and "content_hash" in item and "path" in item
-        }
-        class_sets = {node.id: tuple(node.class_set or ()) for node in workflow.nodes}
-        return cls(models=models, images=images, class_sets=class_sets)
-
-
-def failure(message: str, node_id: str) -> WorkflowError:
-    """Build the error of a Detect node that cannot run.
-
-    Args:
-        message: What is wrong.
-        node_id: Node id.
-
-    Returns:
-        A ``BLOCK_FAILED`` error.
-    """
-    return WorkflowError(WorkflowErrorCode.BLOCK_FAILED, message, node_id=node_id)
+BLOCK_NAME = "Detect"
 
 
 class OnnxDetect(Detect):
     """The Detect block with its CPU executor."""
 
-    def __init__(self, runtime: DetectRuntime | None = None, sessions: SessionCache = SESSIONS) -> None:
+    def __init__(self, runtime: ModelRuntime | None = None, sessions: SessionCache = SESSIONS) -> None:
         """Create the executor.
 
         Args:
             runtime: Models, images and class sets of the run; empty by default.
             sessions: Session cache (the process cache by default).
         """
-        self._runtime = runtime or DetectRuntime()
+        self._runtime = runtime or ModelRuntime()
         self._sessions = sessions
-
-    def frame_image(self, image: ImageValue, node_id: str) -> Image.Image:
-        """Load the pixels of the input image.
-
-        Args:
-            image: A non-empty image value.
-            node_id: Node id, for errors.
-
-        Returns:
-            The RGB image.
-
-        Raises:
-            WorkflowError: ``BLOCK_FAILED`` for a transformed image or an unknown item.
-        """
-        assert image.image is not None
-        path = self._runtime.images.get(image.image.content_hash)
-        if not image.transform.is_identity or path is None:
-            raise failure("Detect can only read a whole stored image for now", node_id)
-        return load_oriented(path).convert("RGB")
-
-    def cut_frame(self, source: Image.Image, image: ImageValue, frame: SubImage, node_id: str) -> Image.Image:
-        """Cut one frame (tile, crop or the whole image) out of the image pixels.
-
-        Args:
-            source: RGB pixels of the input image.
-            image: The input image value.
-            frame: The frame to cut.
-            node_id: Node id, for errors.
-
-        Returns:
-            The RGB frame.
-
-        Raises:
-            WorkflowError: ``BLOCK_FAILED`` when the frame is not a whole-pixel window of the image.
-        """
-        window = frame_window(image, frame)
-        if window is None:
-            raise failure("Detect can only read a tile or crop cut from its image by whole pixels", node_id)
-        if window == (0, 0, source.width, source.height):
-            return source
-        return source.crop(window)
 
     def infer(
         self, model: ModelFile, frame: Image.Image, params: DetectParams, allowed: Sequence[int], node_id: str
@@ -265,7 +137,7 @@ class OnnxDetect(Detect):
         frames = detection_frames(inputs)
         if not frames:
             return {"detections": DetectionsValue()}
-        source = self.frame_image(image, context.node_id)
+        source = load_source(self._runtime, image, context.node_id, BLOCK_NAME)
         class_ids = self._runtime.class_sets.get(context.node_id, ())
         keep = frozenset(params.classes)
         allowed = [
@@ -275,7 +147,7 @@ class OnnxDetect(Detect):
         ]
         detections: list[Detection] = []
         for index, frame in enumerate(frames):
-            pixels = self.cut_frame(source, image, frame, context.node_id)
+            pixels = cut_frame(source, image, frame, context.node_id, BLOCK_NAME)
             detections.extend(
                 frame_detections(
                     self.infer(model, pixels, params, allowed, context.node_id),

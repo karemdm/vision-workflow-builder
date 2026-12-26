@@ -8,7 +8,7 @@ from typing import Any
 
 import pytest
 from PIL import Image
-from tests.fixtures.models.onnx_builder import detector_model
+from tests.fixtures.models.onnx_builder import classifier_model, detector_model
 from tests.fixtures.workers.photos import write_oriented_jpeg
 from tests.fixtures.workflow.blocks import (
     Counter,
@@ -26,6 +26,7 @@ from vision_workflow_builder.activities.launcher import write_input
 from vision_workflow_builder.activities.protocol import MessageType, WorkerMessage, parse_line
 from vision_workflow_builder.activities.settings import INPUT_FILE_NAME
 from vision_workflow_builder.workers import run_workflow
+from vision_workflow_builder.workers.blocks.classify import OnnxClassify
 from vision_workflow_builder.workers.blocks.detect import OnnxDetect
 from vision_workflow_builder.workers.emit import CANCEL_FILE_NAME, SPEC_FILE_NAME
 from vision_workflow_builder.workers.report_export import SUFFIXES
@@ -313,10 +314,11 @@ def test_invalid_workflow_is_reported(tmp_path: Path) -> None:
     assert code == 1 and messages[-1].payload["code"] == "workflow_unknown_block"
 
 
-def test_build_registry_runs_detect_with_its_executor() -> None:
-    """The production registry has the built-in blocks, Detect replaced by the ONNX executor."""
+def test_build_registry_runs_the_model_blocks_with_their_executors() -> None:
+    """The production registry has the built-in blocks, Detect and Classify replaced by ONNX executors."""
     registry = build_registry()
     assert isinstance(registry.get(BlockRef("detect", 1)), OnnxDetect)
+    assert isinstance(registry.get(BlockRef("classify", 1)), OnnxClassify)
     assert registry.find(BlockRef("image_input", 1)) is None
 
 
@@ -385,6 +387,62 @@ def test_slice_detect_stitch_gives_full_image_boxes(tmp_path: Path) -> None:
         pytest.approx([125, 37.5, 175, 62.5]),
     ]
     assert all(item["transform"] == [] for item in found)
+
+
+def test_detect_crop_classify_attach_output_cascade_runs_both_models(tmp_path: Path) -> None:
+    """Input -> Detect -> Crop -> Classify -> Attach labels -> Output runs both real models.
+
+    A second Classify on the whole image gives a whole-image row; both report rows name the node behind them.
+    """
+    workflow = Workflow(
+        nodes=(
+            node("in", "input@1"),
+            DETECT_NODE,
+            node("crop", "crop@1", {"pad_ratio": 0}),
+            node("cls", "classify@1", {"model_id": "c", "top_k": 2}, ("car", "truck", "bus")),
+            node("scene", "classify@1", {"model_id": "c"}, ("car", "truck", "bus")),
+            node("attach", "attach_labels@1", {"top_k": 2}),
+            node("out", "output@1"),
+        ),
+        edges=(
+            edge("e1", "in.image", "det.image"),
+            edge("e2", "in.image", "crop.image"),
+            edge("e3", "det.detections", "crop.detections"),
+            edge("e4", "in.image", "cls.image"),
+            edge("e5", "crop.crops", "cls.crops"),
+            edge("e6", "det.detections", "attach.detections"),
+            edge("e7", "cls.classifications", "attach.classifications"),
+            edge("e8", "in.image", "out.image"),
+            edge("e9", "attach.detections", "out.detections"),
+            edge("e10", "in.image", "scene.image"),
+            edge("e11", "scene.classifications", "out.classifications"),
+        ),
+    )
+    params = detect_params(tmp_path, workflow=workflow)
+    classifier = tmp_path / "classifier.onnx"
+    classifier.write_bytes(classifier_model([0.1, 0.3, 0.6]))
+    params["models"]["c"] = {
+        "path": str(classifier),
+        "version": "v2",
+        "input_width": 64,
+        "input_height": 64,
+        "class_count": 3,
+        "head": "class_scores",
+        "task": "classification",
+    }
+    params["model_versions"] = {"det": "v1", "cls": "v2", "scene": "v2"}
+    activity = tmp_path / "act"
+    code, messages = run_worker(activity, params, production=True)
+    assert code == 0 and result_of(messages)["done"] == 1
+    report = json.loads((activity / RESULTS_DIR / "item0.report.json").read_text(encoding="utf-8"))
+    rows = [
+        (r["source"], r["source_node"], r["class_id"], r["box"], [label["class_id"] for label in r["labels"]])
+        for r in report["regions"]
+    ]
+    assert rows == [
+        ("detections", "attach", "car", pytest.approx([50, 25, 150, 75]), ["bus", "truck"]),
+        ("classifications", "scene", "bus", [0.0, 0.0, 200.0, 100.0], []),
+    ]
 
 
 def test_malformed_model_entry_is_bad_input(tmp_path: Path) -> None:
