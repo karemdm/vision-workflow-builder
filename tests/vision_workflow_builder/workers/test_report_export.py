@@ -21,12 +21,15 @@ from tests.fixtures.workflow.blocks import (
 )
 
 from vision_workflow_builder.workers.report_export import (
+    CSV_COLUMNS,
     class_color,
     class_name,
+    csv_rows,
     draw_overlay,
     export_report,
     find_report,
     mask_image,
+    region_summary,
     report_csv,
 )
 from vision_workflow_builder.workflow.blocks import builtin_registry
@@ -269,3 +272,21 @@ def test_labels_are_a_json_cell_that_keeps_names_with_separators_apart() -> None
         {"class_name": "a:0.5;b", "score": 0.5},
         {"class_name": "=x", "score": 0.1235},
     ]
+
+
+def test_csv_rows_match_the_columns_and_are_the_lines_of_the_csv() -> None:
+    """Every row has one cell per column and ``report_csv`` is the header plus those rows."""
+    regions = [csv_region(class_name="=x"), csv_region(region_id="r2", mask={"counts": [3, 2, 1]})]
+    rows = csv_rows(regions)
+    assert all(len(row) == len(CSV_COLUMNS) for row in rows)
+    assert rows[0][CSV_COLUMNS.index("class_name")] == "'=x" and rows[1][-1] == 2
+    assert list(csv.reader(io.StringIO(report_csv(regions)))) == [
+        list(CSV_COLUMNS),
+        *[[str(cell) for cell in row] for row in rows],
+    ]
+
+
+def test_region_summary_counts_the_report_rows_per_class_and_is_empty_without_output() -> None:
+    """The cascade has one vehicle region; a workflow without an Output block has none."""
+    assert region_summary(run_cascade(cascade(False))) == (1, {"vehicle": 1})
+    assert region_summary(run_cascade(cascade(False, output=False))) == (0, {})

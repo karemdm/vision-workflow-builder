@@ -29,6 +29,7 @@ from vision_workflow_builder.workers import run_workflow
 from vision_workflow_builder.workers.blocks.detect import OnnxDetect
 from vision_workflow_builder.workers.emit import CANCEL_FILE_NAME, SPEC_FILE_NAME
 from vision_workflow_builder.workers.report_export import SUFFIXES
+from vision_workflow_builder.workers.results_index import INDEX_NAME
 from vision_workflow_builder.workers.run_workflow import RESULTS_DIR, build_registry, main, run, source_values
 from vision_workflow_builder.workflow.graph import Workflow
 from vision_workflow_builder.workflow.ports import ImageValue
@@ -131,6 +132,19 @@ def stored(activity_dir: Path, item_id: str) -> dict[str, Any]:
     return decoded
 
 
+def index_lines(activity_dir: Path) -> list[dict[str, Any]]:
+    """Read the lines of ``results/index.jsonl`` as written (no de-duplication).
+
+    Args:
+        activity_dir: Activity folder.
+
+    Returns:
+        The decoded lines in file order.
+    """
+    text = (activity_dir / RESULTS_DIR / INDEX_NAME).read_text(encoding="utf-8")
+    return [json.loads(line) for line in text.splitlines()]
+
+
 def item_logs(messages: list[WorkerMessage]) -> list[dict[str, Any]]:
     """Return the per-item summaries carried by ``item`` messages.
 
@@ -198,9 +212,11 @@ def test_cancel_then_resume_skips_finished_items(tmp_path: Path, monkeypatch: py
         "item0",
         "item1",
     ]
+    assert [line["item_id"] for line in index_lines(activity)] == ["item0", "item1"]
     monkeypatch.undo()
     code, messages = run_worker(activity, params, registry)
     assert code == 0 and counter.runs == 5
+    assert [line["item_id"] for line in index_lines(activity)] == [f"item{index}" for index in range(5)]
     assert result_of(messages)["resumed"] == 2 and result_of(messages)["done"] == 5
     assert [entry["item_id"] for entry in item_logs(messages)] == ["item2", "item3", "item4"]
 
@@ -249,7 +265,15 @@ def test_failed_items_are_reported_and_retried(tmp_path: Path) -> None:
     assert result_of(messages)["failed"] == 2
     assert stored(activity, "item0")["error"]["code"] == "workflow_invalid_block_output"
     assert stored(activity, "item1")["error"]["code"] == "unreadable_image"
+    assert [(line["item_id"], line["status"], line["error_code"]) for line in index_lines(activity)] == [
+        ("item0", "failed", "workflow_invalid_block_output"),
+        ("item1", "failed", "unreadable_image"),
+    ]
     _, messages = run_worker(activity, make_params(passthrough_workflow(), make_items(tmp_path / "i", 2)))
+    assert [(line["item_id"], line["status"]) for line in index_lines(activity)] == [
+        ("item0", "done"),
+        ("item1", "done"),
+    ]
     assert result_of(messages) | {"workflow_hash": ""} == {
         "results": RESULTS_DIR,
         "workflow_hash": "",
@@ -428,6 +452,12 @@ def test_output_block_files_are_written_next_to_each_item_result(tmp_path: Path)
         with Image.open(activity / RESULTS_DIR / names["overlay"]) as overlay:
             assert overlay.size == (64, 48)
         assert (activity / RESULTS_DIR / names["csv"]).read_text(encoding="utf-8-sig").count("\n") == 2
+    assert [
+        (line["item_id"], line["region_count"], line["class_counts"]) for line in index_lines(activity)
+    ] == [
+        ("item0", 1, {"car": 1}),
+        ("item1", 1, {"car": 1}),
+    ]
 
 
 def test_input_file_replaces_the_params_in_the_spec(tmp_path: Path) -> None:

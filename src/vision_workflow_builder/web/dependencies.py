@@ -1,5 +1,7 @@
 """FastAPI dependencies that read shared objects from the application state."""
 
+from pathlib import Path
+
 from fastapi import Request
 
 from vision_workflow_builder.activities.runner import ActivityRunner
@@ -142,3 +144,18 @@ def get_blob_store(request: Request) -> BlobStore:
     if blobs is None:  # pragma: no cover - the runtime opens the store with the database
         raise AppError(SERVICE_UNAVAILABLE, {"service": "blobs"}, "The blob store is not open")
     return blobs
+
+
+def get_activities_dir(request: Request) -> Path:
+    """Return the parent folder of the activity folders (the stored results of runs).
+
+    Args:
+        request: Current request.
+
+    Returns:
+        ``<workspace>/activities``.
+
+    Raises:
+        AppError: With ``service_unavailable`` when the app runs without activities.
+    """
+    return get_runtime(request).activities_dir

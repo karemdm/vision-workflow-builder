@@ -54,6 +54,7 @@ from vision_workflow_builder.workers.emit import (
 )
 from vision_workflow_builder.workers.oriented_image import oriented_size
 from vision_workflow_builder.workers.report_export import export_report
+from vision_workflow_builder.workers.results_index import append_entry, compact_index, entry_from_files
 from vision_workflow_builder.workflow.blocks import builtin_registry
 from vision_workflow_builder.workflow.blocks.detect import Detect
 from vision_workflow_builder.workflow.classes import ClassCatalog, ProjectClass
@@ -364,6 +365,37 @@ def is_finished(activity_dir: Path, item_id: str, digest: str) -> bool:
     )
 
 
+def read_finished(activity_dir: Path, item_id: str) -> dict[str, Any]:
+    """Read the stored result document of an item.
+
+    Args:
+        activity_dir: Activity folder.
+        item_id: Item id.
+
+    Returns:
+        The decoded document (the caller checked that it exists with :func:`is_finished`).
+    """
+    document: dict[str, Any] = json.loads(result_path(activity_dir, item_id).read_text(encoding="utf-8"))
+    return document
+
+
+def compact_run_index(activity_dir: Path, items: Sequence[Mapping[str, str]], digest: str) -> None:
+    """Rewrite ``results/index.jsonl`` for the items that keep their result before a run (re)starts.
+
+    Args:
+        activity_dir: Activity folder.
+        items: Items of the run, in order.
+        digest: Hash of the workflow being run.
+    """
+    results_dir = activity_dir / RESULTS_DIR
+    compact_index(
+        results_dir,
+        [item["item_id"] for item in items],
+        lambda item_id: is_finished(activity_dir, item_id, digest),
+        lambda item_id: entry_from_files(results_dir, read_finished(activity_dir, item_id)),
+    )
+
+
 def run_item(
     activity_dir: Path,
     run_id: str,
@@ -457,6 +489,7 @@ def run_items(
     versions = {str(key): str(value) for key, value in (params.get("model_versions") or {}).items()}
     digest, run_id = workflow_hash(workflow), emitter.activity_id
     counts = {"items": len(items), "done": 0, "failed": 0, "resumed": 0}
+    compact_run_index(activity_dir, items, digest)
     for position, item in enumerate(items):
         if cancel_requested(activity_dir):
             return None
@@ -468,6 +501,7 @@ def run_items(
                 activity_dir, run_id, digest, workflow, registry, catalog, sources, item, versions
             )
             write_item_result(activity_dir, document)
+            append_entry(activity_dir / RESULTS_DIR, entry_from_files(activity_dir / RESULTS_DIR, document))
             counts[document["status"]] += 1
             summary = {key: document[key] for key in ("item_id", "status", "seconds", "trace", "error")}
             emitter.item(summary)

@@ -199,6 +199,45 @@ def labels_cell(labels: Sequence[Mapping[str, Any]]) -> str:
     )
 
 
+def csv_rows(regions: Sequence[Mapping[str, Any]]) -> list[list[str | float]]:
+    """Build the CSV rows of the regions, with every text cell defused against formulas.
+
+    Args:
+        regions: Rows with class names (see :func:`named_regions`).
+
+    Returns:
+        One list per region, in the order of ``CSV_COLUMNS``: ``labels`` is a JSON array of
+        ``{"class_name", "score"}`` (see :func:`labels_cell`), ``source_node``/``source_block`` name the
+        producing node (empty when unknown) and ``mask_area`` the foreground pixels (empty without a
+        mask). Text cells that start with ``= + - @``, a tab or a carriage return are prefixed with ``'``
+        (see :func:`safe_cell`).
+    """
+    rows: list[list[str | float]] = []
+    for region in regions:
+        x0, y0, x1, y1 = region["box"]
+        mask = region.get("mask")
+        area = "" if mask is None else sum(mask["counts"][1::2])
+        track = "" if region.get("track_id") is None else region["track_id"]
+        values = (
+            region["region_id"],
+            region["source"],
+            region.get("source_node") or "",
+            region.get("source_block") or "",
+            region["class_id"],
+            region["class_name"],
+            f"{region['score']:.4f}",
+            x0,
+            y0,
+            x1,
+            y1,
+            track,
+            labels_cell(region["labels"]),
+            area,
+        )
+        rows.append([safe_cell(value) for value in values])
+    return rows
+
+
 def report_csv(regions: Sequence[Mapping[str, Any]]) -> str:
     """Build the CSV of the regions.
 
@@ -206,43 +245,32 @@ def report_csv(regions: Sequence[Mapping[str, Any]]) -> str:
         regions: Rows with class names (see :func:`named_regions`).
 
     Returns:
-        CSV text with a header and one line per region; ``labels`` is a JSON array of
-        ``{"class_name", "score"}`` (see :func:`labels_cell`), ``source_node``/``source_block`` name the
-        producing node (empty when unknown) and ``mask_area`` the foreground pixels (empty without a
-        mask). Text cells that start with ``= + - @``, a tab or a carriage return are prefixed with ``'``
-        (see :func:`safe_cell`), so a spreadsheet never runs them as a formula.
+        CSV text with a header and one line per region (see :func:`csv_rows` for the cells).
     """
     out = io.StringIO()
     writer = csv.writer(out, lineterminator="\n")
     writer.writerow(CSV_COLUMNS)
-    for region in regions:
-        x0, y0, x1, y1 = region["box"]
-        mask = region.get("mask")
-        labels = labels_cell(region["labels"])
-        area = "" if mask is None else sum(mask["counts"][1::2])
-        track = "" if region.get("track_id") is None else region["track_id"]
-        writer.writerow(
-            [
-                safe_cell(value)
-                for value in (
-                    region["region_id"],
-                    region["source"],
-                    region.get("source_node") or "",
-                    region.get("source_block") or "",
-                    region["class_id"],
-                    region["class_name"],
-                    f"{region['score']:.4f}",
-                    x0,
-                    y0,
-                    x1,
-                    y1,
-                    track,
-                    labels,
-                    area,
-                )
-            ]
-        )
+    writer.writerows(csv_rows(regions))
     return out.getvalue()
+
+
+def region_summary(result: ExecutionResult) -> tuple[int, dict[str, int]]:
+    """Count the regions of the report of one run, in total and per class.
+
+    Args:
+        result: Execution result.
+
+    Returns:
+        The number of regions and the number per class id; ``(0, {})`` without an Output block.
+    """
+    found = find_report(result)
+    if found is None:
+        return 0, {}
+    per_class: dict[str, int] = {}
+    for row in found[1].rows:
+        class_id = str(row["class_id"])
+        per_class[class_id] = per_class.get(class_id, 0) + 1
+    return len(found[1].rows), per_class
 
 
 def class_color(class_id: str) -> tuple[int, int, int]:
