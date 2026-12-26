@@ -75,6 +75,7 @@ OVERRIDES: dict[str, MetadataOverride] = {
     "condition": MetadataOverride(icon="split"),
     "output": MetadataOverride(icon="file-output"),
     "detect": MetadataOverride(icon="scan-search", device=BlockDevice.CPU),
+    "classify": MetadataOverride(icon="tag", device=BlockDevice.CPU),
 }
 """Overrides keyed by block type name."""
 

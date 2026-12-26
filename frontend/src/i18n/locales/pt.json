@@ -794,6 +794,7 @@
         "classesRequired": "Escolha pelo menos uma classe.",
         "noModel": "Escolha um modelo.",
         "missingModel": "Este modelo não está mais em Modelos. Escolha outro.",
+        "wrongTask": "Este modelo não é do tipo certo para este bloco. Escolha outro.",
         "notInSet": "Não está mais nas classes deste bloco.",
         "notUpstream": "Os blocos antes deste nunca encontram {class}.",
         "emptyClassSet": "Adicione pelo menos uma classe a este bloco.",
@@ -804,7 +805,7 @@
       "model": {
         "label": "Modelo",
         "choose": "Escolha um modelo…",
-        "empty": "Nenhum modelo ainda. Importe um modelo de detecção ONNX para usar este bloco.",
+        "empty": "Nenhum modelo ainda. Importe um modelo ONNX para usar este bloco.",
         "openModels": "Abrir Modelos",
         "openInModels": "Abrir em Modelos",
         "missing": "Modelo ausente ({id})",
@@ -902,6 +903,24 @@
         "max_detections": {
           "label": "Máximo de detecções por imagem",
           "help": "Mantém só as melhores em cada imagem ou parte."
+        }
+      },
+      "classify": {
+        "model_id": {
+          "label": "Modelo",
+          "help": "O modelo de classificação ONNX que este bloco roda."
+        },
+        "class_set": {
+          "label": "Classes deste bloco",
+          "help": "A ordem precisa seguir a do modelo: a primeira classe do modelo vira a primeira daqui."
+        },
+        "top_k": {
+          "label": "Classes por imagem ou crop",
+          "help": "Quantas das melhores classes ficam para cada imagem ou crop."
+        },
+        "min_score": {
+          "label": "Score mínimo",
+          "help": "Classes abaixo deste score são descartadas."
         }
       },
       "slice": {
@@ -1171,6 +1190,7 @@
       "workflow_kind_mismatch": "{block}: “{port}” recebe um tipo de dado errado.",
       "workflow_missing_model_version": "{block}: escolha um modelo.",
       "workflow_model_not_found": "{block}: o modelo não está mais em Modelos.",
+      "workflow_model_task_mismatch": "{block}: o modelo não é do tipo certo para este bloco.",
       "workflow_required_input_missing": "{block}: a entrada “{port}” não está conectada.",
       "workflow_unknown_block": "{block}: este bloco não está instalado.",
       "workflow_unknown_class": "{block}: usa uma classe que não está no projeto.",
@@ -1260,6 +1280,10 @@
       "detect": {
         "name": "Detectar",
         "help": "Encontra objetos com um modelo de detecção ONNX importado e devolve as caixas e as classes."
+      },
+      "classify": {
+        "name": "Classificar",
+        "help": "Dá a cada imagem, ou a cada crop, as suas melhores classes com um modelo de classificação ONNX importado."
       }
     },
     "quickAdd": {

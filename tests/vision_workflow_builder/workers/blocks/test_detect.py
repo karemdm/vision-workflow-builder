@@ -8,14 +8,13 @@ import pytest
 from PIL import Image
 from tests.fixtures.models.onnx_builder import detector_model, end_to_end_model
 from tests.fixtures.workers.photos import write_oriented_jpeg
-from tests.fixtures.workflow.blocks import node
 
-from vision_workflow_builder.workers.blocks.detect import FLOAT16_INPUT, DetectRuntime, ModelFile, OnnxDetect
+from vision_workflow_builder.workers.blocks.detect import FLOAT16_INPUT, OnnxDetect
+from vision_workflow_builder.workers.blocks.model_runtime import ModelFile, ModelRuntime
 from vision_workflow_builder.workers.blocks.onnx_sessions import SessionCache
 from vision_workflow_builder.workflow.blocks.crop import Crop
 from vision_workflow_builder.workflow.errors import WorkflowError, WorkflowErrorCode
 from vision_workflow_builder.workflow.geometry import Box, TransformChain, crop_step
-from vision_workflow_builder.workflow.graph import Workflow
 from vision_workflow_builder.workflow.ports import (
     Detection,
     DetectionsValue,
@@ -72,7 +71,7 @@ def make_block(
     """
     image = tmp_path / "image.png"
     Image.new("RGB", (200, 100), (40, 80, 120)).save(image)
-    runtime = DetectRuntime(
+    runtime = ModelRuntime(
         models={"m": model or write_model(tmp_path)},
         images={IMAGE_HASH: str(image)},
         class_sets={"det": class_set},
@@ -191,7 +190,6 @@ def test_the_image_is_read_with_its_exif_orientation(tmp_path: Path) -> None:
     block = make_block(tmp_path)
     write_oriented_jpeg(tmp_path / "image.png", (200, 100), 6)
     oriented = ImageValue(image=ImageRef(content_hash=IMAGE_HASH, width=100, height=200))
-    assert block.frame_image(oriented, "det").size == (100, 200)
     out = run_block(block, oriented, score_threshold=0.85)
     assert out.items[0].box.as_tuple() == pytest.approx((0, 75, 100, 125))
 
@@ -304,31 +302,6 @@ def test_float16_models_get_a_float16_tensor(tmp_path: Path) -> None:
     model = ModelFile("unused.onnx", "f" * 64, 64, 64, 2)
     out = run_block(make_block(tmp_path, model, SessionCache(lambda path: session)))
     assert out.items == () and session.dtypes == [np.dtype(np.float16)]
-
-
-def test_runtime_from_worker_params() -> None:
-    """Models, item images and ordered class sets are read; a malformed model entry is refused."""
-    workflow = Workflow(nodes=(node("det", "detect@1", {"model_id": "m"}, ("car", "bus")),), edges=())
-    entry = {"path": "m.onnx", "version": "v", "input_width": 640, "input_height": "480", "class_count": 2}
-    params = {
-        "models": {"m": entry},
-        "items": [{"item_id": "a", "content_hash": "h", "path": "a.png"}, {"item_id": "b"}, "x"],
-    }
-    runtime = DetectRuntime.from_params(params, workflow)
-    assert runtime.models == {"m": ModelFile("m.onnx", "v", 640, 480, 2)}
-    assert (
-        DetectRuntime.from_params({"models": {"m": entry | {"head": "end_to_end"}}}, workflow)
-        .models["m"]
-        .head
-        == "end_to_end"
-    )
-    assert runtime.images == {"h": "a.png"} and runtime.class_sets == {"det": ("car", "bus")}
-    skipped = Workflow(nodes=(node("det", "detect@1", {"model_id": "m"}, ("car", None)),), edges=())
-    assert DetectRuntime.from_params(params, skipped).class_sets == {"det": ("car", None)}
-    assert DetectRuntime.from_params({}, Workflow(nodes=(), edges=())) == DetectRuntime()
-    for broken in ({"path": "m.onnx"}, entry | {"class_count": "two"}, None):
-        with pytest.raises(ValueError, match="invalid model entry 'm'"):
-            DetectRuntime.from_params({"models": {"m": broken}}, workflow)
 
 
 END_TO_END_ROWS = [

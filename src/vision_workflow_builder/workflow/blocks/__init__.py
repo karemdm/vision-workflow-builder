@@ -2,6 +2,7 @@
 
 from vision_workflow_builder.workflow.blocks.attach_labels import AttachLabels
 from vision_workflow_builder.workflow.blocks.class_filter import ClassFilter
+from vision_workflow_builder.workflow.blocks.classify import Classify
 from vision_workflow_builder.workflow.blocks.condition import Condition
 from vision_workflow_builder.workflow.blocks.crop import Crop
 from vision_workflow_builder.workflow.blocks.detect import Detect
@@ -16,6 +17,7 @@ from vision_workflow_builder.workflow.registry import BlockRegistry
 __all__ = [
     "AttachLabels",
     "ClassFilter",
+    "Classify",
     "Condition",
     "Crop",
     "Detect",
@@ -50,4 +52,5 @@ def builtin_registry() -> BlockRegistry:
         ]
     )
     registry.register(Detect())
+    registry.register(Classify())
     return registry

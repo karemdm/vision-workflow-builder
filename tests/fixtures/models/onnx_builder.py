@@ -1,10 +1,11 @@
-"""Build tiny synthetic ONNX detection models in tests, without the onnx package and without weights.
+"""Build tiny synthetic ONNX detection and classification models in tests, without onnx and without weights.
 
 The file is a protobuf ``ModelProto`` written by hand (field numbers from onnx.proto, onnx/onnx,
 Apache-2.0). The graph ignores the pixels: ``output0 = ReduceMean(images) * 0 + predictions``, so the
 model always returns the fixed head ``predictions``: a raw YOLO head ``[1, 4 + classes, anchors]`` (boxes as
 centre, width and height in input pixels, then one score per class), or an end-to-end head ``[1, N, 6]``
-(rows ``x1, y1, x2, y2, score, class``, NMS already applied). Opset 13 keeps
+(rows ``x1, y1, x2, y2, score, class``, NMS already applied), or classifier scores ``[1, classes]``.
+Opset 13 keeps
 ``axes`` of ReduceMean an attribute.
 """
 
@@ -250,3 +251,16 @@ def end_to_end_model(rows: Sequence[Sequence[float]], **options: Any) -> bytes:
     return predictions_model(
         [1, len(rows), END_TO_END_VALUES], [float(v) for row in rows for v in row], **options
     )
+
+
+def classifier_model(scores: Sequence[float], **options: Any) -> bytes:
+    """Build a classifier that always returns the given class scores.
+
+    Args:
+        scores: One score (logit or probability) per class.
+        **options: Options of ``predictions_model``; the output shape is ``[1, classes]``.
+
+    Returns:
+        The ``.onnx`` bytes.
+    """
+    return predictions_model([1, len(scores)], [float(score) for score in scores], **options)

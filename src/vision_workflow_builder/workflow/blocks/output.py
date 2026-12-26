@@ -1,7 +1,8 @@
 """Output block: the final report of a run, every region on the full original image.
 
 Design 02 section 3 (Output / Report). The block collects the regions of its ``detections`` and
-``instances`` inputs (typically Attach labels and a segmenter) and builds a ``report`` value:
+``instances`` inputs (typically Attach labels and a segmenter) and the whole-image classifications of
+its ``classifications`` input (Classify without crops), and builds a ``report`` value:
 
 * ``rows``: one JSON object per region, in original-image coordinates: ``region_id``, ``source``
   (the input port the region came from), ``source_node`` and ``source_block`` (the node that
@@ -9,7 +10,11 @@ Design 02 section 3 (Output / Report). The block collects the regions of its ``d
   ``[x0, y0, x1, y1]`` clipped to the image, ``track_id``, ``labels`` (second-stage classes
   ``{class_id, score}``) and ``mask`` (``{width, height, counts}``, RLE over the whole original
   image, ``null`` without a mask). Masks are re-projected through the geometry transforms
-  (``workflow/masks.py``).
+  (``workflow/masks.py``). A whole-image classification is one row with ``source``
+  ``classifications``, the whole image as ``box``, its best class as ``class_id`` and ``score``, the
+  other kept classes as ``labels`` and an id from namespace ``image``; an empty one adds no row.
+  Classifications of regions (Classify after Crop) add no row of their own: Attach labels writes them
+  onto their regions.
 * ``image``: the full original image the rows refer to.
 * ``skipped``: ``{input, gate}`` for every input that arrived as the empty value of a gate-skipped
   branch ("skipped by <gate>"), never an error (docs/design/02-workflow-engine.md section 5).
@@ -25,8 +30,10 @@ from collections.abc import Mapping, Sequence
 from pydantic import BaseModel, ConfigDict, JsonValue
 
 from vision_workflow_builder.workflow.blocks.region_ids import AUTO_NAMESPACE, assign_region_ids
+from vision_workflow_builder.workflow.geometry import Box
 from vision_workflow_builder.workflow.masks import reproject_mask
 from vision_workflow_builder.workflow.ports import (
+    ClassificationsValue,
     Detection,
     DetectionsValue,
     ImageRef,
@@ -49,8 +56,10 @@ from vision_workflow_builder.workflow.spec import (
     SkipPolicy,
 )
 
-REGION_INPUTS = ("detections", "instances")
-"""Input ports that carry regions, in the order their rows are listed."""
+REGION_INPUTS = ("detections", "instances", "classifications")
+"""Input ports that give rows, in the order their rows are listed."""
+IMAGE_NAMESPACE = "image"
+"""Namespace of the region ids of whole-image classification rows."""
 
 
 class OutputParams(BaseModel):
@@ -163,6 +172,42 @@ def collect_rows(
     return tuple(row for row in rows if row is not None)
 
 
+def image_rows(
+    classifications: ClassificationsValue, size: tuple[int, int], origins: Sequence[InputOrigin] = ()
+) -> tuple[dict[str, JsonValue], ...]:
+    """Build the rows of the whole-image classifications.
+
+    Args:
+        classifications: Classifications input.
+        size: Original image ``(width, height)``.
+        origins: Per-edge origins of the inputs, to name the node behind each classification.
+
+    Returns:
+        One row per non-empty classification without a region, in input order.
+    """
+    producers = item_producers(origins, "classifications", len(classifications.items))
+    kept = [
+        (item, who)
+        for item, who in zip(classifications.items, producers, strict=True)
+        if item.region_id is None and item.top_k
+    ]
+    whole = Box(0.0, 0.0, float(size[0]), float(size[1]))
+    regions = assign_region_ids(
+        tuple(
+            Detection(
+                box=whole, class_id=item.top_k[0].class_id, score=item.top_k[0].score, labels=item.top_k[1:]
+            )
+            for item, _ in kept
+        ),
+        IMAGE_NAMESPACE,
+    )
+    rows = (
+        region_row(region, "classifications", None, size, who)
+        for region, (_, who) in zip(regions, kept, strict=True)
+    )
+    return tuple(row for row in rows if row is not None)
+
+
 class Output(BlockType[OutputParams]):
     """Collects the final regions on the full image into a report."""
 
@@ -174,6 +219,7 @@ class Output(BlockType[OutputParams]):
             PortSpec("image", PortKind.IMAGE),
             PortSpec("detections", PortKind.DETECTIONS, required=False, multiple=True),
             PortSpec("instances", PortKind.INSTANCES, required=False, multiple=True),
+            PortSpec("classifications", PortKind.CLASSIFICATIONS, required=False, multiple=True),
         ),
         outputs=(PortSpec("report", PortKind.REPORT),),
         skip_policy=SkipPolicy.RUN,
@@ -186,7 +232,8 @@ class Output(BlockType[OutputParams]):
         """Build the report.
 
         Args:
-            inputs: The ``image`` input and the connected ``detections`` and ``instances`` inputs.
+            inputs: The ``image`` input and the connected ``detections``, ``instances`` and
+                ``classifications`` inputs.
             params: Validated parameters.
             context: Node id and the classes around it.
 
@@ -207,7 +254,10 @@ class Output(BlockType[OutputParams]):
         detections, instances = found.get("detections"), found.get("instances")
         assert detections is None or isinstance(detections, DetectionsValue)
         assert instances is None or isinstance(instances, InstancesValue)
-        rows = collect_rows(
-            detections, instances, (ref.width, ref.height), params.include_masks, context.input_origins
-        )
+        size = (ref.width, ref.height)
+        rows = collect_rows(detections, instances, size, params.include_masks, context.input_origins)
+        classifications = found.get("classifications")
+        assert classifications is None or isinstance(classifications, ClassificationsValue)
+        if classifications is not None:
+            rows += image_rows(classifications, size, context.input_origins)
         return {"report": ReportValue(rows=rows, image=ref, skipped=skipped)}

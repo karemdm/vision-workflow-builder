@@ -1,15 +1,19 @@
 """Tests for vision_workflow_builder.core.model_heads."""
 
 from vision_workflow_builder.core import model_heads
-from vision_workflow_builder.core.model_heads import HEAD_END_TO_END, HEAD_RAW, MODEL_HEADS
-from vision_workflow_builder.workers.blocks import yolo
+from vision_workflow_builder.core.model_heads import DETECTION_HEADS, MODEL_HEADS, MODEL_TASKS
+from vision_workflow_builder.workers.blocks import classify, model_runtime, yolo
 
 
-def test_head_kinds_are_listed_once_with_raw_first() -> None:
-    """The table, the inspection and the worker share exactly these two spellings."""
-    assert MODEL_HEADS == (HEAD_RAW, HEAD_END_TO_END) == ("raw", "end_to_end")
+def test_tasks_and_heads_are_listed_once_with_raw_first() -> None:
+    """The table, the inspection and the workers share exactly these spellings."""
+    assert MODEL_TASKS == ("detection", "classification")
+    assert MODEL_HEADS == ("raw", "end_to_end", "class_scores")
+    assert MODEL_HEADS[:2] == DETECTION_HEADS
 
 
-def test_the_worker_spells_the_heads_like_the_registry() -> None:
-    """Workers cannot import ``core``, so ``yolo.py`` repeats the two spellings."""
+def test_the_workers_spell_tasks_and_heads_like_the_registry() -> None:
+    """Workers cannot import ``core``, so they repeat the spellings they use."""
     assert (yolo.HEAD_RAW, yolo.HEAD_END_TO_END) == (model_heads.HEAD_RAW, model_heads.HEAD_END_TO_END)
+    assert model_runtime.TASK_DETECTION == model_heads.TASK_DETECTION
+    assert classify.TASK_CLASSIFICATION == model_heads.TASK_CLASSIFICATION

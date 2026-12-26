@@ -1,0 +1,1 @@
+A Classify block gives each image, or each crop from Detect and Crop, its best classes with an imported ONNX classification model; classification models can now be imported, whole-image classes appear as report rows, and a model block refuses a model of the wrong kind.

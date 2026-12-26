@@ -1,4 +1,4 @@
-"""Check that an ONNX header describes a detector the Detect block can run, and read its facts.
+"""Check that an ONNX header describes a model the Detect or Classify block can run, and read its facts.
 
 Supported: one image input ``[batch, 3, height, width]`` (float32 or float16) and either a YOLO-style
 raw output ``[batch, 4 + classes, anchors]`` (or its transpose), boxes as centre, width and height in
@@ -9,7 +9,14 @@ shape is always read as end-to-end (a raw head has thousands of anchors). The in
 the fixed input dimensions, else from the Ultralytics ``imgsz`` metadata. Class names come from the
 Ultralytics ``names`` metadata (a Python dict literal such as ``{0: 'person', 1: 'car'}``, read with
 ``ast.literal_eval``), else from the names given at import; when both exist they must agree.
-A ``task`` metadata entry other than ``detect`` is refused.
+A ``task`` metadata entry other than ``detect`` or ``classify`` is refused.
+
+Classifiers (task ``classification``, head ``class_scores``): the same image input and one output
+``[batch, classes]``, one score per class (logits or probabilities). A model is a classifier when its
+Ultralytics ``task`` metadata is ``classify``, or, without a ``task`` entry, when its first output has
+rank 2, a batch dimension of 1 (or not fixed) and either no fixed class dimension or exactly as many as
+the class names. Any other rank-2 output keeps the detector rules (an ``[N, 6]`` output is then an
+end-to-end head without a batch dimension and is refused).
 
 Reading the Ultralytics metadata (``names``, ``imgsz``, ``task``) is adapted from
 ``ultralytics_metadata`` in karemdm/activelabel (Apache-2.0), ``training/workers/own_model.py``.
@@ -19,11 +26,19 @@ import ast
 from collections.abc import Sequence
 from dataclasses import dataclass
 
-from vision_workflow_builder.core.model_heads import HEAD_END_TO_END, HEAD_RAW
+from vision_workflow_builder.core.model_heads import (
+    HEAD_CLASS_SCORES,
+    HEAD_END_TO_END,
+    HEAD_RAW,
+    TASK_CLASSIFICATION,
+    TASK_DETECTION,
+)
 from vision_workflow_builder.models.errors import ModelError, ModelErrorCode
 from vision_workflow_builder.models.onnx_header import Dimension, OnnxHeader
 
 DETECT_TASK = "detect"
+CLASSIFY_TASK = "classify"
+CLASSIFIER_OUTPUT_RANK = 2
 BOX_VALUES = 4
 IMAGE_CHANNELS = 3
 INPUT_RANK = 4
@@ -37,24 +52,26 @@ MAX_INPUT_SIDE = 8192
 
 
 @dataclass(frozen=True)
-class DetectorFacts:
-    """What the registry stores about a detector.
+class ModelFacts:
+    """What the registry stores about a model.
 
     Attributes:
         input_width: Width of the network input in pixels.
         input_height: Height of the network input in pixels.
         class_names: Class names in model index order.
-        head: ``raw`` or ``end_to_end`` (see ``core/model_heads.py``).
+        head: ``raw``, ``end_to_end`` or ``class_scores`` (see ``core/model_heads.py``).
+        task: ``detection`` or ``classification``.
     """
 
     input_width: int
     input_height: int
     class_names: tuple[str, ...]
     head: str = HEAD_RAW
+    task: str = TASK_DETECTION
 
 
 def invalid(detail: str, **params: object) -> ModelError:
-    """Build the error of a model the Detect block cannot run.
+    """Build the error of a model no block can run.
 
     Args:
         detail: What is wrong.
@@ -101,7 +118,7 @@ def clean_class_names(names: Sequence[object]) -> tuple[str, ...]:
     if not 1 <= len(cleaned) <= MAX_CLASSES:
         raise ModelError(
             ModelErrorCode.VALIDATION,
-            f"a detector needs between 1 and {MAX_CLASSES} classes",
+            f"a model needs between 1 and {MAX_CLASSES} classes",
             {"field": "class_names"},
         )
     if any(not name or len(name) > MAX_CLASS_NAME_LENGTH for name in cleaned):
@@ -195,7 +212,7 @@ def input_size(header: OnnxHeader) -> tuple[int, int]:
         ModelError: ``model_invalid`` for a model without exactly one image input or with an unknown size.
     """
     if len(header.inputs) != 1:
-        raise invalid(f"a detector has one input, this model has {len(header.inputs)}")
+        raise invalid(f"a model has one image input, this model has {len(header.inputs)}")
     tensor = header.inputs[0]
     if tensor.elem_type not in (FLOAT32, FLOAT16) or tensor.dims is None or len(tensor.dims) != INPUT_RANK:
         raise invalid("the model input is not a float image tensor [batch, 3, height, width]")
@@ -269,30 +286,82 @@ def check_output(header: OnnxHeader, class_count: int) -> str:
     return HEAD_RAW
 
 
-def inspect_detector(header: OnnxHeader, class_names: Sequence[str] | None) -> DetectorFacts:
-    """Check a model and read what a Detect block needs.
+def is_classifier(header: OnnxHeader, class_count: int) -> bool:
+    """Tell whether a model is a classifier (see the module docstring).
+
+    Args:
+        header: Model header.
+        class_count: Number of class names.
+
+    Returns:
+        ``True`` for task ``classify``, or no task and a ``[1, classes]`` first output.
+    """
+    task = header.metadata.get("task")
+    if task is not None:
+        return task == CLASSIFY_TASK
+    dims = header.outputs[0].dims if header.outputs else None
+    if dims is None or len(dims) != CLASSIFIER_OUTPUT_RANK:
+        return False
+    batch, classes = fixed(dims[0]), fixed(dims[1])
+    return batch in (None, 1) and classes in (None, class_count)
+
+
+def check_classifier_output(header: OnnxHeader, class_count: int) -> str:
+    """Check that the first output can hold one score per class.
+
+    Args:
+        header: Model header.
+        class_count: Number of classes.
+
+    Returns:
+        ``class_scores``.
+
+    Raises:
+        ModelError: ``model_invalid`` when there is no output, its rank is not 2 or its fixed class
+            dimension differs from the class count.
+    """
+    if not header.outputs:
+        raise invalid("the model has no output")
+    dims = header.outputs[0].dims
+    if dims is None:
+        return HEAD_CLASS_SCORES
+    if len(dims) != CLASSIFIER_OUTPUT_RANK:
+        raise invalid(f"the model output has rank {len(dims)}, a classifier output is [batch, classes]")
+    classes = fixed(dims[1])
+    if classes is not None and classes != class_count:
+        raise invalid(
+            f"the model output {list(dims)} does not hold {class_count} class scores", classes=class_count
+        )
+    return HEAD_CLASS_SCORES
+
+
+def inspect_model(header: OnnxHeader, class_names: Sequence[str] | None) -> ModelFacts:
+    """Check a model and read what the Detect or Classify block needs.
 
     Args:
         header: Model header.
         class_names: Names given at import, if any.
 
     Returns:
-        Input size, class names and head kind.
+        Input size, class names, head kind and task.
 
     Raises:
-        ModelError: With a ``model_*`` code (or ``validation_error`` for the names) when the model cannot
-            be used by the Detect block.
+        ModelError: With a ``model_*`` code (or ``validation_error`` for the names) when no block can
+            run the model.
     """
     if header.external_data:
         raise invalid("models with weights in separate files are not supported; export one file")
     task = header.metadata.get("task")
-    if task is not None and task != DETECT_TASK:
+    if task is not None and task not in (DETECT_TASK, CLASSIFY_TASK):
         raise ModelError(
             ModelErrorCode.MODEL_TASK_UNSUPPORTED,
-            f"the model task is {task!r}; only detection models can be imported",
+            f"the model task is {task!r}; only detection and classification models can be imported",
             {"task": task},
         )
     width, height = input_size(header)
     names = choose_class_names(header, class_names)
+    if is_classifier(header, len(names)):
+        head = check_classifier_output(header, len(names))
+        return ModelFacts(width, height, names, head, TASK_CLASSIFICATION)
     head = check_output(header, len(names))
-    return DetectorFacts(input_width=width, input_height=height, class_names=names, head=head)
+    return ModelFacts(input_width=width, input_height=height, class_names=names, head=head)

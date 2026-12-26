@@ -1,6 +1,7 @@
 """Import, list and resolve models: the model registry of the workspace.
 
-An import reads a local ``.onnx`` file, checks that the Detect block can run it (``models/inspection.py``),
+An import reads a local ``.onnx`` file, checks that the Detect or Classify block can run it
+(``models/inspection.py``),
 stores the file as a content-addressed blob and writes one row. The SHA-256 of the file is the model
 **version**: it names the blob and enters the cache key of every block that runs the model, so a
 different file is always a different version and never reuses cached outputs.
@@ -16,9 +17,9 @@ service, which already enforces them on the typed and the resolved path. If the 
 other users, both imports would have to read an administrator-configured list of roots there (or replace
 the path by an upload), since a typed server path would otherwise expose any file the server can read.
 
-``run_models`` turns the Detect nodes of a workflow document into what the ``workflow.run`` worker
-needs: the model version of each node (cache keys) and, per model id, the blob path, input size and
-class count and head kind.
+``run_models`` turns the model nodes (Detect and Classify) of a workflow document into what the
+``workflow.run`` worker needs: the model version of each node (cache keys) and, per model id, the blob
+path, input size, class count, head kind and task.
 """
 
 from collections.abc import Callable, Mapping, Sequence
@@ -31,7 +32,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from vision_workflow_builder.models.errors import ModelError, ModelErrorCode
-from vision_workflow_builder.models.inspection import DetectorFacts, inspect_detector
+from vision_workflow_builder.models.inspection import ModelFacts, inspect_model
 from vision_workflow_builder.models.onnx_header import OnnxFormatError, read_onnx_header
 from vision_workflow_builder.projects.service import map_page
 from vision_workflow_builder.projects.validation import clean_name
@@ -45,9 +46,9 @@ from vision_workflow_builder.tasks.importing import check_inside_roots, check_le
 ONNX_SUFFIX = ".onnx"
 MAX_MODEL_BYTES = 2 * 1024**3
 """Largest model file accepted: protobuf messages cannot exceed 2 GiB."""
-DETECTION_TASK = "detection"
 ONNX_FORMAT = "onnx"
-DETECT_BLOCK_TYPE = "detect"
+MODEL_BLOCK_TYPES = frozenset({"detect", "classify"})
+"""Block types whose ``model_id`` names a model of the registry."""
 MODEL_PARAM = "model_id"
 SORT_KEYS = {"name": ModelRecord.name, "created_at": ModelRecord.created_at}
 
@@ -60,12 +61,12 @@ class ModelView:
         id: Identifier of the model.
         name: Display name.
         version: SHA-256 of the model file.
-        task: ``detection``.
+        task: ``detection`` or ``classification``.
         format: ``onnx``.
         input_width: Network input width in pixels.
         input_height: Network input height in pixels.
         class_names: Class names in model index order.
-        head: ``raw`` or ``end_to_end`` (see ``core/model_heads.py``).
+        head: ``raw``, ``end_to_end`` or ``class_scores`` (see ``core/model_heads.py``).
         size_bytes: File size.
         created_at: When it was imported.
     """
@@ -165,7 +166,7 @@ def resolve_model_file(raw: str, allowed_roots: Sequence[Path] = ()) -> Path:
     return resolved
 
 
-def inspect_model_bytes(data: bytes, class_names: Sequence[str] | None) -> DetectorFacts:
+def inspect_model_bytes(data: bytes, class_names: Sequence[str] | None) -> ModelFacts:
     """Read and check a model file's content.
 
     Args:
@@ -173,17 +174,17 @@ def inspect_model_bytes(data: bytes, class_names: Sequence[str] | None) -> Detec
         class_names: Names given at import, if any.
 
     Returns:
-        Input size and class names.
+        Input size, class names, head and task.
 
     Raises:
         ModelError: ``model_invalid`` when the bytes are not an ONNX model, or another ``model_*`` code
-            when the Detect block cannot run it.
+            when no block can run it.
     """
     try:
         header = read_onnx_header(data)
     except OnnxFormatError as error:
         raise ModelError(ModelErrorCode.MODEL_INVALID, f"the file is not an ONNX model: {error}") from error
-    return inspect_detector(header, class_names)
+    return inspect_model(header, class_names)
 
 
 def load_model(session: Session, model_id: str) -> ModelRecord:
@@ -209,7 +210,7 @@ class ModelService:
     """Model registry operations on a database session."""
 
     def create(
-        self, session: Session, name: str, version: str, size_bytes: int, facts: DetectorFacts
+        self, session: Session, name: str, version: str, size_bytes: int, facts: ModelFacts
     ) -> ModelView:
         """Write the row of a checked model whose file is already stored.
 
@@ -238,7 +239,7 @@ class ModelService:
             id=new_id(),
             name=clean_name(name, "model"),
             version=version,
-            task=DETECTION_TASK,
+            task=facts.task,
             format=ONNX_FORMAT,
             input_width=facts.input_width,
             input_height=facts.input_height,
@@ -306,7 +307,7 @@ class ModelService:
 
 def prepare_import(
     spec: ModelImportSpec, allowed_roots: Sequence[Path] = ()
-) -> tuple[bytes, str, DetectorFacts]:
+) -> tuple[bytes, str, ModelFacts]:
     """Read and check a model file before anything is stored.
 
     Args:
@@ -357,8 +358,8 @@ def import_model(
     return write(lambda session: ModelService().create(session, name, version, len(data), facts))
 
 
-def detect_nodes(document: Mapping[str, Any]) -> dict[str, str]:
-    """Find the Detect nodes of a workflow document and the model each one names.
+def model_nodes(document: Mapping[str, Any]) -> dict[str, str]:
+    """Find the model nodes (Detect, Classify) of a workflow document and the model each one names.
 
     Args:
         document: A validated workflow document.
@@ -370,7 +371,7 @@ def detect_nodes(document: Mapping[str, Any]) -> dict[str, str]:
     for node in document.get("nodes", []):
         block_type = str(node.get("block", "")).partition("@")[0]
         model_id = (node.get("params") or {}).get(MODEL_PARAM)
-        if block_type == DETECT_BLOCK_TYPE and isinstance(model_id, str) and model_id:
+        if block_type in MODEL_BLOCK_TYPES and isinstance(model_id, str) and model_id:
             found[str(node["id"])] = model_id
     return found
 
@@ -386,15 +387,15 @@ def run_models(
         document: The workflow document.
 
     Returns:
-        The model version per Detect node id, and per model id the worker's model entry
-        ``{"path", "version", "input_width", "input_height", "class_count", "head"}``.
+        The model version per model node id, and per model id the worker's model entry
+        ``{"path", "version", "input_width", "input_height", "class_count", "head", "task"}``.
 
     Raises:
         ModelError: ``model_not_found`` when a node names an unknown model.
     """
     versions: dict[str, str] = {}
     models: dict[str, dict[str, Any]] = {}
-    for node_id, model_id in detect_nodes(document).items():
+    for node_id, model_id in model_nodes(document).items():
         row = load_model(session, model_id)
         versions[node_id] = row.version
         models[model_id] = {
@@ -404,5 +405,6 @@ def run_models(
             "input_height": row.input_height,
             "class_count": len(row.class_names),
             "head": row.head,
+            "task": row.task,
         }
     return versions, models

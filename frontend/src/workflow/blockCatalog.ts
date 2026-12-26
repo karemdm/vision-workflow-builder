@@ -14,6 +14,7 @@ import {
   SlidersHorizontal,
   Split,
   SquareDashed,
+  Tag,
   Tags,
   type LucideIcon,
 } from "lucide-react";
@@ -57,6 +58,7 @@ const ICONS: Readonly<Record<string, LucideIcon>> = {
   filter: Funnel,
   "sliders-horizontal": SlidersHorizontal,
   layers: Layers,
+  tag: Tag,
   tags: Tags,
   "grid-3x3": Grid3x3,
   combine: Combine,

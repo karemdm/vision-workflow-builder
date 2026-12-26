@@ -18,6 +18,7 @@ const RULES: Readonly<Record<string, { key: string; field: string }>> = {
   model_required: { key: "noModel", field: "model_id" },
   model_not_found: { key: "missingModel", field: "model_id" },
   class_set_too_long: { key: "classSetTooLong", field: CLASS_SET_FIELD },
+  model_task_mismatch: { key: "wrongTask", field: "model_id" },
   class_not_in_set: { key: "notInSet", field: "classes" },
   min_le_max: { key: "minAboveMax", field: "" },
 };

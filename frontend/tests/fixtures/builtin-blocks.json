@@ -10,6 +10,11 @@
     "help_key": "workflowEditor.blocks.class_filter.help"
   },
   {
+    "ref": "classify@1",
+    "name_key": "workflowEditor.blocks.classify.name",
+    "help_key": "workflowEditor.blocks.classify.help"
+  },
+  {
     "ref": "condition@1",
     "name_key": "workflowEditor.blocks.condition.name",
     "help_key": "workflowEditor.blocks.condition.help"
