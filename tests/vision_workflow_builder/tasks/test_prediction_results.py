@@ -174,8 +174,18 @@ def test_summary_counts_statuses_and_regions_per_class(run: RunResults) -> None:
         "with_regions": 2,
         "nothing_found": 1,
         "regions": 4,
+        "unreadable": 0,
         "classes": [
             {"class_id": "bus", "regions": 2, "items": 2},
             {"class_id": "car", "regions": 2, "items": 1},
         ],
     }
+
+
+def test_summary_counts_finished_items_that_lost_their_files(run: RunResults) -> None:
+    """A deleted result file, or a deleted report of an item with regions, is counted as unreadable."""
+    with_regions = [item_id for item_id, entry in run.index.items() if entry["region_count"]]
+    nothing = [item_id for item_id, entry in run.index.items() if not entry["region_count"]]
+    (run.results_dir / f"{with_regions[0]}.report.json").unlink()
+    (run.results_dir / f"{nothing[0]}.json").unlink()
+    assert run_summary(run)["unreadable"] == 2

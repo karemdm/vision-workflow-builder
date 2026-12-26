@@ -19,13 +19,13 @@ import hashlib
 import io
 import json
 import math
-import os
 from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
 from PIL import Image, ImageDraw, ImageFont
 
+from vision_workflow_builder.workers.file_retry import replace_with_retry
 from vision_workflow_builder.workers.oriented_image import load_oriented
 from vision_workflow_builder.workflow.classes import ClassCatalog
 from vision_workflow_builder.workflow.executor import ExecutionResult, NodeStatus
@@ -373,7 +373,7 @@ def write_atomic(target: Path, data: bytes) -> None:
     target.parent.mkdir(parents=True, exist_ok=True)
     temporary = target.with_name(target.name + ".tmp")
     temporary.write_bytes(data)
-    os.replace(temporary, target)
+    replace_with_retry(temporary, target)
 
 
 def export_report(

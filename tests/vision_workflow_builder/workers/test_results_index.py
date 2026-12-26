@@ -1,11 +1,13 @@
 """Tests for vision_workflow_builder.workers.results_index."""
 
 import json
+import os
 from pathlib import Path
 from typing import Any
 
 import pytest
 
+from vision_workflow_builder.workers import file_retry
 from vision_workflow_builder.workers.results_index import (
     INDEX_NAME,
     append_entry,
@@ -133,3 +135,24 @@ def test_compaction_does_not_create_the_results_folder_of_a_first_run(tmp_path: 
     """Nothing is written before the first item has a result."""
     compact_index(tmp_path / "results", ["a"], lambda item_id: True, lambda item_id: entry(item_id))
     assert not (tmp_path / "results").exists()
+
+
+def test_compaction_and_reads_survive_a_reader_holding_the_index(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """On Windows a held-open index makes the replace fail a few times; the rewrite still lands."""
+    append_entry(tmp_path, entry("a", regions=2))
+    real = os.replace
+    failures = [2]
+
+    def flaky(source: str | Path, target: str | Path) -> None:
+        if failures[0]:
+            failures[0] -= 1
+            raise PermissionError("held open")
+        real(source, target)
+
+    monkeypatch.setattr(file_retry.os, "replace", flaky)
+    monkeypatch.setattr(file_retry, "RETRY_FIRST_DELAY", 0.0001)
+    monkeypatch.setattr(file_retry.time, "sleep", lambda seconds: None)
+    compact_index(tmp_path, ["a"], lambda item_id: True, lambda item_id: entry(item_id))
+    assert failures[0] == 0 and read_index(tmp_path) == {"a": entry("a", regions=2)}

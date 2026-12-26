@@ -1,0 +1,1 @@
+Rewriting or reading `results/index.jsonl` now waits out a short Windows file lock (bounded retry), and the prediction summary reports `unreadable` items (result files deleted mid-run) that the exports skip, with a warning in the log.

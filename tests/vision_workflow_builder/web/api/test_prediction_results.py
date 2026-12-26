@@ -145,6 +145,7 @@ def test_summary_counts_items_and_regions(client: TestClient, stored_run: Stored
         "with_regions": 2,
         "nothing_found": 1,
         "regions": 4,
+        "unreadable": 0,
         "classes": [
             {"class_id": "bus", "regions": 2, "items": 2},
             {"class_id": "car", "regions": 2, "items": 1},
