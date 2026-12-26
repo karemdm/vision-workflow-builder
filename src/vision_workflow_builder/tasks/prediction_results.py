@@ -14,7 +14,7 @@ from typing import Any, Literal
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from vision_workflow_builder.activities.kinds import WORKFLOW_RUN_KIND
+from vision_workflow_builder.activities.kinds import WORKFLOW_RUN_KIND, WORKFLOW_TEST_KIND
 from vision_workflow_builder.activities.runner import ActivityRunner
 from vision_workflow_builder.activities.settings import INPUT_FILE_NAME
 from vision_workflow_builder.core.errors import AppError
@@ -30,6 +30,8 @@ FileKind = Literal["overlay", "csv", "json"]
 PENDING = "pending"
 CURSOR_SORT = "position"
 METADATA_CHUNK = 500
+# A test on a sample (editor) stores its result the same way as a prediction.
+RUN_KINDS = frozenset({WORKFLOW_RUN_KIND, WORKFLOW_TEST_KIND})
 
 
 @dataclass(frozen=True)
@@ -76,11 +78,12 @@ def open_run(runner: ActivityRunner, activities_dir: Path, activity_id: str) -> 
 
     Raises:
         ActivityError: ``activity_not_found`` when there is no such activity.
-        AppError: ``activity_not_found`` when the activity is not a prediction run.
+        AppError: ``activity_not_found`` when the activity is neither a prediction run nor a test on a
+            sample.
         TaskError: ``result_not_found`` when the run's input file is gone or unreadable.
     """
     activity = runner.get(activity_id)
-    if activity.kind != WORKFLOW_RUN_KIND:
+    if activity.kind not in RUN_KINDS:
         raise AppError("activity_not_found", {"activity_id": activity_id}, "the activity is not a prediction")
     folder = activities_dir / activity.id
     try:

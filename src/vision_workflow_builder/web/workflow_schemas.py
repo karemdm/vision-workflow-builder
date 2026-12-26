@@ -67,6 +67,20 @@ class ValidateRequest(StrictModel):
     document: dict[str, Any]
 
 
+class SampleTestRequest(StrictModel):
+    """Body that tests a workflow document, saved or not, on one item.
+
+    Attributes:
+        document: The workflow JSON document; it must be valid (422 ``workflow_invalid`` otherwise).
+        item_id: The item to run it on.
+        base_number: Saved version the draft started from, kept with the activity; ``null`` when none.
+    """
+
+    document: dict[str, Any]
+    item_id: Annotated[str, Field(min_length=1, max_length=64)]
+    base_number: Annotated[int, Field(ge=1, le=2**31 - 1)] | None = None
+
+
 class IssueResponse(StrictModel):
     """One problem found in a workflow document.
 

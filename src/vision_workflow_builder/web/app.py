@@ -29,6 +29,7 @@ from vision_workflow_builder.web.api import (
     system,
     tasks,
     workflow_templates,
+    workflow_tests,
     workflow_versions,
 )
 from vision_workflow_builder.web.api import blocks as block_catalog
@@ -239,6 +240,7 @@ def create_app(
     app.include_router(imports.router)
     app.include_router(items.router)
     app.include_router(workflow_versions.router)
+    app.include_router(workflow_tests.router)
     app.include_router(predictions.router)
     app.include_router(prediction_results.router)
     app.include_router(block_catalog.router)
