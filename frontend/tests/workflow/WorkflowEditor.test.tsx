@@ -4,7 +4,8 @@ import { WorkflowEditor } from "../../src/workflow/WorkflowEditor";
 import { installFakeApi } from "../helpers/api";
 import { project } from "../helpers/projects";
 import { renderInRouter } from "../helpers/render";
-import { CATALOG, stubFlowDom, stubScreen, versionPage, workflowVersion } from "../helpers/workflow";
+import { WORKFLOW_DRAFT_FORMAT, draftKey } from "../../src/workflow/workflowDraft";
+import { CATALOG, stubFlowDom, stubScreen, versionPage, workflowDocument, workflowVersion } from "../helpers/workflow";
 
 /** Renders the editor of a version on a screen size, at a URL. */
 function renderEditor(number: number, size: "phone" | "tablet" | "desktop", path = "/") {
@@ -39,6 +40,16 @@ describe("WorkflowEditor", () => {
     expect(screen.getByRole("navigation", { name: "Blocks" })).toBeInTheDocument();
     fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });
     expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("keeps the version read-only, with no draft banner, until the version list has loaded", async () => {
+    stubFlowDom();
+    stubScreen("desktop");
+    localStorage.setItem(draftKey("demo"), JSON.stringify({ format: WORKFLOW_DRAFT_FORMAT, base: 3, savedAt: new Date().toISOString(), document: workflowDocument() }));
+    renderInRouter(<WorkflowEditor version={workflowVersion(1)} versions={[]} versionsReady={false} blocks={CATALOG} />, { path: "/p/demo/workflow" });
+    await screen.findByRole("application", { name: "Workflow canvas" });
+    expect(screen.queryByRole("navigation", { name: "Blocks" })).toBeNull();
+    expect(document.querySelector(".wf-banner")).toBeNull();
   });
 
   it("shows only the list on a phone, with a banner", () => {

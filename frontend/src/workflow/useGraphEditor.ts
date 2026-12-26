@@ -69,11 +69,14 @@ export interface GraphEditor {
   deleteSelection: () => void;
   /** Duplicates the selected blocks and selects the copies; returns their ids (none when nothing was copied). */
   duplicateSelection: () => string[];
-  /** Replaces the document with a restored local draft, as one step that can be undone (screen spec §3.5). */
+  /**
+   * Replaces the document with a restored local draft, as one step that can be undone, even while locked, and fits
+   * the view (screen spec §3.5).
+   */
   restore: (document: WorkflowDocument) => void;
   /** Tidies up every block (screen spec §4.6). */
   tidy: () => void;
-  /** How many times Tidy up ran, so the canvas fits the view after each run. */
+  /** How many times Tidy up or Restore ran, so the canvas fits the view after each run. */
   tidyRuns: number;
   selectAll: () => void;
   undo: () => void;
@@ -99,28 +102,44 @@ interface EditCore {
   history: History<WorkflowDocument, EditAction>;
   announcement: string;
   announce: (message: string) => void;
-  /** Runs an edit, unless read-only; returns false when it was refused. */
-  edit: (change: (current: WorkflowDocument) => WorkflowDocument, action: EditAction, message?: string) => boolean;
+  /** Runs an edit, unless read-only or locked (`unlocked` lets it pass the lock); returns false when it was refused. */
+  edit: (change: (current: WorkflowDocument) => WorkflowDocument, action: EditAction, message?: string, unlocked?: boolean) => boolean;
   /** Undoes or redoes the last step, unless read-only, and announces it; returns whether it did. */
   travel: (direction: "undo" | "redo") => boolean;
 }
 
 /**
+ * Gives the document the editor opens with: tidied when it has no positions.
+ * @param initial - The saved document.
+ * @param blocks - The block catalog.
+ * @returns The document to open.
+ */
+export function openedDocument(initial: WorkflowDocument, blocks: readonly BlockType[]): WorkflowDocument {
+  return needsLayout(initial) ? tidyLayout(initial, blocks) : initial;
+}
+
+/**
  * Keeps the undo history and the announcement; while read-only every edit is refused and "This workflow is
- * read-only." is announced once. The same message twice in a row gets a no-break space, so it is read again.
+ * read-only." is announced once, while locked every edit is refused and the lock's message is announced. The same
+ * message twice in a row gets a no-break space, so it is read again.
  * @param initial - The opened document.
  * @param blocks - The block catalog (to tidy a document without positions).
  * @param readOnly - Whether editing is refused.
+ * @param lock - Why editing is refused for now, or undefined.
  * @returns The history and its guarded edit.
  */
-function useEditCore(initial: WorkflowDocument, blocks: readonly BlockType[], readOnly: boolean): EditCore {
+function useEditCore(initial: WorkflowDocument, blocks: readonly BlockType[], readOnly: boolean, lock: string | undefined): EditCore {
   const { t } = useTranslation();
-  const [opened] = useState(() => (needsLayout(initial) ? tidyLayout(initial, blocks) : initial));
+  const [opened] = useState(() => openedDocument(initial, blocks));
   const [history, setHistory] = useState<History<WorkflowDocument, EditAction>>(() => startHistory(opened));
   const [announcement, setAnnouncement] = useState("");
   const [toldReadOnly, setToldReadOnly] = useState(false);
   const announce = (message: string): void => setAnnouncement((current) => (message !== "" && current === message ? `${message}\u00a0` : message));
-  const edit: EditCore["edit"] = (change, action, message) => {
+  const edit: EditCore["edit"] = (change, action, message, unlocked = false) => {
+    if (lock !== undefined && !unlocked && !readOnly) {
+      announce(lock);
+      return false;
+    }
     if (readOnly) {
       if (!toldReadOnly) {
         setToldReadOnly(true);
@@ -241,15 +260,17 @@ function selectionEdits(context: EditContext): Pick<GraphEditor, "deleteSelectio
 /**
  * Keeps the document being edited with its undo history and the selection (screen spec §4). A document without
  * positions is tidied once when it opens. Every edit, undo and redo is announced in the polite live region (§8.3).
- * While read-only every edit is refused and "This workflow is read-only." is announced once.
+ * While read-only every edit is refused and "This workflow is read-only." is announced once; while locked (a local
+ * draft waits for Restore or Discard) every edit but Restore is refused and the lock's message is announced.
  * @param initial - The opened document.
  * @param blocks - The block catalog.
  * @param readOnly - Whether editing is refused (older version, phone).
+ * @param lock - Why editing is refused for now, or undefined when it is not.
  * @returns The editor.
  */
-export function useGraphEditor(initial: WorkflowDocument, blocks: readonly BlockType[], readOnly: boolean): GraphEditor {
+export function useGraphEditor(initial: WorkflowDocument, blocks: readonly BlockType[], readOnly: boolean, lock?: string): GraphEditor {
   const { t } = useTranslation();
-  const { opened, history, announcement, announce, edit, travel } = useEditCore(initial, blocks, readOnly);
+  const { opened, history, announcement, announce, edit, travel } = useEditCore(initial, blocks, readOnly, lock);
   const [selection, setSelection] = useState<Selection>(NO_SELECTION);
   const [tidyRuns, setTidyRuns] = useState(0);
   const document = history.present;
@@ -275,8 +296,9 @@ export function useGraphEditor(initial: WorkflowDocument, blocks: readonly Block
     ...elementEdits(context),
     ...selectionEdits(context),
     restore: (restored) => {
-      if (edit(() => restored, { kind: "restore", values: {} }, t(`${K}.draft.restored`))) {
+      if (edit(() => restored, { kind: "restore", values: {} }, t(`${K}.draft.restored`), true)) {
         setSelection(NO_SELECTION);
+        context.countTidy();
       }
     },
     tidyRuns,

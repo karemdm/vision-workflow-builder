@@ -860,12 +860,15 @@
       "announce": "Este workflow é somente leitura."
     },
     "draft": {
-      "restorePrompt": "Você tem alterações não salvas de {time} (baseadas na versão {number}).",
-      "restorePromptNoBase": "Você tem alterações não salvas de {time} (ainda sem versão).",
+      "restorePrompt": "Há alterações não salvas, guardadas às {time} (baseadas na versão {number}).",
+      "restorePromptDay": "Há alterações não salvas, guardadas em {time} (baseadas na versão {number}).",
+      "restorePromptNoBase": "Há alterações não salvas, guardadas às {time} (ainda sem versão).",
+      "restorePromptNoBaseDay": "Há alterações não salvas, guardadas em {time} (ainda sem versão).",
       "newerSaved": "A versão {latest} foi salva depois disso.",
       "restore": "Restaurar",
       "discard": "Descartar",
-      "restored": "Alterações não salvas restauradas."
+      "restored": "Alterações não salvas restauradas.",
+      "answerFirst": "Restaure ou descarte as alterações não salvas primeiro."
     },
     "leave": {
       "title": "Sair do editor?",

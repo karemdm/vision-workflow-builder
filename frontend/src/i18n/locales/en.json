@@ -861,11 +861,14 @@
     },
     "draft": {
       "restorePrompt": "You have unsaved changes from {time} (based on version {number}).",
+      "restorePromptDay": "You have unsaved changes from {time} (based on version {number}).",
       "restorePromptNoBase": "You have unsaved changes from {time} (no version saved yet).",
+      "restorePromptNoBaseDay": "You have unsaved changes from {time} (no version saved yet).",
       "newerSaved": "Version {latest} was saved since.",
       "restore": "Restore",
       "discard": "Discard",
-      "restored": "Restored the unsaved changes."
+      "restored": "Restored the unsaved changes.",
+      "answerFirst": "Restore or discard the unsaved changes first."
     },
     "leave": {
       "title": "Leave the editor?",

@@ -4,7 +4,7 @@ import { RouterProvider, createMemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { BrowserStorage } from "../../src/storage/browserStorage";
 import type { WorkflowDocument } from "../../src/workflow/workflowApi";
-import { useEditorLeaveGuard, useLocalDraft, type EditorLeaveGuard, type LocalDraftOptions } from "../../src/workflow/useWorkflowDraft";
+import { useDraftOffer, useEditorLeaveGuard, useLocalDraft, type EditorLeaveGuard } from "../../src/workflow/useWorkflowDraft";
 import { DRAFT_WRITE_DELAY_MS, WORKFLOW_DRAFT_FORMAT, draftKey } from "../../src/workflow/workflowDraft";
 import { CHAIN, workflowDocument } from "../helpers/workflow";
 
@@ -43,26 +43,36 @@ function waitForWrite(): void {
   });
 }
 
-/** Renders the hook for project p1 on version 3; `rerender` takes the next document. */
-function renderDraft(storage: BrowserStorage, overrides: Partial<LocalDraftOptions> = {}) {
-  const onRestore = vi.fn();
-  const options: LocalDraftOptions = { projectId: "p1", base: 3, opened: CHAIN, document: CHAIN, editable: true, onRestore, storage, ...overrides };
-  const hook = renderHook((document: WorkflowDocument) => useLocalDraft({ ...options, document }), { initialProps: options.document });
-  return { ...hook, onRestore };
+/** What the test hook takes besides the document. */
+interface DraftSetup {
+  base: number | null;
+  editable: boolean;
+  storage: BrowserStorage;
+  onRestore: (document: WorkflowDocument) => void;
+}
+
+/** The offer and the local draft together, as the editor uses them. */
+function useDraft(setup: DraftSetup, document: WorkflowDocument) {
+  const { base, editable, storage, onRestore } = setup;
+  const offer = useDraftOffer({ projectId: "p1", base, opened: CHAIN, editable, storage });
+  return { ...useLocalDraft({ projectId: "p1", base, opened: CHAIN, document, editable, offer, onRestore }), offer: offer.draft };
+}
+
+/** Renders the hooks for project p1 on version 3; `rerender` takes the next document. */
+function renderDraft(storage: BrowserStorage, overrides: Partial<DraftSetup> = {}) {
+  const setup: DraftSetup = { base: 3, editable: true, storage, onRestore: vi.fn(), ...overrides };
+  const hook = renderHook((document: WorkflowDocument) => useDraft(setup, document), { initialProps: CHAIN });
+  return { ...hook, onRestore: setup.onRestore };
 }
 
 describe("useLocalDraft", () => {
-  beforeEach(() => {
-    vi.useFakeTimers();
-  });
-  afterEach(() => {
-    vi.useRealTimers();
-  });
+  beforeEach(() => void vi.useFakeTimers());
+  afterEach(() => void vi.useRealTimers());
 
   it("writes an edit after a quiet time, and removes the draft when the edits are undone", () => {
     const storage = memory();
     const { result, rerender } = renderDraft(storage);
-    expect(result.current).toMatchObject({ offer: null, dirty: false });
+    expect(result.current).toMatchObject({ offer: null, dirty: false, atRisk: false });
     rerender(EDITED);
     expect(result.current.dirty).toBe(true);
     expect(kept(storage)).toBeUndefined();
@@ -127,31 +137,40 @@ describe("useLocalDraft", () => {
     expect(kept(storage)).toMatchObject({ document: EDITED });
   });
 
-  it("keeps working when the storage is full", () => {
+  it("keeps working when the storage is full, and says the edits are at risk", () => {
     const storage = memory();
     storage.setItem = () => {
       throw new Error("quota");
     };
     const { result, rerender } = renderDraft(storage);
     rerender(EDITED);
+    expect(result.current.atRisk).toBe(false);
     waitForWrite();
-    expect(result.current.dirty).toBe(true);
+    expect(result.current).toMatchObject({ dirty: true, atRisk: true });
   });
 });
 
 /** Calls the guard and reports what it returns. */
-function GuardProbe({ dirty, onGuard }: { dirty: boolean; onGuard: (guard: EditorLeaveGuard) => void }): null {
-  const guard = useEditorLeaveGuard(dirty);
+function GuardProbe({ dirty, atRisk, onGuard }: { dirty: boolean; atRisk: boolean; onGuard: (guard: EditorLeaveGuard) => void }): null {
+  const guard = useEditorLeaveGuard(dirty, atRisk);
   useEffect(() => onGuard(guard));
   return null;
 }
 
+/** Dispatches `beforeunload` and tells whether the page asked to stay. */
+function reloadAsks(): boolean {
+  const unload = new Event("beforeunload", { cancelable: true });
+  window.dispatchEvent(unload);
+  return unload.defaultPrevented;
+}
+
 /** Renders the guard on `/p/p1/workflow`; returns the router and the latest guard. */
-function renderGuard(dirty: boolean) {
+function renderGuard(dirty: boolean, atRisk = false) {
   const seen: { current: EditorLeaveGuard | null } = { current: null };
   const probe = (
     <GuardProbe
       dirty={dirty}
+      atRisk={atRisk}
       onGuard={(guard) => {
         seen.current = guard;
       }}
@@ -171,18 +190,14 @@ function renderGuard(dirty: boolean) {
 describe("useEditorLeaveGuard", () => {
   it("lets every navigation pass without unsaved edits, and does not hold a reload", async () => {
     const { router } = renderGuard(false);
-    const unload = new Event("beforeunload", { cancelable: true });
-    window.dispatchEvent(unload);
-    expect(unload.defaultPrevented).toBe(false);
+    expect(reloadAsks()).toBe(false);
     await act(() => router.navigate("/other"));
     expect(router.state.location.pathname).toBe("/other");
   });
 
-  it("asks before Back, another page or a reload with unsaved edits, and lets a query change pass", async () => {
+  it("asks before Back or another page with unsaved edits, lets a query change pass, and lets a safe reload pass", async () => {
     const { router, seen } = renderGuard(true);
-    const unload = new Event("beforeunload", { cancelable: true });
-    window.dispatchEvent(unload);
-    expect(unload.defaultPrevented).toBe(true);
+    expect(reloadAsks()).toBe(false);
     await act(() => router.navigate(-1));
     expect(seen.current?.open).toBe(true);
     act(() => seen.current?.stay());
@@ -194,5 +209,10 @@ describe("useEditorLeaveGuard", () => {
     expect(seen.current?.open).toBe(true);
     act(() => seen.current?.leave());
     expect(router.state.location.pathname).toBe("/other");
+  });
+
+  it("holds a reload only when the edits are at risk", () => {
+    renderGuard(true, true);
+    expect(reloadAsks()).toBe(true);
   });
 });
