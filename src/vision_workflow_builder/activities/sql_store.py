@@ -215,6 +215,7 @@ class SqlActivityStore:
         statuses: Collection[ActivityStatus] | None = None,
         queue: str | None = None,
         project_id: str | None = None,
+        kinds: Collection[str] | None = None,
         sort: str = DEFAULT_SORT,
         descending: bool = True,
         limit: int = DEFAULT_LIMIT,
@@ -226,6 +227,7 @@ class SqlActivityStore:
             statuses: Only activities in one of these states when given.
             queue: Only activities of this queue when given.
             project_id: Only activities of this project when given.
+            kinds: Only activities of one of these kinds when given.
             sort: Sort key, one of ``SORTABLE_COLUMNS``.
             descending: Whether to sort in descending order.
             limit: Page size.
@@ -241,6 +243,8 @@ class SqlActivityStore:
             query = query.where(ActivityRecord.queue == queue)
         if project_id is not None:
             query = query.where(ActivityRecord.project_id == project_id)
+        if kinds:
+            query = query.where(ActivityRecord.kind.in_(list(kinds)))
         with self._session_factory() as session:
             page = paginate(
                 session,

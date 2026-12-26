@@ -117,6 +117,7 @@ def list_activities(
     status: Annotated[list[ActivityStatus] | None, Query()] = None,
     queue: str | None = None,
     project_id: str | None = None,
+    kind: Annotated[list[str] | None, Query()] = None,
     sort: SortKey = "created_at",
     order: SortOrder = "desc",
     limit: Annotated[int, Query(ge=1, le=MAX_LIMIT)] = DEFAULT_LIMIT,
@@ -129,6 +130,7 @@ def list_activities(
         status: Only these states (repeat the parameter for several).
         queue: Only this queue.
         project_id: Only this project.
+        kind: Only these kinds, e.g. ``workflow.run`` (repeat the parameter for several).
         sort: Sort key.
         order: ``asc`` or ``desc``.
         limit: Page size.
@@ -141,6 +143,7 @@ def list_activities(
         statuses=status,
         queue=queue,
         project_id=project_id,
+        kinds=kind,
         sort=sort,
         descending=order == "desc",
         limit=limit,
