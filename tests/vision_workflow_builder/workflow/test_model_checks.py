@@ -9,7 +9,7 @@ from vision_workflow_builder.workflow.model_checks import detect_model_ids, mode
 from vision_workflow_builder.workflow.validation import validate_workflow
 
 
-def detect(model_id: object, class_set: tuple[str, ...] | None = ("car",)) -> Workflow:
+def detect(model_id: object, class_set: tuple[str | None, ...] | None = ("car",)) -> Workflow:
     """Build a workflow with one Detect node.
 
     Args:
@@ -60,6 +60,13 @@ def test_detect_model_ids_are_distinct() -> None:
             {"m1": 2},
             [("workflow_class_set_too_long", "class_set", "class_set_too_long")],
         ),
+        (
+            "m1",
+            ("car", None, "bus"),
+            {"m1": 2},
+            [("workflow_class_set_too_long", "class_set", "class_set_too_long")],
+        ),
+        ("m1", ("car", None), {"m1": 2}, []),
         ("m1", ("car", "bus"), {"m1": 2}, []),
         ("m1", ("car",), {"m1": 2}, []),
         ("m1", None, {"m1": 2}, []),
@@ -68,11 +75,11 @@ def test_detect_model_ids_are_distinct() -> None:
 )
 def test_model_issues(
     model_id: str,
-    class_set: tuple[str, ...] | None,
+    class_set: tuple[str | None, ...] | None,
     counts: dict[str, int],
     expected: list[tuple[str, str, str]],
 ) -> None:
-    """A missing model and a class set longer than the model are issues; a shorter one is not."""
+    """A missing model or a class set longer than the model (``None`` counts) is an issue."""
     issues = model_issues(node("det", "detect@1", {"model_id": model_id}, class_set), counts)
     assert [(i.code.value, i.param, i.rule) for i in issues] == expected
     assert all(issue.node_id == "det" for issue in issues)

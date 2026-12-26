@@ -129,6 +129,8 @@ def test_model_version_and_class_set_enter_the_key() -> None:
     assert changed_keys(before, retrained) == {"cls", "out"}
     renamed = plan(with_node(cascade_workflow(), "cls", class_set=("car", "truck")))
     assert changed_keys(before, renamed) == {"cls", "out"}
+    skipped = plan(with_node(cascade_workflow(), "cls", class_set=("car", None)))
+    assert changed_keys(before, skipped) == {"cls", "out"}
 
 
 def test_defaults_and_ui_do_not_change_keys() -> None:

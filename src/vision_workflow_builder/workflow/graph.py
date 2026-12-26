@@ -88,14 +88,15 @@ class Node(FrozenModel):
         id: Node id, unique in the workflow.
         block: Pinned block ``type@version``.
         params: Saved parameters (validated against the block's parameter model).
-        class_set: Class ids of a model slot's class set; ``None`` for other blocks.
+        class_set: Class ids of a model slot's class set, by model class index (``None`` entries are model
+            classes that are not used); ``None`` for other blocks.
         ui: Editor-only data (position, collapsed...); never affects results or cache keys.
     """
 
     id: Identifier
     block: BlockRefField
     params: FrozenObject = Field(default_factory=lambda: MappingProxyType({}))
-    class_set: tuple[str, ...] | None = None
+    class_set: tuple[str | None, ...] | None = None
     ui: FrozenObject = Field(default_factory=lambda: MappingProxyType({}))
 
 
