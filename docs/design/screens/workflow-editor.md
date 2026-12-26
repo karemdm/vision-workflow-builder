@@ -837,7 +837,12 @@ Share hint: "= {percent} %" (pt "= {percent} %"), locale-formatted, whole percen
 more precision ("= 12,5 %"). For Crop padding: "= {percent} % of the box" (pt "= {percent} % da
 caixa").
 
-#### 6.1.12 Decisions to confirm (63b)
+#### 6.1.12 Decisions (63b)
+
+Working decisions taken during coordination on 2026-12-25, open to review by the project lead: D1–D6 as
+proposed. D7 moves out of 63b: in 63b the Detect class set is shown read-only (the model's class names), and
+editing it (ordered list, Add / Move / Remove, create class after confirm) ships with #103 part 4, together with
+filling it from the model. D3's backend change is its own small backend PR before 63b's coding starts.
 
 - **D1 Hints in the frontend.** Labels, help, units, steps and Advanced live in `paramHints.ts` (and the
   locales), not in the backend schema; the schema keeps types, bounds and defaults. Alternative: add
