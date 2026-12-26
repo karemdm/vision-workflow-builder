@@ -364,7 +364,7 @@ focused). Deleting the only input block is allowed and raises an issue.
 - Ctrl/⌘+Z, Ctrl/⌘+Shift+Z and Ctrl+Y; toolbar ↶ ↷ with the action in the tooltip ("Undo: connect
   Detect → Crop").
 - History of the document, 100 steps, kept for the session (not in the local draft). A parameter
-  typed in one field is one step (coalesced until the field loses focus). Moves are one step per
+  typed in one field is one step (coalesced until the field loses focus; details in §6.1.4). Moves are one step per
   drag. Applying a template and Tidy up are one step each.
 - Undo is not shown while read-only.
 
@@ -465,39 +465,410 @@ Fixed width `--node-w` (240 px); height grows with ports. All text uses existing
 
 ### 6.1 Params form generated from the block's schema
 
-The block catalog gives each block's params JSON Schema (02-workflow-engine §1). One field component
-per schema shape, using the existing `data/FormField.tsx` (label, help, error):
+This section is the spec of **63b** (§10). It extends the first draft with what the real catalog
+(`GET /api/v1/blocks`, #80) returns today and says exactly what the form does.
 
-| Schema | Widget |
+#### 6.1.1 What the catalog gives, and what the frontend adds
+
+Each `BlockType` carries `params_schema`: the pydantic JSON Schema of the block's params model
+(`"type": "object"`, `"additionalProperties": false`, `properties` in declaration order, `default` and
+bounds on each property, enums under `$defs` reached by `$ref`, an optional number as
+`anyOf: [{number, minimum}, {null}]`). The schema has **no** `x-unit`, `x-widget`, `x-advanced` or i18n
+keys, and its `title`s are generated English ("Iou Threshold"). So:
+
+- **The schema stays the source of truth** for type, bounds (`minimum`, `maximum`,
+  `exclusiveMinimum`, `exclusiveMaximum`, `maxLength`), default, nullability and enum values. The form
+  never hard-codes a bound.
+- **A frontend hint table** (`workflow/paramHints.ts`, keyed `"<type>@<version>.<param>"`) adds what
+  the schema lacks: i18n keys of label and help, unit, arrow-key step, the "share" display (§6.1.3),
+  the Advanced flag, the field order when it differs from the schema, the field group, and special
+  widgets (model slot, class list). §6.1.11 lists every row for the 11 built-in blocks.
+- **Unknown blocks or params** (a plugin, a newer block version) still get a form from the schema
+  alone: label = schema `title`, no help, no unit, no Advanced, generic widgets. This is the fallback,
+  never an error.
+- Pressure to move hints into the backend (`json_schema_extra`) is noted as decision D1 (§6.1.12).
+
+Schema shape → widget:
+
+| Schema | Widget | Notes |
+|---|---|---|
+| `boolean` | checkbox, label right, help under the label | Commits on change |
+| `integer` | text input `inputmode="numeric"`, unit suffix, ▲▼ stepper buttons | Whole numbers only |
+| `number` | text input `inputmode="decimal"`, unit suffix, ▲▼ stepper buttons | Not `type="number"`: it ignores the locale (pt writes `0,25`), changes on wheel scroll and hides bad input |
+| `number` shown as a share (hint `share`) | same, plus a live hint "= 25 %" under it | Value stays 0–1 in the document |
+| `anyOf [number, null]` | number input whose empty value means "no limit" | Placeholder "No limit"; empty commits `null` |
+| enum (`$ref` to a string enum) ≤ 5 values | radio group (`fieldset` + `legend`) | All built-in enums have 2 values |
+| enum > 5 values | native `select` | Fallback, no built-in block needs it yet |
+| `string` | text input, counter when `maxLength` | Only `detect.model_id` today, and it gets the model slot instead (§6.1.5) |
+| `array` of `string` marked `classes` in the hints | class list (§6.1.6) | Class filter, Condition, Detect |
+| `array` without hint | one text input of comma-separated values | Fallback |
+| `object` | fieldset with legend, one level; deeper levels inside a closed "Advanced" disclosure | Fallback |
+
+Numbers: the input accepts `.` and `,` as the decimal separator in both languages and shows the value
+in the UI locale (`Intl.NumberFormat`, up to 3 decimals, no grouping). ▲▼ buttons and ↑/↓ keys add or
+remove one step (Shift: 10 steps, clamped to the bounds); the buttons have `aria-label`
+"Increase {label}" / "Decrease {label}" and are not in the tab order (the keys do the same). The wheel
+never changes a value.
+
+#### 6.1.2 Inspector anatomy (one block selected)
+
+```
+┌ INSPECTOR ─────────────────────────── ✕ ┐  360 px (--inspector-w)
+│ Name  [ Detect vehicles             ]   │  node label (ui.label); empty = block name
+│ ▣ Detect · Models · v1                  │  block, category, version (--text-xs, --text-2)
+│ Finds objects with an imported ONNX…    │  block help (one sentence) · Learn more ↗
+├─────────────────────────────────────────┤
+│ [Params] [Output] [Ports]               │  Tabs component
+├─────────────────────────────────────────┤
+│ ⚠ 1 problem in this block               │  block issues with no field (if any), each with Show me
+│                                         │
+│ Model                                   │  model slot (§6.1.5)
+│ [ yolo-vehicles · 12 MB          ▾ ]    │
+│                                         │
+│ Classes of this block (3)               │  class set (§6.1.6), only on model slots
+│ 1 vehicle  2 person  3 bicycle  [+ Add] │
+│                                         │
+│ Classes to keep                         │  params.classes
+│ (•) All classes of this block           │
+│ ( ) Only these: ☐ vehicle ☐ person …    │
+│                                         │
+│ Minimum score            [ 0.25 ] ▲▼   │  field: label above, input full width
+│ = 25 % · Detections below this score…   │  share hint + help under the field
+│                         Reset to default│  only when the value differs from the default
+│ ▸ Advanced (2)                          │  closed by default; count of fields; "2 changed" if any
+└─────────────────────────────────────────┘
+```
+
+- **Header**: the name field (text, `maxLength` 80, commits like any text field, undo label "Rename
+  {block}"), then block name · category · `v1` badge (§5), the block's one-line help
+  (`workflowEditor.blocks.<type>.help`, already in the locales) and **Learn more** (opens the block's
+  docs page in a new tab; hidden until the docs pages exist). ✕ closes the inspector (Esc does too
+  when focus is in the inspector header, not in a field).
+- **Params tab** scrolls on its own; the header and tab list stay put.
+- **Field**: label above the input (360 px is too narrow for side-by-side labels in pt), input full
+  width with the unit inside the box on the right, help under it in `--text-2` (always visible, never
+  only a tooltip), the error under the help, then **Reset to default**. Vertical rhythm `--space-4`
+  between fields. Paired bounds (min / max width, height, area) sit side by side in one `fieldset`
+  with a legend ("Width") and two inputs labelled "Minimum" and "Maximum"; at an inspector width
+  below 320 px they stack.
+- **Blocks with no params** (Input): the tab says "This block has no settings." with the block help,
+  no empty form.
+- **Dependent fields**: a field that only acts when another is on (Stitch `cut_overlap` and
+  `cut_score_ratio` need `drop_cut_boxes`) stays visible but `readonly` with the note "Used only when
+  {other} is on." (pattern from Unreal's edit conditions; hiding would make the form jump).
+- **Context hints**, not errors: Stitch `drop_cut_boxes` on with no `tiles` input connected shows the
+  note "Needs the tiles input connected to work." (with a **Show port** link that opens the Ports tab
+  on `tiles`).
+
+#### 6.1.3 Defaults, optional fields and Reset to default
+
+- The document stores **only the params the user changed**; a param absent from `node.params` uses
+  the schema default, which the field shows as its value (not as a placeholder). New blocks start
+  with `params: {}` (already so in `graphEdit.addNode`). See D2.
+- A field whose stored value differs from the default shows a small link-style button
+  **Reset to default** under it and a 6 px dot before the label (`--accent`, plus the hidden text
+  "changed" for screen readers). Reset removes the key from `node.params`; it is one undo step
+  "Reset {param} on {block}". Focus stays on the field after reset.
+- The **Advanced** disclosure summary says "Advanced (3)" and, when any of them differs from its
+  default, "Advanced (3 · 1 changed)", so a changed hidden value is never invisible. The disclosure
+  opens by itself when "Show me" or a client error targets a field inside it.
+- A block-level menu (⋯ in the Params tab, right of the tab list) has **Reset all to default**,
+  enabled only when something changed; one undo step "Reset all params on {block}". No confirmation
+  (undo is one key away, toast with Undo as in §4.4).
+- Optional numbers (`anyOf … null`, e.g. Score and size filter `max_width`): empty means "no limit",
+  stored as `null` only if the default is not `null`; since the defaults are `null`, clearing the field
+  simply removes the key. Help ends with "Leave empty for no limit."
+- A value equal to the default is never stored: typing the default back removes the key (so "Reset
+  to default" disappears and the content hash matches an untouched block).
+
+#### 6.1.4 When edits apply, and undo
+
+There is **no Apply or Done button**: the inspector edits the draft directly, like Roboflow's block
+panel and unlike Node-RED's edit tray with Done/Cancel (a modal step would hide the canvas and the
+issues while editing). Every change is safe because the draft is local, undo exists and Save is the
+only step that makes a version.
+
+| Widget | Commit (writes the document, one undo step, starts live validation §3.6) |
 |---|---|
-| `boolean` | checkbox (label right) |
-| `integer` / `number` with min and max | number input with unit suffix from `x-unit` (px, %, s); a range slider is added only when `x-widget: slider` |
-| `number` 0–1 called a threshold or score | number input showing 0–1 and a "= 25 %" hint |
-| `enum` ≤ 5 values | radio group; > 5 → select |
-| `string` | text input; `maxLength` shows a counter |
-| `array` of enum | checkbox list (class filters use the class set) |
-| class set (model slot) | class chips from the project catalog with "Add class" (writes the project catalog through the existing classes API only after confirmation) |
-| model source (model slot) | select: Foundation model · Trained in this project · Imported weights, then the version; empty list says "No model yet — Open Models" |
-| `object` | fieldset with legend, fields nested one level; deeper levels as a collapsed "Advanced" disclosure |
+| Checkbox, radio, select, class-list checkbox, model slot | on change |
+| Text and number inputs | on blur, on Enter, and on ▲▼ / ↑↓ (each key press while the field keeps focus is coalesced into the same step until blur) |
+| Name field | on blur or Enter |
+| Reset to default / Reset all | on click |
 
-- Label = translated `title` (i18n key from the manifest), help = translated `description`, shown
-  under the field (not only in a tooltip). Jargon (NMS, SAHI, IoU, WBF) gets the glossary tooltip on
-  first use (01-product §6).
-- Defaults are filled in; a changed value shows a small "Reset to default" link.
-- Fields marked `x-advanced` go under an "Advanced" disclosure, closed by default (newcomers see
-  3–5 fields).
-- **Validation**: the client checks the schema on blur (required, min, max, pattern) and shows the
-  message under the field at once; server issues with this `node_id` (and `workflow_invalid_params`)
-  appear under the matching field when the location points to one, else at the top of the tab.
-  The field gets `aria-invalid` and `aria-describedby`; typing never blocks (an invalid value stays
-  in the draft and is reported).
-- Above the form: title field (node label), block name, category, version, "What it does" (one
-  sentence) and a link "Learn more" to the docs page of the block.
-- Tabs inside the inspector: **Params** · **Output** (after a test, §6.3) · **Ports** (list of
-  inputs/outputs with their connections and the Connect / Disconnect actions — a second keyboard
-  path for §4.2).
-- Nothing selected: workflow summary (blocks, model blocks, version, note), and a hint "Select a
-  block to change it."
+- **Esc** in a text or number field with uncommitted typing puts back the committed value and keeps
+  focus; a second Esc moves focus to the block on the canvas (the §8.2 Esc chain).
+- **One step per field commit**, labelled "Change {param} on {block}" (pt "Alterar {param} em
+  {block}"), {param} being the translated label. A commit whose value equals the current one adds no
+  step. This refines §4.5 ("coalesced until the field loses focus").
+- **Undo / redo of a param step** selects that block, opens the inspector on Params (and the Advanced
+  disclosure if needed), scrolls the field into view and flashes its background with `--bg-selected`
+  for 600 ms (no flash under reduced motion); focus does not move unless it was already in the
+  inspector, in which case it goes to that field. Announcement: "Undone: change Minimum score on
+  Detect vehicles."
+- **Ctrl/⌘+Z inside a text field** with uncommitted typing is the browser's own text undo. When the
+  field holds the committed value, Ctrl/⌘+Z goes to the editor history.
+- **Switching selection** with uncommitted typing commits it first (blur happens anyway). If the typed
+  text cannot be read as a number (§6.1.7), it is not committed, the field's value goes back to the
+  committed one, and the polite live region says "{param} was not changed: {reason}."
+- The params commit marks the document as changed: "● Unsaved changes", local draft write (§3.5),
+  Test results "Out of date" (§3.10).
+
+#### 6.1.5 Detect: the model slot (shared with #103 part 4)
+
+`detect.model_id` (string ≤ 64, default `""`) is not a text field. It gets a **model slot** at the top
+of the Params tab, labelled "Model". The full picker (search, versions, foundation vs trained vs
+imported groups, class mapping preview) is **#103 part 4** and gets its own spec; 63b ships the slot,
+its states and a minimal chooser so a Detect workflow can be built and saved (issue #63 done-when).
+
+| State | What the slot shows |
+|---|---|
+| Loading models (`GET /api/v1/models`, first page, `limit` 100, sorted by name) | one skeleton line the height of a select |
+| No model imported | an inline empty state inside the slot (not a page-size one): icon, "No model yet. Import an ONNX detection model to use this block." and the link **Open Models** (`/p/:pid/models`, same tab; the draft is kept, §3.5). The field is described by the `workflow_block_rule` "choose a model" message only after the first live validation, never on first open |
+| Models exist, none chosen | native `select` with a first option "Choose a model…" (value `""`) and one option per model "{name} · {size}"; the empty choice is a client error after validation ("Choose a model.") |
+| Model chosen | the select shows it; under it, one line "{n} classes · imported {date}" and **Open in Models** |
+| Chosen model no longer exists | the select shows "Missing model ({id})" as a disabled current option, error "This model is no longer in Models. Choose another." |
+| Models could not be loaded | "Could not load the models." **Try again** (the current `model_id` stays and is shown as its id) |
+| Read-only / draft lock | the chosen model's name as read-only text with **Open in Models** |
+
+Changing the model is one undo step "Change Model on {block}". 63b does **not** change the class set
+when the model changes; #103 part 4 decides whether it offers to fill it from the model's class names.
+
+#### 6.1.6 Class lists (class set, Detect classes, Class filter, Condition)
+
+Three different things look alike; the form keeps them apart by label and help.
+
+**a. "Classes of this block"** — `node.class_set`, model slots only (`class_slot: true`, i.e. Detect).
+It is an ordered list: the model's class `i` becomes `class_set[i]` (detect.py), so order matters.
+
+- Rows: position number, class name with its colour swatch, **Move up** / **Move down** icon buttons
+  (keyboard reordering, no drag-only), **Remove**. Drag handles may be added for pointers.
+- **Add class** opens a combobox over the project's active classes (`GET /api/v1/projects/{id}/classes`)
+  not already in the list; typing a new name offers "Create class “{name}”", which writes the project
+  catalog through `PUT …/classes` only after a confirm step in the popover ("Add “{name}” to the
+  project's classes?" Cancel · **Add class**), as the first draft said.
+- Help: "The order must match the model's classes: the model's first class becomes the first one
+  here." Empty list: inline note "No classes yet. Add the classes this model finds." and the
+  `workflow_empty_class_set` error after validation.
+- Changes are one undo step each ("Add class {name} to {block}", "Move class {name} in {block}",
+  "Remove class {name} from {block}").
+
+**b. Detect `classes`** — which of the block's own classes it keeps (empty = all).
+
+- Radio group "Classes to keep": **All classes of this block** (stores `[]`, the default) · **Only
+  these**, which reveals a checkbox list of the class set. Choosing "Only these" with nothing ticked
+  keeps the radio and shows "Tick at least one class, or choose All." (not committed until one class
+  is ticked, so the stored value never means the opposite of what the screen says).
+- A ticked class later removed from the class set stays listed, ticked, struck through, with the
+  error "Not in this block's classes any more." and a **Remove** button.
+
+**c. Class filter and Condition `classes`** — classes that reach the block from upstream.
+
+- A checkbox list. **Options** = classes that can reach this block: the union of the class sets of
+  the model slots upstream (walk the edges backwards; filters only narrow, the server's
+  `workflow_class_not_in_upstream` stays authoritative). Ordered as in the project catalog.
+- Project classes that cannot reach the block are behind a toggle "Show the others ({count})", listed
+  disabled with the reason "Not found by the blocks before this one" (the same learning pattern as the
+  connect list §4.2).
+- No upstream model slot yet: the list is replaced by the note "Connect a block that finds classes
+  first, such as Detect." with **Show port** (Ports tab, `detections`).
+- Class filter puts **mode** first (radio "What to do": **Keep only these** · **Drop these**), then
+  the list, so the sentence reads top-down. Condition puts the list first, then Minimum count and
+  Minimum score.
+- Empty selection: client error "Choose at least one class." after the first validation of this
+  block (the block-rule `choose at least one class`).
+- More than 8 options: a filter text box above the list and **Select all** / **Clear** buttons (each
+  one undo step). Lists show at most 10 rows, then scroll inside the field (`max-height`, keyboard
+  scrolls with the focus).
+- Ticking or unticking is one undo step ("Change Classes on {block}").
+
+#### 6.1.7 Validation and messages
+
+Two layers, the same as §3.6:
+
+1. **Client field rules** run on every keystroke for *parse* errors and on commit for *rule* errors,
+   from the schema plus the block rules known to the frontend (table below). Messages appear under
+   the field at once after a commit (not while the user is still typing a first value), with
+   `aria-invalid="true"` and the message linked by `aria-describedby` (as `FormField` does).
+2. **Server issues** (`POST …/validate`) are authoritative. A server issue for this node is shown
+   under the field the client rule table maps it to (by `code` and the engine message pattern) and
+   otherwise in the block issue list at the top of the Params tab, each with **Show me** where it
+   points to a port or edge. The same problem is never shown twice: when a client message on a field
+   covers a server issue, the server one is hidden. See D3 about a structured param path.
+
+What is committed:
+
+- A value that **parses** but breaks a bound (e.g. `1,5` for a score) **is committed** and reported:
+  the draft keeps what the user typed, the node and the toolbar count it as an issue, Save is refused
+  (§3.7, Q2). Typing never blocks.
+- Text that **does not parse** (letters, two separators, empty in a non-optional number, a decimal in
+  an integer field) is **not committed**: the field keeps the text with the error, the document keeps
+  the last good value, and leaving the field puts the good value back (§6.1.4).
+
+| Rule (source) | en | pt |
+|---|---|---|
+| not a number | Enter a number. | Digite um número. |
+| integer expected | Enter a whole number. | Digite um número inteiro. |
+| empty, not optional | Enter a value. The default is {default}. | Digite um valor. O padrão é {default}. |
+| `minimum` / `maximum` | Enter a number from {min} to {max}. | Digite um número de {min} a {max}. |
+| only `minimum` | Enter {min} or more. | Digite {min} ou mais. |
+| `exclusiveMaximum` (Slice overlap) | Enter a number from {min} up to, but not including, {max}. | Digite um número de {min} até {max}, sem incluir {max}. |
+| `exclusiveMinimum` (Stitch cut overlap) | Enter a number above {min} and up to {max}. | Digite um número acima de {min} e até {max}. |
+| `maxLength` | Use at most {max} characters. | Use no máximo {max} caracteres. |
+| min above max (Score and size filter) | The minimum is above the maximum. | O mínimo está acima do máximo. |
+| empty class list (Class filter, Condition) | Choose at least one class. | Escolha pelo menos uma classe. |
+| no model (Detect) | Choose a model. | Escolha um modelo. |
+| missing model (Detect) | This model is no longer in Models. Choose another. | Este modelo não está mais em Modelos. Escolha outro. |
+| class not in the block's classes (Detect) | Not in this block's classes any more. | Não está mais nas classes deste bloco. |
+| class not upstream (server `workflow_class_not_in_upstream`) | The blocks before this one never find {class}. | Os blocos antes deste nunca encontram {class}. |
+| empty class set (server `workflow_empty_class_set`) | Add at least one class to this block. | Adicione pelo menos uma classe a este bloco. |
+| unparsable value not committed (live region) | {param} was not changed: {reason} | {param} não foi alterado: {reason} |
+
+For a min-above-max pair the message sits under the pair's fieldset and both inputs get
+`aria-invalid`. Messages never use the parameter's code name (`min_width`), only its label.
+
+#### 6.1.8 Read-only and the draft lock
+
+- **Read-only** (§3.4: archived project, older version, phone, unknown block): every field is shown
+  as its value in a `readonly` input (still focusable and readable, `--text` colour, `--bg-surface-2`
+  background, no ▲▼ buttons); checkboxes and radios are `aria-readonly`, still show their state and do
+  not toggle; class lists show the chosen classes as a plain list; Reset links, the ⋯ menu,
+  Add class and Move buttons are hidden; the model slot shows the model name. Advanced still opens.
+  Any edit attempt (typing, Space on a checkbox) announces "This workflow is read-only." once per
+  session (the existing `readOnly.announce`).
+- **Draft lock** (from the local draft piece of #63c, §3.5): while the restore banner is up
+  ("You have unsaved changes from 10:42… Restore · Discard"), edits are refused so the user cannot
+  build on a document that Restore would then overwrite. The inspector looks exactly as read-only,
+  plus a one-line note at the top of the Params tab: "Restore or discard your unsaved changes before
+  editing." with the button **Go to the banner** (moves focus to the banner's Restore button). An edit
+  attempt announces the same sentence once. After Restore or Discard the lock lifts at once and focus
+  stays where it was.
+- Server disconnected is **not** read-only for the inspector: edits go to the local draft (§3.4).
+
+#### 6.1.9 Empty and multi-selection states
+
+| Selection | Inspector shows |
+|---|---|
+| Nothing | Workflow summary (blocks, model blocks, version and its note) and "Select a block to change it." (existing `inspector.nothing`). On tablet the drawer closes instead. |
+| One block | §6.1.2 |
+| Several blocks | "{count} blocks selected", the list of their names (each a button that selects only that block), **Tidy up selection** and **Delete** (§4.3). **No shared editing of params** in v1 (D4). |
+| One connection (edge) | "Connection" with "{source block} › {port} → {target block} › {port}", the kind, the adapter chip if any (§4.2), **Disconnect** |
+| Unknown block (`workflow_unknown_block`) | header "Unknown block: name@version", the raw params as a read-only list (key: value), and "Remove this block to edit the workflow." |
+| Catalog failed to load | "Block settings could not be loaded." **Try again** (refetches `GET /api/v1/blocks`) |
+
+#### 6.1.10 Keyboard, screen reader and layout
+
+- **Enter on a block** (canvas or list view) opens the inspector and focuses the first field of
+  Params (the name field is skipped: renaming is rarer than tuning). **F6** reaches the inspector as a
+  region (§8.1). Tab order inside: ✕ → name → tabs → Params ⋯ menu → fields in visual order (inside
+  Advanced only when open) → Reset links follow their field.
+- Tab list: arrow keys between Params, Output, Ports (Tabs component). Radio groups: arrow keys move
+  and commit (native). Checkbox lists: Tab through boxes, Space toggles.
+- **Esc chain**: Esc in a field with uncommitted text reverts it; next Esc → focus back to the block on
+  the canvas; inside a popover (Add class) Esc closes it and returns to its button.
+- **Screen reader**: the `<aside>` is labelled "Block settings: {block title}". Each field's
+  accessible description is help + share hint + error, in that order; units are in the label's
+  accessible name ("Tile size, pixels"), not read from the suffix glyph. Bounds go in the
+  description only after an error. The changed dot reads "changed". Commits are silent (the value is
+  already read back); undo/redo, Reset all, lock refusals and not-committed values go to the editor's
+  polite live region. The block issue list is a `list` with a heading "{count} problems in this block".
+- **Layout**:
+  - **1280 px (desktop)**: right column `--inspector-w` 360 px, full height between toolbar and bottom
+    panel; collapsible with ✕ / the toolbar's inspector toggle; opens by itself on keyboard select and
+    Show me (§2.1).
+  - **768 px (tablet)**: the inspector is the right drawer (Dialog variant "drawer",
+    `min(--drawer-w, 90vw)`, §2.2), opened by selecting a block, closed with ✕, Esc on the drawer, or
+    a tap on empty canvas; closing it keeps the selection. While open, focus stays in it (Dialog
+    rules). All touch
+    targets 44 px (`--touch`): ▲▼ buttons, checkboxes (hit area), Move up/down, Reset links (padding).
+  - **375 px (phone)**: no inspector. The read-only list view (§2.3) expands each row to a definition
+    list of its params: label, value with unit ("Minimum score: 0,25 (25 %)"), "default" after
+    unchanged values, and only the changed Advanced ones (plus "and {n} more at default").
+- **Light and dark**: tokens only (§9). Inputs use the existing `.input` styles; the changed dot
+  `--accent`; errors `--danger` text with the icon (as `FormField`); read-only fields `--bg-surface-2`;
+  the draft-lock note uses the `info` tone of banners. High contrast: the changed dot gets a 1 px
+  `--text` outline. Nothing new needs a token except, if wanted, `--inspector-field-gap` (use
+  `--space-4` first).
+
+#### 6.1.11 Field table of the built-in blocks
+
+Order is the order in the form. *Share* = the value is 0–1 and a "= {percent} %" hint is shown. Step is
+for ▲▼ and ↑↓ only; any precision can be typed. "Adv." = under Advanced. Bounds and defaults are the
+schema's (do not copy them into code). pt keeps English technical terms (IoU, NMS, SAHI, score, crop)
+and says "bloco".
+
+| Block · param | Widget, unit, step | Adv. | en label — help | pt label — help |
+|---|---|---|---|---|
+| Input | none | | This block has no settings. | Este bloco não tem configurações. |
+| Detect · `model_id` | model slot §6.1.5 | | Model — The ONNX detection model this block runs. | Modelo — O modelo de detecção ONNX que este bloco roda. |
+| Detect · class set | class set §6.1.6a | | Classes of this block — The order must match the model's classes: the model's first class becomes the first one here. | Classes deste bloco — A ordem precisa seguir a do modelo: a primeira classe do modelo vira a primeira daqui. |
+| Detect · `classes` | §6.1.6b | | Classes to keep — Keep every class of this block, or only some. | Classes a manter — Mantenha todas as classes deste bloco ou só algumas. |
+| Detect · `score_threshold` | number, share, step 0.05 | | Minimum score — Detections below this score are dropped. Lower finds more objects but more mistakes. | Score mínimo — Detecções abaixo deste score são descartadas. Mais baixo acha mais objetos, mas erra mais. |
+| Detect · `iou_threshold` | number, share, step 0.05 | ✓ | Overlap to merge (IoU) — Boxes of one class that overlap more than this are merged into the best one. | Sobreposição para juntar (IoU) — Caixas da mesma classe que se sobrepõem mais que isto viram uma só, a melhor. |
+| Detect · `max_detections` | integer, step 10 | ✓ | Most detections per image — Keeps only the best ones in each image or tile. | Máximo de detecções por imagem — Mantém só as melhores em cada imagem ou parte. |
+| Slice · `tile_size` | integer, px, step 32 | | Tile size — Side of each square tile. Smaller tiles find small objects but take longer. | Tamanho da parte — Lado de cada parte quadrada. Partes menores acham objetos pequenos, mas demoram mais. |
+| Slice · `overlap_ratio` | number, share, step 0.05 | | Overlap — How much of a tile the next one covers again, so objects on a border are not cut. | Sobreposição — Quanto de cada parte a seguinte cobre de novo, para não cortar objetos na borda. |
+| Slice · `include_full_image` | checkbox | ✓ | Also use the whole image — Adds the full image as one more tile, to find large objects too. | Usar também a imagem inteira — Adiciona a imagem inteira como mais uma parte, para achar objetos grandes. |
+| Stitch · `iou_threshold` | number, share, step 0.05 | | Overlap limit (IoU) — Boxes overlapping a kept box more than this are removed. Lower removes more. | Limite de sobreposição (IoU) — Caixas que cobrem uma caixa mantida mais que isto são removidas. Mais baixo remove mais. |
+| Stitch · `class_agnostic` | checkbox | | Compare across classes — Also remove overlapping boxes of different classes. | Comparar entre classes — Remove também caixas sobrepostas de classes diferentes. |
+| Stitch · `drop_cut_boxes` | checkbox | | Drop boxes cut by a tile border — Keeps the fuller box instead. Needs the tiles input. | Descartar caixas cortadas na borda — Mantém a caixa mais completa. Precisa da entrada tiles. |
+| Stitch · `cut_overlap` | number, share, step 0.05; depends on `drop_cut_boxes` | ✓ | Cover needed to replace — How much of a cut box a larger box must cover to replace it. | Cobertura para substituir — Quanto da caixa cortada uma caixa maior precisa cobrir para substituí-la. |
+| Stitch · `cut_score_ratio` | number, share, step 0.05; depends on `drop_cut_boxes` | ✓ | Score needed to replace — The larger box needs at least this share of the cut box's score. 1 means as confident. | Score para substituir — A caixa maior precisa de pelo menos esta parte do score da cortada. 1 é o mesmo score. |
+| NMS · `iou_threshold` | number, share, step 0.05 | | Overlap limit (IoU) — (as Stitch) | Limite de sobreposição (IoU) — (como em Juntar) |
+| NMS · `class_agnostic` | checkbox | | Compare across classes — (as Stitch) | Comparar entre classes — (como em Juntar) |
+| Class filter · `mode` | radio: keep · drop | | What to do — Keep only these · Drop these | O que fazer — Manter só estas · Descartar estas |
+| Class filter · `classes` | §6.1.6c | | Classes — The classes this block keeps or drops. | Classes — As classes que este bloco mantém ou descarta. |
+| Score and size filter · `min_score` | number, share, step 0.05 | | Minimum score — Detections below this score are dropped. | Score mínimo — Detecções abaixo deste score são descartadas. |
+| Score and size filter · `min_width` / `max_width` | pair, px, step 1; max optional | | Width — Minimum · Maximum. Leave the maximum empty for no limit. | Largura — Mínimo · Máximo. Deixe o máximo vazio para não ter limite. |
+| Score and size filter · `min_height` / `max_height` | pair, px, step 1; max optional | | Height — (as Width) | Altura — (como Largura) |
+| Score and size filter · `min_area` / `max_area` | pair, px², step 100; max optional | ✓ | Area — (as Width) | Área — (como Largura) |
+| Score and size filter · `measure_in` | radio: original · box | ✓ | Measure in — Pixels of the original image · The box's own frame (tile or crop) | Medir em — Pixels da imagem original · O próprio quadro da caixa (parte ou crop) |
+| Score and size filter · `drop_empty` | checkbox | ✓ | Drop empty boxes — Removes boxes with no width or height. | Descartar caixas vazias — Remove caixas sem largura ou altura. |
+| Crop · `pad_ratio` | number, share (of the box), step 0.05 | | Padding — Space added on each side, as a share of the box. 0.1 adds 10 %. | Margem — Espaço somado em cada lado, como parte da caixa. 0,1 soma 10 %. |
+| Crop · `pad_pixels` | number, px, step 1 | ✓ | Extra padding — Pixels added on each side, on top of the padding. | Margem extra — Pixels somados em cada lado, além da margem. |
+| Crop · `square` | checkbox | | Make square — Uses the longer side for both, centred on the box. | Deixar quadrado — Usa o lado maior nos dois sentidos, centrado na caixa. |
+| Attach labels · `top_k` | integer, step 1 | | Classes per region — How many of the best classes of each crop are added to its detection. | Classes por região — Quantas das melhores classes de cada crop vão para a detecção. |
+| Attach labels · `min_score` | number, share, step 0.05 | | Minimum score — Classes below this score are not added. | Score mínimo — Classes abaixo deste score não são adicionadas. |
+| Condition · `classes` | §6.1.6c | | Classes — A detection of any of these counts. | Classes — Uma detecção de qualquer uma destas conta. |
+| Condition · `min_count` | integer, step 1 | | Minimum count — How many matching detections let the next blocks run. 1 means at least one. | Quantidade mínima — Quantas detecções iguais deixam os próximos blocos rodarem. 1 é pelo menos uma. |
+| Condition · `min_score` | number, share, step 0.05 | | Minimum score — Detections below this score do not count. | Score mínimo — Detecções abaixo deste score não contam. |
+| Output · `include_masks` | checkbox | | Include masks — Adds each region's mask to the report. Turn off for smaller reports. | Incluir máscaras — Adiciona a máscara de cada região ao relatório. Desligue para relatórios menores. |
+
+Share hint: "= {percent} %" (pt "= {percent} %"), locale-formatted, whole percent unless the value has
+more precision ("= 12,5 %"). For Crop padding: "= {percent} % of the box" (pt "= {percent} % da
+caixa").
+
+#### 6.1.12 Decisions to confirm (63b)
+
+- **D1 Hints in the frontend.** Labels, help, units, steps and Advanced live in `paramHints.ts` (and the
+  locales), not in the backend schema; the schema keeps types, bounds and defaults. Alternative: add
+  `json_schema_extra` (`x-unit`, `x-advanced`, i18n keys) to each params model, which plugins could
+  then use too. Proposal: frontend now, revisit when plugin blocks arrive.
+- **D2 Sparse params.** Only changed params are stored; defaults come from the block version. Keeps
+  documents small and the hash of an untouched block stable.
+- **D3 Server issue → field.** The engine's issues carry no param path (only `port`), and block rules
+  are English text. Proposal: a small backend change in #63c or a follow-up adds `params.param` (and a
+  stable `params.rule`) to `IssueResponse` for `workflow_invalid_params` and block rules; until then
+  the client rules of §6.1.7 place known problems on their field and anything else goes to the block
+  issue list.
+- **D4 No multi-block editing** of params in v1 (Unreal and n8n-style shared editing is rarely needed
+  with ≤ 15 blocks and needs "mixed value" states).
+- **D5 Minimal model chooser in 63b**: a plain select of imported models so a Detect workflow can be
+  saved now; #103 part 4 replaces it with the full picker inside the same slot.
+- **D6 Numbers as 0–1 with a percent hint**, no sliders by default (precise typing, works with
+  screen readers and pt decimals); a slider can be added per hint later.
+- **D7 Class set editing in 63b** (ordered list, Add / Move / Remove, create class after confirm). It
+  could move to #103 part 4 together with filling it from the model.
+
+#### 6.1.13 Sources
+
+Patterns were taken from the public documentation and common use of node editors, adapted rather than
+copied: Roboflow Workflows' block panel (live edits, model chosen per block, class filter from the
+model's classes; [build guide](https://docs.roboflow.com/workflows/build/build-a-workflow)); Node-RED's
+edit dialog (properties vs description, an error marker on nodes with invalid settings — we drop its
+Done/Cancel step; [nodes](https://nodered.org/docs/user-guide/editor/workspace/nodes)); Unreal Engine's
+Details panel (reset-to-default per property, an advanced section, edit conditions that disable rather
+than hide); n8n's node view (parameters apart from node settings, notes on the node;
+[nodes](https://docs.n8n.io/workflows/components/nodes/)).
 
 ### 6.2 Help text style
 
@@ -633,6 +1004,7 @@ port kind names. Keys live under
 | `inspector.reset` | Reset to default | Voltar ao padrão |
 | `inspector.learnMore` | Learn more | Saiba mais |
 | `inspector.noModel` | No model yet — open Models | Nenhum modelo ainda — abrir Modelos |
+| `inspector.*` (params form) | see §7.6 | see §7.6 |
 | `showMe` | Show me | Mostrar |
 
 Port kind names stay in English in both languages (`image`, `detections`…), with a translated
@@ -681,6 +1053,69 @@ description in the tooltip (en "boxes with class and score" / pt "caixas com cla
 | `status.waiting` / `running` / `ran` / `cached` / `skipped` / `failed` / `notRun` | Waiting · Running · Ran · Cached · Skipped · Failed · Not run | Aguardando · Rodando · Rodou · Em cache · Pulado · Falhou · Não rodou |
 | `status.skippedBy` | by {gate} | por {gate} |
 | `status.notRunAfter` | after {block} failed | depois que {block} falhou |
+
+### 7.6 Inspector params form (63b)
+
+Field labels and help of the built-in blocks are in §6.1.11 (keys
+`workflowEditor.params.<type>.<param>.label` / `.help`, enum values `….options.<value>`); validation
+messages in §6.1.7 (keys `workflowEditor.inspector.errors.*`). The rest:
+
+| Key | en | pt |
+|---|---|---|
+| `inspector.name` | Name | Nome |
+| `inspector.close` | Close block settings | Fechar configurações do bloco |
+| `inspector.region` | Block settings: {block} | Configurações do bloco: {block} |
+| `inspector.noParams` | This block has no settings. | Este bloco não tem configurações. |
+| `inspector.changed` | changed | alterado |
+| `inspector.advancedCount` | {count, plural, one {Advanced (#)} other {Advanced (#)}} | {count, plural, one {Avançado (#)} other {Avançado (#)}} |
+| `inspector.advancedChanged` | Advanced ({count} · {changed} changed) | Avançado ({count} · {changed} alterados) |
+| `inspector.more` | More block actions | Mais ações do bloco |
+| `inspector.resetAll` | Reset all to default | Voltar tudo ao padrão |
+| `inspector.increase` / `decrease` | Increase {label} · Decrease {label} | Aumentar {label} · Diminuir {label} |
+| `inspector.noLimit` | No limit | Sem limite |
+| `inspector.share` | = {percent} % | = {percent} % |
+| `inspector.shareOfBox` | = {percent} % of the box | = {percent} % da caixa |
+| `inspector.minimum` / `maximum` | Minimum · Maximum | Mínimo · Máximo |
+| `inspector.dependsOn` | Used only when {other} is on. | Usado só quando {other} está ligado. |
+| `inspector.needsTiles` | Needs the tiles input connected to work. | Precisa da entrada tiles conectada para funcionar. |
+| `inspector.showPort` | Show port | Mostrar porta |
+| `inspector.blockIssues` | {count, plural, one {# problem in this block} other {# problems in this block}} | {count, plural, one {# problema neste bloco} other {# problemas neste bloco}} |
+| `inspector.locked` | Restore or discard your unsaved changes before editing. | Restaure ou descarte suas alterações não salvas antes de editar. |
+| `inspector.goToBanner` | Go to the banner | Ir para o aviso |
+| `inspector.selectionList` | Selected blocks | Blocos selecionados |
+| `inspector.tidySelection` | Tidy up selection | Organizar seleção |
+| `inspector.delete` | Delete | Excluir |
+| `inspector.connection` | Connection | Conexão |
+| `inspector.unknownBlock` | Remove this block to edit the workflow. | Remova este bloco para editar o workflow. |
+| `inspector.loadError` | Block settings could not be loaded. | Não foi possível carregar as configurações do bloco. |
+| `inspector.model.label` | Model | Modelo |
+| `inspector.model.choose` | Choose a model… | Escolha um modelo… |
+| `inspector.model.option` | {name} · {size} | {name} · {size} |
+| `inspector.model.summary` | {count, plural, one {# class} other {# classes}} · imported {date} | {count, plural, one {# classe} other {# classes}} · importado em {date} |
+| `inspector.model.empty` | No model yet. Import an ONNX detection model to use this block. | Nenhum modelo ainda. Importe um modelo de detecção ONNX para usar este bloco. |
+| `inspector.model.openModels` | Open Models | Abrir Modelos |
+| `inspector.model.openInModels` | Open in Models | Abrir em Modelos |
+| `inspector.model.missing` | Missing model ({id}) | Modelo ausente ({id}) |
+| `inspector.model.loadError` | Could not load the models. | Não foi possível carregar os modelos. |
+| `inspector.classes.addClass` | Add class | Adicionar classe |
+| `inspector.classes.create` | Create class “{name}” | Criar classe “{name}” |
+| `inspector.classes.confirmCreate` | Add “{name}” to the project's classes? | Adicionar “{name}” às classes do projeto? |
+| `inspector.classes.moveUp` / `moveDown` / `remove` | Move {name} up · Move {name} down · Remove {name} | Mover {name} para cima · Mover {name} para baixo · Remover {name} |
+| `inspector.classes.emptySet` | No classes yet. Add the classes this model finds. | Nenhuma classe ainda. Adicione as classes que este modelo encontra. |
+| `inspector.classes.all` | All classes of this block | Todas as classes deste bloco |
+| `inspector.classes.only` | Only these | Só estas |
+| `inspector.classes.tickOne` | Tick at least one class, or choose All. | Marque pelo menos uma classe ou escolha Todas. |
+| `inspector.classes.showOthers` | {count, plural, one {Show the other one (#)} other {Show the others (#)}} | {count, plural, one {Mostrar a outra (#)} other {Mostrar as outras (#)}} |
+| `inspector.classes.notUpstream` | Not found by the blocks before this one | Não encontrada pelos blocos antes deste |
+| `inspector.classes.noUpstream` | Connect a block that finds classes first, such as Detect. | Conecte antes um bloco que encontre classes, como Detectar. |
+| `inspector.classes.filter` | Filter classes | Filtrar classes |
+| `inspector.classes.selectAll` / `clear` | Select all · Clear | Selecionar todas · Limpar |
+| `history.changeParam` | Change {param} on {block} | Alterar {param} em {block} |
+| `history.resetParam` | Reset {param} on {block} | Voltar {param} ao padrão em {block} |
+| `history.resetAll` | Reset all params on {block} | Voltar todos os parâmetros ao padrão em {block} |
+| `history.rename` | Rename {block} | Renomear {block} |
+| `history.addClass` / `moveClass` / `removeClass` | Add class {name} to {block} · Move class {name} in {block} · Remove class {name} from {block} | Adicionar a classe {name} a {block} · Mover a classe {name} em {block} · Remover a classe {name} de {block} |
+| `history.undone` / `redone` | Undone: {action} · Redone: {action} | Desfeito: {action} · Refeito: {action} |
 
 ## 8. Accessibility (WCAG 2.2 AA)
 
@@ -828,6 +1263,12 @@ Common to every PR:
 - [ ] Refresh mid-edit → restore banner → no work lost; leave guard text matches §7.2.
 - [ ] Undo/redo covers add, connect, delete, move, param, template, tidy.
 - [ ] Inspector: help under fields, Advanced closed, reset to default, errors linked to fields.
+- [ ] 63b: every param of the 11 built-in blocks shows with the widget, unit, order and Advanced flag of §6.1.11; bounds and defaults come from the schema; an unknown param still renders.
+- [ ] 63b: pt accepts `0,25`; the wheel never changes a value; ↑/↓ and Shift step and clamp.
+- [ ] 63b: one undo step per field commit; Esc reverts uncommitted text; undo reveals the field; unparsable text is never committed.
+- [ ] 63b: read-only and draft-lock look and announcements match §6.1.8; nothing is editable while the restore banner is up.
+- [ ] 63b: Detect model slot: no-model empty state with Open Models, chosen, missing and load-error states.
+- [ ] 63b: class lists: upstream options, "Show the others", no-upstream note, order of the class set by keyboard.
 
 #64:
 - [ ] Run on one image: every block shows status word, time and a thumbnail; Output tab draws on the full image.
@@ -840,6 +1281,8 @@ Common to every PR:
 |---|---|---|
 | Roboflow Workflows ([build guide](https://docs.roboflow.com/workflows/build/build-a-workflow), [blocks](https://docs.roboflow.com/workflows/blocks)) | Manual "Arrange now"; compatible inputs wired with help; explicit Save (no silent server autosave) | "Arrange automatically" moving blocks while editing; inputs chosen only in a form (the graph should stay the source of truth) |
 | Node-RED ([wires](https://nodered.org/docs/user-guide/editor/workspace/wires), [workspace](https://nodered.org/docs/user-guide/editor/workspace/)) | Click port then click target (not only drag); quick-add that inserts a node already wired to the previous one; Delete on selected wires | Alt-drag "slice wires" and other hidden gestures without a menu alternative |
+| Unreal Engine Details panel | Reset to default per property; an advanced section; edit conditions disable a field instead of hiding it | Editing many selected objects at once with "multiple values" (not needed at our size, D4) |
+| n8n node view ([nodes](https://docs.n8n.io/workflows/components/nodes/)) | Parameters kept apart from node settings and notes | A modal node view that hides the canvas while editing |
 | ComfyUI ([shortcuts](https://docs.comfy.org/interface/shortcuts)) | Search-to-add instead of browsing a long menu; per-node execution state and cached outputs | Adding only by double-click on the canvas (no keyboard path); dense, unlabelled sockets that rely on colour |
 
 Also noted from 01-product §7: drag-to-connect with compatibility checks (Roboflow, NVIDIA Graph
