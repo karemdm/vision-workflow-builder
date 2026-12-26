@@ -196,3 +196,21 @@ describe("WorkflowCanvas editing", () => {
     expect(lastEditor.current?.document.nodes).toHaveLength(3);
   });
 });
+
+describe("WorkflowCanvas while the local draft waits", () => {
+  it("snaps a refused move back to where the document has the block, and shows why", async () => {
+    const { container } = renderCanvas(undefined, { editable: true, lock: "Answer first." });
+    await screen.findByText("NMS", { selector: ".wf-node__title" });
+    const drawn = () => container.querySelector<HTMLElement>(".react-flow__node[data-id='n']")?.style.transform;
+    const before = drawn();
+    act(() => {
+      lastEditor.current?.setSelection({ nodes: new Set(["n"]), edges: new Set() });
+    });
+    const node = screen.getByRole("group", { name: "NMS", hidden: true });
+    node.focus();
+    fireEvent.keyDown(node, { key: "ArrowDown" });
+    await waitFor(() => expect(lastEditor.current?.announcement).toBe("Answer first."));
+    expect(await screen.findByText("Answer first.", { selector: ".toasts__list *" })).toBeInTheDocument();
+    await waitFor(() => expect(drawn()).toBe(before));
+  });
+});

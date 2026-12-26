@@ -1,6 +1,7 @@
-import { useMemo, useState, type Dispatch, type SetStateAction } from "react";
+import { useContext, useMemo, useState, type Dispatch, type SetStateAction } from "react";
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
+import { ToastContext } from "../components/ToastContext";
 import { indexByRef } from "./blockCatalog";
 import { record, redo, startHistory, undo, type History } from "./editHistory";
 import {
@@ -65,7 +66,8 @@ export interface GraphEditor {
   add: (block: BlockType, point: Point, after?: string) => AddResult | undefined;
   connect: (source: Endpoint, target: Endpoint) => void;
   disconnect: (edgeId: string) => void;
-  move: (positions: ReadonlyMap<string, Point>) => void;
+  /** Moves blocks as one undo step; returns false when the move was refused (read-only or locked). */
+  move: (positions: ReadonlyMap<string, Point>) => boolean;
   deleteSelection: () => void;
   /** Duplicates the selected blocks and selects the copies; returns their ids (none when nothing was copied). */
   duplicateSelection: () => string[];
@@ -134,10 +136,13 @@ function useEditCore(initial: WorkflowDocument, blocks: readonly BlockType[], re
   const [history, setHistory] = useState<History<WorkflowDocument, EditAction>>(() => startHistory(opened));
   const [announcement, setAnnouncement] = useState("");
   const [toldReadOnly, setToldReadOnly] = useState(false);
+  const toasts = useContext(ToastContext);
   const announce = (message: string): void => setAnnouncement((current) => (message !== "" && current === message ? `${message}\u00a0` : message));
   const edit: EditCore["edit"] = (change, action, message, unlocked = false) => {
     if (lock !== undefined && !unlocked && !readOnly) {
+      // Visible too (screen spec §3.5): a sighted mouse user would otherwise see nothing happen.
       announce(lock);
+      toasts?.showToast(lock, "warning");
       return false;
     }
     if (readOnly) {
@@ -210,7 +215,7 @@ function elementEdits({ document, graph, blocks, setSelection, edit, t }: EditCo
     },
     move: (positions) => {
       const count = positions.size;
-      edit((current) => moveNodes(current, positions), { kind: "move", values: { count } }, t(`${K}.announce.moved`, { count }));
+      return edit((current) => moveNodes(current, positions), { kind: "move", values: { count } }, t(`${K}.announce.moved`, { count }));
     },
   };
 }

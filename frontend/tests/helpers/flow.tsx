@@ -17,6 +17,8 @@ export interface CanvasOptions extends RenderOptions {
   catalog?: BlockType[];
   /** Whether the workflow can be edited (default false, the read-only canvas of #62). */
   editable?: boolean;
+  /** Why editing is refused for now (the local draft's lock), if it is. */
+  lock?: string;
   onQuickAdd?: WorkflowCanvasProps["onQuickAdd"];
   onDropBlock?: WorkflowCanvasProps["onDropBlock"];
   openConnect?: () => void;
@@ -24,7 +26,7 @@ export interface CanvasOptions extends RenderOptions {
 
 /** A canvas with its own editor state, as the editor page builds it. */
 function CanvasWithEditor({ document, options }: { document: WorkflowDocument; options: CanvasOptions }): ReactNode {
-  const editor = useGraphEditor(document, options.catalog ?? CATALOG, options.editable !== true);
+  const editor = useGraphEditor(document, options.catalog ?? CATALOG, options.editable !== true, options.lock);
   useEffect(() => {
     lastEditor.current = editor;
   });
