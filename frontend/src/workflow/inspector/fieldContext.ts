@@ -3,10 +3,11 @@ import type { TFunction } from "i18next";
 import type { GraphView, NodeView } from "../graphModel";
 import { K } from "../nodeText";
 import type { GraphEditor } from "../useGraphEditor";
-import type { ModelSummary, ProjectClass } from "./inspectorApi";
+import type { ProjectClass } from "./inspectorApi";
 import { resetParams, setParam } from "./paramEdits";
 import type { ParamSchema } from "./paramSchema";
 import type { FieldMessage } from "./paramValues";
+import type { ModelState } from "./useInspectorData";
 
 /** What every field of the open block needs: its values, how to commit, and the messages placed on it. */
 export interface FieldControls {
@@ -37,8 +38,8 @@ export interface FieldControls {
   undo: () => void;
   /** The project's classes (empty until loaded). */
   classes: readonly ProjectClass[];
-  /** The imported models, when the block has a model slot. */
-  models: { list: readonly ModelSummary[] | undefined; failed: boolean; retry: () => void };
+  /** The chosen model, when the block has a model slot. */
+  model: ModelState;
   /** Opens the Ports tab on a port (Show port). */
   showPort: (port: string) => void;
 }

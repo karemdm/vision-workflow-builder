@@ -7,6 +7,7 @@ import { useGraphEditor, type GraphEditor, type Selection } from "../../src/work
 import type { BlockType, WorkflowDocument } from "../../src/workflow/workflowApi";
 import schemas from "../fixtures/blockSchemas.json";
 import { installFakeApi, type FakeRequest } from "./api";
+import { envelope } from "./data";
 import { renderInRouter } from "./render";
 import { workflowVersion } from "./workflow";
 
@@ -28,7 +29,18 @@ export function builtin(type: string): BlockType {
 
 /** A model of the registry. */
 export function model(overrides: Partial<ModelSummary> = {}): ModelSummary {
-  return { id: "m1", name: "yolo-cars", class_names: ["car", "truck"], size_bytes: 2048, created_at: "2026-12-20T10:00:00Z", ...overrides };
+  return {
+    id: "m1",
+    name: "yolo-cars",
+    version: "1a2b3c4d5e6f7a8b9c0d",
+    input_width: 640,
+    input_height: 640,
+    class_names: ["car", "truck"],
+    head: "raw",
+    size_bytes: 2048,
+    created_at: "2026-12-20T10:00:00Z",
+    ...overrides,
+  };
 }
 
 /** A class of the project catalog. */
@@ -50,12 +62,32 @@ export interface InspectorAnswers {
  * @param answers - What each route answers (no models and no classes by default).
  * @returns The answer, or undefined when the path is not an inspector read.
  */
-export function inspectorRead(path: string, answers: InspectorAnswers = {}): unknown {
+export function inspectorRead(path: string, answers: InspectorAnswers = {}, search = new URLSearchParams()): unknown {
+  const models = answers.models ?? [];
   if (path.endsWith("/models")) {
-    const models = answers.models ?? [];
-    return models instanceof Response ? models : { items: models, next_cursor: null, total: models.length, total_is_estimate: false };
+    return models instanceof Response ? models : modelPage(models, search);
+  }
+  const one = /\/models\/([^/]+)$/.exec(path);
+  if (one !== null) {
+    const id = decodeURIComponent(one[1] ?? "");
+    return models instanceof Response ? models : (models.find((entry) => entry.id === id) ?? envelope(404, "model_not_found"));
   }
   return path.endsWith("/classes") ? (answers.classes ?? []) : undefined;
+}
+
+/**
+ * A page of models as `GET /models` answers it: names holding `q` (case ignored), `limit` per page, the cursor being
+ * the index of the first model of the page.
+ * @param models - Every model.
+ * @param search - The query string.
+ * @returns The page.
+ */
+function modelPage(models: ModelSummary[], search: URLSearchParams) {
+  const q = (search.get("q") ?? "").toLowerCase();
+  const found = models.filter((entry) => entry.name.toLowerCase().includes(q));
+  const start = Number(search.get("cursor") ?? "0");
+  const end = start + Number(search.get("limit") ?? "50");
+  return { items: found.slice(start, end), next_cursor: end < found.length ? String(end) : null, total: found.length, total_is_estimate: false };
 }
 
 /**
@@ -65,7 +97,7 @@ export function inspectorRead(path: string, answers: InspectorAnswers = {}): unk
 export function installInspectorApi(answers: InspectorAnswers = {}): void {
   installFakeApi((request) => {
     const path = request.url.pathname;
-    const read = inspectorRead(path, answers);
+    const read = inspectorRead(path, answers, request.url.searchParams);
     if (read !== undefined) {
       return read;
     }

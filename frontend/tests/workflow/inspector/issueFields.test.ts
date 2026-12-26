@@ -28,6 +28,7 @@ describe("issueFields", () => {
     [issue("workflow_empty_class_set"), CLASS_SET_FIELD, { key: "emptyClassSet", values: { class: "" } }],
     [issue("workflow_class_not_in_upstream", { message: "class 'c1' cannot reach" }), "classes", { key: "notUpstream", values: { class: "car" } }],
     [issue("workflow_missing_model_version"), "model_id", { key: "noModel", values: { class: "" } }],
+    [issue("workflow_model_not_found", { params: { param: "model_id", rule: "model_not_found" } }), "model_id", { key: "missingModel" }],
   ])("puts %j under its field", (given, field, message) => {
     const placed = placeIssues([given], "d", fieldOf, className);
     expect(placed.block).toEqual([]);
