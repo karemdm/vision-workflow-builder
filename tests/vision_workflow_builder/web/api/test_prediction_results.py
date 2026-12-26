@@ -1,5 +1,8 @@
 """Tests for vision_workflow_builder.web.api.prediction_results (results, files, summary)."""
 
+import csv
+import io
+import json
 import os
 
 import pytest
@@ -156,3 +159,36 @@ def test_an_unknown_activity_or_one_that_is_not_a_prediction_is_not_found(
     for activity_id in ("nope", stored_run.sleeper_id):
         response = client.get(f"/api/v1/predictions/{activity_id}/summary")
         assert (response.status_code, response.json()["code"]) == (404, "activity_not_found")
+
+
+def test_csv_export_streams_the_items_done_so_far(client: TestClient, stored_run: StoredRun) -> None:
+    """While the run waits, the CSV has the finished items' regions with item columns first."""
+    response = client.get(f"{base(stored_run)}/export.csv")
+    assert response.status_code == 200 and response.headers["content-type"].startswith("text/csv")
+    assert f"predictions-{stored_run.activity_id}.csv" in response.headers["content-disposition"]
+    assert response.content.startswith(b"\xef\xbb\xbf")
+    rows = list(csv.reader(io.StringIO(response.content.decode("utf-8-sig"), newline="")))
+    assert rows[0][:5] == ["item_id", "source_name", "frame_index", "timestamp_seconds", "region_id"]
+    assert [(row[0], row[1]) for row in rows[1:]] == [(stored_run.item_ids[0], "img0.png")] * 3 + [
+        (stored_run.item_ids[3], "img3.png")
+    ]
+
+
+def test_jsonl_export_has_one_line_per_finished_item(client: TestClient, stored_run: StoredRun) -> None:
+    """Done and failed items are lines; pending ones are not."""
+    response = client.get(f"{base(stored_run)}/export.jsonl")
+    assert response.status_code == 200 and response.headers["content-type"].startswith("application/x-ndjson")
+    lines = [json.loads(line) for line in response.text.splitlines()]
+    assert [(line["item_id"], line["status"]) for line in lines] == [
+        (stored_run.item_ids[0], "done"),
+        (stored_run.item_ids[1], "done"),
+        (stored_run.item_ids[2], "failed"),
+        (stored_run.item_ids[3], "done"),
+    ]
+
+
+@pytest.mark.parametrize("name", ["export.csv", "export.jsonl"])
+def test_exports_of_an_unknown_run_are_not_found(client: TestClient, name: str) -> None:
+    """An unknown activity answers with the error envelope, not an empty file."""
+    response = client.get(f"/api/v1/predictions/nope/{name}")
+    assert (response.status_code, response.json()["code"]) == (404, "activity_not_found")

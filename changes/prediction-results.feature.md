@@ -1,1 +1,1 @@
-`GET /api/v1/predictions/{id}/results`, `/results/{item_id}` (with `overlay.png`, `report.csv`, `report.json`) and `/summary` read the results of a prediction while it runs; the worker keeps one line per finished item in `results/index.jsonl`.
+`GET /api/v1/predictions/{id}/results`, `/results/{item_id}` (with `overlay.png`, `report.csv`, `report.json`) and `/summary` read the results of a prediction while it runs (the worker keeps `results/index.jsonl`), and `/export.csv` and `/export.jsonl` stream the items done so far, with the same formula-safe cells as the item reports.

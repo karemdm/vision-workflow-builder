@@ -3,7 +3,7 @@
 import json
 from pathlib import Path
 from types import SimpleNamespace
-from typing import Any
+from typing import Any, cast
 
 import pytest
 from sqlalchemy import select
@@ -11,14 +11,16 @@ from sqlalchemy.orm import Session
 from tests.vision_workflow_builder.media.conftest import make_video
 
 from vision_workflow_builder.activities.kinds import WORKFLOW_RUN_KIND
+from vision_workflow_builder.activities.runner import ActivityRunner
 from vision_workflow_builder.projects.service import ProjectService
 from vision_workflow_builder.storage.project_tables import Item
 from vision_workflow_builder.tasks.models import ItemKind, ItemSpec, SourceKind
+from vision_workflow_builder.tasks.prediction_results import RunResults, open_run
 from vision_workflow_builder.tasks.service import TaskService
 from vision_workflow_builder.workers.report_export import SUFFIXES
 from vision_workflow_builder.workers.results_index import append_entry, entry_from_files
 
-__all__ = ["FakeRunner", "make_video", "region", "run_folder", "task_item_ids", "write_run"]
+__all__ = ["FakeRunner", "make_video", "opened", "region", "run", "run_folder", "task_item_ids", "write_run"]
 
 RUN_ID = "run1"
 
@@ -133,3 +135,38 @@ def task_item_ids(session: Session) -> list[str]:
     specs = [ItemSpec(ItemKind.IMAGE, "c" * 64, 10, f"img{index}.png") for index in range(6)]
     task = TaskService().create_task(session, project, "T", SourceKind.FOLDER, specs).task
     return list(session.scalars(select(Item.id).where(Item.task_id == task.id).order_by(Item.position)))
+
+
+def opened(activities_dir: Path, kind: str = WORKFLOW_RUN_KIND) -> RunResults:
+    """Open the run the tests write.
+
+    Args:
+        activities_dir: Parent folder of the activity folders.
+        kind: Kind the fake runner gives the activity.
+
+    Returns:
+        The opened run.
+    """
+    return open_run(cast(ActivityRunner, FakeRunner(kind)), activities_dir, RUN_ID)
+
+
+@pytest.fixture
+def run(task_item_ids: list[str], tmp_path: Path) -> RunResults:
+    """Write a run of six items: two with regions, one empty, one failed, two not run yet.
+
+    Args:
+        task_item_ids: Item ids of the task.
+        tmp_path: Temporary folder.
+
+    Returns:
+        The opened run.
+    """
+    ids = task_item_ids
+    finished = {
+        ids[0]: [region("car"), region("car"), region("bus")],
+        ids[1]: [],
+        ids[2]: None,
+        ids[3]: [region("bus")],
+    }
+    write_run(tmp_path, ids, finished)
+    return opened(tmp_path)
