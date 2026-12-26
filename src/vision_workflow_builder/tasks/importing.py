@@ -132,6 +132,29 @@ def check_lexically(raw: str) -> None:
         raise unsafe_path()
 
 
+def check_inside_roots(path: Path, allowed_roots: Sequence[Path], *, resolved: bool = False) -> None:
+    """Refuse a path outside the allowed roots (shared by data and model imports).
+
+    Call it twice: on the typed path (``resolved=False``, a plain prefix check) and on the path after
+    ``Path.resolve`` (``resolved=True``, which also catches a symlink that leads outside).
+
+    Args:
+        path: Absolute path to check.
+        allowed_roots: Folders the path must be inside; empty allows any.
+        resolved: Whether ``path`` was resolved, so the roots are resolved too before comparing.
+
+    Raises:
+        AppError: With ``path_unsafe`` when the path is outside every root.
+    """
+    if not allowed_roots:
+        return
+    roots = [Path(os.path.abspath(root)) for root in allowed_roots]
+    if resolved:
+        roots = [root.resolve() for root in roots]
+    if not any(path.is_relative_to(root) for root in roots):
+        raise unsafe_path()
+
+
 def resolve_source(raw: str, allowed_roots: Sequence[Path]) -> Path:
     """Check the source path and resolve it.
 
@@ -151,14 +174,11 @@ def resolve_source(raw: str, allowed_roots: Sequence[Path]) -> Path:
     path = Path(raw)
     if not path.is_absolute():
         raise invalid("the path must be absolute", "path")
-    roots = [Path(os.path.abspath(root)) for root in allowed_roots]
-    if roots and not any(path.is_relative_to(root) for root in roots):
-        raise unsafe_path()
+    check_inside_roots(path, allowed_roots)
     if not path.exists():
         raise invalid("the path does not exist", "path")
     resolved = path.resolve()
-    if roots and not any(resolved.is_relative_to(root.resolve()) for root in roots):  # a symlink led outside
-        raise unsafe_path()
+    check_inside_roots(resolved, allowed_roots, resolved=True)  # a symlink may lead outside
     if not resolved.is_dir() and classify_path(resolved) is not MediaKind.VIDEO:
         raise invalid("the path must be a folder of images or a video file", "path")
     return resolved
