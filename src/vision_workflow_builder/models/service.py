@@ -2,8 +2,8 @@
 
 An import reads a local ``.onnx`` file, checks that the Detect block can run it (``models/inspection.py``),
 stores the file as a content-addressed blob and writes one row. The SHA-256 of the file is the model
-**version**: it names the blob and enters the cache key of every block that runs the model, so a different file is
-always a different version and never reuses cached outputs.
+**version**: it names the blob and enters the cache key of every block that runs the model, so a
+different file is always a different version and never reuses cached outputs.
 
 Import roots: the path is checked exactly like a data import source, with the same helpers
 (``check_lexically``, ``check_inside_roots`` in ``tasks/importing.py``): absolute text without ``..``,
