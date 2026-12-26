@@ -27,7 +27,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from vision_workflow_builder.models.errors import ModelError, ModelErrorCode
@@ -36,6 +36,7 @@ from vision_workflow_builder.models.onnx_header import OnnxFormatError, read_onn
 from vision_workflow_builder.projects.service import map_page
 from vision_workflow_builder.projects.validation import clean_name
 from vision_workflow_builder.storage.blobs import BlobStore
+from vision_workflow_builder.storage.engine import FOLD_FUNCTION, fold_text
 from vision_workflow_builder.storage.ids import new_id
 from vision_workflow_builder.storage.model_tables import ModelRecord
 from vision_workflow_builder.storage.pagination import DEFAULT_LIMIT, Page, paginate
@@ -269,6 +270,7 @@ class ModelService:
         descending: bool = False,
         limit: int = DEFAULT_LIMIT,
         cursor: str | None = None,
+        q: str | None = None,
     ) -> Page:
         """List models with cursor pagination.
 
@@ -278,13 +280,20 @@ class ModelService:
             descending: Whether to sort in descending order.
             limit: Page size.
             cursor: Cursor of the previous page.
+            q: Keep only models whose name contains this text, ignoring case and accents.
 
         Returns:
             A page of ``ModelView`` items.
         """
+        query = select(ModelRecord)
+        needle = fold_text((q or "").strip())
+        if needle:
+            query = query.where(
+                getattr(func, FOLD_FUNCTION)(ModelRecord.name).contains(needle, autoescape=True)
+            )
         page = paginate(
             session,
-            select(ModelRecord),
+            query,
             id_column=ModelRecord.id,
             sortable=SORT_KEYS,
             sort=sort,

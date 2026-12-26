@@ -1,11 +1,14 @@
 from pathlib import Path
 
+import pytest
 from sqlalchemy import text
 
 from vision_workflow_builder.storage.engine import (
     BUSY_TIMEOUT_MS,
+    FOLD_FUNCTION,
     create_session_factory,
     create_workspace_engine,
+    fold_text,
     sqlite_url,
 )
 
@@ -18,6 +21,21 @@ def test_pragmas_are_applied(tmp_path: Path) -> None:
         assert connection.execute(text("PRAGMA foreign_keys")).scalar() == 1
         assert connection.execute(text("PRAGMA busy_timeout")).scalar() == BUSY_TIMEOUT_MS
         assert connection.execute(text("PRAGMA synchronous")).scalar() == 1
+    engine.dispose()
+
+
+@pytest.mark.parametrize(
+    ("value", "folded"),
+    [("Café ÉLÈVE", "cafe eleve"), ("Straße", "strasse"), ("", ""), (None, None)],
+)
+def test_fold_text_and_its_sql_function(tmp_path: Path, value: str | None, folded: str | None) -> None:
+    """Folding drops case and accents; every connection also offers it to SQL."""
+    assert fold_text(value) == folded
+    engine = create_workspace_engine(tmp_path / "db.sqlite")
+    with engine.connect() as connection:
+        assert (
+            connection.execute(text(f"SELECT {FOLD_FUNCTION}(:value)"), {"value": value}).scalar() == folded
+        )
     engine.dispose()
 
 
