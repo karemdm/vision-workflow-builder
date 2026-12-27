@@ -279,7 +279,8 @@ no `block.*` kind in slice 1. New blocks register `block.<type>` kinds from S2 (
 | `scope` | `all` (every item reaching the block) | `all` |
 
 - **Implicit graph** Input → Detect / Classify / Segment → Output for `detection`, `classification`,
-  `semantic_segmentation`. Zero-shot models need prompts, so they run only through an item graph.
+  `semantic_segmentation`. Zero-shot models need prompts, so they run only through an item graph; with the
+  implicit graph the run is refused with `predict_needs_graph`.
 - **Classes.** Model class names map to project classes by name, case-insensitive. Unmatched model classes
   are dropped and counted in the run summary. When nothing maps, the run is refused with
   `predict_no_class_match`, and Parameters offers **Add the model's classes to the project** (one class
@@ -388,7 +389,7 @@ cancels for the user.
 | `block_run_active` | 409 | this block already has an active run | S1 |
 | `pipeline_run_active` | 409 | the project already has an active pipeline run | S1 |
 | `pipeline_run_finished`, `block_run_finished` | 409 | cancel after the end | S1 |
-| `predict_no_model`, `predict_no_class_match`, `predict_too_many_items` | 422 | §5.2 | S1 |
+| `predict_no_model`, `predict_no_class_match`, `predict_too_many_items`, `predict_needs_graph` | 422 | §5.2 | S1 |
 | `prediction_no_output` | 422 | existing code, kept | today |
 | `model_in_use` | 409 | Remove from project while a Predict block picks it | S1 |
 | `model_is_current` | 409 | Delete output files of the current model version | S2 |

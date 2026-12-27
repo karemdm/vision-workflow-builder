@@ -1714,6 +1714,11 @@
       "input_not_ready": "Não rodou: o bloco {block} antes dele não tem resultado. Rode esse bloco primeiro.",
       "interrupted": "O servidor parou enquanto este bloco rodava. Rode o bloco de novo.",
       "orphaned": "Esta execução perdeu sua atividade quando o servidor parou e não pôde começar de novo. Rode o bloco de novo.",
+      "predict_needs_graph": "Este modelo precisa de textos de busca, então só roda pelos passos da predição. Escolha um grafo por imagem e rode o bloco de novo.",
+      "predict_no_class_match": "Nenhuma classe do modelo corresponde às classes deste projeto. Adicione as classes do modelo ao projeto ou escolha outro modelo.",
+      "predict_no_model": "Escolha um modelo primeiro.",
+      "predict_too_many_items": "{count, number} itens chegam a este bloco; uma execução aceita no máximo {limit, number}.",
+      "prediction_no_output": "Os passos da predição não têm um passo de saída.",
       "upstream_cancelled": "Não rodou: o bloco {block} antes dele foi parado.",
       "upstream_failed": "Não rodou: o bloco {block} antes dele falhou. Corrija esse bloco e rode de novo."
     }

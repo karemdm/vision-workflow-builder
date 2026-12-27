@@ -9,10 +9,12 @@ from sqlalchemy.orm import Session
 from tests.fixtures.models.onnx_builder import detector_model
 from tests.vision_workflow_builder.conftest import FakeClock
 
+from vision_workflow_builder.blocks._registry import PIPELINE_BLOCKS
 from vision_workflow_builder.models.errors import ModelError
 from vision_workflow_builder.models.project_links import ProjectModelService, blocks_using, link_imported
 from vision_workflow_builder.models.service import ModelImportSpec, ModelView, import_model
 from vision_workflow_builder.projects.errors import ProjectError
+from vision_workflow_builder.projects.pipeline_versions import PipelineVersionService
 from vision_workflow_builder.projects.service import ProjectService
 from vision_workflow_builder.projects.workflow_versions import WorkflowVersionService
 from vision_workflow_builder.storage.blobs import BlobStore
@@ -116,6 +118,28 @@ def test_unlink_is_refused_while_the_latest_workflow_uses_the_model(
     save_workflow(session, project, {"d2": other.id})
     LINKS.unlink(session, project, model.id)
     assert LINKS.list_models(session, project) == []
+
+
+def test_predict_blocks_of_the_latest_canvas_use_the_model_before_item_graph_blocks(
+    session: Session, clock: FakeClock, tmp_path: Path
+) -> None:
+    """Predict blocks of the latest canvas come first, then the model blocks of the latest item graph."""
+    project = ProjectService(clock).create(session, "A").id
+    model, other = new_model(session, tmp_path, 0.5), new_model(session, tmp_path, 0.6)
+    canvas = PipelineVersionService(PIPELINE_BLOCKS.port_catalog(), clock)
+    nodes = [
+        {"id": "p1", "block": "predict@1", "params": {"model_id": model.id}},
+        {"id": "p2", "block": "predict@1", "params": {"model_id": other.id}},
+        {"id": "imp", "block": "import_data@1", "params": {}},
+    ]
+    canvas.save(session, project, {"schema_version": 1, "nodes": nodes, "edges": []})
+    save_workflow(session, project, {"d1": model.id})
+    assert blocks_using(session, project, model.id) == [
+        {"block_id": "p1", "kind": "predict"},
+        {"block_id": "d1", "kind": "detect"},
+    ]
+    canvas.save(session, project, {"schema_version": 1, "nodes": nodes[1:], "edges": []})
+    assert blocks_using(session, project, model.id) == [{"block_id": "d1", "kind": "detect"}]
 
 
 def test_link_imported_follows_the_import_in_one_transaction(

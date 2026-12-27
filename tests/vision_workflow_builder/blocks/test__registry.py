@@ -2,8 +2,10 @@
 
 import json
 from pathlib import Path
+from typing import Any, cast
 
-from vision_workflow_builder.blocks._registry import PIPELINE_BLOCKS
+from vision_workflow_builder.blocks._registry import PIPELINE_BLOCKS, block_services
+from vision_workflow_builder.blocks.predict.service import PredictService
 from vision_workflow_builder.pipeline.document import parse_document
 from vision_workflow_builder.pipeline.validation import validate_pipeline
 
@@ -28,3 +30,10 @@ def test_saved_params_of_the_golden_document_are_valid() -> None:
         manifest = PIPELINE_BLOCKS.get(node.block)
         assert manifest is not None
         manifest.params_model.model_validate(node.params)
+
+
+def test_predict_is_the_block_with_a_service() -> None:
+    """The registry builds one service per runnable block type; slice 1 runs Predict here."""
+    services = block_services(cast(Any, None), cast(Any, None), cast(Any, None), Path("acts"))
+    assert list(services) == ["predict"]
+    assert isinstance(services["predict"], PredictService)
