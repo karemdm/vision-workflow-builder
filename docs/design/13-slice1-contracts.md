@@ -432,9 +432,10 @@ every new code gets a row in the status table of `core/errors.py`.
 | GET `/projects/{pid}/delete-impact` | — | `{tasks, items, runs, bytes, active_activities}` | — | B10 |
 | POST `/projects/{pid}/trash` | — | project | 409 `activity_running` | B10 |
 | GET `/trash` | `cursor` | page of trashed projects with sizes | — | B10 |
-| POST `/projects/{pid}/restore` | `{name?}` | project | 409 `project_name_taken` `{suggestion}` | B10 |
-| DELETE `/projects/{pid}` | — | 204 (purge) | 409 `project_not_in_trash` | B10 |
-| POST `/trash/empty` | — | 204 | — | B10 |
+| POST `/projects/{pid}/restore` | `{name?}` | project | 409 `project_name_taken` `{suggestion}`, `project_purge_pending` | B10 |
+| GET `/projects/{pid}/delete-impact` | — | `{tasks, items, runs, bytes, active_activities}` | — | B10 |
+| DELETE `/projects/{pid}` | — | 204 (purge) | 409 `project_not_in_trash`, `activity_running` | B10 |
+| POST `/trash/empty` | — | 204 | 409 `activity_running` | B10 |
 | GET `/projects/{pid}/models` | — | linked models | — | B13 |
 | PUT `/projects/{pid}/models/{model_id}` | — | 201 link (200 if present) | 404 `model_not_found` | B13 |
 | DELETE `/projects/{pid}/models/{model_id}` | — | 204 | 409 `model_in_use` `{blocks}` | B13 |
@@ -460,6 +461,10 @@ Human-block `done` and `reopen` endpoints and the measure-set endpoints are S2 a
 contract. Move to trash refuses while an activity of the project runs (the Home spec's rule); it never
 cancels for the user.
 
+Decision (working decision, open to review): delete for good and Empty trash are refused with
+`activity_running` while any activity in the workspace is waiting or running, since an import stores a
+blob before its rows list it. A restore is refused with `project_purge_pending` once a purge has started.
+
 ### 7.2 Error codes
 
 | Code | HTTP | Meaning | Slice |
@@ -478,7 +483,8 @@ cancels for the user.
 | `prediction_no_output` | 422 | existing code, kept | today |
 | `model_in_use` | 409 | Remove from project while a Predict block picks it | S1 |
 | `model_is_current` | 409 | Delete output files of the current model version | S2 |
-| `activity_running` | 409 | Move to trash while an activity runs | S1 |
+| `activity_running` | 409 | Move to trash while an activity of the project runs; delete for good or Empty trash while any activity runs | S1 |
+| `project_purge_pending` | 409 | restore once a purge has started | S1 |
 | `project_name_taken` | 409 | with `suggestion` on restore | today + S1 |
 | `project_not_in_trash` | 409 | delete for good outside the trash | S1 |
 | `split_no_measure_set`, `split_no_labels`, `split_groups_incomplete`, `measure_set_mismatch`, `evaluate_no_measure_set`, `label_check_in_sample`, `licence_required`, `weights_consent_required`, `label_conflict`, `dataset_part_empty` | | defined in doc 10 §3.18 and the S2–S4 specs | S2–S4 |
