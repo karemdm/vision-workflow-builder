@@ -1,5 +1,5 @@
 import type { DocumentNode, WorkflowDocument } from "../workflowApi";
-import { sameValue } from "./paramValues";
+import { sameValue } from "../../graph/inspector/paramValues";
 
 /**
  * Pure edits of a node's params and name (screen spec §6.1.3, decision D2): only the params the user changed are

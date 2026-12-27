@@ -9,13 +9,13 @@ import { pageHref } from "../../navigation/pages";
 import { useProjectId } from "../../navigation/useProjectId";
 import { K } from "../nodeText";
 import { messageText, useFieldControls } from "./fieldContext";
-import { FieldFrame, FieldLabel, describedBy, fieldIds } from "./FieldFrame";
+import { FieldFrame, FieldLabel, describedBy, fieldIds } from "../../graph/inspector/FieldFrame";
 import type { ModelSummary } from "./inspectorApi";
 import { isEndToEnd, shortHash } from "./modelFacts";
 import { modelFacts } from "./ModelOption";
 import { ModelPicker } from "./ModelPicker";
-import type { ParamSchema } from "./paramSchema";
-import { isChanged, type FieldMessage } from "./paramValues";
+import type { ParamSchema } from "../../graph/inspector/paramSchema";
+import { isChanged, type FieldMessage } from "../../graph/inspector/paramValues";
 import { inspectorKeys } from "./useInspectorData";
 
 /** Props of the special widgets (model slot and class lists). */

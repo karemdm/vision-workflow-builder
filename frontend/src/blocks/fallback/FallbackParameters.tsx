@@ -5,7 +5,7 @@ import { SlidersHorizontal } from "lucide-react";
 import { EmptyState } from "../../common/ui/EmptyState";
 import type { ParametersProps } from "../_registry";
 import { SchemaField } from "./SchemaField";
-import { readFields, type SchemaField as SchemaFieldType } from "./schemaFields";
+import { readParams, type ParamSchema } from "../../graph/inspector/paramSchema";
 import "./fallback.css";
 
 /**
@@ -15,7 +15,7 @@ import "./fallback.css";
  * @param i18n - The i18n instance.
  * @returns The label.
  */
-function labelOf(field: SchemaFieldType, type: string, i18n: I18n): string {
+function labelOf(field: ParamSchema, type: string, i18n: I18n): string {
   const key = `blocks.${type}.params.${field.name}`;
   return i18n.exists(key) ? i18n.t(key) : field.title;
 }
@@ -28,7 +28,7 @@ function labelOf(field: SchemaFieldType, type: string, i18n: I18n): string {
  */
 export function FallbackParameters({ manifest, params, onChange, disabled }: ParametersProps): ReactNode {
   const { t, i18n } = useTranslation();
-  const fields = useMemo(() => readFields(manifest.params_schema), [manifest.params_schema]);
+  const fields = useMemo(() => readParams(manifest.params_schema), [manifest.params_schema]);
   if (fields.length === 0) {
     return <EmptyState size="inline" icon={SlidersHorizontal} message={t("blocks.fallback.noParams")} />;
   }

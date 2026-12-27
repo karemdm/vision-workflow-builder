@@ -1,7 +1,7 @@
 import { fireEvent, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { SchemaField } from "../../../src/blocks/fallback/SchemaField";
-import type { SchemaField as Field } from "../../../src/blocks/fallback/schemaFields";
+import type { ParamSchema as Field } from "../../../src/graph/inspector/paramSchema";
 import { renderWithProviders } from "../../helpers/render";
 
 const base: Field = { name: "n", title: "Count", kind: "integer", nullable: false, default: undefined, options: [] };
@@ -65,7 +65,7 @@ describe("SchemaField", () => {
   });
 
   it("shows a read-only note for a kind it cannot edit", () => {
-    show({ kind: "unsupported" });
+    show({ kind: "unknown" });
     expect(screen.getByText("This parameter cannot be edited here yet.")).toBeInTheDocument();
   });
 });

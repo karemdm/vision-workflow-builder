@@ -11,7 +11,7 @@ import type { GraphEditor } from "../useGraphEditor";
 import { TextField } from "./ChoiceFields";
 import { useClassSetControls } from "./classSetControls";
 import { FieldContext, editingControls, type FieldControls } from "./fieldContext";
-import { FIELD_CONTROLS, fieldIds } from "./FieldFrame";
+import { FIELD_CONTROLS, fieldIds } from "../../graph/inspector/FieldFrame";
 import type { WorkflowIssue } from "./inspectorApi";
 import { CLASS_SET_FIELD, placeIssues } from "./issueFields";
 import { NAME_MAX_LENGTH, renameNode, resetParams } from "./paramEdits";

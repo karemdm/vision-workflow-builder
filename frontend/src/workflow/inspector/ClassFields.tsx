@@ -2,12 +2,12 @@ import { useId, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { K } from "../nodeText";
 import { messageText, useFieldControls } from "./fieldContext";
-import { FieldFrame, FieldLabel, describedBy, fieldIds } from "./FieldFrame";
+import { FieldFrame, FieldLabel, describedBy, fieldIds } from "../../graph/inspector/FieldFrame";
 import { mappedIds } from "./classSetEdits";
 import { ClassMapping } from "./ClassMapping";
 import { CLASS_SET_FIELD } from "./issueFields";
 import type { SpecialFieldProps } from "./ModelSlot";
-import { isChanged, paramValue, type FieldMessage } from "./paramValues";
+import { isChanged, paramValue, type FieldMessage } from "../../graph/inspector/paramValues";
 import { classNamer, inCatalogOrder, upstreamClasses } from "./upstreamClasses";
 
 /** Options above which a filter box and Select all / Clear show (screen spec §6.1.6c). */

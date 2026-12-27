@@ -731,6 +731,10 @@
     }
   },
   "graph": {
+    "inspector": {
+      "changed": "changed",
+      "resetDefault": "Reset to default"
+    },
     "zoom": {
       "controls": "Zoom",
       "in": "Zoom in",
@@ -783,12 +787,10 @@
       "region": "Block settings: {block}",
       "regionPlain": "Block settings",
       "noParams": "This block has no settings.",
-      "changed": "changed",
       "advancedCount": "{count, plural, one {Advanced (#)} other {Advanced (#)}}",
       "advancedChanged": "Advanced ({count} · {changed} changed)",
       "more": "More block actions",
       "resetAll": "Reset all to default",
-      "resetDefault": "Reset to default",
       "increase": "Increase {label}",
       "decrease": "Decrease {label}",
       "noLimit": "No limit",

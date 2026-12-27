@@ -2,8 +2,8 @@ import type { i18n as I18n } from "i18next";
 import { blockHints, paramHint, paramKey, type ParamHint } from "../paramHints";
 import type { NodeView } from "../graphModel";
 import type { BlockType } from "../workflowApi";
-import { readParams, type ParamSchema } from "./paramSchema";
-import { isChanged, paramValue } from "./paramValues";
+import { readParams, type ParamSchema } from "../../graph/inspector/paramSchema";
+import { isChanged, paramValue } from "../../graph/inspector/paramValues";
 
 /**
  * The fields of a block's form, in order (screen spec §6.1.2, §6.1.11): the hint table's order first, then any

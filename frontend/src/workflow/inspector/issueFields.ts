@@ -1,7 +1,7 @@
 import { K } from "../nodeText";
 import type { WorkflowIssue } from "./inspectorApi";
 import type { Translator } from "./paramForm";
-import type { FieldMessage } from "./paramValues";
+import type { FieldMessage } from "../../graph/inspector/paramValues";
 
 /**
  * Places the server's issues of one block on the inspector's fields (screen spec §6.1.7, decision D3): by the

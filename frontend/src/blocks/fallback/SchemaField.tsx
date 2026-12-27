@@ -1,7 +1,8 @@
 import { useId, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { FormField } from "../../common/ui/FormField";
-import { boundsText, numberProblem, type SchemaField as Field } from "./schemaFields";
+import type { ParamSchema as Field } from "../../graph/inspector/paramSchema";
+import { boundsText, numberProblem } from "../../graph/inspector/paramValues";
 
 /** Props of {@link SchemaField}. */
 export interface SchemaFieldProps {

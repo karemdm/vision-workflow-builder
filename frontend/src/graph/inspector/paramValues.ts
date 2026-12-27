@@ -145,3 +145,37 @@ export function paramValue(params: Readonly<Record<string, unknown>>, param: Par
 export function isChanged(params: Readonly<Record<string, unknown>>, param: ParamSchema): boolean {
   return Object.hasOwn(params, param.name) && !sameValue(params[param.name], param.default);
 }
+
+/**
+ * Checks a typed number against the bounds of its parameter and, for an integer, that it is whole.
+ * @param param - The parameter.
+ * @param value - The number.
+ * @returns `integer` or `range` when it is not allowed, else null.
+ */
+export function numberProblem(param: ParamSchema, value: number): "integer" | "range" | null {
+  if (param.kind === "integer" && !Number.isInteger(value)) {
+    return "integer";
+  }
+  const { minimum, maximum, exclusiveMinimum, exclusiveMaximum } = param;
+  const outside =
+    (minimum !== undefined && value < minimum) ||
+    (maximum !== undefined && value > maximum) ||
+    (exclusiveMinimum !== undefined && value <= exclusiveMinimum) ||
+    (exclusiveMaximum !== undefined && value >= exclusiveMaximum);
+  return outside ? "range" : null;
+}
+
+/**
+ * Writes the bounds of a parameter with comparison signs, the same in every language ("≥ 0, ≤ 1").
+ * @param param - The parameter.
+ * @returns The bounds, empty when the parameter has none.
+ */
+export function boundsText(param: ParamSchema): string {
+  const parts: [string, number | undefined][] = [
+    ["≥", param.minimum],
+    [">", param.exclusiveMinimum],
+    ["≤", param.maximum],
+    ["<", param.exclusiveMaximum],
+  ];
+  return parts.flatMap(([sign, bound]) => (bound === undefined ? [] : [`${sign} ${bound}`])).join(", ");
+}

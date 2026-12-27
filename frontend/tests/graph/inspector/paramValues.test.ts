@@ -1,15 +1,17 @@
 import { describe, expect, it } from "vitest";
-import { readParams, type ParamSchema } from "../../../src/workflow/inspector/paramSchema";
+import { readParams, type ParamSchema } from "../../../src/graph/inspector/paramSchema";
 import {
   boundMessage,
+  boundsText,
   formatNumber,
   formatPercent,
   isChanged,
+  numberProblem,
   paramValue,
   parseNumber,
   sameValue,
   stepNumber,
-} from "../../../src/workflow/inspector/paramValues";
+} from "../../../src/graph/inspector/paramValues";
 import { builtin } from "../../helpers/inspector";
 
 /** A parameter of a built-in block. */
@@ -75,5 +77,25 @@ describe("paramValues", () => {
     expect(isChanged({ score_threshold: 0.5 }, score)).toBe(true);
     expect(isChanged({ score_threshold: 0.25 }, score)).toBe(false);
     expect(isChanged({}, score)).toBe(false);
+  });
+});
+
+describe("numberProblem and boundsText", () => {
+  const field = (extra: Partial<ParamSchema>): ParamSchema => ({ name: "n", title: "N", kind: "number", nullable: false, default: undefined, options: [], ...extra });
+
+  it.each([
+    [{ kind: "integer" as const }, 1.5, "integer"],
+    [{ minimum: 1 }, 0, "range"],
+    [{ maximum: 1 }, 2, "range"],
+    [{ exclusiveMinimum: 0 }, 0, "range"],
+    [{ exclusiveMaximum: 1 }, 1, "range"],
+    [{ minimum: 0, maximum: 1 }, 1, null],
+  ])("checks %j against %d", (extra, value, expected) => {
+    expect(numberProblem(field(extra), value)).toBe(expected);
+  });
+
+  it("writes the bounds with signs", () => {
+    expect(boundsText(field({ minimum: 0, exclusiveMaximum: 1 }))).toBe("≥ 0, < 1");
+    expect(boundsText(field({}))).toBe("");
   });
 });

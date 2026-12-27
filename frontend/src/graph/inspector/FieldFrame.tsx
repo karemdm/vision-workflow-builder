@@ -1,7 +1,6 @@
 import { useRef, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { CircleAlert } from "lucide-react";
-import { K } from "../nodeText";
 
 /** The controls of a field that take the focus (after a reset, an undo, or Enter on the block). */
 export const FIELD_CONTROLS = "input, select, .wf-picker__button";
@@ -48,7 +47,7 @@ export function FieldLabel({ text, changed }: { text: string; changed: boolean }
     <>
       {changed && <span className="wf-field__dot" aria-hidden="true" />}
       {text}
-      {changed && <span className="visually-hidden">{`, ${t(`${K}.inspector.changed`)}`}</span>}
+      {changed && <span className="visually-hidden">{`, ${t("graph.inspector.changed")}`}</span>}
     </>
   );
 }
@@ -110,7 +109,7 @@ export function FieldFrame({ ids, name, label, help, hint, error, onReset, flash
       )}
       {onReset !== undefined && (
         <button type="button" className="link wf-field__reset" onClick={reset}>
-          {t(`${K}.inspector.resetDefault`)}
+          {t("graph.inspector.resetDefault")}
         </button>
       )}
     </div>
