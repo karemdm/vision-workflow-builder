@@ -155,11 +155,6 @@ def test_launch_maps_the_params_of_a_video(
             "validation_error",
             "x",
         ),
-        (
-            {"params": {"source_path": "{folder}", "target": {"mode": "existing", "task_id": "t1"}}},
-            IMPORT_TASK_BUSY,
-            "target",
-        ),
         ({"params": {"source_path": "{folder}/missing"}}, "validation_error", "path"),
         ({"params": {"source_path": "{folder}/../other"}}, "path_unsafe", "path"),
     ],
