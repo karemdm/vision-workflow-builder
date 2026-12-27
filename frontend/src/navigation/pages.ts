@@ -62,7 +62,6 @@ export const PAGES = {
     scope: "app",
     path: "projects/new",
     icon: FolderPlus,
-    queryTabs: { param: "step", ids: ["basics", "template", "classes", "review"] },
     linkTo: "/",
   },
   appSettings: { scope: "app", path: "settings", icon: Settings, tabGroup: "appSettings", linkTo: "/settings/health" },

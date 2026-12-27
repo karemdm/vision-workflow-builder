@@ -6,7 +6,7 @@ import { Dialog } from "../common/ui/Dialog";
 /** Props of {@link LeaveDialog}. */
 export interface LeaveDialogProps {
   open: boolean;
-  /** Stay on the wizard. */
+  /** Stay on the New project page. */
   onStay: () => void;
   /** Leave and keep the draft in this browser. */
   onKeep: () => void;
@@ -15,7 +15,7 @@ export interface LeaveDialogProps {
 }
 
 /**
- * Asks what to do with the draft when the person leaves the wizard: keep it, discard it, or stay.
+ * Asks what to do with the draft when the person leaves the New project page: keep it, discard it, or stay.
  * @param props - Whether it is open and the three handlers.
  * @returns The dialog.
  */
@@ -25,12 +25,12 @@ export function LeaveDialog({ open, onStay, onKeep, onDiscard }: LeaveDialogProp
     <Dialog
       open={open}
       onClose={onStay}
-      title={t("wizard.leave.title")}
-      description={t("wizard.leave.body")}
-      primaryAction={{ label: t("wizard.leave.keep"), onClick: onKeep }}
+      title={t("newProject.leave.title")}
+      description={t("newProject.leave.body")}
+      primaryAction={{ label: t("newProject.leave.keep"), onClick: onKeep }}
       footer={
         <Button variant="danger" onClick={onDiscard}>
-          {t("wizard.leave.discard")}
+          {t("newProject.leave.discard")}
         </Button>
       }
     />

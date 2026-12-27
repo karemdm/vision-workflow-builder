@@ -1,7 +1,7 @@
 import { act, renderHook } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { useWizardDraft } from "../../src/projects/useWizardDraft";
-import { DRAFT_STORAGE_KEY, type DraftStorage } from "../../src/projects/wizardDraft";
+import { DRAFT_STORAGE_KEY, type DraftStorage } from "../../../src/projects/new/newProjectDraft";
+import { useNewProjectDraft } from "../../../src/projects/new/useNewProjectDraft";
 
 /** In-memory storage. */
 function memory(initial: Record<string, string> = {}): DraftStorage & { data: Record<string, string> } {
@@ -18,10 +18,10 @@ function memory(initial: Record<string, string> = {}): DraftStorage & { data: Re
   };
 }
 
-describe("useWizardDraft", () => {
+describe("useNewProjectDraft", () => {
   it("starts empty, saves every change and forgets the draft on discard", () => {
     const storage = memory();
-    const { result } = renderHook(() => useWizardDraft(storage));
+    const { result } = renderHook(() => useNewProjectDraft(storage));
     expect(result.current.restored).toBe(false);
     act(() => result.current.update({ name: "Cars" }));
     expect(JSON.parse(storage.data[DRAFT_STORAGE_KEY] ?? "{}")).toMatchObject({ name: "Cars" });
@@ -31,10 +31,10 @@ describe("useWizardDraft", () => {
   });
 
   it("restores a draft from an earlier visit", () => {
-    const storage = memory({ [DRAFT_STORAGE_KEY]: JSON.stringify({ name: "Old", template: "blank" }) });
-    const { result } = renderHook(() => useWizardDraft(storage));
+    const storage = memory({ [DRAFT_STORAGE_KEY]: JSON.stringify({ name: "Old", description: "d" }) });
+    const { result } = renderHook(() => useNewProjectDraft(storage));
     expect(result.current.restored).toBe(true);
-    expect(result.current.draft).toMatchObject({ name: "Old", template: "blank" });
+    expect(result.current.draft).toEqual({ name: "Old", description: "d" });
   });
 
   it("discards even when the storage fails", () => {
@@ -45,7 +45,7 @@ describe("useWizardDraft", () => {
         throw new Error("blocked");
       },
     };
-    const { result } = renderHook(() => useWizardDraft(storage));
+    const { result } = renderHook(() => useNewProjectDraft(storage));
     act(() => result.current.update({ name: "x" }));
     act(() => result.current.discard());
     expect(result.current.draft.name).toBe("");

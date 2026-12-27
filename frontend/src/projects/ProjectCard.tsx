@@ -1,10 +1,9 @@
-import { useMemo, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { Archive, ArchiveRestore, Pencil } from "lucide-react";
 import { Badge } from "../common/ui/Badge";
 import { Button } from "../common/ui/Button";
-import { readProjectDescription } from "./projectMeta";
 import type { Project } from "./projectsApi";
 
 /** Props of {@link ProjectCard}. */
@@ -26,14 +25,13 @@ export function formatDate(iso: string, language: string): string {
 }
 
 /**
- * One project of the list: name (a link to open it unless archived), description kept in this browser, dates and
+ * One project of the list: name (a link to open it unless archived), description, dates and
  * the rename and archive actions.
  * @param props - The project and the action handlers.
  * @returns The list item.
  */
 export function ProjectCard({ project, onRename, onArchive, onUnarchive }: ProjectCardProps): ReactNode {
   const { t, i18n } = useTranslation();
-  const description = useMemo(() => readProjectDescription(project.id), [project.id]);
   return (
     <li className="project-card">
       <div className="project-card__main">
@@ -41,7 +39,7 @@ export function ProjectCard({ project, onRename, onArchive, onUnarchive }: Proje
           {project.archived ? project.name : <Link to={`/p/${encodeURIComponent(project.id)}`}>{project.name}</Link>}
           {project.archived && <Badge tone="neutral">{t("projects.archivedBadge")}</Badge>}
         </h3>
-        {description !== "" && <p className="project-card__description">{description}</p>}
+        {project.description !== null && project.description !== "" && <p className="project-card__description">{project.description}</p>}
         <p className="project-card__meta">
           {t("projects.updatedOn", { date: formatDate(project.updated_at, i18n.language) })}
           {" · "}

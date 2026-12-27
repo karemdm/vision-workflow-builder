@@ -100,10 +100,11 @@ export function getProject(id: string): Promise<Project> {
 /**
  * Creates a project.
  * @param name - Its name.
+ * @param description - Its description; left out of the request when blank.
  * @returns The new project.
  */
-export function createProject(name: string): Promise<Project> {
-  return apiRequest<Project>("/projects", { method: "POST" }, { name });
+export function createProject(name: string, description = ""): Promise<Project> {
+  return apiRequest<Project>("/projects", { method: "POST" }, description === "" ? { name } : { name, description });
 }
 
 /**

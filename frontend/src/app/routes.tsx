@@ -10,7 +10,7 @@ import { ActivityPage } from "../pages/ActivityPage";
 import { NotFoundPage } from "../pages/NotFoundPage";
 import { PlaceholderPage } from "../pages/PlaceholderPage";
 import { RouteErrorPage } from "../pages/RouteErrorPage";
-import { NewProjectPage } from "../projects/NewProjectPage";
+import { NewProjectPage } from "../projects/new/NewProjectPage";
 import { ProjectsPage } from "../projects/ProjectsPage";
 import { WORKFLOW_ROUTES } from "../workflow/workflowRoutes";
 import { projectLoader } from "./projectLoader";

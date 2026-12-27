@@ -32,6 +32,7 @@ describe("projectsApi", () => {
   it.each([
     ["loads one", () => getProject("p 1"), "GET", "/api/v1/projects/p%201", undefined],
     ["creates", () => createProject("A"), "POST", "/api/v1/projects", { name: "A" }],
+    ["creates with a description", () => createProject("A", "About A"), "POST", "/api/v1/projects", { name: "A", description: "About A" }],
     ["renames", () => renameProject("p 1", "B"), "PATCH", "/api/v1/projects/p%201", { name: "B" }],
     ["archives", () => setProjectArchived("p1", true), "POST", "/api/v1/projects/p1/archive", undefined],
     ["unarchives", () => setProjectArchived("p1", false), "POST", "/api/v1/projects/p1/unarchive", undefined],

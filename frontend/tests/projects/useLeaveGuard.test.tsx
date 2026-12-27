@@ -3,7 +3,7 @@ import { act, render } from "@testing-library/react";
 import { RouterProvider, createMemoryRouter } from "react-router";
 import { describe, expect, it, vi } from "vitest";
 import { useLeaveGuard } from "../../src/projects/useLeaveGuard";
-import { emptyDraft } from "../../src/projects/wizardDraft";
+import { emptyDraft } from "../../src/projects/new/newProjectDraft";
 
 type Guard = ReturnType<typeof useLeaveGuard>;
 
