@@ -85,7 +85,7 @@ def load_project(session: Session, project_id: str) -> Project:
 
 
 def load_active_project(session: Session, project_id: str) -> Project:
-    """Load a project that is not archived.
+    """Load a project that is neither in the trash nor archived.
 
     Args:
         session: Database session.
@@ -95,9 +95,16 @@ def load_active_project(session: Session, project_id: str) -> Project:
         The project row.
 
     Raises:
-        ProjectError: With ``PROJECT_NOT_FOUND`` or ``PROJECT_ARCHIVED``.
+        ProjectError: With ``PROJECT_NOT_FOUND`` (``in_trash`` set for a project in the trash) or
+            ``PROJECT_ARCHIVED``.
     """
     project = load_project(session, project_id)
+    if project.deleted_at is not None:
+        raise ProjectError(
+            ProjectErrorCode.PROJECT_NOT_FOUND,
+            f"project {project_id} is in the trash",
+            {"project_id": project_id, "in_trash": True},
+        )
     if project.archived_at is not None:
         raise ProjectError(
             ProjectErrorCode.PROJECT_ARCHIVED,
@@ -105,6 +112,22 @@ def load_active_project(session: Session, project_id: str) -> Project:
             {"project_id": project_id},
         )
     return project
+
+
+def taken_names(session: Session, own_id: str | None = None) -> set[str]:
+    """Collect the names that active projects outside the trash hold, ignoring case.
+
+    Args:
+        session: Database session.
+        own_id: Project whose own name is left out, if any.
+
+    Returns:
+        The names, case-folded.
+    """
+    query: Any = select(Project.name).where(Project.archived_at.is_(None), Project.deleted_at.is_(None))
+    if own_id is not None:
+        query = query.where(Project.id != own_id)
+    return {name.casefold() for name in session.scalars(query)}
 
 
 class ProjectService:
@@ -284,13 +307,7 @@ class ProjectService:
         Raises:
             ProjectError: With ``PROJECT_NAME_TAKEN``.
         """
-        query: Any = select(Project.id, Project.name).where(
-            Project.archived_at.is_(None), Project.deleted_at.is_(None)
-        )
-        if own_id is not None:
-            query = query.where(Project.id != own_id)
-        wanted = name.casefold()
-        if any(other.casefold() == wanted for _, other in session.execute(query)):
+        if name.casefold() in taken_names(session, own_id):
             raise ProjectError(
                 ProjectErrorCode.PROJECT_NAME_TAKEN,
                 f"a project named {name!r} already exists",

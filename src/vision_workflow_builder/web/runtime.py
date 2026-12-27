@@ -30,12 +30,14 @@ from vision_workflow_builder.core.devices import get_devices
 from vision_workflow_builder.orchestration.event_sink import OrchestratingEventSink
 from vision_workflow_builder.orchestration.orchestrator import Orchestrator
 from vision_workflow_builder.pipeline.launch import BlockService
+from vision_workflow_builder.projects.trash import TrashPlaces, finish_marked_purges
 from vision_workflow_builder.storage import migrate
 from vision_workflow_builder.storage.blobs import BlobStore
 from vision_workflow_builder.storage.engine import create_session_factory, create_workspace_engine, sqlite_url
 from vision_workflow_builder.storage.writer import WriterQueue
 from vision_workflow_builder.tasks.import_apply import finalise_import
 from vision_workflow_builder.tasks.workflow_runs import finalise_workflow_run
+from vision_workflow_builder.web.database import WorkspaceDatabase
 
 LOGGER = logging.getLogger(__name__)
 DATABASE_FILE_NAME = "workspace.db"
@@ -146,7 +148,7 @@ class WorkspaceRuntime:
         return self.settings.workspace_dir / ACTIVITIES_DIR_NAME
 
     def start(self) -> None:
-        """Migrate and open the database, start the writer, orchestrator and runner, then reconcile."""
+        """Migrate and open the database, finish marked purges, start orchestrator and runner, reconcile."""
         result = migrate.upgrade(sqlite_url(self.database_path))
         if result.from_revision != result.to_revision:
             LOGGER.info("database migrated from %s to %s", result.from_revision, result.to_revision)
@@ -172,6 +174,8 @@ class WorkspaceRuntime:
         )
         for kind in (WORKFLOW_RUN_KIND, WORKFLOW_TEST_KIND):
             self.runner.register_finaliser(kind, partial(finalise_workflow_run, self.activities_dir))
+        places = TrashPlaces(self.settings.workspace_dir, self.activities_dir, self.blobs)
+        finish_marked_purges(WorkspaceDatabase(self.session_factory, self._writer), places)  # 13 §3
         self.orchestrator = Orchestrator(
             self.session_factory,
             self._writer,

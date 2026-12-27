@@ -21,11 +21,11 @@ from vision_workflow_builder.activities.scheduler import Scheduler
 from vision_workflow_builder.activities.sql_store import SqlActivityStore
 from vision_workflow_builder.core.config import Settings
 from vision_workflow_builder.orchestration.event_sink import OrchestratingEventSink
-from vision_workflow_builder.orchestration.run_files import write_run_input
+from vision_workflow_builder.orchestration.run_files import mark_purge, project_dir, write_run_input
 from vision_workflow_builder.pipeline.run_states import INTERRUPTED
 from vision_workflow_builder.storage import migrate
 from vision_workflow_builder.storage.engine import create_session_factory, create_workspace_engine, sqlite_url
-from vision_workflow_builder.storage.project_tables import Task
+from vision_workflow_builder.storage.project_tables import Project, Task
 from vision_workflow_builder.storage.run_tables import BlockRun
 from vision_workflow_builder.storage.writer import WriterQueue
 from vision_workflow_builder.web import runtime as runtime_module
@@ -236,5 +236,36 @@ def test_start_runs_a_queued_import_through_the_registered_service(
         with runtime.session_factory() as session:
             task = session.get_one(Task, run.activity_id)
             assert (task.name, task.item_count) == ("photos", 3)
+    finally:
+        runtime.stop()
+
+
+def test_start_finishes_a_marked_purge_before_the_runner_starts(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, clock: FakeClock
+) -> None:
+    """A purge a crash interrupted is finished at start: rows, run files and marker are gone.
+
+    Args:
+        tmp_path: Temporary folder.
+        monkeypatch: Pytest helper.
+        clock: Fake clock.
+    """
+    monkeypatch.setattr(runtime_module, "detected_gpu_indices", lambda: ())
+    migrate.upgrade(sqlite_url(tmp_path / DATABASE_FILE_NAME))
+    engine = create_workspace_engine(tmp_path / DATABASE_FILE_NAME)
+    with create_session_factory(engine)() as session:
+        project = add_project(session, clock)
+        project.deleted_at = clock()
+        project_id = project.id
+        session.commit()
+    engine.dispose()
+    mark_purge(tmp_path, project_id)
+    runtime = WorkspaceRuntime(Settings(workspace_dir=tmp_path), EventBroker(), options=RunnerOptions())
+    runtime.start()
+    try:
+        assert runtime.session_factory is not None
+        with runtime.session_factory() as session:
+            assert session.get(Project, project_id) is None
+        assert not project_dir(tmp_path, project_id).exists()
     finally:
         runtime.stop()

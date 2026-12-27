@@ -1,4 +1,4 @@
-"""Project endpoints: list, create, read, edit, archive, unarchive and the class catalog.
+"""Project endpoints: list, create, read, edit, archive, unarchive, the trash steps and the class catalog.
 
 Handlers are plain functions so FastAPI runs them in worker threads: they wait for database commits.
 Domain errors become the ``{code, detail, params}`` envelope through the app's exception handlers.
@@ -6,20 +6,23 @@ Domain errors become the ``{code, detail, params}`` envelope through the app's e
 
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Query, Response
 
 from vision_workflow_builder.projects.catalog import ClassCatalog
 from vision_workflow_builder.projects.models import ClassSpec
 from vision_workflow_builder.projects.service import UNSET, ProjectService
 from vision_workflow_builder.storage.pagination import DEFAULT_LIMIT, MAX_LIMIT
+from vision_workflow_builder.web.api.trash import Trash
 from vision_workflow_builder.web.database import WorkspaceDatabase
 from vision_workflow_builder.web.dependencies import get_database
 from vision_workflow_builder.web.project_schemas import (
     ClassesRequest,
     ClassResponse,
     CreateProjectRequest,
+    DeleteImpactResponse,
     Paged,
     ProjectResponse,
+    RestoreProjectRequest,
     UpdateProjectRequest,
     page_of,
 )
@@ -145,6 +148,74 @@ def unarchive_project(project_id: str, database: Database) -> ProjectResponse:
     """
     view = database.write(lambda session: PROJECTS.unarchive(session, project_id))
     return ProjectResponse.model_validate(view, from_attributes=True)
+
+
+@router.get("/{project_id}/delete-impact")
+def delete_impact(project_id: str, database: Database, trash: Trash) -> DeleteImpactResponse:
+    """Tell what goes with a project moved to the trash, and what a delete for good frees.
+
+    Args:
+        project_id: Identifier of the project.
+        database: Workspace database.
+        trash: Trash service.
+
+    Returns:
+        Counts, size and the activities of the project running now.
+    """
+    impact = database.read(lambda session: trash.delete_impact(session, project_id))
+    return DeleteImpactResponse.model_validate(impact, from_attributes=True)
+
+
+@router.post("/{project_id}/trash")
+def move_to_trash(project_id: str, database: Database, trash: Trash) -> ProjectResponse:
+    """Move a project to the trash (idempotent); refused with ``activity_running`` while one of its runs.
+
+    Args:
+        project_id: Identifier of the project.
+        database: Workspace database.
+        trash: Trash service.
+
+    Returns:
+        The project.
+    """
+    view = database.write(lambda session: trash.move_to_trash(session, project_id))
+    return ProjectResponse.model_validate(view, from_attributes=True)
+
+
+@router.post("/{project_id}/restore")
+def restore_project(
+    project_id: str, database: Database, trash: Trash, body: RestoreProjectRequest | None = None
+) -> ProjectResponse:
+    """Bring a project back from the trash; a taken name is refused with a free ``suggestion``.
+
+    Args:
+        project_id: Identifier of the project.
+        database: Workspace database.
+        trash: Trash service.
+        body: Optional new name.
+
+    Returns:
+        The restored project.
+    """
+    name = body.name if body is not None else None
+    view = database.write(lambda session: trash.restore(session, project_id, name))
+    return ProjectResponse.model_validate(view, from_attributes=True)
+
+
+@router.delete("/{project_id}", status_code=204)
+def delete_for_good(project_id: str, database: Database, trash: Trash) -> Response:
+    """Delete a project of the trash for good; refused with ``project_not_in_trash`` outside it.
+
+    Args:
+        project_id: Identifier of the project.
+        database: Workspace database.
+        trash: Trash service.
+
+    Returns:
+        An empty 204 response.
+    """
+    trash.delete_for_good(database, project_id)
+    return Response(status_code=204)
 
 
 @router.get("/{project_id}/classes")
