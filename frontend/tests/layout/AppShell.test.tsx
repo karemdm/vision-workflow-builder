@@ -16,7 +16,7 @@ describe("AppShell", () => {
   });
 
   it("opens the drawer from the phone bottom bar", async () => {
-    await renderPage("/p/demo");
+    await renderPage("/p/demo/settings");
     const bottom = screen.getByRole("navigation", { name: "Main sections" });
     await userEvent.click(bottom.querySelectorAll("button")[0] as HTMLElement);
     expect(screen.getByRole("dialog", { name: "Activity" })).toBeInTheDocument();

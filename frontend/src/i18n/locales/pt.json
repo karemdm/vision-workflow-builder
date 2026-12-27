@@ -1758,7 +1758,73 @@
       "block_run_active": "Esta execução do bloco, ou um bloco que lê o resultado dela, ainda está rodando. Espere terminar ou pare antes.",
       "run_files_busy": "Alguns arquivos estão abertos em outro programa e não puderam ser apagados de vez. Feche o programa e tente de novo.",
       "run_output_not_deletable": "O resultado deste bloco são os dados do projeto, então não dá para apagar aqui. Apague a tarefa na página Data."
-    }
+    },
+    "title": "Canvas",
+    "purpose": "O mapa do projeto: seus blocos e como se ligam. Por enquanto esta visão é somente leitura.",
+    "region": "Canvas do projeto",
+    "roleDescription": "canvas do pipeline",
+    "cat": {
+      "data": "Dados",
+      "curation": "Curadoria",
+      "labeling": "Rotulagem",
+      "inference": "Inferência",
+      "datasets": "Datasets",
+      "models": "Modelos"
+    },
+    "palette": {
+      "title": "Blocos",
+      "search": "Buscar blocos",
+      "noResults": "Nenhum bloco corresponde a “{query}”.",
+      "show": "Mostrar os blocos",
+      "hide": "Ocultar os blocos",
+      "open": "Blocos"
+    },
+    "empty": {
+      "title": "Este canvas está vazio.",
+      "body": "Comece pelo Importar: ele traz imagens ou vídeos para tasks e jobs. Depois ligue os blocos de que precisar, na ordem que escolher.",
+      "browse": "Ver todos os blocos"
+    },
+    "view": {
+      "list": "Visão em lista",
+      "canvas": "Visão em canvas"
+    },
+    "phoneNote": "Abra em uma tela maior para alterar os blocos.",
+    "help": {
+      "canvas": "Tab visita os blocos na ordem de execução e depois as ligações. As setas movem a visão.",
+      "nodeHelp": "Os blocos não podem ser alterados nesta visão.",
+      "edgeHelp": "As ligações não podem ser alteradas nesta visão."
+    },
+    "node": {
+      "unknownBlock": "Bloco desconhecido: {ref}",
+      "summary": "{type} · {params}",
+      "keyCount": "{count, plural, one {# item} other {# itens}}",
+      "titleNumbered": "{name} {number}"
+    },
+    "stale": {
+      "params_changed": "configurações alteradas",
+      "upstream_ran": "um bloco anterior executou de novo",
+      "store_changed": "itens ou rótulos mudaram",
+      "model_changed": "o modelo mudou",
+      "graph_changed": "as ligações mudaram",
+      "block_version_changed": "o bloco foi atualizado",
+      "adopted_run": "importado antes de o canvas existir"
+    },
+    "port": {
+      "items": "itens",
+      "model": "modelo",
+      "predictions": "predições",
+      "dataset": "dataset",
+      "findings": "achados",
+      "metrics": "métricas",
+      "input": "entrada",
+      "output": "saída",
+      "many": "(qualquer quantidade)",
+      "label": "{name}, {side}, {kind}"
+    },
+    "loading": "Carregando o canvas…",
+    "loadError": "Não foi possível carregar o canvas.",
+    "retry": "Tentar de novo",
+    "loadingSlow": "Isso está demorando mais que o normal."
   },
   "blocks": {
     "fallback": {

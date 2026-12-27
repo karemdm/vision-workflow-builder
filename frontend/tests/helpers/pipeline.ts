@@ -61,3 +61,16 @@ export function installPipelineApi(answers: PipelineAnswers = {}): void {
     return answers.versions?.[which] ?? envelope(404, "pipeline_version_not_found");
   });
 }
+
+/** Unwraps a value a test knows is there, so the test fails with a clear message instead of a type assertion. */
+export function present<T>(value: T | null | undefined): T {
+  if (value === undefined || value === null) {
+    throw new Error("Expected a value in the test fixture");
+  }
+  return value;
+}
+
+/** A block of the catalogue fixture by type. */
+export function pipelineBlock(type: string): PipelineBlockType {
+  return present(PIPELINE_BLOCKS.find((block) => block.type === type));
+}

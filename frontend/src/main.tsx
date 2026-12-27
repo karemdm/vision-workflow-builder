@@ -26,6 +26,7 @@ import "./styles/workflow-inspector.css";
 import "./styles/workflow-inspector-fields.css";
 import "./styles/workflow-model-picker.css";
 import "./styles/workflow-sample.css";
+import "./styles/canvas.css";
 
 /**
  * Starts the app in an element: loads preferences, creates the translations and the router, and renders.

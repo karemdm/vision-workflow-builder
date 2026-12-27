@@ -25,6 +25,7 @@ describe("routes", () => {
   it.each([
     ["/p/demo/label", "/p/demo/label/annotate"],
     ["/p/demo/deploy", "/p/demo/deploy/predict"],
+    ["/p/demo", "/p/demo/canvas"],
   ])("%s redirects to its first tab", async (from, to) => {
     const { router } = await renderPage(from);
     await screen.findAllByRole("heading", { level: 1 });
@@ -34,6 +35,12 @@ describe("routes", () => {
   it("keeps the query string and hash when it redirects", async () => {
     const { router } = await renderPage("/p/demo/label?view=grid#top");
     expect(router.state.location).toMatchObject({ pathname: "/p/demo/label/annotate", search: "?view=grid", hash: "#top" });
+  });
+
+  it("keeps the query string when the project index redirects to the canvas", async () => {
+    const { router } = await renderPage("/p/demo?view=list");
+    await screen.findByRole("heading", { level: 1, name: "Canvas" });
+    expect(router.state.location).toMatchObject({ pathname: "/p/demo/canvas", search: "?view=list" });
   });
 
   it("has the activity page and a 404", async () => {
