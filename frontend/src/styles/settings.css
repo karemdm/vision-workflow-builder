@@ -1,0 +1,220 @@
+/* Project settings: section list, forms, classes, models table, storage facts and the danger zone. Tokens only. */
+
+.settings-layout {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.settings-content {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  width: 100%;
+  max-width: 720px;
+  min-width: 0;
+}
+
+/* Phone: the sections are a list above the forms. Tablet: the same list as a row of tabs. */
+.settings-nav__list {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.settings-nav__link {
+  display: flex;
+  align-items: center;
+  min-height: var(--touch);
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-sm);
+  color: var(--text);
+  text-decoration: none;
+}
+
+.settings-nav__link:hover {
+  background: var(--bg-hover);
+}
+
+.settings-nav__link--current {
+  background: var(--bg-selected);
+  font-weight: var(--weight-semibold);
+}
+
+.settings-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  scroll-margin-top: var(--space-4);
+}
+
+.settings-section__title {
+  font-size: var(--text-xl);
+  font-weight: var(--weight-semibold);
+}
+
+.settings-section--danger {
+  padding: var(--space-4);
+  border: var(--border-width) solid var(--danger);
+  border-radius: var(--radius-md);
+  background: var(--danger-soft);
+}
+
+.settings-subtitle {
+  font-size: var(--text-lg);
+  font-weight: var(--weight-semibold);
+}
+
+.settings-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+/* ---------- classes ---------- */
+.settings-classes {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.settings-class {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.settings-class__name {
+  flex: 1;
+  min-width: 0;
+}
+
+.settings-colour {
+  flex: none;
+  width: var(--touch);
+  height: var(--touch);
+  padding: var(--space-1);
+  border: var(--border-width) solid var(--border-control);
+  border-radius: var(--radius-sm);
+  background: var(--bg-surface);
+  cursor: pointer;
+}
+
+.settings-colour--unset {
+  border-style: dashed;
+}
+
+.settings-add {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.settings-add .field__input {
+  flex: 1;
+  min-width: 160px;
+  width: auto;
+}
+
+.settings-archived {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+/* ---------- models ---------- */
+.settings-table-wrap {
+  overflow-x: auto;
+}
+
+.settings-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.settings-table th,
+.settings-table td {
+  padding: var(--space-2) var(--space-3);
+  border-bottom: var(--border-width) solid var(--border);
+  text-align: start;
+}
+
+.settings-table thead th {
+  color: var(--text-2);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+}
+
+/* ---------- storage ---------- */
+.settings-facts {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  border: var(--border-width) solid var(--border);
+  border-radius: var(--radius-md);
+}
+
+.settings-facts__row {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-4);
+}
+
+.settings-facts__row + .settings-facts__row {
+  border-top: var(--border-width) solid var(--border);
+}
+
+.settings-facts__row--total {
+  font-weight: var(--weight-semibold);
+}
+
+.settings-facts dd {
+  margin: 0;
+}
+
+/* ---------- danger zone ---------- */
+.settings-danger-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.settings-impact {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+  padding-inline-start: var(--space-5);
+}
+
+/* Desktop: the list of sections stays at the side while the forms scroll. */
+@media (min-width: 1024px) {
+  .settings-layout {
+    flex-direction: row;
+    align-items: flex-start;
+    gap: var(--space-8);
+  }
+
+  .settings-nav {
+    position: sticky;
+    top: var(--space-4);
+    flex: none;
+    width: var(--sidebar-w);
+  }
+}
+
+@media (min-width: 640px) and (max-width: 1023px) {
+  .settings-nav__list {
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: var(--space-1);
+    border-bottom: var(--border-width) solid var(--border);
+  }
+}

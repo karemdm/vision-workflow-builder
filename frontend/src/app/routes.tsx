@@ -12,6 +12,7 @@ import { PlaceholderPage } from "../pages/PlaceholderPage";
 import { RouteErrorPage } from "../pages/RouteErrorPage";
 import { NewProjectPage } from "../projects/new/NewProjectPage";
 import { ProjectsPage } from "../projects/ProjectsPage";
+import { SETTINGS_ELEMENTS } from "../projects/settings/settingsRoutes";
 import { WORKFLOW_ROUTES } from "../workflow/workflowRoutes";
 import { projectLoader } from "./projectLoader";
 import { RedirectKeepingLocation } from "./RedirectKeepingLocation";
@@ -26,7 +27,7 @@ export const BUILT_PAGES: readonly PageId[] = ["projects", "wizard", "workflowEd
  */
 export function pageRoute(id: PageId): RouteObject {
   const { path } = getPage(id);
-  const element = DATA_ELEMENTS[id] ?? PREDICT_ELEMENTS[id] ?? <PlaceholderPage key={id} pageId={id} />;
+  const element = DATA_ELEMENTS[id] ?? PREDICT_ELEMENTS[id] ?? SETTINGS_ELEMENTS[id] ?? <PlaceholderPage key={id} pageId={id} />;
   return path === "" ? { index: true, element } : { path, element };
 }
 

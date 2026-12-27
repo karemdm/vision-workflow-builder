@@ -6,12 +6,20 @@ export interface ToastMessage {
   id: number;
   message: string;
   tone: StatusTone;
+  /** A button next to the message, such as Undo. */
+  action?: ToastAction;
+}
+
+/** The button of a toast: it runs once and closes the toast. */
+export interface ToastAction {
+  label: string;
+  onClick: () => void;
 }
 
 /** What the toast context offers. */
 export interface ToastContextValue {
   /** Shows a short message that disappears by itself; returns its id. */
-  showToast: (message: string, tone?: StatusTone) => number;
+  showToast: (message: string, tone?: StatusTone, action?: ToastAction) => number;
 }
 
 /** Context filled by ToastProvider. */

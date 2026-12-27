@@ -419,6 +419,92 @@
       "classInvalid": "The class list is not valid. Check the class names."
     }
   },
+  "settings": {
+    "title": "Project settings",
+    "purpose": "Name, classes, models, storage and the danger zone of this project.",
+    "loading": "Loading…",
+    "saved": "Saved.",
+    "undo": "Undo",
+    "sections": {
+      "general": "General",
+      "classes": "Classes",
+      "models": "Models",
+      "storage": "Storage",
+      "danger": "Danger zone"
+    },
+    "general": {
+      "description": "Description",
+      "descriptionHint": "Saved when you leave the field."
+    },
+    "classes": {
+      "hint": "Changes are saved at once. Archiving hides a class from the pickers and keeps its labels.",
+      "none": "This project has no classes yet.",
+      "nameLabel": "Name of class {number}",
+      "colour": "Colour of {name}",
+      "moveUp": "Move {name} up",
+      "moveDown": "Move {name} down",
+      "archiveLabel": "Archive {name}",
+      "newLabel": "Name of the new class",
+      "add": "Add a class",
+      "archive": "Archive",
+      "archivedTitle": "Archived classes",
+      "archivedHint": "Hidden from the pickers; their labels are kept.",
+      "restore": "Restore",
+      "added": "Class {name} added.",
+      "renamed": "Class renamed to {name}.",
+      "recoloured": "Colour of {name} changed.",
+      "moved": "{name} moved.",
+      "archivedToast": "{name} archived.",
+      "restored": "{name} restored."
+    },
+    "models": {
+      "hint": "Models linked to this project. Removing only unlinks: you can add the model again.",
+      "none": "No model is linked to this project yet.",
+      "name": "Name",
+      "task": "Task",
+      "format": "Format",
+      "size": "Size",
+      "actions": "Actions",
+      "tasks": {
+        "detection": "Detection",
+        "classification": "Classification",
+        "semantic_segmentation": "Semantic segmentation",
+        "zero_shot_detection": "Zero-shot detection"
+      },
+      "remove": "Remove from project",
+      "removeLabel": "Remove {name} from the project",
+      "removed": "{name} removed from the project.",
+      "notFound": "This model no longer exists.",
+      "inUse": "Used by {blocks}. Change the model there first.",
+      "import": "Import a model",
+      "path": "Path of the .onnx file",
+      "pathHint": "A file on this computer, such as C:\\models\\detector.onnx.",
+      "nameOptional": "Name (optional)",
+      "imported": "{name} imported and linked."
+    },
+    "storage": {
+      "hint": "What this project's files take on disk.",
+      "items": "Items",
+      "input": "Input files",
+      "output": "Output files",
+      "tmp": "Temporary files",
+      "total": "Total"
+    },
+    "danger": {
+      "hint": "Moving the project to the trash hides it and its data. You can restore it from the trash until the trash is emptied.",
+      "trash": "Move project to the trash",
+      "openTrash": "Open the trash",
+      "dialogTitle": "Move {name} to the trash?",
+      "dialogBody": "It goes with the project:",
+      "impactTasks": "{count, plural, one {# task} other {# tasks}}",
+      "impactItems": "{count, plural, one {# item} other {# items}}",
+      "impactRuns": "{count, plural, one {# run} other {# runs}}",
+      "impactBytes": "{size} of files",
+      "running": "{count, plural, one {# activity of this project is running} other {# activities of this project are running}}. Stop it first.",
+      "runningError": "An activity of this project is running. Stop it, then try again.",
+      "moved": "{name} moved to the trash."
+    }
+  },
   "newProject": {
     "title": "New project",
     "name": "Name",

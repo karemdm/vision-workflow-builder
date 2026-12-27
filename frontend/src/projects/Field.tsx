@@ -17,6 +17,8 @@ export interface FieldProps {
   inputRef?: Ref<HTMLInputElement & HTMLTextAreaElement>;
   /** Native autocomplete token; "off" by default because these are not personal data. */
   autoComplete?: string;
+  /** Called when the input loses focus. */
+  onBlur?: () => void;
   onKeyDown?: (event: KeyboardEvent<HTMLInputElement & HTMLTextAreaElement>) => void;
 }
 
@@ -38,6 +40,7 @@ export function Field({
   inputRef,
   autoComplete = "off",
   onKeyDown,
+  onBlur,
 }: FieldProps): ReactNode {
   const id = useId();
   const hintId = `${id}-hint`;
@@ -52,6 +55,7 @@ export function Field({
     autoComplete,
     ref: inputRef,
     onKeyDown,
+    onBlur,
     className: error === null ? "field__input" : "field__input field__input--invalid",
     "aria-invalid": error === null ? undefined : true,
     "aria-describedby": describedBy === "" ? undefined : describedBy,
