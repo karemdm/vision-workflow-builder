@@ -79,6 +79,7 @@ def test_migration_matches_the_models(tmp_path: Path) -> None:
             "workflow_versions",
             "pipeline_versions",
             "models",
+            "project_models",
         }:  # other tests add tables to Base
             table.to_metadata(declared)
     engine = create_engine(url, poolclass=NullPool)

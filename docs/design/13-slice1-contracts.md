@@ -41,8 +41,11 @@ add migrations never merge in parallel).
 |---|---|---|
 | 0010 | B4c | project columns and the trash-aware name index (merged; `down_revision` 0008, so 0009 is unused) |
 | 0011 | B3 | `pipeline_versions` |
-| 0012 | B4a | `pipeline_runs`, `block_runs`, `block_run_inputs`, `artifacts` |
-| 0013 | B13 | `project_models` |
+| 0012 or 0013 | B4a | `pipeline_runs`, `block_runs`, `block_run_inputs`, `artifacts` |
+| 0012 or 0013 | B13 | `project_models` |
+
+B4a and B13 both follow 0011: whichever merges first takes 0012 and the other takes 0013 with its
+`down_revision` set to 0012.
 
 Every migration has an up and down test with data (the pattern of the existing migration tests).
 
@@ -62,7 +65,7 @@ document whose hash equals the latest returns the latest (no new number), as `wo
 
 `workflow_versions` keeps its name (doc 11 "Never"); "item graph" is a UI and domain word only.
 
-### 2.4 Run tables (0012, B4a)
+### 2.4 Run tables (0012 or 0013, B4a)
 
 `pipeline_runs`
 
@@ -128,7 +131,7 @@ called in the same write transaction as the change): import apply (`finalise_imp
 changes (`PUT /classes`), and from S2 every write to item states, labels, suggestions and marks. Nothing
 else bumps it.
 
-### 2.6 Project models (0013, B13)
+### 2.6 Project models (0012 or 0013, B13)
 
 Decision (2026-12-26): models stay **workspace-wide** (one row and one blob per model); a project uses a
 model through `project_models(project_id FK cascade, model_id FK models cascade, added_at)`, primary key

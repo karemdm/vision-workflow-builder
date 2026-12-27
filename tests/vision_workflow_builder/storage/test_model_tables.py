@@ -110,3 +110,29 @@ def test_new_tasks_are_accepted_and_their_downgrade_drops_them(
     with pytest.raises(IntegrityError), engine.begin() as connection:
         connection.execute(text(INSERT.format(**added)))
     engine.dispose()
+
+
+def test_project_models_migration_reverts_and_cascades(tmp_path: Path) -> None:
+    """r0012 creates the link table (key: project and model); deleting either side drops the link."""
+    url = sqlite_url(tmp_path / "db.sqlite")
+    upgrade(url)
+    engine = create_engine(url, poolclass=NullPool)
+    link = "INSERT INTO project_models (project_id, model_id, added_at) VALUES ('p1', 'm1', 0)"
+    with engine.begin() as connection:
+        connection.execute(text("PRAGMA foreign_keys = ON"))
+        connection.execute(
+            text("INSERT INTO projects (id, name, created_at, updated_at) VALUES ('p1', 'P', 0, 0)")
+        )
+        connection.execute(text(INSERT.format(**VALID)))
+        connection.execute(text(link))
+    with pytest.raises(IntegrityError), engine.begin() as connection:
+        connection.execute(text(link))
+    with engine.begin() as connection:
+        connection.execute(text("PRAGMA foreign_keys = ON"))
+        connection.execute(text("DELETE FROM models WHERE id = 'm1'"))
+        assert connection.execute(text("SELECT COUNT(*) FROM project_models")).scalar_one() == 0
+    run_command(url, "downgrade", "0011")
+    assert "project_models" not in table_names(url)
+    run_command(url, "upgrade", "head")
+    assert "project_models" in table_names(url)
+    engine.dispose()

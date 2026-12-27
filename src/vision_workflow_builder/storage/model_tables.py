@@ -1,10 +1,12 @@
-"""Table of imported models: one row per model file, whose content hash is its version."""
+"""Tables of models: one row per imported model file (its hash is its version) and the project links."""
 
-from sqlalchemy import JSON, BigInteger, CheckConstraint, Index, Integer, String
+from datetime import datetime
+
+from sqlalchemy import JSON, BigInteger, CheckConstraint, ForeignKey, Index, Integer, String
 from sqlalchemy.orm import Mapped, mapped_column
 
 from vision_workflow_builder.core.model_heads import HEAD_RAW, MODEL_HEADS, MODEL_TASKS
-from vision_workflow_builder.storage.base import Base, CreatedAtMixin
+from vision_workflow_builder.storage.base import Base, CreatedAtMixin, UtcDateTime, utc_now
 from vision_workflow_builder.storage.project_tables import one_of
 
 MODEL_FORMATS = ("onnx",)
@@ -34,3 +36,18 @@ class ModelRecord(CreatedAtMixin, Base):
     head: Mapped[str] = mapped_column(String(16), nullable=False, server_default=HEAD_RAW)
     class_names: Mapped[list[str]] = mapped_column(JSON, nullable=False)
     size_bytes: Mapped[int] = mapped_column(BigInteger, nullable=False)
+
+
+class ProjectModel(Base):
+    """A link saying that a project uses a workspace model; the model row and its blob are shared."""
+
+    __tablename__ = "project_models"
+    __table_args__ = (Index("ix_project_models_model_id", "model_id"),)
+
+    project_id: Mapped[str] = mapped_column(
+        ForeignKey("projects.id", ondelete="CASCADE"), primary_key=True, nullable=False
+    )
+    model_id: Mapped[str] = mapped_column(
+        ForeignKey("models.id", ondelete="CASCADE"), primary_key=True, nullable=False
+    )
+    added_at: Mapped[datetime] = mapped_column(UtcDateTime(), nullable=False, default=utc_now)
