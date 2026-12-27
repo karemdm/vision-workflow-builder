@@ -1,0 +1,1 @@
+Add a rule test that fails on retired words (stage, etapa, estágio, Excluir, divisão) in the screen copy tables and the en/pt locale files, and on a persona for the decider in the design docs; fix the pt and en strings it found.
