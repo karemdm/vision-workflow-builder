@@ -1669,5 +1669,20 @@
       "none": "Choose an image to see its result.",
       "later": "The result viewer of this image arrives in a later step."
     }
+  },
+  "canvas": {
+    "issues": {
+      "pipeline_cycle": "These blocks form a loop; the canvas must flow one way. Remove one of the links.",
+      "pipeline_duplicate_edge_id": "Two links share the same id. Remove one of them.",
+      "pipeline_duplicate_link": "{block}: “{port}” is linked twice to the same output. Remove one of the links.",
+      "pipeline_duplicate_node_id": "{block}: two blocks share the same id. Remove one of them.",
+      "pipeline_invalid_document": "This canvas could not be read. Reload the page; if it happens again, report it.",
+      "pipeline_schema_too_new": "This canvas was saved by a newer version of the application. Update the application to open it.",
+      "pipeline_unknown_block": "{block}: this block is not available in this version of the application. Remove it or update the application.",
+      "pipeline_unknown_node": "A link points to a block that is no longer on the canvas. Remove the link.",
+      "pipeline_unknown_port": "{block}: “{port}” is not a connection point of this block. Remove the link.",
+      "port_kind_mismatch": "{block}: “{port}” takes another kind of data than the linked output. Link a matching output.",
+      "port_single_link": "{block}: “{port}” takes only one link. Remove the extra link."
+    }
   }
 }
