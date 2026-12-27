@@ -12,6 +12,6 @@ describe("NotFoundPage", () => {
   it("keeps the sidebar for an unknown screen inside a project", async () => {
     await renderPage("/p/demo/nowhere");
     expect(screen.getByRole("heading", { level: 1, name: "Page not found" })).toBeInTheDocument();
-    expect(screen.getByRole("navigation", { name: "Project stages" })).toBeInTheDocument();
+    expect(screen.getByRole("navigation", { name: "Project sections" })).toBeInTheDocument();
   });
 });

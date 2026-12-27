@@ -21,7 +21,7 @@ describe("Sidebar", () => {
   it("collapses to icons, expands back and remembers it", async () => {
     const storage = memoryStorage();
     renderInRouter(<Sidebar projectId="demo" />, { path: "/p/demo", storage });
-    const nav = screen.getByRole("navigation", { name: "Project stages" });
+    const nav = screen.getByRole("navigation", { name: "Project sections" });
     expect(nav).not.toHaveClass("sidebar--collapsed");
     await userEvent.click(screen.getByRole("button", { name: "Collapse sidebar" }));
     expect(nav).toHaveClass("sidebar--collapsed");
@@ -40,7 +40,7 @@ describe("Sidebar", () => {
   ])("at %s on a narrow screen (%s) starts collapsed: %s", (path, narrow, collapsed) => {
     stubScreen(narrow);
     renderInRouter(<Sidebar projectId="demo" />, { path });
-    const nav = screen.getByRole("navigation", { name: "Project stages" });
+    const nav = screen.getByRole("navigation", { name: "Project sections" });
     expect(nav.classList.contains("sidebar--collapsed")).toBe(collapsed);
   });
 
@@ -48,7 +48,7 @@ describe("Sidebar", () => {
     stubScreen(true);
     const storage = memoryStorage();
     renderInRouter(<Sidebar projectId="demo" />, { path: "/p/demo/workflow", storage });
-    const nav = screen.getByRole("navigation", { name: "Project stages" });
+    const nav = screen.getByRole("navigation", { name: "Project sections" });
     expect(nav).toHaveClass("sidebar--collapsed");
     await userEvent.click(screen.getByRole("button", { name: "Expand sidebar" }));
     expect(nav).not.toHaveClass("sidebar--collapsed");
@@ -58,6 +58,6 @@ describe("Sidebar", () => {
   it("honours a stored choice to stay expanded on the editor", () => {
     stubScreen(true);
     renderInRouter(<Sidebar projectId="demo" />, { path: "/p/demo/workflow", preferences: { sidebarCollapsed: false } });
-    expect(screen.getByRole("navigation", { name: "Project stages" })).not.toHaveClass("sidebar--collapsed");
+    expect(screen.getByRole("navigation", { name: "Project sections" })).not.toHaveClass("sidebar--collapsed");
   });
 });
