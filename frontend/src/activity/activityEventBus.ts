@@ -1,48 +1,34 @@
-/** One server event about an activity, as the app-wide stream passes it on to the screens that follow a run. */
-export interface ActivitySignal {
-  /** Event type, such as "activity.progress", "activity.log" or "resync". */
-  type: string;
-  /** The activity it is about; `null` for events about every activity (a resync after a reconnect). */
-  activityId: string | null;
-}
+/** The activity events of the one server stream, as the screens that follow activities read them from the live bus. */
+import { RESYNC_EVENT, onLiveEvent, type LiveListener } from "../common/live/liveBus";
 
-/** Called for each event of the app-wide stream. */
-export type ActivitySignalListener = (signal: ActivitySignal) => void;
+/** Events that change an activity's state or place: the lists are loaded again. */
+export const ACTIVITY_STATE_EVENTS = [
+  "activity.created",
+  "activity.queued",
+  "activity.started",
+  "activity.done",
+  "activity.failed",
+  "activity.cancelled",
+  "activity.interrupted",
+  "activity.moved",
+  RESYNC_EVENT,
+] as const;
 
-const listeners = new Set<ActivitySignalListener>();
+/** Event with the progress of a running activity: patched into the loaded lists without a request. */
+export const PROGRESS_EVENT = "activity.progress";
+
+/** Event with a log line of an activity; a prediction sends one per finished item. */
+export const LOG_EVENT = "activity.log";
+
+/** Every activity event type of the stream. */
+export const ACTIVITY_EVENT_TYPES: readonly string[] = [...ACTIVITY_STATE_EVENTS, PROGRESS_EVENT, LOG_EVENT];
 
 /**
- * Follows the events of the app-wide stream, so a screen does not open a second connection to the server.
+ * Follows the activity events of the stream, of one activity or of all.
+ * @param activityId - The activity to follow, or `null` for every one; a resync is about every activity.
  * @param listener - Called for each event.
  * @returns A function that stops following.
  */
-export function onActivitySignal(listener: ActivitySignalListener): () => void {
-  listeners.add(listener);
-  return () => {
-    listeners.delete(listener);
-  };
-}
-
-/**
- * Passes one event of the app-wide stream to every screen that follows activities.
- * @param signal - The event.
- */
-export function emitActivitySignal(signal: ActivitySignal): void {
-  for (const listener of listeners) {
-    listener(signal);
-  }
-}
-
-/**
- * Reads the activity of an event frame (`{activity_id, data}`); a frame that is not JSON names no activity.
- * @param raw - The frame data.
- * @returns The activity id, or `null`.
- */
-export function activityOfFrame(raw: string): string | null {
-  try {
-    const frame = JSON.parse(raw) as { activity_id?: unknown } | null;
-    return typeof frame?.activity_id === "string" ? frame.activity_id : null;
-  } catch {
-    return null;
-  }
+export function onActivityEvent(activityId: string | null, listener: LiveListener): () => void {
+  return onLiveEvent({ types: ACTIVITY_EVENT_TYPES, ...(activityId === null ? {} : { activityId }) }, listener);
 }

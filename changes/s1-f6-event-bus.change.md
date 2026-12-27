@@ -1,0 +1,1 @@
+Every screen now follows the server through one shared event stream, and the pipeline canvas keeps its block states current from live block-run events, reloading at most every two seconds and after a gap in the stream.
