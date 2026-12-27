@@ -1,5 +1,10 @@
 # Screen spec — Workflow templates (New project wizard and the editor's empty state)
 
+> **Superseded (2026-12-26).** The wizard's template step and the editor's template dialog are retired: a new
+> project opens on an empty canvas with first-run cards ([first-run.md](first-run.md), decision 24 of
+> [10-project-pipeline.md](../10-project-pipeline.md)). The #142 templates survive only as item-graph starters
+> inside Predict (10 §8). This spec is kept for history.
+
 Status: **draft for review** (issue #66). Prepared with AI assistance; every decision here needs human
 review before it becomes binding. It refines [01-product.md](../01-product.md) §2.1 and §3.1 (the wizard's
 Template step: cards with a mini diagram, one sentence, an example output, "Not sure? Pick *Detect
