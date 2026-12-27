@@ -41,11 +41,8 @@ add migrations never merge in parallel).
 |---|---|---|
 | 0010 | B4c | project columns and the trash-aware name index (merged; `down_revision` 0008, so 0009 is unused) |
 | 0011 | B3 | `pipeline_versions` |
-| 0012 or 0013 | B4a | `pipeline_runs`, `block_runs`, `block_run_inputs`, `artifacts` |
-| 0012 or 0013 | B13 | `project_models` |
-
-B4a and B13 both follow 0011: whichever merges first takes 0012 and the other takes 0013 with its
-`down_revision` set to 0012.
+| 0012 | B13 | `project_models` (merged first) |
+| 0013 | B4a | `pipeline_runs`, `block_runs`, `block_run_inputs`, `artifacts` (`down_revision` 0012) |
 
 Every migration has an up and down test with data (the pattern of the existing migration tests).
 
@@ -65,7 +62,7 @@ document whose hash equals the latest returns the latest (no new number), as `wo
 
 `workflow_versions` keeps its name (doc 11 "Never"); "item graph" is a UI and domain word only.
 
-### 2.4 Run tables (0012 or 0013, B4a)
+### 2.4 Run tables (0013, B4a)
 
 `pipeline_runs`
 
@@ -103,14 +100,29 @@ document whose hash equals the latest returns the latest (no new number), as `wo
 | `created_at`, `started_at`, `finished_at` | datetime | |
 
 Indexes: `(project_id, block_id, created_at, id)` for the runs table, `(activity_id)` for the hook,
-`(project_id, state)` for reconcile.
+`(project_id, state)` for reconcile, `(pipeline_run_id)` for a pipeline run's block runs;
+`pipeline_runs` has `(project_id, created_at, id)` for its list. A CHECK holds the fields of each kind:
+`kind = block` needs a `block_id` and no `action`; `kind = action` needs an `action`.
 
-`block_run_inputs`: `block_run_id` (FK cascade), `port`, `upstream_block_run_id` (FK set null),
-`upstream_fingerprint`; primary key `(block_run_id, port, upstream_block_run_id)`.
+`block_run_inputs`: `id` (integer surrogate key), `block_run_id` (FK cascade), `port`,
+`upstream_block_run_id` (FK set null), `upstream_fingerprint` (null for an adopted upstream); unique
+`(block_run_id, port, upstream_block_run_id)` and an index on `upstream_block_run_id` for dependents. The
+surrogate key replaces the composite primary key, because a primary-key column cannot be set to null
+when its upstream run row goes, and lineage keeps the fingerprint then.
 
 `artifacts`: `id`, `block_run_id` (FK cascade), `role` (`input` \| `output` \| `tmp`), `location` (`run` =
-under the run folder \| `activity` = inside an activity folder), `path` (relative to the workspace),
-`bytes`, `created_at`. `artifacts` is slice 1 (doc 10 §6.2); B4a creates the table, B4b writes rows.
+under the run folder \| `activity` = inside an activity folder), `path` (relative to the workspace,
+unique per block run), `bytes`, `created_at`. `artifacts` is slice 1 (doc 10 §6.2); B4a creates the
+table, B4b writes rows.
+
+**Run states (B4a).** `pipeline/run_states.py` holds the enums and the allowed block-run moves:
+`queued` → `running`, `waiting_user`, `done`, `failed`, `cancelled` (a terminal state missed while the
+server was down is applied from `queued`); `waiting_deps` → `queued`, `failed`, `cancelled`; `running` →
+`waiting_user`, `done`, `failed`, `cancelled`; `waiting_user` → `done`, `cancelled`; `done` →
+`output_removed` (Delete output files) or `waiting_user` (Reopen of a human block); `failed`, `cancelled`
+and `output_removed` are final (Retry starts a new run). Any other move is refused with
+`block_run_invalid_transition` (409). An activity status maps to a run state one to one, except
+`interrupted`, which ends the run `failed` with `code = "interrupted"`.
 
 ### 2.5 Project columns (0010, B4c)
 
@@ -131,7 +143,7 @@ called in the same write transaction as the change): import apply (`finalise_imp
 changes (`PUT /classes`), and from S2 every write to item states, labels, suggestions and marks. Nothing
 else bumps it.
 
-### 2.6 Project models (0012 or 0013, B13)
+### 2.6 Project models (0012, B13)
 
 Decision (2026-12-26): models stay **workspace-wide** (one row and one blob per model); a project uses a
 model through `project_models(project_id FK cascade, model_id FK models cascade, added_at)`, primary key
