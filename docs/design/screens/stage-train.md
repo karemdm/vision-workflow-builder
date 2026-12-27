@@ -1,7 +1,7 @@
 # Screen spec — Train stage (type, family, kind; run config; model card, versions, promote, advice)
 
 Status: **draft for review** (issue #173, pipeline redesign M0). Prepared with AI assistance; every
-decision here needs the project lead's review before it becomes binding. It refines
+decision here needs review before it becomes binding. It refines
 [10-project-pipeline.md](../10-project-pipeline.md) §2.1 (model version), §3.13 (Train), §3.18
 (validity), §5.5 (retraining re-runs Train), §6.3 (remove rules) and §10 (licences). Decisions 8, 9, 10,
 14, 16, 19 and 20 of §0 are binding: training chosen by **type** (traditional = activelabel with splits;
@@ -279,7 +279,7 @@ dataviz palette, best-epoch dot `--accent`; sticky footer `--z-sticky`; numbers 
 - [ ] Make current shows the verdict and turns Predict downstream stale; the current version cannot be removed.
 - [ ] Charts readable by keyboard and as tables; every metric has an interval and n.
 
-## 13. Open questions for the project lead
+## 13. Open questions
 
 - **Q1 Version statuses.** Pipeline §2.1 lists candidate, current, archived, rejected; CL only has
   "current or not". Recommended: **Candidate, Current, Archived and Imported in v1**; no Rejected (Remove

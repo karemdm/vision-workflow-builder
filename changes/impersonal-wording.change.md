@@ -1,0 +1,1 @@
+- Design docs write decisions and open questions impersonally.

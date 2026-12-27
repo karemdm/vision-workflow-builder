@@ -1,14 +1,14 @@
 # Screen spec — Predict stage (moved run detail and the item-graph editor)
 
 Status: **draft for review** (issue #173, pipeline redesign M0). Prepared with AI assistance; every
-decision here needs the project lead's review before it becomes binding. It refines
+decision here needs review before it becomes binding. It refines
 [10-project-pipeline.md](../10-project-pipeline.md) §3.11 (Predict / Pre-annotate), §4 (the per-item
 graph lives inside Predict), §8 (the Predict page and run detail are reshaped into this screen) and M10
 #58. Decisions 14, 16 and 19 of §0 are binding: the per-item inference graph lives in the Predict stage's
 own screen (today's editor).
 
 It **folds in** [predict.md](predict.md) (issue #65): the run detail (§4.2, §5, §6, §7), the backend B1–B6
-and the answers of the project lead on #65 (Q1 imported data only, Q2 refuse without Output, Q7 older
+and the answers on #65 (Q1 imported data only, Q2 refuse without Output, Q7 older
 versions selectable, Q9 frame-by-frame video) stay valid and are **not repeated**; this file says what
 moves, what changes and how #65's remaining frontend pieces **F2** (item picker), **F4** (result viewer)
 and **F5** (export menu, score filter, tablet and phone) land here. The item-graph editor is
@@ -260,7 +260,7 @@ partial-run chip neutral `--bg-surface-2`.
 - [ ] Changing the graph version or promoting a model turns the stage stale.
 - [ ] Phone: start, stop, resume, open one result with its region cards.
 
-## 13. Open questions for the project lead
+## 13. Open questions
 
 - **Q1 What does "Run on chosen items" (#65 F2) mean in the pipeline?** Recommended: **a partial run** on a
   subset of the stage's input items, listed in Runs, never marking the stage up to date or feeding the stages

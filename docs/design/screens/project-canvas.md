@@ -591,7 +591,7 @@ Small, merged at once; review fixes go in the next PR.
 - [ ] Phone: list with states, Run pipeline, Run block, Open (Review), Results sheet with Clear.
 - [ ] No dead controls (#148): only registered blocks in the palette; no disabled "coming soon".
 
-## 14. Open questions for the project lead
+## 14. Open questions
 
 - **Q1** When the canvas has unsaved changes and you press Run, should it **save first and then run** (a dialog
   "Save and run"), or run the last saved version without asking? Recommended: **ask, with "Save and run" as the

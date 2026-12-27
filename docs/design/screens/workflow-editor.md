@@ -890,7 +890,7 @@ caixa").
 
 #### 6.1.12 Decisions (63b)
 
-Working decisions taken during coordination on 2026-12-25, open to review by the project lead: D1–D6 as
+Working decisions taken during coordination on 2026-12-25, open to review: D1–D6 as
 proposed. D7 moves out of 63b: in 63b the Detect class set is shown read-only (the model's class names), and
 editing it (ordered list, Add / Move / Remove, create class after confirm) ships with #103 part 4, together with
 filling it from the model. D3's backend change is its own small backend PR before 63b's coding starts.

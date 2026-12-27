@@ -1,7 +1,7 @@
 # Screen spec — Split stage (preview, leak report, inheritance with a locked test part)
 
 Status: **draft for review** (issue #173, pipeline redesign M0). Prepared with AI assistance; every
-decision here needs the project lead's review before it becomes binding. It refines
+decision here needs review before it becomes binding. It refines
 [10-project-pipeline.md](../10-project-pipeline.md) §2.8 (dataset versions), §3.12 (Split), §3.18
 (validity) and §5.5 (retraining keeps the test part with `lock_test`). Decisions 8, 14 and 16 of §0 are
 binding: train / val / test only for traditional models; activelabel's split is mirrored as is.
@@ -238,7 +238,7 @@ token.
 - [ ] Leak with a planted copy: alert, the pair dialog shows both images and the distance.
 - [ ] Delete an image held by a version: Incomplete badge, Train refuses it.
 
-## 13. Open questions for the project lead
+## 13. Open questions
 
 - **Q1 Default base version.** AL starts from None (split everything again). Recommended: **start from the
   latest version of this block with the test part locked**, so retraining rounds stay comparable; None is

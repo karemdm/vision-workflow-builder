@@ -1,9 +1,9 @@
 # 10 — Project pipeline: a canvas of task blocks
 
 Status: **proposal for review** (2026-12-26). Prepared with AI assistance; every proposal here needs
-the project lead's review before it becomes binding. Only the decisions listed in §0 are binding.
+review before it becomes binding. Only the decisions listed in §0 are binding.
 
-## 0. Decisions of the project lead (2026-12-26)
+## 0. Decisions (2026-12-26)
 
 Restated in English; everything else in this document is a proposal.
 
@@ -817,7 +817,7 @@ needs the new home, so no code is duplicated in the meantime.
     the explicit acceptance of activelabel `training/environment/licences.py`: licence id, name and
     date, stored in workspace settings. This matches D12, where copyleft is opt-in.
   - CL refuses copyleft families outright (`REFUSED_LICENCE_KINDS`). We follow activelabel's gate
-    because the project lead wants YOLO among the traditional models. See Q12.
+    because YOLO is wanted among the traditional models. See Q12.
   - **Inference.** The ONNX path in `common/ml/yolo.py` (numpy only) does not import Ultralytics.
     However, weights produced by Ultralytics carry its licence terms. The model card shows the
     licence of the family that produced it.
@@ -919,7 +919,7 @@ for them.
 59. Split preview, Train model card and versions, Evaluate metrics views.
 60. Navigation reshape, redirects from old routes, and removal of placeholder pages.
 
-## 12. Open questions for the project lead
+## 12. Open questions
 
 1. **Curation removal: manual, by rule, or both?** Recommended: **both** — manual review by default
    (CL), plus an optional rule that may only **exclude** (reversible), never delete for good.
@@ -958,7 +958,7 @@ for them.
 - Q1 curation: **both** (decision 17). Q3: **one canvas with branches** (decision 18). Q4 and Q5:
   adopted as recommended (decision 19). Q8: **trash first** (decision 21). Q12: **behind the
   licence acceptance** (decision 20).
-- Working proposals, open to review by the project lead (the project lead left these to the
+- Working proposals, open to review (left to the
   architect): Q2 dataset versions from Split and from Export dataset when its input is live;
   Q6 import into any task, default "new task"; Q7 human stages pause only their downstream;
   Q9 accepted-only versions optional, off by default; Q10 the #142 starters only as item-graph
