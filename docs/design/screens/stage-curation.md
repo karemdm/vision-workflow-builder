@@ -4,13 +4,28 @@ Status: **draft for review** (issue #173, pipeline redesign M0). Prepared with A
 decision here needs review before it becomes binding. It refines
 [10-project-pipeline.md](../10-project-pipeline.md) §2.5 (item states and removal), §3.4–§3.9 (curation
 blocks and Review) and §7.2. Decisions 5, 14, 16 and 17 of §0 are binding: removing an image removes its
-annotations; manual review by default plus an optional rule that may only **exclude**.
+annotations; manual review by default plus an optional rule that may only **ignore**.
 
 The header, stage switcher, run controls, Settings and **Runs and files** tabs are the stage screen frame
 of [stage-data.md](stage-data.md) §3. Source abbreviations (**CL**, `CL:JS/`, **AL**, `AL:JS/`) as defined
 there.
 
 Routes: `/p/:pid/blocks/:bid/findings` (a check block) and `/p/:pid/blocks/:bid/review` (Review).
+
+## 0. Consolidation (2026-12-26)
+
+After three rounds of panel review the pipeline spec was consolidated ([10](../10-project-pipeline.md) §0 decisions 22–29, [11](../11-delivery-plan.md), [12](../12-ui-conventions.md)). Where this spec disagrees with the points below, the points below win; the main contradictions are also fixed in place.
+
+- **Class balance is a view**, opened by a button (decision 25), not a block. Outliers and Label check come
+  later; slice 2 ships Review images with manual actions, slice 3 the checks ([11](../11-delivery-plan.md)).
+- **Bulk "Keep the best of every group, ignore the rest (N images)"** on Duplicates and Review images, with a
+  preview, one action row and Undo; a measure image is kept when a group mixes measure and other images
+  ([10](../10-project-pipeline.md) §3.5).
+- **Rule-based ignore** is restricted to unusable, blurry, exact and near duplicates (except the kept image);
+  never outliers or label-check findings; off by default (10 §3.9).
+- Label-check findings from a model that trained on the checked labels are tagged **in sample** (10 §3.7).
+- Words follow decision 27: **Ignore / Ignorar**, **Dismiss / Dispensar**, **Delete for good / Apagar de vez**.
+- The human block is named **Review images / Revisar imagens** (decision 28).
 
 ## 1. What exists today
 
@@ -23,14 +38,14 @@ primary control, slider optional).
 ## 2. Goals and personas
 
 **Goal:** see what is wrong with the data, one check per stage, and decide per image in one Review grid,
-with CL's tiles, thresholds read on the fly, reversible exclusion and an honest delete preview.
+with CL's tiles, thresholds read on the fly, a reversible Ignore and an honest delete preview.
 
 | Persona | Need | Answer |
 |---|---|---|
 | Newcomer | "Which images are bad?" | Tiles with counts and one plain sentence each; Review shows all of them in one grid |
 | Data scientist | Tune limits without re-measuring | Number fields (+ slider) with live counts and histograms; thresholds apply when read (CL, AL) |
-| Annotation lead | Keep one image of each duplicate group | Group cards with the kept image and the reason (AL keep rank), **Keep this one**, **Exclude the others** |
-| Careful user | Never lose data by mistake | Exclude is reversible and undoable; Delete for good always shows its impact first |
+| Annotation lead | Keep one image of each duplicate group | Group cards with the kept image and the reason (AL keep rank), **Keep this one**, **Ignore the others** |
+| Careful user | Never lose data by mistake | Ignore is reversible and undoable; Delete for good always shows its impact first |
 
 ## 3. Patterns mirrored
 
@@ -41,7 +56,7 @@ with CL's tiles, thresholds read on the fly, reversible exclusion and an honest 
 | AL thresholds (`AL:JS/curation/*`, `curation/checks/quality.py`) | Histograms with a dashed limit line, "Finds {n} images", contradictory limits refused, relative blur, info-only kinds (Small, Grayscale) | — |
 | CL groups (`curation-groups.js`, `data/groups.py`, `ml/curation/duplicates.py`) | Duplicates cosine 0.95, Similar band from 0.90; card with up to 6 thumbnails, "Stays" chip, "and N more", **Hide the others** | Kept image chosen by AL keep rank, not CL's role order (CL has no roles of "kept to measure" here) |
 | AL keep rank (`curation/checks/issues.py` `_keep_rank`, `AL:JS/curation/curation_groups.js`) | **Keep this one**, "Kept: {reason}" (more annotated objects, fewer quality problems, highest resolution, sharpest, tie on id, chosen by a person), `kept_by_hand` re-applied on every run | — |
-| CL action bar (`curation-actions.js`, `curation-bar-menus.js`) | `role=toolbar`: × Clear, **Label N** → here **Open in Annotate**, View images, More, **Exclude N ▾** with reasons Duplicate / Blurry / Unusable / Off topic / Other, Restore N; disabled items stay with the reason; no confirm on Exclude | Adds Move to trash and Delete for good (CL keeps them in Data; one bar here, decision 5) |
+| CL action bar (`curation-actions.js`, `curation-bar-menus.js`) | `role=toolbar`: × Clear, **Label N** → here **Open in Annotate**, View images, More, **Ignore N ▾** with reasons Duplicate / Blurry / Unusable / Off topic / Other, Restore N; disabled items stay with the reason; no confirm on Ignore | Adds Move to trash and Delete for good (CL keeps them in Data; one bar here, decision 5) |
 | AL delete impact (`web/api/data/images.py`, `web/core/dataset_usage.py`) and CL delete radios (`ui.data.remove.*`) | Radios Move to trash / Delete for good; lines on versions left incomplete, runs that cannot be repeated, models kept | — |
 | CL map (`curation-map.js`, `map-*.js`, `ml/curation/projection.py`, `clusters.py`), regions, gallery, text search | Select / Box / Lasso / Pan, Colour by, Show clusters, cluster list as keyboard alternative, regions as saved selections, gallery dialog, SigLIP 2 text search | Colour by Class / Task / State (no CL roles); map only in Review, Duplicates and Outliers |
 | CL mislabels (`ml/curation/label_check.py`) and geometry (`labeling/checks/`, `geometry-strip.js`) | "Labeled {label}, suggested {suggested}" with 3 neighbours; geometry kinds with **Fix** and **Ignore this** | AL object checks (missing, spurious, wrong class) added when a model is linked |
@@ -61,14 +76,14 @@ Work tabs: **Findings** (default) · Settings · Runs and files.
 ├──────────────────────────────────────┬─────────────────────────────────────────────────────────────┤
 │ Blurry — Very little detail          │ ┌──┐┌──┐┌──┐┌──┐┌──┐┌──┐  grid of flagged images            │
 │ Sharpness below [ 25 ] ──●────────   │ │  ││  ││  ││  ││  ││  │  tile: thumb, "Blurry 12.4",        │
-│ ▁▂▅█▇▅▃▂▁ ┊ (histogram, dashed limit)│ └──┘└──┘└──┘└──┘└──┘└──┘  state chip if excluded            │
+│ ▁▂▅█▇▅▃▂▁ ┊ (histogram, dashed limit)│ └──┘└──┘└──┘└──┘└──┘└──┘  state chip if ignored             │
 │ Sharpness below 25: 36 images        │                                                             │
 │ ☑ Also relative to the project       │ Showing 1–48 of 36 … ‹ Previous  Next ›                     │
 │ Thresholds apply when read: no new   │                                                             │
 │ measuring. [Restore defaults]        │                                                             │
 ├──────────────────────────────────────┴─────────────────────────────────────────────────────────────┤
 │ action bar (sticky, when something is selected): × · 6 selected · Open in Annotate · View · More ▾ │
-│ · Exclude 6 ▾ · Move to trash · Delete for good…                                                   │
+│ · Ignore  6 ▾ · Move to trash · Delete for good…                                                   │
 ```
 
 - Left panel (`--inspector-w`): title and "find" line of the active tile, its limits (number + slider +
@@ -79,14 +94,14 @@ Work tabs: **Findings** (default) · Settings · Runs and files.
 
 ### 4.2 Review screen (human stage)
 
-Work tabs: **Review** (default) · **Excluded** · **Trash** · Settings · Runs and files.
+Work tabs: **Review** (default) · **Ignored** · **Trash** · Settings · Runs and files.
 
 ```
 ┌ frame: ‹ Canvas  [Review ▾]  ◐ Waiting for people · 84 to review                  [Mark reviewed] ┐
 ├─────────────────────────────────────────────────────────────────────────────────────────────────────┤
 │ Scope [All tasks ▾]  [Search the images by description        ] [SigLIP 2 ▾]                        │
 │ [Leaks 3][Duplicates 12][Similar 40][Possible mislabels 7][Unusable 2][Odd shape 9][Dark or bright 14]│
-│ [Blurry 36][Outliers 11][Geometry issues 5][Excluded 22]               tiles from linked findings   │
+│ [Blurry 36][Outliers 11][Geometry issues 5][Ignored  22]               tiles from linked findings   │
 ├───────────────────────────────────────────────┬─────────────────────────────────────────────────────┤
 │ similarity map (dots by Class/Task/State)     │ Clusters: Cluster 3 · 41 images · mostly Crack       │
 │  [V][B][L][H]  Colour by [Class ▾]  ☑ Clusters │ Regions: ☐ Region 1 (12) ⋯   ☐ Night shots (40) ⋯    │
@@ -94,7 +109,7 @@ Work tabs: **Review** (default) · **Excluded** · **Trash** · Settings · Runs
 │ Duplicates — Near-copies of each other      ← active-check panel (aria-live)                        │
 │ ┌ 3 near-copies ──────────────────────────────────────────────────────────────────────────────────┐ │
 │ │ [img Kept] [img Keep this one] [img Keep this one]   ✓ Kept: Has more annotated objects         │ │
-│ │ [Select group] [Exclude the others]                                                              │ │
+│ │ [Select group] [Ignore  the others]                                                              │ │
 │ └──────────────────────────────────────────────────────────────────────────────────────────────────┘ │
 │ 11 selected: 9 labeled, 2 unlabeled; 2 classes.                         (role=status)               │
 │ action bar …                                                                                        │
@@ -103,10 +118,10 @@ Work tabs: **Review** (default) · **Excluded** · **Trash** · Settings · Runs
 
 - Tiles come from every `findings` input linked to Review; one with no run reads **Not run** + "Run
   {block}" link. Order follows CL (danger, warn, info, neutral) with Outliers and Geometry after Blurry.
-- **Excluded** tab: CL `curation-excluded.js` (pages of 50, reason per row: "Excluded as: Blurry",
-  "Excluded by the rule: Blurry", "Excluded by hand"), Select all, **Restore N**.
+- **Ignored** tab: CL `curation-excluded.js` (pages of 50, reason per row: "Ignored as: Blurry",
+  "Ignored by the rule: Blurry", "Ignored by hand"), Select all, **Restore N**.
 - **Trash** tab: the Data trash list scoped to the Review's input items, Restore / Delete selected for good.
-- **Rule** banner when `auto_exclude` is on (decision 17): "The rule excluded {n} images ({kinds}). They keep
+- **Rule** banner when `auto_ignore` is on (decision 17): "The rule ignored {n} images ({kinds}). They keep
   their annotations." + **Show them** + **Restore all**.
 
 ### 4.3 The other check stages
@@ -123,7 +138,7 @@ Work tabs: **Review** (default) · **Excluded** · **Trash** · Settings · Runs
 - ≥ 1440 px: tiles in one row, map fills the height (min 480 px) with a 22 rem side column (CL).
   1100–1439: map and side column 3:2. 640–1099: stacked, map square ≤ 640 px; limits panel above the grid.
 - Phone (pipeline §7.4 keeps the review grid on phones): tiles wrap as chips, map Select tool only, regions
-  listed not drawn, action bar `[×] 3 selected · Exclude ▾ · ⋯`, 44 px targets, limits as a bottom sheet.
+  listed not drawn, action bar `[×] 3 selected · Ignore ▾ · ⋯`, 44 px targets, limits as a bottom sheet.
 
 ## 5. States
 
@@ -146,10 +161,10 @@ Work tabs: **Review** (default) · **Excluded** · **Trash** · Settings · Runs
 2. **Select**: click a tile (selects its images), a group, a cluster, a region, a text search result, or
    tiles in the grid (click, Ctrl/Cmd toggle, Shift range). Scope change: "{n} images outside the scope left
    the selection."
-3. **Exclude** (menu with reasons, no confirm, CL): toast "{n} images excluded." + Undo (5 s). Annotations
+3. **Ignore** (menu with reasons, no confirm, CL): toast "{n} images ignored." + Undo (5 s). Annotations
    are kept and hidden from learning, counts and splits.
-4. **Keep this one / Exclude the others** (groups): Keep this one records `kept_by_hand` and moves the
-   "Kept" chip; Exclude the others excludes all but the kept image with reason Duplicate (hint "The other
+4. **Keep this one / Ignore the others** (groups): Keep this one records `kept_by_hand` and moves the
+   "Kept" chip; Ignore the others ignores all but the kept image with reason Duplicate (hint "The other
    images of the group leave learning and splits. They keep their annotations and can be restored.").
 5. **Ignore** a finding (per image and check, Q2): the image leaves that tile; listed under "Ignored ({n})"
    in the panel with Restore.
@@ -191,9 +206,9 @@ The button names the choice and the count; Cancel has focus. Delete for good run
 ## 8. Copy (en / pt)
 
 Keys under `curation.*` in `frontend/src/common/curation/i18n` (shared view) and each block's
-`blocks/<id>/i18n`. pt per CL glossary: **Exclude = "Ignorar"** is CL's word, but here "Ignore a finding"
-also exists, so pt uses **"Excluir"** for Exclude and **"Dispensar"** for ignoring a finding (deviation,
-Q3); **Delete = "Apagar"**. pt keeps cluster, embedding, pHash.
+`blocks/<id>/i18n`. pt per CL glossary and decision 27: **Ignore = "Ignorar"**, dropping a finding
+is **Dismiss = "Dispensar"**, **Delete for good = "Apagar de vez"**; "Excluir" never appears
+([12-ui-conventions.md](../12-ui-conventions.md) §1.4). pt keeps cluster, embedding, pHash.
 
 | Key | en | pt |
 |---|---|---|
@@ -207,7 +222,7 @@ Q3); **Delete = "Apagar"**. pt keeps cluster, embedding, pHash.
 | `tile.blurry` | Blurry | Borradas |
 | `tile.outliers` | Outliers | Outliers |
 | `tile.geometry` | Geometry issues | Problemas de geometria |
-| `tile.excluded` | Excluded | Excluídas |
+| `tile.ignored` | Ignored | Ignoradas |
 | `find.duplicates` | Near-copies of each other | Quase cópias umas das outras |
 | `find.blurry` | Very little detail | Muito pouco detalhe |
 | `find.outliers` | Far from every other image | Longe de todas as outras imagens |
@@ -218,7 +233,7 @@ Q3); **Delete = "Apagar"**. pt keeps cluster, embedding, pHash.
 | `limit.contradict` | The limits contradict each other: “{low}” must not be above “{high}”. | Os limites se contradizem: “{low}” não pode ficar acima de “{high}”. |
 | `group.kept` | Kept: {reason} | Mantida: {reason} |
 | `group.keepThis` | Keep this one | Manter esta |
-| `group.excludeOthers` | Exclude the others | Excluir as outras |
+| `group.ignoreOthers` | Ignore the others | Ignorar as outras |
 | `keep.objects` | Has more annotated objects | Tem mais objetos anotados |
 | `keep.fewerProblems` | Has fewer quality problems | Tem menos problemas de qualidade |
 | `keep.area` | Has the highest resolution | Tem a maior resolução |
@@ -227,12 +242,12 @@ Q3); **Delete = "Apagar"**. pt keeps cluster, embedding, pHash.
 | `mislabel.row` | Labeled {label}, suggested {suggested} | Rotulada {label}, sugerida {suggested} |
 | `bar.label` | Actions on the selection | Ações sobre a seleção |
 | `bar.openAnnotate` | Open in Annotate | Abrir em Anotar |
-| `bar.exclude` | Exclude {count} | Excluir {count} |
-| `bar.excludeHelp` | Left out of learning, counts and splits; can be restored. | Fica fora do aprendizado, das contagens e das divisões; pode ser restaurada. |
+| `bar.ignore` | Ignore {count} | Ignorar {count} |
+| `bar.ignoreHelp` | Left out of learning, counts and splits; can be restored. | Fica fora do aprendizado, das contagens e das divisões; pode ser restaurada. |
 | `reason.duplicate` / `blurry` / `unusable` / `offTopic` / `other` | Duplicate / Blurry / Unusable / Off topic / Other | Duplicata / Borrada / Inutilizável / Fora do tema / Outro |
 | `bar.restore` | Restore {count} | Restaurar {count} |
 | `bar.ignore` | Dismiss this finding | Dispensar este achado |
-| `toast.excluded` | {count, plural, one {# image excluded.} other {# images excluded.}} | {count, plural, one {# imagem excluída.} other {# imagens excluídas.}} |
+| `toast.ignored` | {count, plural, one {# image ignored.} other {# images ignored.}} | {count, plural, one {# imagem ignorada.} other {# imagens ignoradas.}} |
 | `delete.title` | Delete {count, plural, one {# image} other {# images}}? | Apagar {count, plural, one {# imagem} other {# imagens}}? |
 | `delete.trash` | Move to trash | Mover para a lixeira |
 | `delete.trashHint` | The images leave the project but keep their annotations. You can restore them from the trash. | As imagens saem do projeto, mas mantêm as anotações. Você pode restaurá-las da lixeira. |
@@ -242,7 +257,7 @@ Q3); **Delete = "Apagar"**. pt keeps cluster, embedding, pHash.
 | `delete.runs` | Runs {runs} used these versions and cannot be repeated; they stay in the list. | As execuções {runs} usaram essas versões e não podem ser repetidas; continuam na lista. |
 | `delete.models` | Models {models} are kept and keep working. | Os modelos {models} são mantidos e continuam funcionando. |
 | `delete.final` | This cannot be undone. | Isso não pode ser desfeito. |
-| `rule.banner` | The rule excluded {count} images ({kinds}). They keep their annotations. | A regra excluiu {count} imagens ({kinds}). Elas mantêm as anotações. |
+| `rule.banner` | The rule ignored {count} images ({kinds}). They keep their annotations. | A regra ignorou {count} imagens ({kinds}). Elas mantêm as anotações. |
 | `review.mark` | Mark reviewed | Marcar como revisada |
 | `review.unopened` | {count} images in Leaks or Unusable were not opened. Mark reviewed anyway? | {count} imagens em Vazamentos ou Inutilizáveis não foram abertas. Marcar como revisada mesmo assim? |
 | `embed.needed` | Embed the images to use this check. | Calcule os embeddings das imagens para usar esta verificação. |
@@ -252,7 +267,7 @@ Q3); **Delete = "Apagar"**. pt keeps cluster, embedding, pHash.
 
 Tile tones `--danger/-soft`, `--warning/-soft`, `--info/-soft`, neutral `--bg-surface-2`; pressed tile
 `--accent` outline (C3); share bar `--accent` on `--bg-surface-2`; histogram bars `--text-muted`, limit
-line `--text` dashed; map dots use class colours from data, excluded dots as rings with `--text-muted`;
+line `--text` dashed; map dots use class colours from data, ignored dots as rings with `--text-muted`;
 action bar `--z-sticky`, `--shadow-popover`; delete button `--danger`. Charts follow the `dataviz` method:
 one hue per series, never colour alone. No new token.
 
@@ -264,7 +279,7 @@ one hue per series, never colour alone. No new token.
 | Item states, removal listeners, delete impact, trash list and restore | M3 #17 |
 | Embeddings cache and extractor worker with weights consent | M5 #25 |
 | Quality, Duplicates (groups, similar, pHash, keep rank, `kept_by_hand`, leaks), Outliers, Label check, Class balance blocks | M5 #26–#30 |
-| Review actions (exclude, restore, keep, ignore finding), `auto_exclude` param, Mark reviewed | M5 #31 |
+| Review actions (ignore, restore, keep, dismiss finding), `auto_ignore` param, Mark reviewed | M5 #31 |
 | Map projection and clusters, regions, text search (CL `projection.py`, `clusters.py`, `regions.py`, `ml/search/`) | M5 #31 (view data), new endpoints under `blocks/review/routes.py` |
 | Findings list per block run: `GET /blocks/{bid}/findings?kind=&limits=&cursor=` and `/summary` | M5 #26–#30 |
 
@@ -273,37 +288,36 @@ one hue per series, never colour alone. No new token.
 | # | Content | Depends on |
 |---|---|---|
 | F1 | Shared curation view: tiles, active panel, selection line, grid with finding chips | M3 #19 |
-| F2 | Action bar: exclude with reasons + Undo, restore, keep, dismiss, Open in Annotate | M5 #31 |
+| F2 | Action bar: ignore with reasons + Undo, restore, keep, dismiss, Open in Annotate | M5 #31 |
 | F3 | Delete dialog (trash / for good + impact) and Trash tab, reused by Data | M3 #17 |
 | F4 | Quality screen: limits with number, slider, histogram, live counts | M5 #26 |
 | F5 | Duplicates screen: group cards, keep rank, similar band, embed consent | M5 #27 |
 | F6 | Outliers and Class balance screens (charts with table alternative) | M5 #28, #30 |
 | F7 | Label check screen: mislabels, object checks, geometry with Fix / Ignore | M5 #29 |
-| F8 | Review screen: combined tiles, Excluded tab, rule banner, Mark reviewed | F1–F3, M5 #31 |
+| F8 | Review screen: combined tiles, Ignored tab, rule banner, Mark reviewed | F1–F3, M5 #31 |
 | F9 | Similarity map, cluster list, regions, gallery, text search | M5 #31 view data |
 
 ## 12. Reviewer checklist
 
 - [ ] Common checklist of workflow-editor §11.
 - [ ] Change "Sharpness below" from 25 to 50: count and grid change, block stays Up to date.
-- [ ] Exclude 5 blurry images, Undo, exclude again; Excluded tab lists the reason; annotations still there.
+- [ ] Ignore 5 blurry images, Undo, ignore again; Ignored tab lists the reason; annotations still there.
 - [ ] Duplicate group: Keep this one moves the chip, survives a re-run of Duplicates.
 - [ ] Delete for good an image used by a split version: the dialog names the version; the version shows
       "Incomplete" afterwards.
 - [ ] Map reachable without a pointer (cluster list); everything on the map also in text.
-- [ ] Phone: select from tiles, exclude, restore; no sideways scroll at 375 px.
-- [ ] The rule (`auto_exclude`) only excludes and its banner restores everything it did.
+- [ ] Phone: select from tiles, ignore, restore; no sideways scroll at 375 px.
+- [ ] The rule (`auto_ignore`) only ignores and its banner restores everything it did.
 
 ## 13. Open questions
 
-- **Q1 Act on check screens or only in Review?** CL acts directly in Curation; the pipeline has Review as
-  the human block. Recommended: **the same action bar on both**; Review combines checks and is the only
-  place with Mark reviewed.
-- **Q2 Dismiss a finding.** CL has no "ignore" in Curation (only per object for geometry); AL keeps
-  `kept_by_hand`. Recommended: **yes, per image and check, reversible**, kept across re-runs.
-- **Q3 pt word for Exclude.** CL says "Ignorar" for Exclude; with "dismiss a finding" also present that
-  clashes. Recommended: **"Excluir" for Exclude, "Dispensar" for dismissing a finding, "Apagar" for delete**.
-- **Q4 Exclude without confirmation.** CL excludes at once; AL asks first. Recommended: **CL, no dialog,
-  with a 5 s Undo toast** (it is reversible).
-- **Q5 New dependencies.** HDBSCAN (Outliers, map clustering) and UMAP (map layout) are not installed.
-  Recommended: **PCA and k-means first**, UMAP and HDBSCAN as an opt-in extra later, as CL does.
+**Answers (2026-12-26).** Working proposals, open to review, unless a decision is named.
+
+- **Q1** **The same action bar** on check screens and in Review images; Mark reviewed only in Review images.
+- **Q2** **Yes**, Dismiss a finding per image and check, reversible, kept across re-runs.
+- **Q3** Settled by decision 27: **"Ignorar"** for Ignore, **"Dispensar"** for a finding, **"Apagar de vez"**
+  for deleting.
+- **Q4** Ignore **without a dialog**, with a 5 s Undo toast (it is reversible).
+- **Q5** **PCA and k-means first**; UMAP and HDBSCAN only after dependency approval.
+
+No question specific to this screen stays open.

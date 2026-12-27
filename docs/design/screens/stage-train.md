@@ -15,6 +15,23 @@ run measures itself.
 
 Route: `/p/:pid/blocks/:bid/train?tab=train|runs|versions&run=&version=` (CL Models tabs).
 
+## 0. Consolidation (2026-12-26)
+
+After three rounds of panel review the pipeline spec was consolidated ([10](../10-project-pipeline.md) §0 decisions 22–29, [11](../11-delivery-plan.md), [12](../12-ui-conventions.md)). Where this spec disagrees with the points below, the points below win; the main contradictions are also fixed in place.
+
+- **One tile, two block types:** the Train tile asks the type when dropped, **Foundation preselected**
+  (decisions 9, 22). Foundation takes `items`, traditional a `dataset` from Split; ports are static, so
+  `train_needs_split` and `foundation_no_split` disappear ([10](../10-project-pipeline.md) §3.13).
+- **The first version becomes current**; later versions are candidates, made current by hand with the paired
+  verdict shown, never gating.
+- Every run freezes a **training snapshot** when queued; the model card shows "N labels accepted in batch are not
+  used".
+- Models are measured on the **measure set**; the test part of a split is the measure set.
+- **Export model** is a button on the version (decision 25), not a block.
+- Weights consent and licence prompts also appear in the **plan preview**. Ultralytics stays off until the legal
+  check (decision 20).
+- Foundation (memory, matching) ships in slice 2, traditional in slice 4 ([11](../11-delivery-plan.md)).
+
 ## 1. What exists today
 
 No training. Models can be **imported** (`models/`, the model picker of
@@ -62,8 +79,8 @@ with sizes (checkpoints in tmp, weights in output, decision 12).
 ├──────────────────────────────────────────────────────────────────┬──────────────────────────────────┤
 │ Detection › Traditional › torchvision › RetinaNet › ResNet-50    │ This run                          │
 │                                          [Reset to defaults]     │ Input  dataset v4 from Split ▾   │
-│ 1 Type    (•) Traditional — trains a network on a split          │        (latest) · train 826 ·    │
-│           ( ) Foundation — learns from examples, no split        │        val 236 · test 118 (locked)│
+│ 1 Type    Traditional (chosen when the block was added)          │        (latest) · train 826 ·    │
+│           To train a foundation model, add another Train block   │        val 236 · test 118 (measure)│
 │ 2 Family  [All packages ▾]                                        │ Objects per class                 │
 │           (•) RetinaNet  ✓ Recommended   torchvision · BSD-3     │  ■ Crack 412  ■ Hail 128  …       │
 │           ( ) RT-DETR    Hugging Face · Apache-2.0                │ Measured on the test part         │
@@ -77,10 +94,10 @@ with sizes (checkpoints in tmp, weights in output, decision 12).
 └──────────────────────────────────────────────────────────────────┴──────────────────────────────────┘
 ```
 
-- **Type** (decision 9): Traditional needs a `dataset` input with parts (`train_needs_split`); Foundation
-  refuses one (`foundation_no_split`). The type that does not fit the current input is still choosable and
-  shows the fix: "Connect this stage to a Split on the canvas." / "Foundation training does not use a split;
-  connect the items directly." (Q3).
+- **Type** (decision 9): asked when the Train tile is dropped on the canvas, **Foundation preselected**
+  (decision 22). The two types are two block types with static ports (foundation takes `items`, traditional a
+  `dataset` from Split), so a wrong link is a port mismatch on the canvas; the type is shown here read-only
+  (Q3). The wireframe above shows a traditional block.
 - **Family**: foundation = CL rows (groups, Way filter, badges, licence chips, disabled reasons such as
   "Needs at least 2 classes with {per_class} examples each (so far {ready})."); traditional = AL catalogue
   filtered by the project's annotation type, grouped by package, Ultralytics last with its licence row.
@@ -122,7 +139,7 @@ keep the best epoch** / **Resume** ("Goes on after epoch {epoch}, with the same 
 │ Measured on the test part of v4   mAP50 0.74 (0.71–0.77) · mAP50-95 0.48 (…) · n 118 images      │
 │   Confidence interval by bootstrap: the 118 test images drawn again 200 times…                    │
 │ What it learned from   v4 train 826 / val 236 · seed 42 · run #12 · 41 min · cuda:0              │
-│ Lineage   parent m7 (foundation → traditional) · dataset v4 (base v3, test locked) · fingerprints │
+│ Lineage   parent m7 (foundation → traditional) · dataset v4 (base v3, test = measure set) · fingerprints │
 │ License   Apache-2.0 (code and weights)       Quality alerts: none                                │
 │ Note      [Add a note]                         ▸ Parameters  ▸ Training charts                     │
 ```
@@ -281,14 +298,13 @@ dataviz palette, best-epoch dot `--accent`; sticky footer `--z-sticky`; numbers 
 
 ## 13. Open questions
 
-- **Q1 Version statuses.** Pipeline §2.1 lists candidate, current, archived, rejected; CL only has
-  "current or not". Recommended: **Candidate, Current, Archived and Imported in v1**; no Rejected (Remove
-  covers it).
-- **Q2 Does the verdict gate Make current?** CL never gates it. Recommended: **never gate**; show the verdict
-  against the current version inside the Make current dialog.
-- **Q3 Type per block or per run?** Decision 10 allows type changes between runs, but the inputs differ
-  (dataset vs items). Recommended: **one type per Train block, changeable while its input fits**; switching to
-  traditional means adding Split and a second Train block (pipeline §5.5), lineage links the versions.
-- **Q4 Grid and random search in v1?** Recommended: **Single and Replicas first**, Grid and Random in a later
-  PR (AL limits: 50 trainings, warning at 40).
-- **Q5 Weights size in the consent.** CL shows none. Recommended: **show size and licence** before download.
+**Answers (2026-12-26).** Working proposals, open to review, unless a decision is named.
+
+- **Q1** Statuses **Candidate, Current, Archived, Imported**; no Rejected. The first version is current.
+- **Q2** The verdict **never gates** Make current; it is shown in the dialog.
+- **Q3** The type is **fixed per block** (two block types behind one tile); switching type means adding a second
+  Train block, and lineage links the versions.
+- **Q4** **Single and Replicas first**; Grid and Random later.
+- **Q5** **Show size and licence** before a weights download.
+
+No question specific to this screen stays open.

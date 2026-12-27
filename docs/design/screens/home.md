@@ -14,6 +14,19 @@ Routes:
   `/settings/health` — app settings sections. Trash and Storage live here, as in both source repos.
 - `/p/<unknown id>` — the **project-not-found** page (#151).
 
+## 0. Consolidation (2026-12-26)
+
+After three rounds of panel review the pipeline spec was consolidated ([10](../10-project-pipeline.md) §0 decisions 22–29, [11](../11-delivery-plan.md), [12](../12-ui-conventions.md)). Where this spec disagrees with the points below, the points below win; the main contradictions are also fixed in place.
+
+- **New project** has no template step; Create opens the empty canvas with first-run cards
+  ([first-run.md](first-run.md), decision 24). Example data is one of those cards, not a Home item.
+- **Delete** in the project menu is **Move to trash** ("Mover para a lixeira"); "Excluir" never appears in pt;
+  Delete for good ("Apagar de vez") happens only in the Trash (decisions 21, 27).
+- **Project settings** have their own screen at `/p/:pid/settings` ([project-settings.md](project-settings.md));
+  Home `/settings` keeps the app-wide settings.
+- Version 1 is single-user (decision 26): no owner or member columns.
+- Sizes and spacing use the density tokens of [12](../12-ui-conventions.md) §3.
+
 ## 1. What exists today
 
 Read from `main` (2026-12-26).
@@ -391,7 +404,7 @@ plurals; sizes via `Intl.NumberFormat` with `unit: "byte"` scaled (B, kB, MB, GB
 | `home.framesTooltip` | of which {count} video frames | dos quais {count} quadros de vídeo |
 | `home.measuringTooltip` | Measuring… | Medindo… |
 | `home.actions` | Actions for {name} | Ações de {name} |
-| `home.menu.open` / `rename` / `description` / `export` / `settings` / `archive` / `unarchive` / `delete` | Open · Rename · Edit description · Export project · Project settings · Archive · Unarchive · Delete | Abrir · Renomear · Editar descrição · Exportar projeto · Configurações do projeto · Arquivar · Desarquivar · Excluir |
+| `home.menu.open` / `rename` / `description` / `export` / `settings` / `archive` / `unarchive` / `delete` | Open · Rename · Edit description · Export project · Project settings · Archive · Unarchive · Delete | Abrir · Renomear · Editar descrição · Exportar projeto · Configurações do projeto · Arquivar · Desarquivar · Mover para a lixeira |
 | `home.archivedBadge` | Archived | Arquivado |
 | `home.pipeline.failed` / `running` / `waiting` / `stale` / `upToDate` / `neverRun` / `empty` | Failed · Running {count} · Waiting for people · Needs a run · Up to date · Never run · Empty canvas | Falhou · Em execução {count} · Aguardando pessoas · Precisa executar · Atualizado · Nunca executado · Canvas vazio |
 | `home.onboarding.title` | Get started in 3 steps | Comece em 3 passos |
@@ -405,11 +418,11 @@ plurals; sizes via `Intl.NumberFormat` with `unit: "byte"` scaled (B, kB, MB, GB
 | `home.importing` | Importing "{file}"… {percent} % | Importando "{file}"… {percent} % |
 | `home.imported` | Project "{name}" imported. | Projeto "{name}" importado. |
 | `home.damaged.title` | {count, plural, one {# folder cannot be opened as a project} other {# folders cannot be opened as projects}} | {count, plural, one {# pasta não pode ser aberta como projeto} other {# pastas não podem ser abertas como projetos}} |
-| `delete.title` | Delete project "{name}"? | Excluir o projeto "{name}"? |
+| `delete.title` | Move project "{name}" to the trash? | Mover o projeto "{name}" para a lixeira? |
 | `delete.body` | It moves to the Trash with {items} ({size}). | Ele vai para a Lixeira com {items} ({size}). |
 | `delete.recover` | You can restore it from the Trash until the Trash is emptied. | Você pode restaurá-lo da Lixeira até que a Lixeira seja esvaziada. |
 | `delete.busy` | An activity of this project is running ({name}). Cancel it in Activity first. | Uma atividade deste projeto está em execução ({name}). Cancele-a em Atividades primeiro. |
-| `delete.confirm` | Delete project | Excluir projeto |
+| `delete.confirm` | Move to trash | Mover para a lixeira |
 | `delete.n.images` / `labels` / `tasks` / `runs` / `models` | {count, plural, one {# image} other {# images}} · … labels · … tasks · … block runs · … models | {count, plural, one {# imagem} other {# imagens}} · … rótulos · … tasks · … execuções de bloco · … modelos |
 | `newProject.title` | New project | Novo projeto |
 | `newProject.name` / `description` | Name · Description | Nome · Descrição |
@@ -422,21 +435,21 @@ plurals; sizes via `Intl.NumberFormat` with `unit: "byte"` scaled (B, kB, MB, GB
 | `newProject.created` | Project "{name}" created. | Projeto "{name}" criado. |
 | `newProject.classesFailed` | The project was created; the classes were not saved. Add them in Project settings. | O projeto foi criado; as classes não foram salvas. Adicione-as nas Configurações do projeto. |
 | `trash.title` | Trash | Lixeira |
-| `trash.intro` | A deleted project stays here with its data, inputs, outputs and temporary files. Restore puts it back; Delete for good frees the space. | Um projeto excluído fica aqui com seus dados, entradas, saídas e arquivos temporários. Restaurar o traz de volta; Excluir de vez libera o espaço. |
-| `trash.summary` | {count, plural, one {# deleted project} other {# deleted projects}} · {size} | {count, plural, one {# projeto excluído} other {# projetos excluídos}} · {size} |
-| `trash.deletedAt` | deleted {date} | excluído em {date} |
+| `trash.intro` | A deleted project stays here with its data, inputs, outputs and temporary files. Restore puts it back; Delete for good frees the space. | Um projeto na lixeira fica aqui com seus dados, entradas, saídas e arquivos temporários. Restaurar o traz de volta; Apagar de vez libera o espaço. |
+| `trash.summary` | {count, plural, one {# deleted project} other {# deleted projects}} · {size} | {count, plural, one {# projeto na lixeira} other {# projetos na lixeira}} · {size} |
+| `trash.deletedAt` | deleted {date} | movido para a lixeira em {date} |
 | `trash.restore` / `restoreNamed` | Restore · Restore "{name}" | Restaurar · Restaurar "{name}" |
-| `trash.delete` / `deleteNamed` | Delete for good · Delete "{name}" for good | Excluir de vez · Excluir "{name}" de vez |
+| `trash.delete` / `deleteNamed` | Delete for good · Delete "{name}" for good | Apagar de vez · Apagar "{name}" de vez |
 | `trash.empty` | Empty the trash | Esvaziar a lixeira |
 | `trash.none` | The trash is empty. | A lixeira está vazia. |
 | `trash.restored` | Project "{name}" restored. | Projeto "{name}" restaurado. |
 | `trash.openProject` | Open project | Abrir projeto |
 | `trash.rename.title` / `body` | Restore under another name · Another project is already called "{name}". Choose a name for the restored project. | Restaurar com outro nome · Outro projeto já se chama "{name}". Escolha um nome para o projeto restaurado. |
-| `trash.confirmOne` | Its data, block inputs, outputs and temporary files ({size}) are deleted, with the images no other project uses. This cannot be undone. | Seus dados, entradas, saídas e arquivos temporários de blocos ({size}) são excluídos, com as imagens que nenhum outro projeto usa. Isso não pode ser desfeito. |
+| `trash.confirmOne` | Its data, block inputs, outputs and temporary files ({size}) are deleted, with the images no other project uses. This cannot be undone. | Seus dados, entradas, saídas e arquivos temporários de blocos ({size}) são apagados, com as imagens que nenhum outro projeto usa. Isso não pode ser desfeito. |
 | `trash.typeToConfirm` | Type the project name to confirm: {name} | Digite o nome do projeto para confirmar: {name} |
-| `trash.busy` | An activity is running. Wait for it to finish to delete for good; you can restore now. | Uma atividade está em execução. Espere ela terminar para excluir de vez; restaurar já é possível. |
+| `trash.busy` | An activity is running. Wait for it to finish to delete for good; you can restore now. | Uma atividade está em execução. Espere ela terminar para apagar de vez; restaurar já é possível. |
 | `notFound.project.title` | This project does not exist. | Este projeto não existe. |
-| `notFound.project.body` | It may have been deleted. Look in the Trash, or go back to your projects. | Ele pode ter sido excluído. Procure na Lixeira ou volte aos seus projetos. |
+| `notFound.project.body` | It may have been deleted. Look in the Trash, or go back to your projects. | Ele pode ter sido movido para a lixeira. Procure na Lixeira ou volte aos seus projetos. |
 | `notFound.project.inTrash` | This project is in the Trash. | Este projeto está na Lixeira. |
 | `notFound.project.home` | Go to projects | Ir para projetos |
 | `storage.title` | Storage | Armazenamento |
@@ -541,24 +554,17 @@ Small, merged at once; review fixes go in the next PR.
 
 ## 13. Open questions
 
-- **Q1** New project: should it be **one page** (name, description, annotation types, classes), as in
-  continuous-learning and activelabel, or keep today's **three steps** (Basics, Classes, Review) now that the
-  template step is gone? Recommended: **one page** — both source repos do it, and with two short sections a
-  stepper only adds clicks.
-- **Q2** Keep **Archive** (read-only, hidden from the list, already built here) next to the new **Trash**? Neither
-  source repo has it. Recommended: **keep it** — it is built, reversible and different from deleting (a finished
-  project stays readable).
-- **Q3** Offer an **example project** on the empty home, as both source repos do (continuous-learning downloads a
-  small public dataset with consent; activelabel ships one in the package)? Recommended: **later, as its own
-  issue**; until it exists the empty state does not mention it.
-- **Q4** What goes into an exported **project package**? Recommended: always the data, labels and pipeline versions;
-  **model versions and block outputs as options, both on**; temporary files never.
-- **Q5** Should the **Trash empty itself** after some days? Neither source repo does. Recommended: **no**, emptying
-  stays manual, with the size always shown on the Projects page link and in Storage.
-- **Q6** In Portuguese, keep **"task" and "job"** in English (as you write them), instead of "tarefa"? Recommended:
-  **yes**, one term everywhere, which also closes item 3 of #157.
-- **Q7** Should the delete dialog also offer **"delete for good now"** (continuous-learning has this checkbox, with
-  the name typed), or should deleting for good happen **only in the Trash** (activelabel)? Recommended: **only in
-  the Trash** — one path, and decision 21 says trash first.
-- **Q8** Show **damaged project folders** on the home with "Move to trash", as continuous-learning does?
-  Recommended: **yes, as a small warning section** that appears only when such a folder exists.
+**Answers (2026-12-26).** Working proposals, open to review, unless a decision is named.
+
+- **Q1** New project on **one page** (name, description, annotation types, classes), as both source repos.
+- **Q2** **Keep Archive** next to the Trash (built, reversible, different from deleting).
+- **Q3** Example data: settled by decision 24 as a **first-run card on the empty canvas**; Home's empty state
+  does not mention it. Which dataset is still open ([10](../10-project-pipeline.md) §12.2).
+- **Q4** A project package always holds data, labels and canvas versions; model versions and block outputs as
+  options, both on; temporary files never.
+- **Q5** The Trash **never empties itself**; the size is always shown.
+- **Q6** pt keeps **"task" and "job"** in English.
+- **Q7** Delete for good **only in the Trash** (decision 21).
+- **Q8** Damaged project folders appear in a small warning section with Move to trash, only when one exists.
+
+No question specific to this screen stays open.

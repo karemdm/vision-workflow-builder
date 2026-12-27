@@ -19,6 +19,21 @@ AL strings in `src/activelabel/i18n/{en,pt}.json`.
 Routes: `/p/:pid/blocks/:bid/data` (opened from an Import block: its tasks preselected) and
 `/p/:pid/data` (sidebar entry of §8 of the pipeline spec: every task of the project, no block header).
 
+## 0. Consolidation (2026-12-26)
+
+After three rounds of panel review the pipeline spec was consolidated ([10](../10-project-pipeline.md) §0 decisions 22–29, [11](../11-delivery-plan.md), [12](../12-ui-conventions.md)). Where this spec disagrees with the points below, the points below win; the main contradictions are also fixed in place.
+
+- **Measure set panel** lives here ([10](../10-project-pipeline.md) §2.9, decision 23): set aside images to
+  measure (default 20 %, at least 10 per class, whole videos, from the group map), add more later (append-only),
+  list them, and show "40 of 248 labelled". Every other screen shows only a read-only measure-set chip that links
+  here.
+- **Video import shows a frame plan** before importing: sampling (every Nth frame or N per second) → number of
+  frames and size per video and in total (10 §2.3).
+- Version 1 is single-user (decision 26): no assignee column; a job has **Mark job done**.
+- **Negatives:** "Reviewed, no objects" is CL's `complete` / `absent` mark (10 §2.4).
+- Words follow decision 27: **Ignore / Ignorar**, Move to trash, Delete for good / Apagar de vez.
+- Routes: project-wide Data at `/p/:pid/data`; the Import block's tabs at `/p/:pid/blocks/:bid/:tab`.
+
 ## 1. What exists today
 
 | Piece | Today (`main`, 2026-12-26) |
@@ -27,7 +42,7 @@ Routes: `/p/:pid/blocks/:bid/data` (opened from an Import block: its tasks prese
 | Task detail | `TaskPage.tsx` + `JobsSection.tsx`: jobs with stage, state, assignee, filters (audit D5: needs an Apply button, scrolls sideways on phones) |
 | Import | `ImportPage.tsx`, three steps `source → settings → confirm` (`importForm.ts`): folder path, task name, job size, recursive, video `targetFps` / `everyNth` / `maxFrames` / frame format, near-duplicate distance. Backend `tasks/import_preview.py`, `import_apply.py`, `workers/import_data.py`. Always a **new** task; images only, no annotation files |
 | Items | `ItemsGrid.tsx`, per task (`GET /tasks/{id}/items?job_id=`); thumbnails from `GET /items/{id}/image?size=256` (B5, built) |
-| Not built | Add to an existing task, annotation import, project-wide item list, item states (exclude, trash, delete for good), delete impact, the block frame |
+| Not built | Add to an existing task, annotation import, project-wide item list, item states (ignore, trash, delete for good), delete impact, the block frame |
 
 Audit findings still relevant and applied here: D1 (thumbnail-first tiles, density, page size multiple of
 columns), D2 (skeleton tiles), D3 (thumbnails in the import preview), D4 (show only relevant fields),
@@ -132,12 +147,12 @@ is a button that asks which Import block to use, or adds one).
 ### 5.2 Desktop: Images
 
 ```
-│ Task [All tasks ▾] Job [All jobs ▾] [Search by file name…] [All|Unlabeled|Labeled|Excluded] Class ▾ │
+│ Task [All tasks ▾] Job [All jobs ▾] [Search by file name…] [All|Unlabeled|Labeled|Ignored ] Class ▾ │
 │ Sort [Date added ▾ ↓]   Size [S|M|L]   Select all shown (120)                                    │
 │ ┌──┐┌──┐┌──┐┌──┐┌──┐┌──┐┌──┐┌──┐┌──┐┌──┐  …   (square tiles, contain, outlines toggle)           │
 │ Showing 1–120 of 1,240                              ‹ Previous   Next ›                          │
 │ ─ selection bar (36 px, sticky): 12 selected · Open in Annotate · Move to task · Move to trash ·  │
-│   Exclude ▾ · Clear selection                                                                     │
+│   Ignore  ▾ · Clear selection                                                                     │
 ```
 
 - Tiles: thumbnail first (D1), name on hover/focus and as `alt`, class chip, state mark (✓ complete, half
@@ -283,7 +298,7 @@ Waiting on #150 for `--text-muted` contrast. No new token.
 | Need | Pipeline item |
 |---|---|
 | Import into a new or existing task, job lengths, empty-task rule, `Task <n>` naming | M3 #18 |
-| Item states (exclude, trash, delete for good), removal listeners, `POST /projects/{pid}/items/delete-impact` | M3 #17 |
+| Item states (ignore, trash, delete for good), removal listeners, `POST /projects/{pid}/items/delete-impact` | M3 #17 |
 | Import block wrapping today's import; params = today's form + target task; output = items of its tasks or last run | M4 #21 |
 | Annotation formats with staging (`check` token, report, class map, modes, safety copy) | M4 #22 |
 | Project-wide item list with filters and keyset paging (shared with Select items) | M4 #23 |
@@ -316,13 +331,17 @@ Waiting on #150 for `--text-muted` contrast. No new token.
 
 ## 14. Open questions
 
-- **Q1 Default job size.** CL leaves "Images per job" empty (one job per task); decision 4 says 50.
-  Recommended: **50**, empty still allowed and meaning one job.
-- **Q2 Default mode for annotation files over annotated images.** AL's screen preselects Complete (merge),
-  its API defaults to Replace. Recommended: **Complete (merge)**, Replace always with a safety copy.
-- **Q3 Move items between tasks.** CL allows "Move to task". Recommended: **yes**, jobs of the old task keep
-  their lengths and the new items go into new jobs at the end of the target.
-- **Q4 Delete for good from the Data screen.** Recommended: **yes, as CL**: one delete dialog with Move to
-  trash (default) and Delete for good, both showing the impact preview.
-- **Q5 Annotations for items already in the project.** Recommended: **an Import run with annotation files
-  only** matches them by name across the project (AL); no new task is created.
+**Answers (2026-12-26).** Working proposals, open to review, unless a decision is named.
+
+- **Q1** Default job size **50**; empty still allowed and means one job (decision 4).
+- **Q2** Annotation files over annotated images default to **Complete (merge)**; Replace always makes a safety
+  copy.
+- **Q3** **Yes**, Move to task; new items go into new jobs at the end of the target.
+- **Q4** **Yes**: one delete dialog with Move to trash (default) and Delete for good, both with the impact
+  preview.
+- **Q5** **An Import run with annotation files only** matches them by name across the project; no new task.
+
+Still open:
+
+- **Open question: should Import have a "for prediction only" option** that keeps its images out of the measure
+  set and out of Annotate's queue? Working proposal: yes, off by default.

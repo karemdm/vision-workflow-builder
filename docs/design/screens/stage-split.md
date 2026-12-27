@@ -1,15 +1,27 @@
-# Screen spec — Split stage (preview, leak report, inheritance with a locked test part)
+# Screen spec — Split stage (preview, leak report, inheritance; test part = measure set)
 
 Status: **draft for review** (issue #173, pipeline redesign M0). Prepared with AI assistance; every
 decision here needs review before it becomes binding. It refines
 [10-project-pipeline.md](../10-project-pipeline.md) §2.8 (dataset versions), §3.12 (Split), §3.18
-(validity) and §5.5 (retraining keeps the test part with `lock_test`). Decisions 8, 14 and 16 of §0 are
+(validity) and §2.9 (the measure set is the test part, decision 23). Decisions 8, 14 and 16 of §0 are
 binding: train / val / test only for traditional models; activelabel's split is mirrored as is.
 
 The header, stage switcher, run controls, Settings and **Runs and files** tabs are the stage screen frame
 of [stage-data.md](stage-data.md) §3. Source abbreviations (**CL**, **AL**, `AL:JS/`) as defined there.
 
 Route: `/p/:pid/blocks/:bid/split` (tabs `?tab=new|versions`, `?version=vN` for one version).
+
+## 0. Consolidation (2026-12-26)
+
+After three rounds of panel review the pipeline spec was consolidated ([10](../10-project-pipeline.md) §0 decisions 22–29, [11](../11-delivery-plan.md), [12](../12-ui-conventions.md)). Where this spec disagrees with the points below, the points below win; the main contradictions are also fixed in place.
+
+- **The test part is the measure set** (decision 23): no test % field and no "Lock the test part" toggle. Train
+  and val shares are drawn from the rest (activelabel's 70/20 renormalised) or K-fold; refused with
+  `split_no_measure_set` when the project has none ([10](../10-project-pipeline.md) §3.12).
+- **Groups come from the group map** (10 §2.10); missing embedding groups give a recorded warning
+  (`split_groups_incomplete`), not a refusal.
+- Split feeds only a traditional Train block; **Export dataset** is a button on the version row (decision 25).
+- Split ships in slice 4 ([11](../11-delivery-plan.md)).
 
 ## 1. What exists today
 
@@ -26,9 +38,9 @@ part across retraining rounds.
 
 | Persona | Need | Answer |
 |---|---|---|
-| Newcomer | "Make a split for training" | Defaults 70/20/10, seed 42, near-duplicates and video frames kept together; one **Create version** |
+| Newcomer | "Make a split for training" | Test = measure set; train/val from the rest (AL 70/20 renormalised), seed 42, near-duplicates and video frames kept together; one **Create version** |
 | Data scientist | Rare classes in every part, no leakage | Live class table per part with missing-class warnings; leak report by SHA, pHash and embeddings |
-| ML engineer, retraining | Compare models on the same test | "Start from v{n}" with **Lock the test part** on; preview shows "from version" vs "new" |
+| ML engineer, retraining | Compare models on the same test | "Start from v{n}", test fixed by the measure set; preview shows "from version" vs "new" |
 | Reviewer | Know when a version is out of date | Stale badge with counts and "New version from this one" |
 
 ## 3. Patterns mirrored
@@ -39,7 +51,7 @@ part across retraining rounds.
 | AL inheritance (`AL:JS/datasets/inherit_ui.js`; `datasets/inherit.py`) | "Start from" select, help text, **Lock the test part** on by default with a base, preview rows "from version {n}" / "new", "The test part is the same as in version {n}.", mode taken from the base | Default base = the latest version of this block (AL defaults to None), Q1 |
 | AL preview content | Sizes per part with the real share and "Requested {asked}%: the images ended up split {real}%…"; class table rarest first, 8 rows + "Show all classes", 0 cell with warning icon; composition chart; warning codes (class_missing, ratio_drift > 5 pp, group_too_big, few_images < 5, video_parts_shared, no_curation, classes_unused…) | — |
 | AL leak report (`AL:JS/datasets/leaks.js`; `datasets/leaks.py`, `leak_recheck.py`) | Exact SHA-256, pHash ≤ 6 bits, embeddings ≤ 0.02 cosine distance; clean line "No near-identical images in different parts." + "Compared by: …"; found = `role=alert` box with counts per part pair and **See the pairs** dialog (side by side, kind and distance, up to 100 pairs); rechecked versions note | Hints point to the Duplicates stage instead of AL's Curation / Explore pages |
-| AL version list and stale (`AL:JS/datasets/*.js`; `datasets/stale.py`) | Columns Version, Created, Requested split, Images, Checks, Note; "Incomplete" badge; stale = changed / added / removed / excluded / restored with "New version from this one"; "Create it anyway (this version cannot be used to train)" on an empty part | "Train with this version" becomes **Open Train** (the canvas links Train), Q3; export goes to the Export dataset stage, Q4 |
+| AL version list and stale (`AL:JS/datasets/*.js`; `datasets/stale.py`) | Columns Version, Created, Requested split, Images, Checks, Note; "Incomplete" badge; stale = changed / added / removed / ignored / restored with "New version from this one"; "Create it anyway (this version cannot be used to train)" on an empty part | "Train with this version" becomes **Open Train** (the canvas links Train), Q3; export goes to the Export dataset stage, Q4 |
 | CL `docs/UX.md` principles 2 and 9 | Every count is a link to the filtered grid; small-n honesty ("few images") | — |
 
 ## 4. Layout
@@ -55,14 +67,14 @@ with the live preview, and **Create version** = Run block.
 ├──────────────────────────────────────────┬─────────────────────────────────────────────────────────────┤
 │ Input   1,240 items from Annotate        │ Preview                              (aria-live, 400 ms)    │
 │         1,180 with labels · 60 left out  │  train 826 (70.0 %) ▓▓▓▓▓▓▓  val 236 (20.0 %) ▓▓  test 118 │
-│         (no labels 42, excluded 18) ›    │  Requested 10 %: the images ended up split 9.8 % (groups…)  │
+│         (no labels 42, ignored  18) ›    │  Requested 10 %: the images ended up split 9.8 % (groups…)  │
 │ ☐ Only items of jobs at stage accepted   │                                                             │
 │ Mode   (•) Train/validation/test ( ) K-fold│ Objects per class    train        val        test         │
 │ Parts  train [70] val [20] test [10] %   │  Snow (rarest)       41  5 %     12  5 %    ⚠ 0  class missing│
 │        ▓▓▓▓▓▓▓▓▓▓▓▓▓▓░░░░░░▒▒ Total 100 %  │  Hail                88 11 %     25 10 %    12 10 %          │
 │ Seed   [42]  The same options and seed   │  … Show all classes (12)                                    │
 │        always give the same split.       │ Composition of each part  ▇▅▂ (chart, table toggle)         │
-│ Start from [v3 ▾]  ☑ Lock the test part  │  train: 790 from version 3 · 36 new                         │
+│ Start from [v3 ▾]  test = measure set v2 │  train: 790 from version 3 · 36 new                         │
 │   The test part gets no new image, so    │  test:  118 from version 3 · 0 new  The test part is the    │
 │   models of different runs are compared  │         same as in version 3.                               │
 │   on the same test.                      │ Leaks  ✓ No near-identical images in different parts.       │
@@ -76,7 +88,7 @@ with the live preview, and **Create version** = Run block.
 ```
 
 - **Input** summary: items reaching the block and what is left out with reasons (no labels of the project
-  task type, excluded, pre-annotations not reviewed, `accepted_batch` labels by default, Q2); "›" opens the
+  task type, ignored, pre-annotations not reviewed, `accepted_batch` labels by default, Q2); "›" opens the
   grid filtered.
 - **K-fold**: K [5] (2–10, capped by `max_kfold`) and test [10] %; the class table gets one column per fold
   plus test.
@@ -92,7 +104,7 @@ with the live preview, and **Create version** = Run block.
 │ Split versions                                                                                   │
 │ Version  Created   Requested split        Images  Checks             Note          Actions       │
 │ ▾ v4     26 Dec    70/20/10 · from v3     1,180   —                  after March   Open Train ⋯  │
-│    train 826 · val 236 · test 118 (locked from v3) · seed 42 · group: task · Leaks: none          │
+│    train 826 · val 236 · test 118 (measure set v2) · seed 42 · group: task · Leaks: none          │
 │    ⚠ Images or annotations changed after this version (12 images): create a new version to train │
 │      with them.   [New version from this one]                                                     │
 │ ▸ v3     20 Dec    70/20/10               1,104   ⚠ 2 warnings                     Open Train ⋯  │
@@ -128,7 +140,7 @@ summary, warnings, the class table (read-only), and the runs and models that use
 
 1. **Change a field**: preview recomputes after 400 ms (dry run); focus never moves; the summary line is
    announced once when it settles.
-2. **Start from a version**: chooses the base, turns **Lock the test part** on, takes the base's mode and K
+2. **Start from a version**: chooses the base (train and val are inherited; the test part is always the measure set), takes the base's mode and K
    ("v{n} uses the other split mode: choose None to change the mode."); preview shows inherited vs new.
 3. **Group by CSV**: file picker; "File read: {name}" or the row error; ≤ 200,000 rows.
 4. **See the pairs**: dialog with pairs side by side (part, file, kind, distance), "Showing {shown} of {n}
@@ -169,8 +181,8 @@ Keys in `frontend/src/blocks/split/i18n/{en,pt}.json` under `split.*`, from AL `
 | `base.label` | Start from | Começar de |
 | `base.none` | None (split everything again) | Nenhuma (dividir tudo de novo) |
 | `base.help` | The images already in that version stay in the same part (or fold); only the new images are split. | As imagens que já estão nessa versão ficam na mesma parte (ou fold); só as imagens novas são divididas. |
-| `base.lock` | Lock the test part | Travar a parte de teste |
-| `base.lockHelp` | The test part gets no new image, so models of different runs are compared on the same test. | A parte de teste não recebe imagem nova, então modelos de execuções diferentes são comparados no mesmo teste. |
+| `base.measure` | Test part = measure set v{n} | Parte de teste = conjunto de medida v{n} |
+| `base.measureHelp` | Every model is measured on the measure set, so the test part is fixed by it. Train and val come from the rest. | Todo modelo é medido no conjunto de medida, então ele fixa a parte de teste. Treino e validação vêm do resto. |
 | `base.sameTest` | The test part is the same as in version {n}. | A parte de teste é a mesma da versão {n}. |
 | `base.fromNew` | {from} from version {n} · {new} new | {from} da versão {n} · {new} novas |
 | `group.label` | Keep in the same part | Manter na mesma parte |
@@ -213,7 +225,7 @@ token.
 |---|---|
 | `dataset_versions`, `dataset_members` (item, part or fold, label revision), `base_version`, fingerprint | M3 #20 |
 | Split block (AL `datasets/`): splitter, groups, video gaps, leaks, warnings; preview as a dry run `POST /blocks/{bid}/split/preview` | M7 #38 |
-| Inheritance (`base_version`, `lock_test`) and staleness | M7 #39 |
+| Inheritance (`base_version`) of train and val, test = measure set, and staleness | M7 #39 |
 | Leak pairs `GET /dataset-versions/{id}/leaks?cursor=` and recheck | M7 #38 |
 | Versions as block run outputs with remove and dependents | M2 #11, #14 |
 | Delete impact marks versions incomplete | M3 #17 |
@@ -224,29 +236,29 @@ token.
 |---|---|---|
 | F1 | New version form and live preview (sizes, class table, warnings) | M7 #38 |
 | F2 | Leak panel and See the pairs dialog | M7 #38 |
-| F3 | Start from, Lock the test part, inherited vs new rows | M7 #39 |
+| F3 | Start from, measure-set test line, inherited vs new rows | M7 #39 |
 | F4 | Versions tab: list, expanded row, stale banner, incomplete badge, remove | M3 #20, M2 #14 |
 | F5 | Tablet layout and phone read-only cards | F1–F4 |
 
 ## 12. Reviewer checklist
 
 - [ ] Common checklist of workflow-editor §11.
-- [ ] Defaults give 70/20/10 with seed 42; the same options twice give the same parts.
+- [ ] Defaults give test = measure set and train/val from the rest with seed 42; the same options twice give the same parts.
 - [ ] A class with 3 objects: the table lists it first and warns where it is missing.
 - [ ] Two frames of one video never land in train and test without the gap warning.
-- [ ] Annotate 20 more images, create v2 from v1 with the test locked: test identical, 20 new in train/val.
+- [ ] Annotate 20 more images, create v2 from v1: test identical (measure set unchanged), 20 new in train/val.
 - [ ] Leak with a planted copy: alert, the pair dialog shows both images and the distance.
 - [ ] Delete an image held by a version: Incomplete badge, Train refuses it.
 
 ## 13. Open questions
 
-- **Q1 Default base version.** AL starts from None (split everything again). Recommended: **start from the
-  latest version of this block with the test part locked**, so retraining rounds stay comparable; None is
-  one click away.
-- **Q2 Which labels enter a version?** Recommended: **human, corrected and confirmed only**; pre-annotations
-  never; `accepted_batch` only when the batch was marked "Also use as examples" (see stage-annotate Q4).
-- **Q3 "Train with this version" button.** AL starts a run from the version row. Recommended: **Open Train**
-  (goes to the linked Train stage with this version shown as its input); the version to train is decided by
-  the canvas link, not by a second picker.
-- **Q4 Export from the version row.** AL exports YOLO or COCO from the card. Recommended: **no export
-  here**; the "Next" chip suggests an Export dataset stage, so export code exists once.
+**Answers (2026-12-26).** Working proposals, open to review, unless a decision is named.
+
+- **Q1** Start from the **latest version of this block**: train and val are inherited; the test part is always
+  the measure set. None is one click away.
+- **Q2** **Human, corrected and confirmed** labels only; pre-annotations never; batch-accepted labels only when
+  the batch was marked "Also use as examples".
+- **Q3** **Open Train** goes to the linked traditional Train block; the canvas link decides the input.
+- **Q4** **Export dataset is a button on the version row** (an action, decision 25), with one export code path.
+
+No question specific to this screen stays open.
