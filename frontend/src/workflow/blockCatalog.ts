@@ -17,6 +17,7 @@ import {
   SquareDashed,
   Tag,
   Tags,
+  TextSearch,
   type LucideIcon,
 } from "lucide-react";
 import type { BlockPort, BlockType, DocumentNode } from "./workflowApi";
@@ -62,6 +63,7 @@ const ICONS: Readonly<Record<string, LucideIcon>> = {
   tag: Tag,
   "paint-bucket": PaintBucket,
   tags: Tags,
+  "text-search": TextSearch,
   "grid-3x3": Grid3x3,
   combine: Combine,
   split: Split,

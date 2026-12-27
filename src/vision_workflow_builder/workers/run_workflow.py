@@ -12,8 +12,9 @@ Parameters (``spec.json`` -> ``params``, plus the object in ``input.json`` of th
 * ``workflow``: the workflow document (a JSON object) and ``workflow_hash``: its ``workflow_hash``.
 * ``classes``: ``[{"id", "name"}]``, the project class catalog.
 * ``model_versions``: model version per model-slot node id (enters the cache keys).
-* ``models``: per model id ``{"path", "version", "input_width", "input_height", "class_count", "head",
-  "task"}``, the models the model block executors run (``models.service.run_models``).
+* ``models``: per model id ``{"path", "version", "input_width", "input_height", "class_count",
+  "class_names", "head", "task"}``, the models the model block executors run
+  (``models.service.run_models``).
 * ``items``: ``[{"item_id", "content_hash", "path"}]``; ``path`` is the image file (a content-addressed blob).
 
 Output, one file per item at ``<activity folder>/results/<item_id>.json`` written atomically::
@@ -48,6 +49,7 @@ from vision_workflow_builder.workers.blocks.classify import OnnxClassify
 from vision_workflow_builder.workers.blocks.detect import OnnxDetect
 from vision_workflow_builder.workers.blocks.model_runtime import ModelRuntime
 from vision_workflow_builder.workers.blocks.segment_semantic import OnnxSegmentSemantic
+from vision_workflow_builder.workers.blocks.zero_shot_detect import OnnxZeroShotDetect
 from vision_workflow_builder.workers.emit import (
     Emitter,
     Heartbeat,
@@ -63,6 +65,7 @@ from vision_workflow_builder.workflow.blocks import builtin_registry
 from vision_workflow_builder.workflow.blocks.classify import Classify
 from vision_workflow_builder.workflow.blocks.detect import Detect
 from vision_workflow_builder.workflow.blocks.segment_semantic import SegmentSemantic
+from vision_workflow_builder.workflow.blocks.zero_shot_detect import ZeroShotDetect
 from vision_workflow_builder.workflow.classes import ClassCatalog, ProjectClass
 from vision_workflow_builder.workflow.errors import WorkflowError
 from vision_workflow_builder.workflow.executor import ExecutionResult, Outputs, execute
@@ -101,14 +104,15 @@ def build_registry(runtime: ModelRuntime | None = None) -> BlockRegistry:
         runtime: Models, images and class sets the model block executors need; empty by default.
 
     Returns:
-        The built-in blocks, each model block replaced by its executor (design 07): Detect, Classify
-        and Semantic segmentation run with ONNX Runtime.
+        The built-in blocks, each model block replaced by its executor (design 07): Detect, Classify,
+        Semantic segmentation and Zero-shot detect run with ONNX Runtime.
     """
-    replaced = {Detect.spec.ref, Classify.spec.ref, SegmentSemantic.spec.ref}
+    replaced = {Detect.spec.ref, Classify.spec.ref, SegmentSemantic.spec.ref, ZeroShotDetect.spec.ref}
     registry = BlockRegistry(block for block in builtin_registry() if block.spec.ref not in replaced)
     registry.register(OnnxDetect(runtime))
     registry.register(OnnxClassify(runtime))
     registry.register(OnnxSegmentSemantic(runtime))
+    registry.register(OnnxZeroShotDetect(runtime))
     return registry
 
 

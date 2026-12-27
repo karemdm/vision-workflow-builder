@@ -1,8 +1,8 @@
 """What the model block executors of the ``workflow.run`` worker share: models, images and frames.
 
 ``ModelRuntime.from_params`` reads the worker input: per model id the blob path, version, input size,
-class count, head kind and task (``models.service.run_models`` on the server); the image file of each
-item content hash; and the class set of each node in index order (``BlockContext`` holds it as an
+class count and names, head kind and task (``models.service.run_models`` on the server); the image file
+of each item content hash; and the class set of each node in index order (``BlockContext`` holds it as an
 unordered set). ``load_source`` opens the item image of a node's ``image`` input, which must be a whole
 stored image (an empty transform chain, as the Input block gives); ``cut_frame`` cuts a tile or crop out
 of it, which must be a whole-pixel window of the image (``frame_window``, what Slice and Crop record).
@@ -37,8 +37,11 @@ class ModelFile:
         input_width: Network input width.
         input_height: Network input height.
         class_count: Number of model classes.
-        head: ``raw``, ``end_to_end``, ``class_scores`` or ``class_map`` (see ``core/model_heads.py``).
-        task: ``detection``, ``classification`` or ``semantic_segmentation``.
+        head: ``raw``, ``end_to_end``, ``class_scores``, ``class_map`` or ``text_queries``
+            (see ``core/model_heads.py``).
+        task: ``detection``, ``classification``, ``semantic_segmentation`` or ``zero_shot_detection``.
+        class_names: Model classes in index order (a zero-shot detector's vocabulary); empty when the
+            input does not give them.
     """
 
     path: str
@@ -48,6 +51,7 @@ class ModelFile:
     class_count: int
     head: str = HEAD_RAW
     task: str = TASK_DETECTION
+    class_names: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -89,6 +93,7 @@ class ModelRuntime:
                     class_count=int(entry["class_count"]),
                     head=str(entry.get("head", HEAD_RAW)),
                     task=str(entry.get("task", TASK_DETECTION)),
+                    class_names=tuple(str(name) for name in entry.get("class_names") or ()),
                 )
             except (KeyError, TypeError, ValueError) as error:
                 raise ValueError(f"invalid model entry {model_id!r}: {error}") from error

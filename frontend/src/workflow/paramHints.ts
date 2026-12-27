@@ -70,6 +70,16 @@ export const BLOCK_HINTS: Readonly<Record<string, BlockHints>> = {
     order: ["model_id", "min_score", "min_area"],
     params: { model_id: { widget: "model" }, min_score: SHARE, min_area: { unit: "px2", step: 100, advanced: true } },
   },
+  "zero_shot_detect@1": {
+    order: ["model_id", "prompts", "min_score", "iou_threshold", "max_detections"],
+    params: {
+      model_id: { widget: "model" },
+      prompts: {},
+      min_score: SHARE,
+      iou_threshold: { ...SHARE, advanced: true },
+      max_detections: { step: 10, advanced: true },
+    },
+  },
   "slice@1": {
     order: ["tile_size", "overlap_ratio", "include_full_image"],
     params: { tile_size: { unit: "px", step: 32 }, overlap_ratio: SHARE, include_full_image: { advanced: true } },

@@ -12,6 +12,7 @@ from tests.fixtures.models.onnx_builder import (
     detector_model,
     end_to_end_model,
     segmenter_model,
+    zero_shot_model,
 )
 
 from vision_workflow_builder.core.errors import AppError
@@ -175,9 +176,9 @@ def test_list_pages_and_unknown_model(session: Session, tmp_path: Path) -> None:
 
 
 def test_run_models_resolves_model_nodes(session: Session, tmp_path: Path) -> None:
-    """Each model node (Detect, Classify, Semantic segmentation) gets its model version.
+    """Each model node (Detect, Classify, Semantic segmentation, Zero-shot detect) gets its model version.
 
-    The worker gets one entry per model.
+    The worker gets one entry per model, with its classes.
     """
     blobs = BlobStore(tmp_path / "blobs")
     view = import_model(
@@ -189,6 +190,9 @@ def test_run_models_resolves_model_nodes(session: Session, tmp_path: Path) -> No
     segmenter_path = tmp_path / "segmenter.onnx"
     segmenter_path.write_bytes(segmenter_model([[[0.0] * 4] * 4] * 2, metadata=NAMES))
     segmenter = import_model(blobs, writer(session), ModelImportSpec(path=str(segmenter_path)))
+    zero_shot_path = tmp_path / "owl.onnx"
+    zero_shot_path.write_bytes(zero_shot_model([[0.0]], [[0.5, 0.5, 0.2, 0.2]], vocabulary=["cat"]))
+    zero_shot = import_model(blobs, writer(session), ModelImportSpec(path=str(zero_shot_path)))
     document = {
         "nodes": [
             {"id": "in", "block": "input@1"},
@@ -196,17 +200,25 @@ def test_run_models_resolves_model_nodes(session: Session, tmp_path: Path) -> No
             {"id": "d2", "block": "detect@1", "params": {"model_id": view.id}},
             {"id": "c1", "block": "classify@1", "params": {"model_id": classifier.id}},
             {"id": "s1", "block": "segment_semantic@1", "params": {"model_id": segmenter.id}},
+            {"id": "z1", "block": "zero_shot_detect@1", "params": {"model_id": zero_shot.id}},
             {"id": "d3", "block": "detect@1", "params": {}},
             {"id": "x", "block": "other@1", "params": {"model_id": "ignored"}},
         ]
     }
-    assert model_nodes(document) == {"d1": view.id, "d2": view.id, "c1": classifier.id, "s1": segmenter.id}
+    assert model_nodes(document) == {
+        "d1": view.id,
+        "d2": view.id,
+        "c1": classifier.id,
+        "s1": segmenter.id,
+        "z1": zero_shot.id,
+    }
     versions, models = run_models(session, blobs, document)
     assert versions == {
         "d1": view.version,
         "d2": view.version,
         "c1": classifier.version,
         "s1": segmenter.version,
+        "z1": zero_shot.version,
     }
     assert models == {
         view.id: {
@@ -215,6 +227,7 @@ def test_run_models_resolves_model_nodes(session: Session, tmp_path: Path) -> No
             "input_width": 64,
             "input_height": 64,
             "class_count": 2,
+            "class_names": ["person", "car"],
             "head": "raw",
             "task": "detection",
         },
@@ -224,6 +237,7 @@ def test_run_models_resolves_model_nodes(session: Session, tmp_path: Path) -> No
             "input_width": 64,
             "input_height": 64,
             "class_count": 2,
+            "class_names": ["person", "car"],
             "head": "class_scores",
             "task": "classification",
         },
@@ -233,8 +247,19 @@ def test_run_models_resolves_model_nodes(session: Session, tmp_path: Path) -> No
             "input_width": 64,
             "input_height": 64,
             "class_count": 2,
+            "class_names": ["person", "car"],
             "head": "class_map",
             "task": "semantic_segmentation",
+        },
+        zero_shot.id: {
+            "path": str(blobs.path_for(zero_shot.version)),
+            "version": zero_shot.version,
+            "input_width": 64,
+            "input_height": 64,
+            "class_count": 1,
+            "class_names": ["cat"],
+            "head": "text_queries",
+            "task": "zero_shot_detection",
         },
     }
     with pytest.raises(ModelError) as unknown:

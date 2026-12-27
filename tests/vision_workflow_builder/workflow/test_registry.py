@@ -95,6 +95,7 @@ BUILTIN = [
     "segment_semantic@1",
     "slice@1",
     "stitch@1",
+    "zero_shot_detect@1",
 ]
 
 

@@ -9,7 +9,8 @@ shape is always read as end-to-end (a raw head has thousands of anchors). The in
 the fixed input dimensions, else from the Ultralytics ``imgsz`` metadata. Class names come from the
 Ultralytics ``names`` metadata (a Python dict literal such as ``{0: 'person', 1: 'car'}``, read with
 ``ast.literal_eval``), else from the names given at import; when both exist they must agree.
-A ``task`` metadata entry other than ``detect``, ``classify`` or ``segment`` is refused.
+A ``task`` metadata entry other than ``detect``, ``classify``, ``segment`` or ``zero_shot_detect`` is
+refused.
 
 Classifiers (task ``classification``, head ``class_scores``): the same image input and one output
 ``[batch, classes]``, one score per class (logits or probabilities). A model is a classifier when its
@@ -27,6 +28,12 @@ and a fixed class dimension must equal the number of class names. Ultralytics al
 segment`` into YOLO-seg *instance* segmentation exports, whose first output is a rank-3 detection head
 next to mask prototypes: those are refused as not supported yet (``model_task_unsupported``).
 
+Zero-shot detectors (task ``zero_shot_detection``, head ``text_queries``, run by the Zero-shot detect
+block): an OWL-ViT / OWLv2 style export whose ``task`` metadata is ``zero_shot_detect``, with a square
+image input and two outputs named ``logits`` (``[batch, boxes, prompts]``) and ``pred_boxes``
+(``[batch, boxes, 4]``). Its class names are its vocabulary, the prompts whose text embeddings the export
+baked into the graph (``names`` metadata, or the names given at import).
+
 Reading the Ultralytics metadata (``names``, ``imgsz``, ``task``) is adapted from
 ``ultralytics_metadata`` in karemdm/activelabel (Apache-2.0), ``training/workers/own_model.py``.
 """
@@ -40,9 +47,11 @@ from vision_workflow_builder.core.model_heads import (
     HEAD_CLASS_SCORES,
     HEAD_END_TO_END,
     HEAD_RAW,
+    HEAD_TEXT_QUERIES,
     TASK_CLASSIFICATION,
     TASK_DETECTION,
     TASK_SEMANTIC_SEGMENTATION,
+    TASK_ZERO_SHOT_DETECTION,
 )
 from vision_workflow_builder.models.errors import ModelError, ModelErrorCode
 from vision_workflow_builder.models.onnx_header import Dimension, OnnxHeader
@@ -50,7 +59,10 @@ from vision_workflow_builder.models.onnx_header import Dimension, OnnxHeader
 DETECT_TASK = "detect"
 CLASSIFY_TASK = "classify"
 SEGMENT_TASK = "segment"
-KNOWN_TASKS = (DETECT_TASK, CLASSIFY_TASK, SEGMENT_TASK)
+ZERO_SHOT_TASK = "zero_shot_detect"
+KNOWN_TASKS = (DETECT_TASK, CLASSIFY_TASK, SEGMENT_TASK, ZERO_SHOT_TASK)
+LOGITS_OUTPUT = "logits"
+BOXES_OUTPUT = "pred_boxes"
 CLASSIFIER_OUTPUT_RANK = 2
 SEGMENTER_OUTPUT_RANK = 4
 BOX_VALUES = 4
@@ -73,8 +85,9 @@ class ModelFacts:
         input_width: Width of the network input in pixels.
         input_height: Height of the network input in pixels.
         class_names: Class names in model index order.
-        head: ``raw``, ``end_to_end``, ``class_scores`` or ``class_map`` (see ``core/model_heads.py``).
-        task: ``detection``, ``classification`` or ``semantic_segmentation``.
+        head: ``raw``, ``end_to_end``, ``class_scores``, ``class_map`` or ``text_queries``
+            (see ``core/model_heads.py``).
+        task: ``detection``, ``classification``, ``semantic_segmentation`` or ``zero_shot_detection``.
     """
 
     input_width: int
@@ -425,6 +438,60 @@ def check_segmenter_output(header: OnnxHeader, class_count: int) -> str:
     return HEAD_CLASS_MAP
 
 
+def check_text_query_outputs(header: OnnxHeader, class_count: int) -> str:
+    """Check the ``logits`` and ``pred_boxes`` outputs of a zero-shot detector.
+
+    Args:
+        header: Model header.
+        class_count: Number of vocabulary prompts.
+
+    Returns:
+        ``text_queries``.
+
+    Raises:
+        ModelError: ``model_invalid`` when an output is missing, is not of rank 3, or has a fixed last
+            dimension other than the prompt count (``logits``) or 4 (``pred_boxes``).
+    """
+    outputs = {tensor.name: tensor for tensor in header.outputs}
+    for name, size in ((LOGITS_OUTPUT, class_count), (BOXES_OUTPUT, BOX_VALUES)):
+        tensor = outputs.get(name)
+        if tensor is None:
+            raise invalid(
+                f"a zero-shot detector has outputs {LOGITS_OUTPUT!r} and {BOXES_OUTPUT!r}; no {name!r}"
+            )
+        if tensor.dims is None:
+            continue
+        last = fixed(tensor.dims[-1]) if tensor.dims else None
+        if len(tensor.dims) != OUTPUT_RANK or last not in (None, size):
+            raise invalid(
+                f"the model output {name!r} {list(tensor.dims)} is not [batch, boxes, {size}]",
+                classes=class_count,
+            )
+    return HEAD_TEXT_QUERIES
+
+
+def inspect_zero_shot(header: OnnxHeader, class_names: Sequence[str] | None) -> ModelFacts:
+    """Check a zero-shot detector and read its facts.
+
+    Args:
+        header: Model header.
+        class_names: Names given at import, if any.
+
+    Returns:
+        Input size, vocabulary, ``text_queries`` head and ``zero_shot_detection`` task.
+
+    Raises:
+        ModelError: ``model_invalid`` for a non-square input or unusable outputs, and the errors of
+            ``choose_class_names``.
+    """
+    width, height = input_size(header)
+    if width != height:
+        raise invalid(f"a zero-shot detector has a square input, this one is {width}x{height}")
+    names = choose_class_names(header, class_names)
+    head = check_text_query_outputs(header, len(names))
+    return ModelFacts(width, height, names, head, TASK_ZERO_SHOT_DETECTION)
+
+
 def inspect_model(header: OnnxHeader, class_names: Sequence[str] | None) -> ModelFacts:
     """Check a model and read what its model block needs.
 
@@ -445,10 +512,13 @@ def inspect_model(header: OnnxHeader, class_names: Sequence[str] | None) -> Mode
     if task is not None and task not in KNOWN_TASKS:
         raise ModelError(
             ModelErrorCode.MODEL_TASK_UNSUPPORTED,
-            f"the model task is {task!r}; only detection, classification and semantic segmentation models"
+            f"the model task is {task!r}; only detection, classification, semantic segmentation and"
+            " zero-shot detection models"
             " can be imported",
             {"task": task},
         )
+    if task == ZERO_SHOT_TASK:
+        return inspect_zero_shot(header, class_names)
     width, height = input_size(header)
     names = choose_class_names(header, class_names)
     if is_segmenter(header):

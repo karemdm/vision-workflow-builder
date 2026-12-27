@@ -87,12 +87,16 @@ def test_models_imported_before_r0005_read_as_raw(tmp_path: Path) -> None:
 
 @pytest.mark.parametrize(
     ("task", "head", "previous"),
-    [("classification", "class_scores", "0005"), ("semantic_segmentation", "class_map", "0006")],
+    [
+        ("classification", "class_scores", "0005"),
+        ("semantic_segmentation", "class_map", "0006"),
+        ("zero_shot_detection", "text_queries", "0007"),
+    ],
 )
 def test_new_tasks_are_accepted_and_their_downgrade_drops_them(
     tmp_path: Path, task: str, head: str, previous: str
 ) -> None:
-    """At head a classifier (r0006) or a segmenter (r0007) row is valid; one revision back it is deleted."""
+    """At head a classifier, segmenter or zero-shot row is valid; a revision before its own deletes it."""
     url = sqlite_url(tmp_path / "db.sqlite")
     upgrade(url)
     engine = create_engine(url, poolclass=NullPool)

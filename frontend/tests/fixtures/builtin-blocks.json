@@ -63,5 +63,10 @@
     "ref": "stitch@1",
     "name_key": "workflowEditor.blocks.stitch.name",
     "help_key": "workflowEditor.blocks.stitch.help"
+  },
+  {
+    "ref": "zero_shot_detect@1",
+    "name_key": "workflowEditor.blocks.zero_shot_detect.name",
+    "help_key": "workflowEditor.blocks.zero_shot_detect.help"
   }
 ]

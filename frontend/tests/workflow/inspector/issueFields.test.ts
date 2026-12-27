@@ -4,7 +4,7 @@ import type { WorkflowIssue } from "../../../src/workflow/inspector/inspectorApi
 import { CLASS_SET_FIELD, issueText, placeIssues, quotedClass } from "../../../src/workflow/inspector/issueFields";
 
 const i18n = createI18n("en");
-const fields = new Set(["classes", "model_id", "score_threshold", "width", CLASS_SET_FIELD]);
+const fields = new Set(["classes", "model_id", "prompts", "score_threshold", "width", CLASS_SET_FIELD]);
 const fieldOf = (name: string): string | undefined => (name === "min_width" || name === "max_width" ? "width" : fields.has(name) ? name : undefined);
 const className = (id: string): string => ({ c1: "car" })[id] ?? id;
 
@@ -24,6 +24,8 @@ describe("issueFields", () => {
     [issue("workflow_invalid_params", { params: { param: "model_id", rule: "model_required" } }), "model_id", { key: "noModel" }],
     [issue("workflow_model_task_mismatch", { params: { param: "model_id", rule: "model_task_mismatch" } }), "model_id", { key: "wrongTask" }],
     [issue("workflow_invalid_params", { params: { param: "classes.0", rule: "class_not_in_set" } }), "classes", { key: "notInSet" }],
+    [issue("workflow_block_rule", { params: { param: "prompts", rule: "prompt_repeated" } }), "prompts", { key: "promptRepeated" }],
+    [issue("workflow_prompt_not_in_model", { params: { param: "prompts", rule: "prompt_not_in_model" } }), "prompts", { key: "promptNotInModel" }],
     [issue("workflow_invalid_params", { params: { param: "max_width", rule: "min_le_max" } }), "width", { key: "minAboveMax" }],
     [issue("workflow_invalid_params", { params: { param: "score_threshold" } }), "score_threshold", { key: "invalid" }],
     [issue("workflow_empty_class_set"), CLASS_SET_FIELD, { key: "emptyClassSet", values: { class: "" } }],

@@ -890,5 +890,96 @@
       "title": "StitchParams",
       "type": "object"
     }
+  },
+  {
+    "ref": "zero_shot_detect@1",
+    "type": "zero_shot_detect",
+    "version": 1,
+    "category": "model",
+    "name_key": "workflowEditor.blocks.zero_shot_detect.name",
+    "help_key": "workflowEditor.blocks.zero_shot_detect.help",
+    "icon": "text-search",
+    "device": "cpu",
+    "class_slot": true,
+    "inputs": [
+      {
+        "name": "image",
+        "kind": "image",
+        "required": true,
+        "multiple": false
+      },
+      {
+        "name": "tiles",
+        "kind": "tiles",
+        "required": false,
+        "multiple": false
+      },
+      {
+        "name": "crops",
+        "kind": "crops",
+        "required": false,
+        "multiple": false
+      },
+      {
+        "name": "when",
+        "kind": "boolean",
+        "required": false,
+        "multiple": false
+      }
+    ],
+    "outputs": [
+      {
+        "name": "detections",
+        "kind": "detections",
+        "required": true,
+        "multiple": false
+      }
+    ],
+    "max_per_workflow": null,
+    "params_schema": {
+      "additionalProperties": false,
+      "properties": {
+        "model_id": {
+          "default": "",
+          "maxLength": 64,
+          "title": "Model Id",
+          "type": "string"
+        },
+        "prompts": {
+          "default": [],
+          "items": {
+            "maxLength": 200,
+            "minLength": 1,
+            "type": "string"
+          },
+          "maxItems": 100,
+          "title": "Prompts",
+          "type": "array"
+        },
+        "min_score": {
+          "default": 0.1,
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Min Score",
+          "type": "number"
+        },
+        "iou_threshold": {
+          "default": 0.5,
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Iou Threshold",
+          "type": "number"
+        },
+        "max_detections": {
+          "default": 300,
+          "maximum": 10000,
+          "minimum": 1,
+          "title": "Max Detections",
+          "type": "integer"
+        }
+      },
+      "title": "ZeroShotDetectParams",
+      "type": "object"
+    }
   }
 ]

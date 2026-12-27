@@ -17,9 +17,10 @@ service, which already enforces them on the typed and the resolved path. If the 
 other users, both imports would have to read an administrator-configured list of roots there (or replace
 the path by an upload), since a typed server path would otherwise expose any file the server can read.
 
-``run_models`` turns the model nodes (Detect, Classify, Semantic segmentation) of a workflow document into
-what the ``workflow.run`` worker needs: the model version of each node (cache keys) and, per model id, the
-blob path, input size, class count, head kind and task.
+``run_models`` turns the model nodes (Detect, Classify, Semantic segmentation, Zero-shot detect) of a
+workflow document into what the ``workflow.run`` worker needs: the model version of each node (cache keys)
+and, per model id, the blob path, input size, class count and names (a zero-shot detector's prompts), head
+kind and task.
 """
 
 from collections.abc import Callable, Mapping, Sequence
@@ -47,7 +48,7 @@ ONNX_SUFFIX = ".onnx"
 MAX_MODEL_BYTES = 2 * 1024**3
 """Largest model file accepted: protobuf messages cannot exceed 2 GiB."""
 ONNX_FORMAT = "onnx"
-MODEL_BLOCK_TYPES = frozenset({"detect", "classify", "segment_semantic"})
+MODEL_BLOCK_TYPES = frozenset({"detect", "classify", "segment_semantic", "zero_shot_detect"})
 """Block types whose ``model_id`` names a model of the registry."""
 MODEL_PARAM = "model_id"
 SORT_KEYS = {"name": ModelRecord.name, "created_at": ModelRecord.created_at}
@@ -61,12 +62,13 @@ class ModelView:
         id: Identifier of the model.
         name: Display name.
         version: SHA-256 of the model file.
-        task: ``detection``, ``classification`` or ``semantic_segmentation``.
+        task: ``detection``, ``classification``, ``semantic_segmentation`` or ``zero_shot_detection``.
         format: ``onnx``.
         input_width: Network input width in pixels.
         input_height: Network input height in pixels.
         class_names: Class names in model index order.
-        head: ``raw``, ``end_to_end``, ``class_scores`` or ``class_map`` (see ``core/model_heads.py``).
+        head: ``raw``, ``end_to_end``, ``class_scores``, ``class_map`` or ``text_queries``
+            (see ``core/model_heads.py``).
         size_bytes: File size.
         created_at: When it was imported.
     """
@@ -359,7 +361,9 @@ def import_model(
 
 
 def model_nodes(document: Mapping[str, Any]) -> dict[str, str]:
-    """Find the model nodes (Detect, Classify, Semantic segmentation) of a document and the model each names.
+    """Find the model nodes of a document and the model each names.
+
+    Model nodes are Detect, Classify, Semantic segmentation and Zero-shot detect.
 
     Args:
         document: A validated workflow document.
@@ -388,7 +392,8 @@ def run_models(
 
     Returns:
         The model version per model node id, and per model id the worker's model entry
-        ``{"path", "version", "input_width", "input_height", "class_count", "head", "task"}``.
+        ``{"path", "version", "input_width", "input_height", "class_count", "class_names", "head",
+        "task"}``.
 
     Raises:
         ModelError: ``model_not_found`` when a node names an unknown model.
@@ -404,6 +409,7 @@ def run_models(
             "input_width": row.input_width,
             "input_height": row.input_height,
             "class_count": len(row.class_names),
+            "class_names": list(row.class_names),
             "head": row.head,
             "task": row.task,
         }

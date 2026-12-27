@@ -20,6 +20,10 @@ const RULES: Readonly<Record<string, { key: string; field: string }>> = {
   class_set_too_long: { key: "classSetTooLong", field: CLASS_SET_FIELD },
   model_task_mismatch: { key: "wrongTask", field: "model_id" },
   class_not_in_set: { key: "notInSet", field: "classes" },
+  prompts_required: { key: "promptsRequired", field: "prompts" },
+  prompt_empty: { key: "promptEmpty", field: "prompts" },
+  prompt_repeated: { key: "promptRepeated", field: "prompts" },
+  prompt_not_in_model: { key: "promptNotInModel", field: "prompts" },
   min_le_max: { key: "minAboveMax", field: "" },
 };
 

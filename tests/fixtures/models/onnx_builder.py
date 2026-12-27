@@ -5,8 +5,9 @@ Apache-2.0). The graph ignores the pixels: ``output0 = ReduceMean(images) * 0 + 
 model always returns the fixed head ``predictions``: a raw YOLO head ``[1, 4 + classes, anchors]`` (boxes as
 centre, width and height in input pixels, then one score per class), or an end-to-end head ``[1, N, 6]``
 (rows ``x1, y1, x2, y2, score, class``, NMS already applied), classifier scores ``[1, classes]`` or
-per-pixel segmenter scores ``[1, classes, height, width]``. Opset 13 keeps ``axes`` of ReduceMean an
-attribute.
+per-pixel segmenter scores ``[1, classes, height, width]``. ``zero_shot_model`` gives an OWL-style
+open-vocabulary detector the same way: two fixed outputs, ``logits = mean * 0 + logit values`` and
+``pred_boxes = mean * 0 + box values``. Opset 13 keeps ``axes`` of ReduceMean an attribute.
 """
 
 import struct
@@ -212,15 +213,7 @@ def predictions_model(
         + bytes_field(11, value_info("images", input_dims))
         + bytes_field(12, value_info("output0", shape if output_dims is None else output_dims))
     )
-    model = (
-        int_field(1, IR_VERSION)
-        + bytes_field(2, "vwb-tests")
-        + bytes_field(7, graph)
-        + bytes_field(8, bytes_field(1, "") + int_field(2, OPSET))
-    )
-    for key, value in (metadata or {}).items():
-        model += bytes_field(14, bytes_field(1, key) + bytes_field(2, value))
-    return model
+    return model_bytes(graph, metadata)
 
 
 def detector_model(boxes: Sequence[Sequence[float]], class_count: int, **options: Any) -> bytes:
@@ -278,3 +271,72 @@ def segmenter_model(maps: Sequence[Sequence[Sequence[float]]], **options: Any) -
     """
     shape = [1, len(maps), len(maps[0]), len(maps[0][0])]
     return predictions_model(shape, [float(v) for grid in maps for row in grid for v in row], **options)
+
+
+def model_bytes(graph: bytes, metadata: dict[str, str] | None) -> bytes:
+    """Wrap a graph into a ``ModelProto``.
+
+    Args:
+        graph: The encoded ``GraphProto``.
+        metadata: ``metadata_props`` entries.
+
+    Returns:
+        The ``.onnx`` bytes.
+    """
+    model = (
+        int_field(1, IR_VERSION)
+        + bytes_field(2, "vwb-tests")
+        + bytes_field(7, graph)
+        + bytes_field(8, bytes_field(1, "") + int_field(2, OPSET))
+    )
+    for key, value in (metadata or {}).items():
+        model += bytes_field(14, bytes_field(1, key) + bytes_field(2, value))
+    return model
+
+
+def zero_shot_model(
+    logits: Sequence[Sequence[float]],
+    boxes: Sequence[Sequence[float]],
+    *,
+    vocabulary: Sequence[str] | None = None,
+    side: int = 64,
+    output_dims: dict[str, Sequence[Dim] | None] | None = None,
+    output_names: Sequence[str] = ("logits", "pred_boxes"),
+    task: str | None = "zero_shot_detect",
+    input_dims: Sequence[Dim] | None = None,
+) -> bytes:
+    """Build an OWL-style zero-shot detector that always returns the given logits and boxes.
+
+    Args:
+        logits: One row of vocabulary logits per box.
+        boxes: One ``(cx, cy, w, h)`` per box, relative to the square input.
+        vocabulary: The ``names`` metadata (a Python list literal); left out when ``None``.
+        side: Side of the square image input.
+        output_dims: Declared shape per output name; the real shape by default.
+        output_names: Names of the logits and boxes outputs.
+        task: The ``task`` metadata; left out when ``None``.
+        input_dims: Declared input shape; ``[1, 3, side, side]`` by default.
+
+    Returns:
+        The ``.onnx`` bytes.
+    """
+    shapes = {"logits": [1, len(logits), len(logits[0]) if logits else 0], "boxes": [1, len(boxes), 4]}
+    declared = output_dims or {}
+    logits_name, boxes_name = output_names
+    graph = (
+        bytes_field(1, node("ReduceMean", ["images"], "mean", reduce_mean_attributes()))
+        + bytes_field(1, node("Mul", ["mean", "zero"], "nothing"))
+        + bytes_field(1, node("Add", ["nothing", "logit_values"], logits_name))
+        + bytes_field(1, node("Add", ["nothing", "box_values"], boxes_name))
+        + bytes_field(2, "synthetic")
+        + bytes_field(5, float_tensor("zero", [1], [0.0]))
+        + bytes_field(5, float_tensor("logit_values", shapes["logits"], [v for row in logits for v in row]))
+        + bytes_field(5, float_tensor("box_values", shapes["boxes"], [v for row in boxes for v in row]))
+        + bytes_field(11, value_info("images", input_dims or (1, 3, side, side)))
+        + bytes_field(12, value_info(logits_name, declared.get(logits_name, shapes["logits"])))
+        + bytes_field(12, value_info(boxes_name, declared.get(boxes_name, shapes["boxes"])))
+    )
+    metadata = {"task": task} if task is not None else {}
+    if vocabulary is not None:
+        metadata["names"] = repr(list(vocabulary))
+    return model_bytes(graph, metadata)
