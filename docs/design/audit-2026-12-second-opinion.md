@@ -3,7 +3,7 @@
 > Status: **proposals for review**. Prepared with AI assistance on `main` at 53126d0 (2026-12-26) as an
 > independent second opinion on [audit-2026-12.md](audit-2026-12.md). The reviewers walked the app and wrote
 > their own findings first, then read the first audit and its issues (#147–#159). Every item is a proposal for
-> the project lead and a human designer; severity is the reviewers' judgement, not a measured outcome.
+> a human designer; severity is the reviewers' judgement, not a measured outcome.
 
 ## 1. Method
 
@@ -146,7 +146,7 @@ Severity: **H** blocks a task, misleads, or fails AA; **M** slows or confuses; *
 
 ## 7. Suggested next step
 
-The project lead and a human designer review sections 2, 3 and 6 against the first audit's top five, and
+A human designer reviews sections 2, 3 and 6 against the first audit's top five, and
 agree one sequence. Our proposal: (1) the core-loop pieces already specified (#66, Predict F4/F5, #64),
 (2) #164 and #147, (3) #166 and #149, then the design-system issues #152, #153, #156.
 

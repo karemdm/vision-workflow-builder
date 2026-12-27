@@ -505,7 +505,7 @@ Small, merged at once; review fixes go in the next PR.
 - [ ] Whole-run CSV opens in a spreadsheet with accents intact and no formula executed.
 - [ ] Phone: start, watch, cancel, resume and read one result.
 
-## 14. Open questions for the project lead
+## 14. Open questions
 
 - **Q1** Should Predict also run on a folder of the computer that was never imported (it would need a
   folder allow-list like model import, and the results would point to files outside the project), or

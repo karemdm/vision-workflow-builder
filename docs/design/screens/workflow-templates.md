@@ -385,7 +385,7 @@ Small, merged at once; review fixes go in the next PR.
 - [ ] The editor's empty-state dialog shows the same cards and availability as the wizard.
 - [ ] Phone: the wizard completes with Detect objects and Choose later.
 
-## 15. Open questions for the project lead
+## 15. Open questions
 
 - **Q1** When a template still needs setup that the wizard did not get (usually a Detect model, because no
   model is imported yet), should **Create** make the project and open the editor with the workflow as an
@@ -412,9 +412,9 @@ Small, merged at once; review fixes go in the next PR.
 
 ## Answers (2026-12-26)
 
-From the issue #66 comment of the project lead.
+From the issue #66 comment.
 
-**Project lead decisions**
+**Decisions**
 
 - **Q1** When a template still needs setup (e.g. Detect with no model), Create makes the project and opens
   the editor with an unsaved local draft and the issues listed. Invalid versions are still refused.
@@ -423,7 +423,7 @@ From the issue #66 comment of the project lead.
 - **Q6** In pt the template is called "template" (English term kept); "modelo" means only the ML model.
 - **Q8** Blank canvas saves Image → Output as version 1.
 
-**Working proposals, open to review by the project lead**
+**Working proposals, open to review**
 
 - **Q3** Step 3 offers one optional model choice per model block ("Choose later" by default).
 - **Q4** The Template step needs a choice before Next.

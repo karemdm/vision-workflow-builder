@@ -1,7 +1,7 @@
 # Screen spec — Curation stages (Quality, Duplicates, Outliers, Label check, Class balance, Review)
 
 Status: **draft for review** (issue #173, pipeline redesign M0). Prepared with AI assistance; every
-decision here needs the project lead's review before it becomes binding. It refines
+decision here needs review before it becomes binding. It refines
 [10-project-pipeline.md](../10-project-pipeline.md) §2.5 (item states and removal), §3.4–§3.9 (curation
 blocks and Review) and §7.2. Decisions 5, 14, 16 and 17 of §0 are binding: removing an image removes its
 annotations; manual review by default plus an optional rule that may only **exclude**.
@@ -294,7 +294,7 @@ one hue per series, never colour alone. No new token.
 - [ ] Phone: select from tiles, exclude, restore; no sideways scroll at 375 px.
 - [ ] The rule (`auto_exclude`) only excludes and its banner restores everything it did.
 
-## 13. Open questions for the project lead
+## 13. Open questions
 
 - **Q1 Act on check screens or only in Review?** CL acts directly in Curation; the pipeline has Review as
   the human block. Recommended: **the same action bar on both**; Review combines checks and is the only

@@ -1,7 +1,7 @@
 # Screen spec — Data stage (Import: tasks, jobs, items, import options)
 
 Status: **draft for review** (issue #173, pipeline redesign M0). Prepared with AI assistance; every
-decision here needs the project lead's review before it becomes binding. It refines
+decision here needs review before it becomes binding. It refines
 [10-project-pipeline.md](../10-project-pipeline.md) §2.3 (tasks and jobs), §3.2 (Import), §6.3 (remove
 buttons) and §7.2 (a stage opens its own full screen). Decisions 4, 12, 14 and 16 of §0 are binding.
 
@@ -314,7 +314,7 @@ Waiting on #150 for `--text-muted` contrast. No new token.
 - [ ] Stage switcher reaches every block by keyboard; Back returns to the canvas with the block selected.
 - [ ] Runs and files: clearing tmp of a resumable run warns; removing an output lists its dependents.
 
-## 14. Open questions for the project lead
+## 14. Open questions
 
 - **Q1 Default job size.** CL leaves "Images per job" empty (one job per task); decision 4 says 50.
   Recommended: **50**, empty still allowed and meaning one job.

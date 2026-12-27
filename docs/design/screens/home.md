@@ -357,7 +357,7 @@ An activity running now refuses this."), shows busy, then a toast "Freed 1.2 GB.
 ## 8. Copy (en / pt)
 
 pt keeps English technical terms (pipeline, workflow, embedding, cache, checkpoint, GPU, CPU) and says "bloco".
-**task** and **job** stay in English in pt, as the project lead writes them ("separar em tasks e jobs"), which
+**task** and **job** stay in English in pt, as the decisions write them ("separar em tasks e jobs"), which
 settles #157 item 3 (Q6). Keys under `home.*`, `newProject.*`, `trash.*`, `storage.*`, `settings.*`; ICU
 plurals; sizes via `Intl.NumberFormat` with `unit: "byte"` scaled (B, kB, MB, GB).
 
@@ -539,7 +539,7 @@ Small, merged at once; review fixes go in the next PR.
 - [ ] Unknown project id shows the not-found page, never the project shell (#151).
 - [ ] Phone: the list, New project, Trash and Storage work; nothing scrolls sideways except the chip row.
 
-## 13. Open questions for the project lead
+## 13. Open questions
 
 - **Q1** New project: should it be **one page** (name, description, annotation types, classes), as in
   continuous-learning and activelabel, or keep today's **three steps** (Basics, Classes, Review) now that the

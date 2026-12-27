@@ -336,12 +336,12 @@ Small, merged at once; review fixes go in the next PR.
 - [ ] `end_to_end` model: IoU field read-only with the note; value kept.
 - [ ] With P1: a missing model or a too-long class set is a save-blocking issue on the right field.
 
-## 13. Open questions for the project lead
+## 13. Open questions
 
-**Answers (2026-12-26, recorded on issue #103).** The project lead answered Q1 (yes: any model class can be "Not
+**Answers (2026-12-26, recorded on issue #103).** Answered: Q1 (yes: any model class can be "Not
 used"; P2 is merged with `null` entries in `class_set`), Q2 (keep the mapping and show the mismatch note), Q4 (yes,
 from the editor, with a confirmation dialog) and Q7 (both checks block saving; P1 is merged). Working proposals, open
-to review by the project lead: Q3 name matching with case and accent folding, no aliases yet; Q5 `GET /models` gets
+to review: Q3 name matching with case and accent folding, no aliases yet; Q5 `GET /models` gets
 `q` (merged with P2, so §9 item 3 no longer applies and the picker pages instead of loading the whole list); Q6
 separate rows with the short hash until models have a lineage. Wherever this spec says "depends on Q1", read "yes".
 

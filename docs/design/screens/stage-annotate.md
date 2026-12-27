@@ -1,7 +1,7 @@
 # Screen spec — Annotate stage (the annotator)
 
 Status: **draft for review** (issue #173, pipeline redesign M0). Prepared with AI assistance; every
-decision here needs the project lead's review before it becomes binding. It refines
+decision here needs review before it becomes binding. It refines
 [10-project-pipeline.md](../10-project-pipeline.md) §2.4 (annotations and provenance), §3.10 (Annotate),
 §5.3 (human blocks) and §7.4. Decisions 6, 14 and 16 of §0 are binding: annotation **like in CL** (boxes,
 polygons, masks, SAM click-to-segment, suggestions accepted / corrected / rejected, label provenance).
@@ -273,7 +273,7 @@ data.
 - [ ] Screen reader: shape descriptions, answer announcements, no live-region flood.
 - [ ] Tablet: draw with a pen, pan with two fingers; phone: viewer and answers only.
 
-## 13. Open questions for the project lead
+## 13. Open questions
 
 - **Q1 Levels or scores for suggestions?** CL shows calibrated words and never a number; AL shows a
   confidence slider. Recommended: **CL levels everywhere**; suggestions without calibration (traditional
