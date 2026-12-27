@@ -12,6 +12,7 @@ from sqlalchemy.orm import Session
 
 from vision_workflow_builder.activities.runner import ActivityRunner
 from vision_workflow_builder.blocks.import_data.manifest import MANIFEST as IMPORT_DATA
+from vision_workflow_builder.blocks.import_data.service import ImportBlockService
 from vision_workflow_builder.blocks.predict.manifest import MANIFEST as PREDICT
 from vision_workflow_builder.blocks.predict.service import PredictService
 from vision_workflow_builder.pipeline.contract import BlockCatalogue
@@ -36,4 +37,7 @@ def block_services(
     Returns:
         One service per runnable block type.
     """
-    return {PREDICT.type: PredictService(session_factory, runner, blobs, activities_dir)}
+    return {
+        IMPORT_DATA.type: ImportBlockService(runner),
+        PREDICT.type: PredictService(session_factory, runner, blobs, activities_dir),
+    }

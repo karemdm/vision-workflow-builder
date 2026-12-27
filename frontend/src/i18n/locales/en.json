@@ -1711,16 +1711,21 @@
     },
     "runErrors": {
       "block_not_runnable": "This block cannot run in this version of the application. Update the application to run it.",
+      "import_no_source": "Choose a source folder in the Import tab, then run the block again.",
+      "import_result_missing": "The import ended without a task. Run the block again.",
+      "import_target_unsupported": "Adding to an existing task is not available yet. Choose a new task, then run the block again.",
       "input_not_ready": "Not run: the block {block} before it has no output. Run that block first.",
       "interrupted": "The server stopped while this block was running. Run the block again.",
       "orphaned": "This run lost its activity when the server stopped and could not be started again. Run the block again.",
+      "path_unsafe": "This path is not allowed. Use an absolute path to a folder or video, without \"..\".",
       "predict_needs_graph": "This model needs search texts, so it runs only through the prediction steps. Pick an item graph, then run the block again.",
       "predict_no_class_match": "None of the model's classes match this project's classes. Add the model's classes to the project, or pick another model.",
       "predict_no_model": "Pick a model first.",
       "predict_too_many_items": "{count, number} items reach this block; a run takes at most {limit, number}.",
       "prediction_no_output": "The prediction steps have no Output step.",
       "upstream_cancelled": "Not run: the block {block} before it was stopped.",
-      "upstream_failed": "Not run: the block {block} before it failed. Fix that block, then run again."
+      "upstream_failed": "Not run: the block {block} before it failed. Fix that block, then run again.",
+      "validation_error": "Some parameters of this block are not valid. Check them, then run the block again."
     }
   },
   "blocks": {

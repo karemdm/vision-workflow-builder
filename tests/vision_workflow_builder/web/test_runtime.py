@@ -4,11 +4,13 @@ import os
 import shutil
 import subprocess
 import sys
+import time
 from collections.abc import Mapping
 from pathlib import Path
 
 import pytest
 from tests.vision_workflow_builder.conftest import FakeClock
+from tests.vision_workflow_builder.media.conftest import make_photos
 from tests.vision_workflow_builder.storage.test_project_tables import add_project
 from tests.vision_workflow_builder.storage.test_run_tables import block_run, insert
 
@@ -19,9 +21,11 @@ from vision_workflow_builder.activities.scheduler import Scheduler
 from vision_workflow_builder.activities.sql_store import SqlActivityStore
 from vision_workflow_builder.core.config import Settings
 from vision_workflow_builder.orchestration.event_sink import OrchestratingEventSink
+from vision_workflow_builder.orchestration.run_files import write_run_input
 from vision_workflow_builder.pipeline.run_states import INTERRUPTED
 from vision_workflow_builder.storage import migrate
 from vision_workflow_builder.storage.engine import create_session_factory, create_workspace_engine, sqlite_url
+from vision_workflow_builder.storage.project_tables import Task
 from vision_workflow_builder.storage.run_tables import BlockRun
 from vision_workflow_builder.storage.writer import WriterQueue
 from vision_workflow_builder.web import runtime as runtime_module
@@ -192,5 +196,45 @@ def test_start_settles_the_block_run_of_an_interrupted_activity(
         with runtime.session_factory() as session:
             row = session.get_one(BlockRun, "b1")
             assert (row.state, (row.error or {}).get("code")) == ("failed", INTERRUPTED)
+    finally:
+        runtime.stop()
+
+
+def test_start_runs_a_queued_import_through_the_registered_service(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, clock: FakeClock
+) -> None:
+    """Reconcile submits a queued Import run; the import creates the task, listed in ``task_ids``.
+
+    Args:
+        tmp_path: Temporary folder.
+        monkeypatch: Pytest helper.
+        clock: Fake clock.
+    """
+    monkeypatch.setattr(runtime_module, "detected_gpu_indices", lambda: ())
+    photos = make_photos(tmp_path / "photos", [0, 16, 32])
+    migrate.upgrade(sqlite_url(tmp_path / DATABASE_FILE_NAME))
+    engine = create_workspace_engine(tmp_path / DATABASE_FILE_NAME)
+    with create_session_factory(engine)() as session:
+        row = block_run(add_project(session, clock).id, clock)
+        insert(session, row)
+        write_run_input(session, tmp_path, row, {"params": {"source_path": str(photos), "job_size": 2}})
+        session.commit()
+    engine.dispose()
+    runtime = WorkspaceRuntime(Settings(workspace_dir=tmp_path), EventBroker())
+    runtime.start()
+    try:
+        assert runtime.session_factory is not None
+        deadline = time.monotonic() + 120.0
+        while True:
+            with runtime.session_factory() as session:
+                run = session.get_one(BlockRun, "b1")
+                if run.state not in ("queued", "running") or time.monotonic() > deadline:
+                    break
+            time.sleep(0.05)
+        assert run.state == "done", run.error
+        assert run.outputs == {"task_ids": [run.activity_id]}
+        with runtime.session_factory() as session:
+            task = session.get_one(Task, run.activity_id)
+            assert (task.name, task.item_count) == ("photos", 3)
     finally:
         runtime.stop()
