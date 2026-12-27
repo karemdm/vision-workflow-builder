@@ -1671,6 +1671,16 @@
     }
   },
   "canvas": {
+    "blocks": {
+      "import_data": {
+        "name": "Importar",
+        "description": "Traz imagens e vídeos de uma pasta para uma tarefa do projeto."
+      },
+      "predict": {
+        "name": "Predizer",
+        "description": "Executa um modelo nos itens que chegam a ele e guarda as predições."
+      }
+    },
     "issues": {
       "pipeline_cycle": "Estes blocos formam um ciclo; o canvas precisa seguir em um só sentido. Remova uma das ligações.",
       "pipeline_duplicate_edge_id": "Duas ligações têm o mesmo id. Remova uma delas.",

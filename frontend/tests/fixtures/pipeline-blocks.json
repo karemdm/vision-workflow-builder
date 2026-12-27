@@ -1,0 +1,355 @@
+[
+  {
+    "type": "import_data",
+    "version": 1,
+    "category": "data",
+    "ports": {
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "items",
+          "kind": "items",
+          "many": true,
+          "required": true
+        }
+      ]
+    },
+    "params_schema": {
+      "$defs": {
+        "EveryNthSampling": {
+          "additionalProperties": false,
+          "description": "Keep every ``n``-th frame of a video.\n\nAttributes:\n    by: ``\"every_nth\"``.\n    n: Frame step (1 keeps every frame).",
+          "properties": {
+            "by": {
+              "const": "every_nth",
+              "title": "By",
+              "type": "string"
+            },
+            "n": {
+              "maximum": 1000000000,
+              "minimum": 1,
+              "title": "N",
+              "type": "integer"
+            }
+          },
+          "required": [
+            "by",
+            "n"
+          ],
+          "title": "EveryNthSampling",
+          "type": "object"
+        },
+        "ExistingTaskTarget": {
+          "additionalProperties": false,
+          "description": "Add the items at the end of an existing task.\n\nAttributes:\n    mode: ``\"existing\"``.\n    task_id: Id of the task.",
+          "properties": {
+            "mode": {
+              "const": "existing",
+              "title": "Mode",
+              "type": "string"
+            },
+            "task_id": {
+              "maxLength": 64,
+              "minLength": 1,
+              "title": "Task Id",
+              "type": "string"
+            }
+          },
+          "required": [
+            "mode",
+            "task_id"
+          ],
+          "title": "ExistingTaskTarget",
+          "type": "object"
+        },
+        "NewTaskTarget": {
+          "additionalProperties": false,
+          "description": "Import into a new task.\n\nAttributes:\n    mode: ``\"new\"``.\n    name: Task name; ``None`` names it after the source folder or file.",
+          "properties": {
+            "mode": {
+              "const": "new",
+              "default": "new",
+              "title": "Mode",
+              "type": "string"
+            },
+            "name": {
+              "anyOf": [
+                {
+                  "maxLength": 200,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Name"
+            }
+          },
+          "title": "NewTaskTarget",
+          "type": "object"
+        },
+        "TimeSampling": {
+          "additionalProperties": false,
+          "description": "Keep about ``fps`` frames per second of video time.\n\nAttributes:\n    by: ``\"time\"``.\n    fps: Frames per second to keep.",
+          "properties": {
+            "by": {
+              "const": "time",
+              "default": "time",
+              "title": "By",
+              "type": "string"
+            },
+            "fps": {
+              "default": 1.0,
+              "exclusiveMinimum": 0,
+              "maximum": 1000.0,
+              "title": "Fps",
+              "type": "number"
+            }
+          },
+          "title": "TimeSampling",
+          "type": "object"
+        }
+      },
+      "additionalProperties": false,
+      "description": "Parameters of an Import node.\n\nAttributes:\n    source_path: Folder or video file on the server machine; required to run.\n    target: New task (default, named after the source) or an existing task.\n    job_size: Items per annotation job.\n    sampling: Video sampling: by time (default one frame per second) or every N-th frame.\n    frame_format: Image format of extracted video frames.\n    output: Whether consumers read the items of all runs or of the last run only.\n    adopted: Set on the block lazy conversion creates for data imported before the canvas.",
+      "properties": {
+        "source_path": {
+          "anyOf": [
+            {
+              "maxLength": 4096,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Source Path"
+        },
+        "target": {
+          "default": {
+            "mode": "new",
+            "name": null
+          },
+          "discriminator": {
+            "mapping": {
+              "existing": "#/$defs/ExistingTaskTarget",
+              "new": "#/$defs/NewTaskTarget"
+            },
+            "propertyName": "mode"
+          },
+          "oneOf": [
+            {
+              "$ref": "#/$defs/NewTaskTarget"
+            },
+            {
+              "$ref": "#/$defs/ExistingTaskTarget"
+            }
+          ],
+          "title": "Target"
+        },
+        "job_size": {
+          "default": 50,
+          "maximum": 1000,
+          "minimum": 1,
+          "title": "Job Size",
+          "type": "integer"
+        },
+        "sampling": {
+          "default": {
+            "by": "time",
+            "fps": 1.0
+          },
+          "discriminator": {
+            "mapping": {
+              "every_nth": "#/$defs/EveryNthSampling",
+              "time": "#/$defs/TimeSampling"
+            },
+            "propertyName": "by"
+          },
+          "oneOf": [
+            {
+              "$ref": "#/$defs/TimeSampling"
+            },
+            {
+              "$ref": "#/$defs/EveryNthSampling"
+            }
+          ],
+          "title": "Sampling"
+        },
+        "frame_format": {
+          "default": "jpg",
+          "enum": [
+            "jpg",
+            "png"
+          ],
+          "title": "Frame Format",
+          "type": "string"
+        },
+        "output": {
+          "default": "all_runs",
+          "enum": [
+            "all_runs",
+            "last_run"
+          ],
+          "title": "Output",
+          "type": "string"
+        },
+        "adopted": {
+          "default": false,
+          "title": "Adopted",
+          "type": "boolean"
+        }
+      },
+      "title": "ImportParams",
+      "type": "object"
+    },
+    "i18n": {
+      "name": "canvas.blocks.import_data.name",
+      "description": "canvas.blocks.import_data.description"
+    },
+    "human": false,
+    "summary_fields": [
+      "source_path"
+    ],
+    "suggested_next": [
+      "predict"
+    ]
+  },
+  {
+    "type": "predict",
+    "version": 1,
+    "category": "inference",
+    "ports": {
+      "inputs": [
+        {
+          "name": "items",
+          "kind": "items",
+          "many": true,
+          "required": true
+        },
+        {
+          "name": "model",
+          "kind": "model",
+          "many": false,
+          "required": false
+        }
+      ],
+      "outputs": [
+        {
+          "name": "predictions",
+          "kind": "predictions",
+          "many": false,
+          "required": true
+        }
+      ]
+    },
+    "params_schema": {
+      "$defs": {
+        "ImplicitGraph": {
+          "additionalProperties": false,
+          "description": "Run the model through the graph its task implies.\n\nAttributes:\n    mode: ``\"implicit\"``.",
+          "properties": {
+            "mode": {
+              "const": "implicit",
+              "default": "implicit",
+              "title": "Mode",
+              "type": "string"
+            }
+          },
+          "title": "ImplicitGraph",
+          "type": "object"
+        },
+        "VersionGraph": {
+          "additionalProperties": false,
+          "description": "Run a saved item graph of the project.\n\nAttributes:\n    mode: ``\"version\"``.\n    number: Item graph version number, or ``None`` for the latest at run time.",
+          "properties": {
+            "mode": {
+              "const": "version",
+              "title": "Mode",
+              "type": "string"
+            },
+            "number": {
+              "anyOf": [
+                {
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Number"
+            }
+          },
+          "required": [
+            "mode"
+          ],
+          "title": "VersionGraph",
+          "type": "object"
+        }
+      },
+      "additionalProperties": false,
+      "description": "Parameters of a Predict node.\n\nAttributes:\n    model_id: A model linked to the project; required to run.\n    graph: Implicit graph (default) or a saved item graph version.\n    scope: Items predicted; ``all`` (every item reaching the block) in slice 1.",
+      "properties": {
+        "model_id": {
+          "anyOf": [
+            {
+              "maxLength": 64,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Model Id"
+        },
+        "graph": {
+          "default": {
+            "mode": "implicit"
+          },
+          "discriminator": {
+            "mapping": {
+              "implicit": "#/$defs/ImplicitGraph",
+              "version": "#/$defs/VersionGraph"
+            },
+            "propertyName": "mode"
+          },
+          "oneOf": [
+            {
+              "$ref": "#/$defs/ImplicitGraph"
+            },
+            {
+              "$ref": "#/$defs/VersionGraph"
+            }
+          ],
+          "title": "Graph"
+        },
+        "scope": {
+          "const": "all",
+          "default": "all",
+          "title": "Scope",
+          "type": "string"
+        }
+      },
+      "title": "PredictParams",
+      "type": "object"
+    },
+    "i18n": {
+      "name": "canvas.blocks.predict.name",
+      "description": "canvas.blocks.predict.description"
+    },
+    "human": false,
+    "summary_fields": [
+      "model_id",
+      "graph"
+    ],
+    "suggested_next": []
+  }
+]
