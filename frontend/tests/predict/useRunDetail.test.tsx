@@ -2,8 +2,8 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { renderHook } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { emitActivitySignal } from "../../src/activity/activityEventBus";
 import { LIVE_REFRESH_MS, runKeys, useRunLive } from "../../src/predict/useRunDetail";
+import { emitFrame } from "../helpers/live";
 
 /**
  * Mounts the live hook for run "r1" with a fresh query client.
@@ -30,15 +30,15 @@ describe("useRunDetail", () => {
   it("refreshes the run once per interval for its own events and resyncs, never for other runs", () => {
     vi.useFakeTimers();
     const { invalidate } = mount();
-    emitActivitySignal({ type: "activity.log", activityId: "r2" });
+    emitFrame("activity.log", { activity_id: "r2" });
     vi.advanceTimersByTime(LIVE_REFRESH_MS);
     expect(invalidate).not.toHaveBeenCalled();
-    emitActivitySignal({ type: "activity.log", activityId: "r1" });
-    emitActivitySignal({ type: "activity.progress", activityId: "r1" });
+    emitFrame("activity.log", { activity_id: "r1" });
+    emitFrame("activity.progress", { activity_id: "r1" });
     vi.advanceTimersByTime(LIVE_REFRESH_MS);
     expect(invalidate).toHaveBeenCalledTimes(1);
     expect(invalidate).toHaveBeenCalledWith({ queryKey: runKeys.all("r1") });
-    emitActivitySignal({ type: "resync", activityId: null });
+    emitFrame("resync");
     vi.advanceTimersByTime(LIVE_REFRESH_MS);
     expect(invalidate).toHaveBeenCalledTimes(2);
   });
@@ -46,10 +46,10 @@ describe("useRunDetail", () => {
   it("stops following and drops a pending refresh on unmount", () => {
     vi.useFakeTimers();
     const { invalidate, view } = mount();
-    emitActivitySignal({ type: "activity.log", activityId: "r1" });
+    emitFrame("activity.log", { activity_id: "r1" });
     view.unmount();
     vi.advanceTimersByTime(LIVE_REFRESH_MS);
-    emitActivitySignal({ type: "activity.log", activityId: "r1" });
+    emitFrame("activity.log", { activity_id: "r1" });
     vi.advanceTimersByTime(LIVE_REFRESH_MS);
     expect(invalidate).not.toHaveBeenCalled();
   });

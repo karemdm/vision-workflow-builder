@@ -18,7 +18,7 @@ import {
   type SavePipelineBody,
   type SavedPipelineVersion,
 } from "./pipelineApi";
-import { getPipelineState } from "./pipelineStateApi";
+import { getPipelineState, type BlockStateEntry, type PipelineState } from "./pipelineStateApi";
 
 /** Query keys of the project pipeline; every project key starts with `["pipeline", projectId]`. */
 export const pipelineKeys = {
@@ -99,6 +99,22 @@ export function usePipelineVersion(projectId: string, number: number | null) {
  */
 export function usePipelineState(projectId: string) {
   return useQuery({ queryKey: pipelineKeys.state(projectId), queryFn: () => getPipelineState(projectId), retry: retryUnlessRefused });
+}
+
+/**
+ * Reads the state of one block from the block states of its project. A canvas node uses it, so a change to another
+ * block (a run tick, a reload that leaves this block as it was) does not render this node again.
+ * @param projectId - The project.
+ * @param blockId - The block (node id).
+ * @returns The query; its data is the block's state, or `undefined` when the block has none.
+ */
+export function useBlockState(projectId: string, blockId: string) {
+  return useQuery({
+    queryKey: pipelineKeys.state(projectId),
+    queryFn: () => getPipelineState(projectId),
+    retry: retryUnlessRefused,
+    select: (state: PipelineState): BlockStateEntry | undefined => state.blocks[blockId],
+  });
 }
 
 /**

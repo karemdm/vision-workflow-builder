@@ -1,0 +1,26 @@
+{
+  "block_run.updated": {
+    "activity_id": "a_7",
+    "ts": 1798365600.0,
+    "data": {
+      "project_id": "demo",
+      "block_id": "predict_1",
+      "block_run_id": "br_2",
+      "pipeline_run_id": "pr_1",
+      "state": "running",
+      "progress": 0.5,
+      "eta_seconds": 20,
+      "message": "120 of 240"
+    }
+  },
+  "pipeline_run.updated": {
+    "activity_id": null,
+    "ts": 1798365601.0,
+    "data": { "project_id": "demo", "pipeline_run_id": "pr_1", "state": "done" }
+  },
+  "pipeline.saved": {
+    "activity_id": null,
+    "ts": 1798365602.0,
+    "data": { "project_id": "demo", "number": 4 }
+  }
+}

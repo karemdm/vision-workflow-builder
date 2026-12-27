@@ -1,23 +1,27 @@
 import { describe, expect, it, vi } from "vitest";
-import { activityOfFrame, emitActivitySignal, onActivitySignal } from "../../src/activity/activityEventBus";
+import { onActivityEvent } from "../../src/activity/activityEventBus";
+import type { LiveListener } from "../../src/common/live/liveBus";
+import { emitFrame } from "../helpers/live";
 
 describe("activityEventBus", () => {
-  it("passes each event to the listeners until they stop following", () => {
-    const listener = vi.fn();
-    const stop = onActivitySignal(listener);
-    emitActivitySignal({ type: "activity.log", activityId: "r1" });
+  it("follows the activity events of one run, and resyncs, until it stops following", () => {
+    const listener = vi.fn<LiveListener>();
+    const stop = onActivityEvent("r1", listener);
+    emitFrame("activity.log", { activity_id: "r1" });
+    emitFrame("activity.log", { activity_id: "r2" });
+    emitFrame("block_run.updated", { activity_id: "r1" });
+    emitFrame("resync");
     stop();
-    emitActivitySignal({ type: "activity.log", activityId: "r2" });
-    expect(listener).toHaveBeenCalledTimes(1);
-    expect(listener).toHaveBeenCalledWith({ type: "activity.log", activityId: "r1" });
+    emitFrame("activity.log", { activity_id: "r1" });
+    expect(listener.mock.calls.map(([event]) => event.type)).toEqual(["activity.log", "resync"]);
   });
 
-  it.each([
-    ['{"activity_id":"r1","data":{}}', "r1"],
-    ['{"data":{}}', null],
-    ["null", null],
-    ["not json", null],
-  ])("reads the activity of the frame %s", (raw, expected) => {
-    expect(activityOfFrame(raw)).toBe(expected);
+  it("follows the activity events of every run", () => {
+    const listener = vi.fn();
+    const stop = onActivityEvent(null, listener);
+    emitFrame("activity.progress", { activity_id: "r1" });
+    emitFrame("activity.done", { activity_id: "r2" });
+    stop();
+    expect(listener).toHaveBeenCalledTimes(2);
   });
 });

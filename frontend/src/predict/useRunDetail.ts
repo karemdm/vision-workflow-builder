@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
-import { onActivitySignal } from "../activity/activityEventBus";
+import { onActivityEvent } from "../activity/activityEventBus";
 import { isFinalStatus, type Activity } from "../activity/activityApi";
 import { useActivityAction, type ActivityAction } from "../activity/useActivities";
 import type { Paged } from "../common/query/paging";
@@ -101,7 +101,7 @@ export function useRunResults(runId: string, filters: ResultFilters, cursor: str
 }
 
 /**
- * Keeps a run current from the app-wide server events: an event about the run (progress, a finished item, a change of
+ * Keeps a run current from the activity events of the live bus: an event about the run (progress, a finished item, a change of
  * state) or a resync marks it changed, and the run, its counts and the open results page are read again at most once
  * every {@link LIVE_REFRESH_MS}.
  * @param runId - The run.
@@ -110,8 +110,8 @@ export function useRunLive(runId: string): void {
   const queryClient = useQueryClient();
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => {
-    const stop = onActivitySignal(({ activityId }) => {
-      if ((activityId !== null && activityId !== runId) || timer.current !== null) {
+    const stop = onActivityEvent(runId, () => {
+      if (timer.current !== null) {
         return;
       }
       timer.current = setTimeout(() => {
