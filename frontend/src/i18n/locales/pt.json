@@ -17,7 +17,7 @@
     "pt": "Português"
   },
   "nav": {
-    "stages": "Etapas do projeto",
+    "stages": "Seções do projeto",
     "bottom": "Seções principais",
     "collapse": "Recolher barra lateral",
     "expand": "Expandir barra lateral",
@@ -582,7 +582,7 @@
       "columns": {
         "job": "Job",
         "items": "Itens",
-        "stage": "Etapa",
+        "stage": "Fase",
         "state": "Estado",
         "assignee": "Responsável",
         "actions": "Ações"
@@ -600,7 +600,7 @@
       },
       "filters": {
         "label": "Filtrar jobs",
-        "stage": "Etapa",
+        "stage": "Fase",
         "state": "Estado",
         "assignee": "Responsável",
         "unassigned": "Só sem responsável",
@@ -625,7 +625,7 @@
     "loading": "Carregando…"
   },
   "import": {
-    "stepsLabel": "Etapas da importação",
+    "stepsLabel": "Seções da importação",
     "next": "Continuar",
     "back": "Voltar",
     "start": "Importar",
@@ -760,7 +760,7 @@
       "selectionList": "Blocos selecionados",
       "severalSelected": "{count, plural, one {# bloco selecionado} other {# blocos selecionados}}",
       "tidySelection": "Organizar seleção",
-      "delete": "Excluir",
+      "delete": "Remover",
       "connection": "Conexão",
       "connectionPath": "{source} → {target}",
       "unknownBlock": "Remova este bloco para editar o workflow.",
@@ -1366,7 +1366,7 @@
       "add": "adicionar {block}",
       "connect": "conectar {source} a {target}",
       "disconnect": "desconectar {source} de {target}",
-      "delete": "excluir {parts, select, blocks {{blocks, plural, one {# bloco} other {# blocos}}} edges {{edges, plural, one {# conexão} other {# conexões}}} other {{blocks, plural, one {# bloco} other {# blocos}} e {edges, plural, one {# conexão} other {# conexões}}}}",
+      "delete": "remover {parts, select, blocks {{blocks, plural, one {# bloco} other {# blocos}}} edges {{edges, plural, one {# conexão} other {# conexões}}} other {{blocks, plural, one {# bloco} other {# blocos}} e {edges, plural, one {# conexão} other {# conexões}}}}",
       "move": "mover {count, plural, one {# bloco} other {# blocos}}",
       "duplicate": "duplicar {count, plural, one {# bloco} other {# blocos}}",
       "tidy": "organizar",
@@ -1375,14 +1375,14 @@
     "announce": {
       "added": "{block} adicionado.",
       "disconnected": "{source} desconectada de {target}.",
-      "deletedEdges": "{count, plural, one {# conexão excluída.} other {# conexões excluídas.}}",
+      "deletedEdges": "{count, plural, one {# conexão removida.} other {# conexões removidas.}}",
       "duplicated": "{count, plural, one {# bloco duplicado.} other {# blocos duplicados.}}",
       "moved": "{count, plural, one {# bloco movido.} other {# blocos movidos.}}",
       "tidied": "Blocos organizados.",
       "undone": "Desfeito: {action}.",
       "redone": "Refeito: {action}."
     },
-    "deleted": "{count, plural, one {# bloco excluído.} other {# blocos excluídos.}}",
+    "deleted": "{count, plural, one {# bloco removido.} other {# blocos removidos.}}",
     "shortcuts": {
       "title": "Atalhos de teclado",
       "intro": "Atalhos de uma tecla funcionam quando o diagrama tem o foco, nunca em um campo de texto.",
@@ -1432,7 +1432,7 @@
         },
         "delete": {
           "keys": "Delete / Backspace",
-          "action": "Excluir a seleção",
+          "action": "Remover a seleção",
           "where": "Diagrama"
         },
         "selectAll": {
@@ -1544,7 +1544,7 @@
       "scopeTask": "Uma tarefa",
       "scopeJob": "Um job",
       "scopeItems": "Itens que eu escolhi",
-      "scopeItemsLater": "Escolher itens um a um chega em uma próxima etapa.",
+      "scopeItemsLater": "Escolher itens um a um chega em uma próxima versão.",
       "task": "Tarefa",
       "chooseTask": "Escolha uma tarefa",
       "moreTasks": "Carregar mais tarefas",
@@ -1667,7 +1667,7 @@
     "viewer": {
       "title": "Visualizador de resultado",
       "none": "Escolha uma imagem para ver o resultado.",
-      "later": "O visualizador do resultado desta imagem chega em uma próxima etapa."
+      "later": "O visualizador do resultado desta imagem chega em uma próxima versão."
     }
   },
   "canvas": {

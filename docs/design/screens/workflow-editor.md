@@ -1042,7 +1042,7 @@ port kind names. Keys live under
 | `conflict.body` | Your changes are still here. Saving now makes version {next} from your draft, and version {latest} stays in the history. | Suas alterações continuam aqui. Salvar agora cria a versão {next} a partir do seu rascunho, e a versão {latest} continua no histórico. |
 | `conflict.openLatest` | Open version {latest} in a new tab | Abrir a versão {latest} em outra aba |
 | `conflict.saveAnyway` | Save as version {next} | Salvar como versão {next} |
-| `deleted` | {count, plural, one {Deleted # block.} other {Deleted # blocks.}} | {count, plural, one {# bloco excluído.} other {# blocos excluídos.}} |
+| `deleted` | {count, plural, one {Deleted # block.} other {Deleted # blocks.}} | {count, plural, one {# bloco removido.} other {# blocos removidos.}} |
 | `undo` | Undo | Desfazer |
 
 ### 7.3 Canvas, ports and connect list
@@ -1149,7 +1149,7 @@ messages in §6.1.7 (keys `workflowEditor.inspector.errors.*`). The rest:
 | `inspector.goToBanner` | Go to the banner | Ir para o aviso |
 | `inspector.selectionList` | Selected blocks | Blocos selecionados |
 | `inspector.tidySelection` | Tidy up selection | Organizar seleção |
-| `inspector.delete` | Delete | Excluir |
+| `inspector.delete` | Delete | Remover |
 | `inspector.connection` | Connection | Conexão |
 | `inspector.unknownBlock` | Remove this block to edit the workflow. | Remova este bloco para editar o workflow. |
 | `inspector.loadError` | Block settings could not be loaded. | Não foi possível carregar as configurações do bloco. |
