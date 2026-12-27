@@ -800,7 +800,11 @@
         "emptyClassSet": "Adicione pelo menos uma classe a este bloco.",
         "invalid": "Este valor não é válido para este bloco.",
         "notChanged": "{param} não foi alterado: {reason}",
-        "classSetTooLong": "Este bloco tem mais classes que o seu modelo."
+        "classSetTooLong": "Este bloco tem mais classes que o seu modelo.",
+        "promptsRequired": "Adicione pelo menos um prompt.",
+        "promptEmpty": "Um prompt está vazio. Remova-o ou digite o que procurar.",
+        "promptRepeated": "Um prompt aparece duas vezes.",
+        "promptNotInModel": "Um prompt não está no vocabulário deste modelo. Use um dos prompts dele ou exporte o modelo com esse prompt."
       },
       "model": {
         "label": "Modelo",
@@ -1072,6 +1076,32 @@
           "label": "Incluir máscaras",
           "help": "Adiciona a máscara de cada região ao relatório. Desligue para relatórios menores."
         }
+      },
+      "zero_shot_detect": {
+        "model_id": {
+          "label": "Modelo",
+          "help": "O modelo de detecção zero-shot ONNX que este bloco roda (OWL-ViT ou OWLv2)."
+        },
+        "class_set": {
+          "label": "Classes deste bloco",
+          "help": "A ordem segue a dos prompts: o primeiro prompt vira a primeira classe daqui."
+        },
+        "prompts": {
+          "label": "Prompts",
+          "help": "Textos curtos do que procurar, separados por vírgula, como “red car, person”. Cada um precisa estar no vocabulário do modelo."
+        },
+        "min_score": {
+          "label": "Score mínimo",
+          "help": "Detecções abaixo deste score são descartadas. Scores zero-shot são baixos: comece perto de 0,1."
+        },
+        "iou_threshold": {
+          "label": "Sobreposição para juntar (IoU)",
+          "help": "Caixas de um mesmo prompt que se sobrepõem mais que isto viram a melhor delas."
+        },
+        "max_detections": {
+          "label": "Máximo de detecções por imagem",
+          "help": "Mantém só as melhores em cada imagem ou parte."
+        }
       }
     },
     "toolbar": {
@@ -1209,6 +1239,7 @@
       "workflow_missing_model_version": "{block}: escolha um modelo.",
       "workflow_model_not_found": "{block}: o modelo não está mais em Modelos.",
       "workflow_model_task_mismatch": "{block}: o modelo não é do tipo certo para este bloco.",
+      "workflow_prompt_not_in_model": "{block}: um prompt não está no vocabulário do modelo.",
       "workflow_required_input_missing": "{block}: a entrada “{port}” não está conectada.",
       "workflow_unknown_block": "{block}: este bloco não está instalado.",
       "workflow_unknown_class": "{block}: usa uma classe que não está no projeto.",
@@ -1306,6 +1337,10 @@
       "segment_semantic": {
         "name": "Segmentação semântica",
         "help": "Dá uma classe a cada pixel da imagem, ou de cada crop, com um modelo de segmentação ONNX importado."
+      },
+      "zero_shot_detect": {
+        "name": "Detectar zero-shot",
+        "help": "Encontra os objetos que prompts de texto descrevem com um modelo zero-shot ONNX importado, sem treino."
       }
     },
     "quickAdd": {

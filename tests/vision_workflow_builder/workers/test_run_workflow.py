@@ -8,7 +8,12 @@ from typing import Any
 
 import pytest
 from PIL import Image
-from tests.fixtures.models.onnx_builder import classifier_model, detector_model, segmenter_model
+from tests.fixtures.models.onnx_builder import (
+    classifier_model,
+    detector_model,
+    segmenter_model,
+    zero_shot_model,
+)
 from tests.fixtures.workers.photos import write_oriented_jpeg
 from tests.fixtures.workflow.blocks import (
     Counter,
@@ -29,6 +34,7 @@ from vision_workflow_builder.workers import run_workflow
 from vision_workflow_builder.workers.blocks.classify import OnnxClassify
 from vision_workflow_builder.workers.blocks.detect import OnnxDetect
 from vision_workflow_builder.workers.blocks.segment_semantic import OnnxSegmentSemantic
+from vision_workflow_builder.workers.blocks.zero_shot_detect import OnnxZeroShotDetect
 from vision_workflow_builder.workers.emit import CANCEL_FILE_NAME, SPEC_FILE_NAME
 from vision_workflow_builder.workers.report_export import SUFFIXES
 from vision_workflow_builder.workers.results_index import INDEX_NAME
@@ -322,6 +328,7 @@ def test_build_registry_runs_the_model_blocks_with_their_executors() -> None:
     assert isinstance(registry.get(BlockRef("detect", 1)), OnnxDetect)
     assert isinstance(registry.get(BlockRef("classify", 1)), OnnxClassify)
     assert isinstance(registry.get(BlockRef("segment_semantic", 1)), OnnxSegmentSemantic)
+    assert isinstance(registry.get(BlockRef("zero_shot_detect", 1)), OnnxZeroShotDetect)
     assert registry.find(BlockRef("image_input", 1)) is None
 
 
@@ -501,6 +508,44 @@ def test_detect_crop_segment_output_cascade_reports_each_class_at_its_place(tmp_
     ]
     mask = report["regions"][1]["mask"]
     assert (mask["width"], mask["height"], sum(mask["counts"][1::2])) == (200, 100, 2500)
+
+
+def test_a_text_prompt_detects_objects_on_a_sample_image_in_the_worker(tmp_path: Path) -> None:
+    """Input -> Zero-shot detect -> NMS -> Output: the prompt "car" finds the box the model gives it."""
+    workflow = Workflow(
+        nodes=(
+            node("in", "input@1"),
+            node("zs", "zero_shot_detect@1", {"model_id": "z", "prompts": ["car"]}, ("car",)),
+            node("nms", "nms@1"),
+            node("out", "output@1"),
+        ),
+        edges=(
+            edge("e1", "in.image", "zs.image"),
+            edge("e2", "zs.detections", "nms.detections"),
+            edge("e3", "in.image", "out.image"),
+            edge("e4", "nms.detections", "out.detections"),
+        ),
+    )
+    owl = tmp_path / "owl.onnx"
+    owl.write_bytes(zero_shot_model([[-5.0, 3.0]], [[0.5, 0.25, 0.5, 0.25]], vocabulary=["person", "car"]))
+    entry = {
+        "path": str(owl),
+        "version": "owl-v1",
+        "input_width": 64,
+        "input_height": 64,
+        "class_count": 2,
+        "class_names": ["person", "car"],
+        "head": "text_queries",
+        "task": "zero_shot_detection",
+    }
+    params = detect_params(tmp_path, {"z": entry}, workflow) | {"model_versions": {"zs": "owl-v1"}}
+    activity = tmp_path / "act"
+    code, messages = run_worker(activity, params, production=True)
+    assert code == 0 and result_of(messages)["done"] == 1
+    report = json.loads((activity / RESULTS_DIR / "item0.report.json").read_text(encoding="utf-8"))
+    assert [(r["source_node"], r["class_id"], r["box"]) for r in report["regions"]] == [
+        ("nms", "car", pytest.approx([50, 25, 150, 75]))
+    ]
 
 
 def test_malformed_model_entry_is_bad_input(tmp_path: Path) -> None:

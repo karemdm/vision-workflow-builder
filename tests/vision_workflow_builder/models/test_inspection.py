@@ -8,6 +8,7 @@ from tests.fixtures.models.onnx_builder import (
     detector_model,
     end_to_end_model,
     segmenter_model,
+    zero_shot_model,
 )
 
 from vision_workflow_builder.models.errors import ModelError
@@ -243,4 +244,40 @@ def test_unusable_segmenters_are_refused(options: dict[str, Any], message: str) 
     """A segmenter needs one image and one score per class for each pixel."""
     with pytest.raises(ModelError, match=message) as refused:
         inspect_model(segmenter_header(**options), ["a", "b"])
+    assert refused.value.code == "model_invalid"
+
+
+ZERO_SHOT = ModelFacts(64, 64, ("cat", "dog"), "text_queries", "zero_shot_detection")
+OWL_LOGITS = [[1.0, -1.0], [0.0, 2.0]]
+OWL_BOXES = [[0.5, 0.5, 0.2, 0.2], [0.2, 0.2, 0.1, 0.1]]
+
+
+@pytest.mark.parametrize(
+    ("options", "given"),
+    [
+        ({"vocabulary": ["cat", "dog"]}, None),
+        ({}, ["cat", "dog"]),
+        ({"vocabulary": ["cat", "dog"], "output_dims": {"logits": None, "pred_boxes": (1, "n", 4)}}, None),
+    ],
+)
+def test_zero_shot_detectors_are_read(options: dict[str, Any], given: list[str] | None) -> None:
+    """A ``zero_shot_detect`` model with logits and boxes; its vocabulary comes from metadata or import."""
+    header = read_onnx_header(zero_shot_model(OWL_LOGITS, OWL_BOXES, **options))
+    assert inspect_model(header, given) == ZERO_SHOT
+
+
+@pytest.mark.parametrize(
+    ("options", "message"),
+    [
+        ({"input_dims": (1, 3, 64, 32)}, "square input, this one is 32x64"),
+        ({"output_names": ("scores", "pred_boxes")}, "'logits' and 'pred_boxes'; no 'logits'"),
+        ({"output_dims": {"logits": (1, 2, 3)}}, r"'logits' \[1, 2, 3\] is not \[batch, boxes, 2\]"),
+        ({"output_dims": {"pred_boxes": (2, 4)}}, r"'pred_boxes' \[2, 4\] is not \[batch, boxes, 4\]"),
+    ],
+)
+def test_unusable_zero_shot_detectors_are_refused(options: dict[str, Any], message: str) -> None:
+    """A zero-shot detector needs a square input and logits matching its vocabulary next to 4-value boxes."""
+    header = read_onnx_header(zero_shot_model(OWL_LOGITS, OWL_BOXES, vocabulary=["cat", "dog"], **options))
+    with pytest.raises(ModelError, match=message) as refused:
+        inspect_model(header, None)
     assert refused.value.code == "model_invalid"

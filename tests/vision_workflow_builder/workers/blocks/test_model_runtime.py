@@ -17,9 +17,9 @@ def test_runtime_from_worker_params() -> None:
     }
     runtime = ModelRuntime.from_params(params, workflow)
     assert runtime.models == {"m": ModelFile("m.onnx", "v", 640, 480, 2, "raw", "detection")}
-    classifier = entry | {"head": "class_scores", "task": "classification"}
-    read = ModelRuntime.from_params({"models": {"m": classifier}}, workflow).models["m"]
-    assert (read.head, read.task) == ("class_scores", "classification")
+    owl = entry | {"head": "text_queries", "task": "zero_shot_detection", "class_names": ["cat", "dog"]}
+    read = ModelRuntime.from_params({"models": {"m": owl}}, workflow).models["m"]
+    assert (read.head, read.task, read.class_names) == ("text_queries", "zero_shot_detection", ("cat", "dog"))
     assert runtime.images == {"h": "a.png"} and runtime.class_sets == {"det": ("car", "bus")}
     skipped = Workflow(nodes=(node("det", "detect@1", {"model_id": "m"}, ("car", None)),), edges=())
     assert ModelRuntime.from_params(params, skipped).class_sets == {"det": ("car", None)}

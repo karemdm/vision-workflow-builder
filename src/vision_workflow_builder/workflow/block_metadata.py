@@ -77,6 +77,7 @@ OVERRIDES: dict[str, MetadataOverride] = {
     "detect": MetadataOverride(icon="scan-search", device=BlockDevice.CPU),
     "classify": MetadataOverride(icon="tag", device=BlockDevice.CPU),
     "segment_semantic": MetadataOverride(icon="paint-bucket", device=BlockDevice.CPU),
+    "zero_shot_detect": MetadataOverride(icon="text-search", device=BlockDevice.CPU),
 }
 """Overrides keyed by block type name."""
 

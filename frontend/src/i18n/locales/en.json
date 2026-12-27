@@ -800,7 +800,11 @@
         "emptyClassSet": "Add at least one class to this block.",
         "invalid": "This value is not valid for this block.",
         "notChanged": "{param} was not changed: {reason}",
-        "classSetTooLong": "This block has more classes than its model."
+        "classSetTooLong": "This block has more classes than its model.",
+        "promptsRequired": "Add at least one prompt.",
+        "promptEmpty": "A prompt is empty. Remove it or type what to look for.",
+        "promptRepeated": "A prompt is listed twice.",
+        "promptNotInModel": "A prompt is not in this model's vocabulary. Use one of its prompts or export the model with it."
       },
       "model": {
         "label": "Model",
@@ -1072,6 +1076,32 @@
           "label": "Include masks",
           "help": "Adds each region's mask to the report. Turn off for smaller reports."
         }
+      },
+      "zero_shot_detect": {
+        "model_id": {
+          "label": "Model",
+          "help": "The ONNX zero-shot detection model this block runs (OWL-ViT or OWLv2)."
+        },
+        "class_set": {
+          "label": "Classes of this block",
+          "help": "The order follows the prompts: the first prompt becomes the first class here."
+        },
+        "prompts": {
+          "label": "Prompts",
+          "help": "Short texts to look for, separated by commas, such as “red car, person”. Each must be in the model's vocabulary."
+        },
+        "min_score": {
+          "label": "Minimum score",
+          "help": "Detections below this score are dropped. Zero-shot scores are low: start near 0.1."
+        },
+        "iou_threshold": {
+          "label": "Overlap to merge (IoU)",
+          "help": "Boxes of one prompt that overlap more than this are merged into the best one."
+        },
+        "max_detections": {
+          "label": "Most detections per image",
+          "help": "Keeps only the best ones in each image or tile."
+        }
       }
     },
     "toolbar": {
@@ -1209,6 +1239,7 @@
       "workflow_missing_model_version": "{block}: choose a model.",
       "workflow_model_not_found": "{block}: the model is no longer in Models.",
       "workflow_model_task_mismatch": "{block}: its model is not the right kind for this block.",
+      "workflow_prompt_not_in_model": "{block}: a prompt is not in its model's vocabulary.",
       "workflow_required_input_missing": "{block}: input “{port}” is not connected.",
       "workflow_unknown_block": "{block}: this block is not installed.",
       "workflow_unknown_class": "{block}: uses a class that is not in the project.",
@@ -1306,6 +1337,10 @@
       "segment_semantic": {
         "name": "Semantic segmentation",
         "help": "Gives every pixel of the image, or of each crop, a class with an imported ONNX segmentation model."
+      },
+      "zero_shot_detect": {
+        "name": "Zero-shot detect",
+        "help": "Finds the objects that text prompts describe with an imported ONNX zero-shot model, with no training."
       }
     },
     "quickAdd": {

@@ -13,6 +13,7 @@ from vision_workflow_builder.workflow.blocks.score_size_filter import ScoreSizeF
 from vision_workflow_builder.workflow.blocks.segment_semantic import SegmentSemantic
 from vision_workflow_builder.workflow.blocks.slice import Slice
 from vision_workflow_builder.workflow.blocks.stitch import Stitch
+from vision_workflow_builder.workflow.blocks.zero_shot_detect import ZeroShotDetect
 from vision_workflow_builder.workflow.registry import BlockRegistry
 
 __all__ = [
@@ -29,6 +30,7 @@ __all__ = [
     "SegmentSemantic",
     "Slice",
     "Stitch",
+    "ZeroShotDetect",
     "builtin_registry",
 ]
 
@@ -56,4 +58,5 @@ def builtin_registry() -> BlockRegistry:
     registry.register(Detect())
     registry.register(Classify())
     registry.register(SegmentSemantic())
+    registry.register(ZeroShotDetect())
     return registry

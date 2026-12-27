@@ -33,6 +33,7 @@ def detect(model_id: object, class_set: tuple[str | None, ...] | None = ("car",)
         ("detect@1", {"model_id": "m1"}, "m1"),
         ("classify@1", {"model_id": "m1"}, "m1"),
         ("segment_semantic@1", {"model_id": "m1"}, "m1"),
+        ("zero_shot_detect@1", {"model_id": "m1"}, "m1"),
         ("detect@1", {"model_id": ""}, None),
         ("detect@1", {}, None),
         ("detect@1", {"model_id": 3}, None),
@@ -124,3 +125,32 @@ def test_classify_and_segment_nodes_need_a_model_of_their_task(block: str, task:
     assert model_issues(model_node, {"m1": SlotModel(task, 1)}) == []
     mismatch = model_issues(model_node, {"m1": SlotModel(other, 1)})
     assert [issue.code.value for issue in mismatch] == ["workflow_model_task_mismatch"]
+
+
+OWL = SlotModel("zero_shot_detection", 3, ("cat", "dog", "red car"))
+
+
+@pytest.mark.parametrize(
+    ("prompts", "class_set", "expected"),
+    [
+        (["Cat", "red  car"], ("feline", "car"), []),
+        (["cat"], ("feline", None), [("workflow_class_set_too_long", "class_set", "class_set_too_long")]),
+        (["cat", "horse"], ("feline",), [("workflow_prompt_not_in_model", "prompts", "prompt_not_in_model")]),
+        (
+            None,
+            ("feline",),
+            [("workflow_class_set_too_long", "class_set", "class_set_too_long")],
+        ),
+    ],
+)
+def test_a_zero_shot_node_checks_its_prompts_against_the_vocabulary(
+    prompts: list[str] | None, class_set: tuple[str | None, ...], expected: list[tuple[str, str, str]]
+) -> None:
+    """Prompts must be vocabulary entries (any case or spacing); the class set maps the prompts."""
+    params: dict[str, object] = (
+        {"model_id": "m1"} if prompts is None else {"model_id": "m1", "prompts": prompts}
+    )
+    issues = model_issues(node("zs", "zero_shot_detect@1", params, class_set), {"m1": OWL})
+    assert [(i.code.value, i.param, i.rule) for i in issues] == expected
+    wrong_task = model_issues(node("zs", "zero_shot_detect@1", params, class_set), {"m1": DETECTOR})
+    assert [issue.code.value for issue in wrong_task] == ["workflow_model_task_mismatch"]

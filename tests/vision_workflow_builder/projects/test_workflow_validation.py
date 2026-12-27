@@ -205,3 +205,36 @@ def test_detect_models_are_checked_against_the_registry(session: Session, clock:
         "model_id",
         "model_not_found",
     )
+
+
+def test_zero_shot_prompts_are_checked_against_the_model_vocabulary(
+    session: Session, clock: FakeClock
+) -> None:
+    """The service hands the model's class names over, so an unknown prompt is reported on save."""
+    pid, cid = setup(session, clock)
+    session.add(
+        ModelRecord(
+            id="z1",
+            name="owl",
+            version="z" * 64,
+            task="zero_shot_detection",
+            format="onnx",
+            input_width=64,
+            input_height=64,
+            head="text_queries",
+            class_names=["cat", "dog"],
+            size_bytes=1,
+        )
+    )
+    session.flush()
+    document = detect_document([cid], "z1")
+    document["nodes"][1] |= {"block": "zero_shot_detect@1", "params": {"model_id": "z1", "prompts": ["dog"]}}
+    service, registry = WorkflowValidationService(), builtin_registry()
+    assert service.validate(session, pid, document, registry) == []
+    document["nodes"][1]["params"]["prompts"] = ["horse"]
+    (unknown,) = service.validate(session, pid, document, registry)
+    assert (unknown.code.value, unknown.param, unknown.rule) == (
+        "workflow_prompt_not_in_model",
+        "prompts",
+        "prompt_not_in_model",
+    )

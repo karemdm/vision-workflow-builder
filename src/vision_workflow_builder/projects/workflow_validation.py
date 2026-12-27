@@ -62,14 +62,14 @@ class WorkflowValidationService:
 
     @staticmethod
     def _slot_models(session: Session, workflow: Workflow) -> dict[str, SlotModel]:
-        """Read the task and class count of the imported models the model blocks name.
+        """Read the task and classes of the imported models the model blocks name.
 
         Args:
             session: Read session.
             workflow: The parsed workflow.
 
         Returns:
-            Task and class count by model id; ids that name no model are absent.
+            Task, class count and class names by model id; ids that name no model are absent.
         """
         ids = model_ids(workflow)
         if not ids:
@@ -77,4 +77,4 @@ class WorkflowValidationService:
         rows = session.execute(
             select(ModelRecord.id, ModelRecord.task, ModelRecord.class_names).where(ModelRecord.id.in_(ids))
         )
-        return {model_id: SlotModel(task, len(names)) for model_id, task, names in rows}
+        return {model_id: SlotModel(task, len(names), tuple(names)) for model_id, task, names in rows}
