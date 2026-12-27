@@ -1,0 +1,54 @@
+{
+  "schema_version": 1,
+  "nodes": [
+    {
+      "id": "import_1",
+      "block": "import_data@1",
+      "title": null,
+      "params": {
+        "source_path": "D:/clips",
+        "target": {
+          "mode": "new",
+          "name": null
+        }
+      },
+      "ui": {
+        "position": {
+          "x": 0,
+          "y": 0
+        }
+      }
+    },
+    {
+      "id": "predict_1",
+      "block": "predict@1",
+      "title": null,
+      "params": {
+        "model_id": "m_123",
+        "graph": {
+          "mode": "implicit"
+        }
+      },
+      "ui": {
+        "position": {
+          "x": 320,
+          "y": 0
+        }
+      }
+    }
+  ],
+  "edges": [
+    {
+      "id": "e1",
+      "source": {
+        "node": "import_1",
+        "port": "items"
+      },
+      "target": {
+        "node": "predict_1",
+        "port": "items"
+      },
+      "binding": null
+    }
+  ]
+}

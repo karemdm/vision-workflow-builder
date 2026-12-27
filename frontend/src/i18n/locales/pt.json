@@ -1669,5 +1669,20 @@
       "none": "Escolha uma imagem para ver o resultado.",
       "later": "O visualizador do resultado desta imagem chega em uma próxima etapa."
     }
+  },
+  "canvas": {
+    "issues": {
+      "pipeline_cycle": "Estes blocos formam um ciclo; o canvas precisa seguir em um só sentido. Remova uma das ligações.",
+      "pipeline_duplicate_edge_id": "Duas ligações têm o mesmo id. Remova uma delas.",
+      "pipeline_duplicate_link": "{block}: “{port}” está ligada duas vezes à mesma saída. Remova uma das ligações.",
+      "pipeline_duplicate_node_id": "{block}: dois blocos têm o mesmo id. Remova um deles.",
+      "pipeline_invalid_document": "Não foi possível ler este canvas. Recarregue a página; se acontecer de novo, informe o problema.",
+      "pipeline_schema_too_new": "Este canvas foi salvo por uma versão mais nova do aplicativo. Atualize o aplicativo para abri-lo.",
+      "pipeline_unknown_block": "{block}: este bloco não existe nesta versão do aplicativo. Remova-o ou atualize o aplicativo.",
+      "pipeline_unknown_node": "Uma ligação aponta para um bloco que não está mais no canvas. Remova a ligação.",
+      "pipeline_unknown_port": "{block}: “{port}” não é um ponto de conexão deste bloco. Remova a ligação.",
+      "port_kind_mismatch": "{block}: “{port}” recebe outro tipo de dado que o da saída ligada. Ligue uma saída compatível.",
+      "port_single_link": "{block}: “{port}” aceita só uma ligação. Remova a ligação a mais."
+    }
   }
 }
