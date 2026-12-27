@@ -22,6 +22,17 @@ Routes: `/p/:pid/blocks/:bid/predict` (Results of the latest run), `/p/:pid/bloc
 (predict.md §4 query, unchanged), `/p/:pid/blocks/:bid/graph?v=` (item-graph editor). Old routes
 `/p/:pid/deploy/predict…` and `/p/:pid/workflow` redirect (pipeline M10 #60).
 
+## 0. Consolidation (2026-12-26)
+
+After three rounds of panel review the pipeline spec was consolidated ([10](../10-project-pipeline.md) §0 decisions 22–29, [11](../11-delivery-plan.md), [12](../12-ui-conventions.md)). Where this spec disagrees with the points below, the points below win; the main contradictions are also fixed in place.
+
+- **Model source:** a project model picked in Parameters (for example an imported ONNX) **or** the current version
+  of a linked Train block, so slice 1 works without any Train block ([10](../10-project-pipeline.md) §3.11).
+- **One code path:** pre-annotate runs the same item graph in "write suggestions" mode; it skips measure images.
+- The implicit graph is **read-only**; "Edit as graph" copies it into a new item graph.
+- The item graph is called **Prediction steps / Passos da predição** ([12](../12-ui-conventions.md) §1).
+- Routes and redirects follow [12](../12-ui-conventions.md) §5.
+
 ## 1. What exists today
 
 | Piece | Today (`main`) | Fate |
@@ -262,15 +273,13 @@ partial-run chip neutral `--bg-surface-2`.
 
 ## 13. Open questions
 
-- **Q1 What does "Run on chosen items" (#65 F2) mean in the pipeline?** Recommended: **a partial run** on a
-  subset of the stage's input items, listed in Runs, never marking the stage up to date or feeding the stages
-  after it (a quick check, like Test on a sample but saved).
-- **Q2 Keep redirects from the old routes?** Recommended: **yes**, `/deploy/predict…` and `/workflow` redirect
-  to the project's first Predict stage (or the canvas when there is none).
-- **Q3 Where are pre-annotations reviewed?** AL has a "To review" block with Accept as they are / Reject on its
-  pre-annotate page. Recommended: **only in the Annotate stage** (one review flow, CL rules); Predict shows the
-  count and **Review in Annotate**.
-- **Q4 Is the implicit graph editable?** Recommended: **read-only**, with "Customise graph" copying it into a
-  new item graph version that the stage then uses.
-- **Q5 Result retention (#65 Q5).** Recommended: **results are the block run's output artifact**, kept until
-  removed in Runs and files or with the project (decision 12); no results table yet.
+**Answers (2026-12-26).** Working proposals, open to review, unless a decision is named.
+
+- **Q1** "Run on chosen items" is **a partial run** listed in Runs; it never marks the block up to date or feeds
+  the blocks after it.
+- **Q2** **Yes**, redirects from `/deploy/predict…` and `/workflow` ([12](../12-ui-conventions.md) §5).
+- **Q3** Pre-annotations are reviewed **only in Annotate**; Predict shows the count and **Review in Annotate**.
+- **Q4** The implicit graph is **read-only**; "Edit as graph" copies it.
+- **Q5** Results are **the block run's output**, kept until removed or with the project (decision 12).
+
+No question specific to this screen stays open.

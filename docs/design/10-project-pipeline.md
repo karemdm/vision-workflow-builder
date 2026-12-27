@@ -703,7 +703,7 @@ Grounded models (zero-shot, SAM refine) stay item blocks inside the graph.
   model, including an imported or exported ONNX) or the current version of a linked Train block (§3.11).
   The implicit graph is read-only; "Edit as graph" copies it into a new item graph.
 - **Pre-annotate is the same graph** in "write suggestions" mode; there is no second inference path.
-- In the pt UI the item graph is called "Etapas da predição" ("Prediction steps"), see
+- In the pt UI the item graph is called "Passos da predição" ("Prediction steps"), see
   [12-ui-conventions.md](12-ui-conventions.md).
 
 ## 5. Execution

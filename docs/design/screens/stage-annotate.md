@@ -13,6 +13,23 @@ there; `BOX/` = `CL:JS/components/boxes/`.
 Routes: `/p/:pid/blocks/:bid/annotate?job=&item=&filter=&tool=` (the annotator) and
 `/p/:pid/blocks/:bid/jobs` (the job list, the default tab).
 
+## 0. Consolidation (2026-12-26)
+
+After three rounds of panel review the pipeline spec was consolidated ([10](../10-project-pipeline.md) §0 decisions 22–29, [11](../11-delivery-plan.md), [12](../12-ui-conventions.md)). Where this spec disagrees with the points below, the points below win; the main contradictions are also fixed in place.
+
+- **Measure set, blind rule** ([10](../10-project-pipeline.md) §2.9): measure images carry a "Measure" chip, get
+  no suggestions and no batch accept; a card "Label the measure set first: 40 of 248 done" and a queue filter
+  "Measure set".
+- **Queue order:** default **Random** (seeded); also Import order and **Most useful first** (the active-learning
+  pick, a button, decision 25). A **labelling target** ("Label 200 images") shows progress.
+- **SAM in detection projects** gives a box: click → SAM contour → a box to adjust (decision 29).
+- Version 1 is **single-user** (decision 26): no roles or validation stage; jobs have **Mark job done**.
+- **Done stays done:** after Mark done, Run pipeline does not reopen the block; new labels mark the downstream
+  stale; **Reopen** is explicit (10 §5.3).
+- **Negatives:** "Reviewed, no objects" is CL's `complete` / `absent` mark (10 §2.4).
+- Suggestions come from a linked `model` (current version of a Train block, or a project model) or from a Predict
+  block in pre-annotate mode (10 §3.11).
+
 ## 1. What exists today
 
 Nothing: no annotations, regions, labels or suggestions tables, no annotator, no SAM service. The old
@@ -275,14 +292,13 @@ data.
 
 ## 13. Open questions
 
-- **Q1 Levels or scores for suggestions?** CL shows calibrated words and never a number; AL shows a
-  confidence slider. Recommended: **CL levels everywhere**; suggestions without calibration (traditional
-  models) are all Uncertain and ranked by the 20-step slider; AL's bulk by score only in the batch dialog.
-- **Q2 Drawing on phones.** CL has a phone Draw mode; pipeline §7.4 says no annotation on phones.
-  Recommended: **no drawing on phones in v1**, answers to suggestions and classification allowed.
-- **Q3 Who moves job stages?** There are no roles yet. Recommended: **anyone, with the move and its author
-  logged on the job**; roles later.
-- **Q4 Do batch-accepted labels count for training and splits?** CL: no by default; AL: yes after "Accept as
-  they are". Recommended: **CL default (no), with "Also use as examples" per batch**.
-- **Q5 Remappable keys.** CL lets users remap and turn off shortcuts. Recommended: **fixed keys in v1 with
-  an off switch**, remapping in a later PR.
+**Answers (2026-12-26).** Working proposals, open to review, unless a decision is named.
+
+- **Q1** **CL levels everywhere**; an uncalibrated model's suggestions are all Uncertain and ranked by the
+  20-step slider; bulk by score only in the batch dialog.
+- **Q2** **No drawing on phones** in version 1; answering suggestions and classification are allowed.
+- **Q3** Settled by decision 26 (single-user): there are no job stages to move; Mark job done is logged.
+- **Q4** Batch-accepted labels **do not count** by default (CL), with "Also use as examples" per batch.
+- **Q5** **Fixed keys** in version 1 with an off switch; remapping later.
+
+No question specific to this screen stays open.

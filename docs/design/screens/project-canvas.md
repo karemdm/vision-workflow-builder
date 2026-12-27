@@ -8,8 +8,30 @@ palette, quick add, connect list, inspector form, local draft, leave guard, vali
 undo, Tidy up, URL state, list view and accessibility holds here unless this spec says otherwise. Only the
 differences are written below.
 
-Route: `/p/:pid` — the project opens on its canvas (Q2). Each block opens its own full screen at
-`/p/:pid/blocks/:bid[/<view>]` (decision 16; those screens are specified in #173).
+Route: `/p/:pid/canvas` (`/p/:pid` redirects there; Q2). Each block opens its own full screen at
+`/p/:pid/blocks/:bid/:tab` (decision 16; route map in [12-ui-conventions.md](../12-ui-conventions.md) §5).
+
+## 0. Consolidation (2026-12-26)
+
+After three rounds of panel review the pipeline spec was consolidated ([10](../10-project-pipeline.md) §0 decisions 22–29, [11](../11-delivery-plan.md), [12](../12-ui-conventions.md)). Where this spec disagrees with the points below, the points below win; the main contradictions are also fixed in place.
+
+- **Route** `/p/:pid/canvas`; `/p/:pid` redirects there ([12](../12-ui-conventions.md) §5).
+- **Run and Open save a valid draft** as a new canvas version first; there is no "Save and run" dialog and no
+  "Save the canvas first" wall. An invalid draft cannot run and shows its issues.
+- **Palette:** Data (Import, Select items), Curation (Quality, Duplicates, Outliers, Label check, Review images),
+  Labelling (Annotate), Inference (Predict), Datasets (Split), Models (Train, Evaluate). No Learning category:
+  class balance, "Most useful first", Export dataset and Export model are **buttons on block screens**
+  (decision 25), listed as action rows in the block's runs.
+- **Train is one tile** that asks the type when dropped, Foundation preselected (decisions 9, 22).
+- **Next chips:** one suggested block plus **More…**, only on the selected block.
+- **Right panel:** *Parameters* (a summary; full editing on the block screen, which saves a canvas version) and
+  *Last run*.
+- **Empty canvas** shows the first-run cards ([first-run.md](first-run.md), decision 24); never a template.
+- **Plan preview** before Run pipeline and Run from here ([10](../10-project-pipeline.md) §5.1).
+- **States** add *Waiting for blocks before it* and *Waiting for you*; human blocks marked done stay done on Run pipeline (10 §5.3).
+- The **measure set** is a project resource, not a node.
+- **Minimap and level-of-detail nodes** ship in slice 3, the minimap from 12 blocks ([12](../12-ui-conventions.md) §2).
+- pt block names follow [12](../12-ui-conventions.md) §1.2 (decision 28).
 
 ## 1. What exists today
 
@@ -92,9 +114,9 @@ and **Full screen** hides the app chrome.
 │  │ Labelling│  │↻ Needs a run   │   │◌ Running 42 % │   ┌──────────────┐  │ Input   0.2 MB     │
 │  │  Annotate│  │+300 new images │   │ETA 3 min      │   │✎ Annotate    │  │ Output  1.9 GB     │
 │  │ Inference│  └──────────────┘    └──────────────┘   │– Never run    │  │ Temp.   6.1 GB     │
-│  │ Datasets │       Next: [Quality] [Duplicates] [Annotate] [Select items]│  [Clear temporary  │
+│  │ Datasets │       Next: [Annotate] [More…]                              │  [Clear temporary  │
 │  │ Models   │                                                            │   files]  Remove ▾ │
-│  │ Learning │                                          [−] 85 % [+] [Fit]│ History (4) ▸      │
+│  │          │                                          [−] 85 % [+] [Fit]│ History (4) ▸      │
 │  │ 240 px   ├────────────────────────────────────────────────────────────┴────────────────────┤
 │  │          │ Run 31 · started 14:02 by you · Import B ✓ · Duplicates ◌ 42 % · Review 👤 · Train ○ │ runs strip
 └──┴──────────┴──────────────────────────────────────────────────────────────────────────────────┘
@@ -104,8 +126,8 @@ and **Full screen** hides the app chrome.
   issues count · undo/redo · Tidy up · Full screen · **Save version**; second row right: pipeline-run status text,
   **Cancel run** (only while a run is active), **Run pipeline** (primary). Fit and zoom live only in the floating
   canvas control (one set, audit E4). Run block and Run from here are in the right panel and the node menu (§6).
-- **Palette** (`--palette-w` 240 px, collapsible to a 44 px rail): categories of 10-project-pipeline §7.2 (Data,
-  Curation, Labelling, Inference, Datasets, Models, Learning), each row icon + name + one plain sentence on **two
+- **Palette** (`--palette-w` 240 px, collapsible to a 44 px rail): categories Data, Curation,
+  Labelling, Inference, Datasets, Models (no Learning category: small functions are buttons, decision 25), each row icon + name + one plain sentence on **two
   lines** (audit I3), search over names, sentences and port kinds. Only blocks registered by
   `GET /blocks/pipeline` are listed; nothing "coming soon" (#148).
 - **Canvas**: React Flow as in the editor; zoom 25–200 %; dagre Tidy up left to right; branches are just
@@ -177,7 +199,7 @@ Fixed width `--node-w` 240 px, as the editor's node, with dataset-level content:
 │ ✓ Up to date                     38 min  │ state chip (icon + word), duration or ETA
 │ m7 current · mAP50 0.71 ± 0.03           │ one key count line
 └──────────────────────────────────────────┘
-          Next: [Evaluate] [Export model] [Predict]     ← only on the selected block, free output (Q4)
+          Next: [Evaluate] [More…]     ← only on the selected block: one suggestion plus More… (Q4)
 ```
 
 ### 5.1 States (never by colour alone)
@@ -329,9 +351,8 @@ save conflict (`409 pipeline_version_conflict`), read-only older versions (`?v=`
 - The stage screen has a back link "‹ Canvas" that returns to the same view (zoom, pan, selection from the URL).
 - Opening a block whose input never ran shows the stage screen's blocked card (activelabel `blockedState`):
   "Import B has not run yet. Run it to see its data here." **Run Import B**.
-- Unsaved draft changes do not block Open: the draft is kept on the device (editor §3.5); the stage screen works
-  on the **saved** block (a block added only in the draft says "Save the canvas first to open this block." with
-  **Save version**).
+- Open saves a valid draft as a new canvas version first, so a block added in the draft opens at once; an
+  invalid draft cannot be opened from and shows its issues (Q1).
 
 ### 7.4 Run (decision 11)
 
@@ -345,9 +366,10 @@ save conflict (`409 pipeline_version_conflict`), read-only older versions (`?v=`
 | **Cancel** (one block) | panel; node menu; runs strip row | that block run; its downstream in this run becomes "Not run" | — |
 | **Retry** | panel of a failed block | Run from here on it | — |
 
-- **Saved version only** (Q1): with unsaved changes, any Run opens "Save and run?" "The canvas has unsaved
-  changes. Runs use a saved version." Cancel · Run the saved version · **Save and run** (disabled with the reason
-  when the draft has issues).
+- **Saved version only** (Q1): with unsaved changes, any Run saves a valid draft as a new canvas version first,
+  with no dialog; an invalid draft cannot run and its issues are shown. Every run points to a saved version.
+- **Plan preview** before Run pipeline and Run from here: every block that will run, ticked, with GPU blocks,
+  human waits, weights downloads and licence prompts flagged ([10](../10-project-pipeline.md) §5.1).
 - **Licence and consent gates** before queueing (`licence_required`, `weights_consent_required`): a dialog with
   the licence or the weights size and licence, **Accept and run** / Cancel (activelabel `licences.py`, CL
   `weights.py`); accepting is stored in Settings → Licences and downloads.
@@ -428,17 +450,16 @@ the list view.
 pt keeps English technical terms (pipeline, workflow, embedding, checkpoint, mAP, ETA, GPU, CPU, ONNX), says
 "bloco", and keeps "task" and "job" (home Q6). Block names are translated in pt, as the item blocks are today
 (Detect → Detectar): Import → Importar, Select items → Selecionar itens, Quality → Qualidade, Duplicates →
-Duplicatas, Outliers → Outliers, Label check → Verificar rótulos, Class balance → Balanceamento de classes,
-Review → Revisar, Annotate → Anotar, Predict → Predizer, Split → Dividir, Train → Treinar, Evaluate → Avaliar,
-Export dataset → Exportar dataset, Export model → Exportar modelo, Active-learning select → Selecionar por active
-learning (Q6). Keys under `canvas.*`; ICU plurals.
+Duplicatas, Outliers → Outliers, Label check → Verificar rótulos, Review images → Revisar imagens,
+Annotate → Anotar, Predict → Predizer, Split → Split, Train → Treinar, Evaluate → Avaliar (decision 28; the
+full table is [12-ui-conventions.md](../12-ui-conventions.md) §1.2). Keys under `canvas.*`; ICU plurals.
 
 | Key | en | pt |
 |---|---|---|
 | `canvas.title` | Canvas | Canvas |
 | `canvas.palette` | Blocks | Blocos |
 | `canvas.palette.search` | Search blocks | Buscar blocos |
-| `canvas.cat.data` / `curation` / `labelling` / `inference` / `datasets` / `models` / `learning` | Data · Curation · Labelling · Inference · Datasets · Models · Learning | Dados · Curadoria · Rotulagem · Inferência · Datasets · Modelos · Aprendizado |
+| `canvas.cat.data` / `curation` / `labelling` / `inference` / `datasets` / `models` | Data · Curation · Labelling · Inference · Datasets · Models | Dados · Curadoria · Rotulagem · Inferência · Datasets · Modelos |
 | `canvas.empty.title` | This canvas is empty. | Este canvas está vazio. |
 | `canvas.empty.body` | Start with Import: it brings images, videos or labels into tasks and jobs. Then link the blocks you need, in the order you choose. | Comece pelo Importar: ele traz imagens, vídeos ou rótulos para tasks e jobs. Depois ligue os blocos de que precisar, na ordem que escolher. |
 | `canvas.empty.addImport` | Add Import | Adicionar Importar |
@@ -474,11 +495,8 @@ learning (Q6). Keys under `canvas.*`; ICU plurals.
 | `canvas.runFromBlock` | Run from {block} | Executar a partir de {block} |
 | `canvas.blockRunActive` | {block} is already running. | {block} já está em execução. |
 | `canvas.pipelineRunActive` | A pipeline run is going on. Stop it or wait. | Há uma execução do pipeline em andamento. Pare-a ou espere. |
-| `canvas.saveAndRun.title` | Save and run? | Salvar e executar? |
-| `canvas.saveAndRun.body` | The canvas has unsaved changes. Runs use a saved version. | O canvas tem alterações não salvas. As execuções usam uma versão salva. |
-| `canvas.saveAndRun.saved` | Run the saved version | Executar a versão salva |
-| `canvas.saveAndRun.confirm` | Save and run | Salvar e executar |
-| `canvas.saveFirst` | Save the canvas first to open this block. | Salve o canvas primeiro para abrir este bloco. |
+| `canvas.autoSaved` | Saved as canvas v{n} before running. | Salvo como canvas v{n} antes de executar. |
+| `canvas.invalidDraft` | Fix {count} issues to run. | Corrija {count} problemas para executar. |
 | `canvas.stop.title` | Stop pipeline run {number}? | Parar a execução {number} do pipeline? |
 | `canvas.stop.body` | Finished blocks keep their outputs. Running blocks stop; a training can resume from its last epoch. | Blocos concluídos mantêm suas saídas. Blocos em execução param; um treino pode continuar da última época. |
 | `canvas.stop.keep` | Keep running | Continuar executando |
@@ -593,25 +611,16 @@ Small, merged at once; review fixes go in the next PR.
 
 ## 14. Open questions
 
-- **Q1** When the canvas has unsaved changes and you press Run, should it **save first and then run** (a dialog
-  "Save and run"), or run the last saved version without asking? Recommended: **ask, with "Save and run" as the
-  main button** — every run then points to a saved version you can find again.
-- **Q2** Should a project **open on its canvas**, with the old Overview page removed and its summary moved into the
-  canvas's side panel? Recommended: **yes** — the canvas is the map of the project and the Overview today repeats
-  wrong facts.
-- **Q3** Should Run be allowed **on a phone** (Run pipeline, Run block, Stop), while editing blocks stays on larger
-  screens? Recommended: **yes** — starting and watching runs is light work, as on the Predict page today.
-- **Q4** The **"Next" chips** (suggested follow-up blocks): show them only under the **selected** block, or under
-  every block with a free output? Recommended: **only the selected block** — the canvas stays calm and a
-  newcomer still sees them right after adding a block.
-- **Q5** Should the canvas group branches in **labelled frames** (e.g. "Experiment: YOLO"), as Dataiku "zones" do?
-  Recommended: **not now** — block titles name the branch; add frames if real canvases pass about 30 blocks.
-- **Q6** Block names in Portuguese: **translate** them (Importar, Qualidade, Treinar, Dividir…), as the item
-  blocks are today (Detectar), or keep the English catalogue names (Import, Quality, Train, Split…)?
-  Recommended: **translate**, with the type id in the tooltip — it matches today's editor, and pt users read
-  "Treinar" faster.
-- **Q7** How long should old **block runs** stay in the history? Recommended: **keep every run row** (small) and let
-  the files be removed; offer "Clear temporary files of older runs" per block, as activelabel deletes old runs by
-  age.
-- **Q8** A minimap? Recommended: **no, as in the editor** — Fit, the list view and the runs strip cover navigation;
-  revisit at about 30 blocks.
+**Answers (2026-12-26).** Working proposals, open to review, unless a decision is named.
+
+- **Q1** Run and Open **save a valid draft first**, with no dialog (the panel found the "Save and run" dialog a
+  wall); every run still points to a saved version.
+- **Q2** **Yes**: the project opens on its canvas; the Overview page is retired.
+- **Q3** **Yes**: Run pipeline, Run block and Stop on a phone; editing stays on larger screens.
+- **Q4** Next chips **only on the selected block**: one suggestion plus More….
+- **Q5** **No labelled frames** for now.
+- **Q6** **Translate** block names, with the type id in the tooltip (decision 28).
+- **Q7** **Keep every run row**; files can be removed; "Clear temporary files of older runs" per block.
+- **Q8** A **minimap from 12 blocks**, with level-of-detail nodes below 50 % zoom, in slice 3.
+
+No question specific to this screen stays open.
