@@ -1824,7 +1824,16 @@
     "loading": "Carregando o canvas…",
     "loadError": "Não foi possível carregar o canvas.",
     "retry": "Tentar de novo",
-    "loadingSlow": "Isso está demorando mais que o normal."
+    "loadingSlow": "Isso está demorando mais que o normal.",
+    "runRefusals": {
+      "block_run_active": "O bloco {block} já está rodando. Espere terminar ou pare antes.",
+      "block_run_finished": "Esta execução do bloco já terminou, então não há o que parar.",
+      "input_not_ready": "O bloco {block} não está pronto para rodar: uma entrada não está ligada, um bloco antes dele não tem resultado ou falta um parâmetro. Corrija e rode de novo.",
+      "pipeline_invalid": "O pipeline salvo tem problemas e não pode rodar. Corrija no canvas e salve de novo.",
+      "pipeline_run_active": "Uma execução do pipeline está em andamento. Espere terminar ou pare antes.",
+      "pipeline_run_finished": "Esta execução do pipeline já terminou, então não há o que parar.",
+      "pipeline_version_conflict": "O pipeline foi salvo de novo depois que você o abriu. Recarregue e rode de novo."
+    }
   },
   "blocks": {
     "fallback": {

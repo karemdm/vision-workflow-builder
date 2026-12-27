@@ -11,13 +11,14 @@ import pytest
 from sqlalchemy import Engine, select
 from sqlalchemy.orm import Session, sessionmaker
 from tests.vision_workflow_builder.conftest import FakeClock
+from tests.vision_workflow_builder.orchestration.test_live_events import RecordingSink
 from tests.vision_workflow_builder.orchestration.test_reconcile import activity_row, add_activity
 from tests.vision_workflow_builder.storage.test_project_tables import add_project
 from tests.vision_workflow_builder.storage.test_run_tables import block_run, insert, pipeline_run
 
 from vision_workflow_builder.activities.models import ActivityStatus
 from vision_workflow_builder.core.errors import INTERNAL_ERROR, AppError
-from vision_workflow_builder.orchestration.event_sink import TerminalEvent
+from vision_workflow_builder.orchestration.event_sink import ActivityUpdate, TerminalEvent
 from vision_workflow_builder.orchestration.orchestrator import (
     BLOCK_NOT_RUNNABLE,
     INPUT_NOT_READY,
@@ -117,6 +118,7 @@ class Env:
         cancelled: Activities the orchestrator asked the runner to cancel.
         workspace: Workspace folder.
         clock: Fake clock for row times.
+        events: Live events the orchestrator published.
     """
 
     orchestrator: Orchestrator
@@ -126,6 +128,7 @@ class Env:
     cancelled: list[str]
     workspace: Path
     clock: FakeClock
+    events: RecordingSink
 
 
 class FakeRunner:
@@ -188,13 +191,14 @@ def env(engine: Engine, tmp_path: Path, clock: FakeClock) -> Iterator[Env]:
     service = FakeService(tmp_path)
     cancelled: list[str] = []
     services = {"import_data": service, "predict": service}
-    orchestrator = Orchestrator(factory, writer, tmp_path, services, FakeRunner(cancelled).cancel)
+    events = RecordingSink()
+    orchestrator = Orchestrator(factory, writer, tmp_path, services, FakeRunner(cancelled).cancel, events)
     with factory() as session:
         add_project(session, clock)
         insert(session, pipeline_run(PROJECT, clock))
         session.commit()
     orchestrator.start()
-    yield Env(orchestrator, factory, writer, service, cancelled, tmp_path, clock)
+    yield Env(orchestrator, factory, writer, service, cancelled, tmp_path, clock, events)
     orchestrator.stop(10)
     writer.shutdown()
 
@@ -401,6 +405,24 @@ def test_stop_cancels_waiting_runs_and_asks_the_runner_for_the_others(env: Env) 
     finish(env, "A", ActivityStatus.CANCELLED)
     assert states(env)["A"] == "cancelled" and runs(env)["A"].error is None
     assert pipeline_state(env) == "cancelled"
+    with env.factory() as session:
+        stopped = session.get(PipelineRun, RUN)
+        assert stopped is not None and stopped.stop_requested_at is not None
+    assert env.orchestrator.cancel_pipeline_run(RUN).result(10) == []
+
+
+def test_activity_progress_publishes_a_running_block_run_update(env: Env) -> None:
+    """Progress of a live run's activity publishes ``running``; other activities publish nothing."""
+    add_runs(env, ("A", "queued", ()), activity_id="a-A")
+    assert env.orchestrator.notify_update(ActivityUpdate("a-A", {"progress": 0.5})).result(10) is True
+    assert env.orchestrator.notify_update(ActivityUpdate("other", {})).result(10) is False
+    ((event_type, data),) = env.events.events
+    assert (event_type, data["block_run_id"], data["state"], data["progress"]) == (
+        "block_run.updated",
+        "A",
+        "running",
+        0.5,
+    )
 
 
 def test_cancel_of_one_waiting_run_stops_its_downstream(env: Env) -> None:

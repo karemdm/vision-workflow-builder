@@ -3,14 +3,16 @@
 The orchestrator (``orchestration/orchestrator.py``) decides *when* a block run starts; a block service
 decides *how*: it turns a ``LaunchRequest`` into one activity of an existing kind (``data.import`` or
 ``workflow.run`` in slice 1, docs/design/13-slice1-contracts.md §4) and, once that activity is done, says
-what the run produced. These types are pure so block folders can implement ``BlockService`` without
+what the run produced. A service may also implement ``CheckedBlockService.check``, which the run endpoint
+calls before it accepts a run (B8b), so a refusal is answered at once instead of failing the run later.
+These types are pure so block folders can implement ``BlockService`` without
 importing ``orchestration/`` (``tests/rules/test_layers.py``).
 """
 
 from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Protocol
+from typing import Any, Protocol, runtime_checkable
 
 BLOCK_RUN_PARAM = "block_run_id"
 """Activity parameter that names the block run an activity was submitted for (13 §4, linking)."""
@@ -112,5 +114,24 @@ class BlockService(Protocol):
 
         Raises:
             AppError: When the result cannot be read; the run ends failed with that code.
+        """
+        ...
+
+
+@runtime_checkable
+class CheckedBlockService(Protocol):
+    """A block service that can refuse a run before it is accepted."""
+
+    def check(self, request: LaunchRequest, *, upstream_ready: bool) -> None:
+        """Refuse a run whose parameters or inputs cannot work.
+
+        Args:
+            request: The run as it would be launched; ``block_run_id`` is empty and ``run_input`` holds
+                only ``params``.
+            upstream_ready: Whether every upstream run is already done, so ``request.upstream`` is
+                complete; checks that need the upstream outputs are skipped otherwise.
+
+        Raises:
+            AppError: The refusal, answered by the run endpoint.
         """
         ...

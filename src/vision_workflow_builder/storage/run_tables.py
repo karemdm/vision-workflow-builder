@@ -53,6 +53,8 @@ class PipelineRun(CreatedAtMixin, Base):
     plan: Mapped[list[dict[str, Any]]] = mapped_column(JSON, nullable=False, default=list)
     state: Mapped[str] = mapped_column(String(16), nullable=False)
     finished_at: Mapped[datetime | None] = mapped_column(UtcDateTime(), nullable=True)
+    stop_requested_at: Mapped[datetime | None] = mapped_column(UtcDateTime(), nullable=True)
+    """Set by Stop in the write that cancels (13 §4, migration 0014); the run then ends ``cancelled``."""
 
 
 class BlockRun(CreatedAtMixin, Base):

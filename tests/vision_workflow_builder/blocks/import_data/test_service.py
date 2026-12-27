@@ -173,6 +173,21 @@ def test_launch_refusals_submit_nothing(
     assert runner.calls == []
 
 
+def test_check_refuses_a_run_without_a_source_before_it_is_accepted(folder: Path) -> None:
+    """No source is ``input_not_ready``; other refusals are the launch ones; nothing is ever submitted."""
+    runner = FakeRunner()
+    checked = service(runner)
+    checked.check(request({"params": {"source_path": str(folder)}}), upstream_ready=True)
+    for params, code in (
+        ({}, "input_not_ready"),
+        ({"source_path": str(folder), "job_size": 0}, "validation_error"),
+    ):
+        with pytest.raises(AppError) as raised:
+            checked.check(request({"params": params}), upstream_ready=True)
+        assert raised.value.code == code
+    assert runner.calls == []
+
+
 def test_launch_into_an_existing_task_names_it_in_the_activity(folder: Path) -> None:
     """The target reaches the activity params; an import into another task does not block."""
     other = SimpleNamespace(kind=DATA_IMPORT_KIND, params={TARGET_TASK_PARAM: "t2", BLOCK_RUN_PARAM: "b9"})

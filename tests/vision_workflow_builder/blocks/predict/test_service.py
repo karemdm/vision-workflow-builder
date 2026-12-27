@@ -236,6 +236,27 @@ def test_a_run_that_cannot_start_is_refused_with_its_code(
     assert refused.value.code == code
 
 
+def test_check_resolves_the_run_and_counts_items_only_when_upstream_is_ready(
+    session: Session, project: SimpleNamespace
+) -> None:
+    """A run fed by the plan skips the item count; a missing model is refused; nothing is submitted."""
+    runner = RecordingRunner()
+    service = PredictService(
+        cast(Any, lambda: nullcontext(session)), cast(Any, runner), project.blobs, Path("a")
+    )
+    model_id = add_model(session, project.project_id, "detection", ["person"])
+    service.check(request_for(project, session, {"model_id": model_id}), upstream_ready=True)
+    service.check(request_for(project, session, {"model_id": model_id}, upstream=False), upstream_ready=False)
+    with pytest.raises(AppError) as refused:
+        service.check(
+            request_for(project, session, {"model_id": model_id}, upstream=False), upstream_ready=True
+        )
+    assert refused.value.code == "input_not_ready"
+    with pytest.raises(AppError) as refused:
+        service.check(request_for(project, session, {}), upstream_ready=False)
+    assert refused.value.code == "predict_no_model" and runner.calls == []
+
+
 def test_more_items_than_the_cap_are_refused_with_the_count_and_the_limit(
     session: Session, project: SimpleNamespace, monkeypatch: pytest.MonkeyPatch
 ) -> None:
