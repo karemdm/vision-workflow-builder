@@ -1,10 +1,11 @@
 import { describe, expect, it } from "vitest";
+import { LAYER_GAP, ROW_GAP } from "../../src/graph/tidyLayout";
 import {
-  LAYER_GAP,
   NODE_WIDTH,
-  ROW_GAP,
   UNKNOWN_KIND,
+  blockBoxes,
   buildGraph,
+  freeSpot,
   layersOf,
   nodeHeight,
   savedPosition,
@@ -121,5 +122,18 @@ describe("buildGraph", () => {
   ])("tells %s about a newer version: %s", (ref, newer) => {
     const catalog = [...CATALOG, block({ type: "nms", version: 2 })];
     expect(buildGraph(workflowDocument([node("a", ref)]), catalog).nodes[0]?.newerVersion).toBe(newer);
+  });
+});
+
+describe("blockBoxes and freeSpot", () => {
+  it("gives each node its drawn box", () => {
+    const placed = workflowDocument([node("a", "nms@1", { ui: { position: { x: 16, y: 8 } } })]);
+    expect(blockBoxes(placed, CATALOG).get("a")).toEqual({ x: 16, y: 8, width: NODE_WIDTH, height: 128 });
+  });
+
+  it("places a new block one grid step clear of the others, sized by its ports", () => {
+    // NMS at (0, 0) is 240 × 128 units; a new one asked for on top of it goes below, 24 units clear.
+    const single = workflowDocument([node("a", "nms@1", { ui: { position: { x: 0, y: 0 } } })]);
+    expect(freeSpot(single, CATALOG, { x: 2, y: 1 }, block())).toEqual({ x: 0, y: 168 });
   });
 });

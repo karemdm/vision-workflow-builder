@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
 import { useSearchParams } from "react-router";
-import { URL_WRITE_DELAY, parseView, viewOf, withView, type Transform, type ViewState } from "./viewport";
+import { URL_WRITE_DELAY, parseView, viewOf, withView, type Transform, type ViewState } from "../graph/viewport";
 
 /** What {@link useViewInUrl} gives the canvas. */
 export interface ViewInUrl {

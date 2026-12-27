@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { clampZoom, containsRect, parseVersion, parseView, viewOf, withView, withoutView, zoomPercent } from "../../src/workflow/viewport";
+import { clampZoom, containsRect, parseVersion, parseView, viewOf, withView, withoutView, zoomPercent } from "../../src/graph/viewport";
 
 describe("clampZoom", () => {
   it.each([

@@ -1,6 +1,8 @@
+import { ADD_OFFSET, boundingBox, nearestFree } from "../graph/placement";
+import { corner, tidyPositions } from "../graph/tidyLayout";
+import type { Point } from "../graph/types";
 import { indexByRef } from "./blockCatalog";
-import { NODE_WIDTH, savedPosition, topologicalOrder } from "./graphModel";
-import { ADD_OFFSET, blockBoxes, boundingBox, freeSpot, nearestFree, type Point } from "./placement";
+import { NODE_WIDTH, blockBoxes, buildGraph, freeSpot, nodeHeight, savedPosition, topologicalOrder } from "./graphModel";
 import type { BlockType, DocumentEdge, DocumentNode, Endpoint, WorkflowDocument } from "./workflowApi";
 
 /**
@@ -318,4 +320,34 @@ function candidatePairs(document: WorkflowDocument, blocks: ReadonlyMap<string, 
       return check.ok && check.replaces === undefined ? [pair] : [];
     }),
   );
+}
+
+/**
+ * Tidy up (screen spec §4.6) a workflow: the layered layout of `graph/tidyLayout` applied to a selection or to
+ * everything.
+ * @param document - The document.
+ * @param catalog - The block catalog (node heights depend on their ports).
+ * @param only - The nodes to lay out; all of them when empty or absent. A selection keeps its top-left corner.
+ * @returns The new document; the same one when nothing moved.
+ */
+export function tidyLayout(document: WorkflowDocument, catalog: readonly BlockType[], only?: ReadonlySet<string>): WorkflowDocument {
+  const everything = only === undefined || only.size === 0;
+  const views = buildGraph(document, catalog).nodes.filter((view) => everything || only.has(view.id));
+  if (views.length === 0) {
+    return document;
+  }
+  const origin = everything ? { x: 0, y: 0 } : corner(views.map((view) => savedPosition(document.nodes.find((node) => node.id === view.id)?.ui ?? {}) ?? view));
+  const boxes = views.map((view) => ({ id: view.id, width: NODE_WIDTH, height: nodeHeight(view) }));
+  const links = document.edges.map((edge) => ({ source: edge.source.node, target: edge.target.node }));
+  return moveNodes(document, tidyPositions(boxes, links, origin));
+}
+
+/**
+ * Tells whether a document has a node without a saved position; such a document (a template, or one made outside
+ * the editor) is tidied once when it opens.
+ * @param document - The document.
+ * @returns True when a node has no position.
+ */
+export function needsLayout(document: WorkflowDocument): boolean {
+  return document.nodes.some((node) => savedPosition(node.ui) === undefined);
 }

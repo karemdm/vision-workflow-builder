@@ -9,7 +9,7 @@ import { focusWorkArea, type DraftControls } from "./EditorDraft";
 import { K } from "./nodeText";
 import type { GraphEditor } from "./useGraphEditor";
 import { useSaveWorkflow } from "./useWorkflow";
-import { PARAMS } from "./viewport";
+import { PARAMS } from "../graph/viewport";
 import { validateWorkflow, type SavedVersion } from "./workflowApi";
 
 /**

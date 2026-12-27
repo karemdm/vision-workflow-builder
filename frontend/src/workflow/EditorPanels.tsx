@@ -8,7 +8,7 @@ import { pageHref } from "../navigation/pages";
 import { BlockPalette, type BlockPaletteProps } from "./BlockPalette";
 import { QuickAdd } from "./QuickAdd";
 import { K } from "./nodeText";
-import { PARAMS, withoutView } from "./viewport";
+import { PARAMS, withoutView } from "../graph/viewport";
 
 /**
  * The parts of the editor around the canvas (split from WorkflowEditor): the read-only banners, the palette beside

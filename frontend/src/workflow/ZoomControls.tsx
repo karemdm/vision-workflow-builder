@@ -6,7 +6,7 @@ import { IconButton } from "../common/ui/IconButton";
 import { Tooltip, type TooltipPlacement } from "../common/ui/Tooltip";
 import { COMPACT_ZOOM } from "./BlockNode";
 import { K } from "./nodeText";
-import { MAX_ZOOM, MIN_ZOOM, zoomPercent } from "./viewport";
+import { MAX_ZOOM, MIN_ZOOM, zoomPercent } from "../graph/viewport";
 
 /** Fit options of the editor: a 32 px margin around the workflow, and never larger than 100 %. */
 export const FIT_OPTIONS = { padding: "32px", maxZoom: 1 } as const;

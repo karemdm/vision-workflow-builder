@@ -16,7 +16,7 @@ import { EditorToolbar, type ToolbarEditing, type ToolbarSave } from "./EditorTo
 import { GraphListView } from "./GraphListView";
 import { EditorInspector, useInspectorPanel } from "./inspector/EditorInspector";
 import { GATE_PORT, blocksAtLimit, indexByRef } from "./blockCatalog";
-import type { Point } from "./placement";
+import type { Point } from "../graph/types";
 import { NODE_WIDTH, nodeHeight } from "./graphModel";
 import { K, titlesOf } from "./nodeText";
 import { PortActionsContext, type PortActions } from "./NodePort";
@@ -26,7 +26,7 @@ import { ShortcutsDialog } from "./ShortcutsDialog";
 import { actionText, type AddResult, type GraphEditor } from "./useGraphEditor";
 import { useSaveVersion, type SaveVersion } from "./useSaveVersion";
 import { PHONE_QUERY, TABLET_QUERY, useMediaQuery } from "./useMediaQuery";
-import { PARAMS, revealRect } from "./viewport";
+import { PARAMS, revealRect } from "../graph/viewport";
 import type { BlockType, WorkflowVersion, WorkflowVersionSummary } from "./workflowApi";
 import { WorkflowCanvas } from "./WorkflowCanvas";
 

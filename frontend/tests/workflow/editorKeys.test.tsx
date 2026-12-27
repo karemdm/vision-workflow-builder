@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import type { KeyboardEvent } from "react";
 import { describe, expect, it, vi } from "vitest";
-import { PAN_STEP } from "../../src/workflow/viewport";
+import { PAN_STEP } from "../../src/graph/viewport";
 import {
   PORT_ATTRIBUTE,
   REGION_ATTRIBUTE,

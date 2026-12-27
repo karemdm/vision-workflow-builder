@@ -4,7 +4,7 @@ import { Button } from "../../common/ui/Button";
 import { paramText } from "../GraphListView";
 import { savedPosition, type NodeView } from "../graphModel";
 import { K, linkText, titlesOf } from "../nodeText";
-import { tidyLayout } from "../tidyLayout";
+import { tidyLayout } from "../graphEdit";
 import { NO_SELECTION, type GraphEditor } from "../useGraphEditor";
 import type { BlockType, WorkflowVersion } from "../workflowApi";
 

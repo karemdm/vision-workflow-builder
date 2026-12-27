@@ -1,11 +1,8 @@
+import { nearestFree, type Box } from "../graph/placement";
+import { LAYER_GAP, ROW_GAP } from "../graph/tidyLayout";
+import type { Point } from "../graph/types";
 import { latestVersions, indexByRef } from "./blockCatalog";
 import type { BlockType, DocumentEdge, DocumentNode, WorkflowDocument } from "./workflowApi";
-
-/** Gap between layers (columns) of the automatic layout (screen spec §4.6). */
-export const LAYER_GAP = 80;
-
-/** Gap between two nodes of one layer. */
-export const ROW_GAP = 24;
 
 /** Node width in canvas units; the same value as the `--node-w` token. */
 export const NODE_WIDTH = 240;
@@ -138,7 +135,7 @@ export function layersOf(nodes: readonly DocumentNode[], edges: readonly Documen
  * @param ui - The node's `ui` object.
  * @returns The position, or undefined when the node has none.
  */
-export function savedPosition(ui: Record<string, unknown>): { x: number; y: number } | undefined {
+export function savedPosition(ui: Record<string, unknown>): Point | undefined {
   const holder = typeof ui.position === "object" && ui.position !== null ? (ui.position as Record<string, unknown>) : ui;
   const { x, y } = holder;
   return typeof x === "number" && typeof y === "number" && Number.isFinite(x) && Number.isFinite(y) ? { x, y } : undefined;
@@ -235,4 +232,28 @@ export function buildGraph(document: WorkflowDocument, catalog: readonly BlockTy
     return aSource - bSource || aTarget - bTarget;
   });
   return { nodes, edges: sorted };
+}
+
+/**
+ * The boxes of the blocks of a document.
+ * @param document - The document.
+ * @param catalog - The block catalog (the height of a block depends on its ports).
+ * @returns The box of each node, by node id.
+ */
+export function blockBoxes(document: WorkflowDocument, catalog: readonly BlockType[]): Map<string, Box> {
+  return new Map(buildGraph(document, catalog).nodes.map((view) => [view.id, { x: view.x, y: view.y, width: NODE_WIDTH, height: nodeHeight(view) }]));
+}
+
+/**
+ * Finds a free spot for a new block near a point (screen spec §4.1): the nearest one that keeps one grid step (24
+ * units) between its box and every other block, so blocks never sit flush against each other.
+ * @param document - The document.
+ * @param catalog - The block catalog (the height of a block depends on its ports).
+ * @param point - The wished spot.
+ * @param block - The block to place.
+ * @returns The spot, snapped to the grid.
+ */
+export function freeSpot(document: WorkflowDocument, catalog: readonly BlockType[], point: Point, block: BlockType): Point {
+  const height = nodeHeight({ inputs: block.inputs, outputs: block.outputs, classSet: block.class_slot ? [] : null });
+  return nearestFree([...blockBoxes(document, catalog).values()], point, { width: NODE_WIDTH, height });
 }

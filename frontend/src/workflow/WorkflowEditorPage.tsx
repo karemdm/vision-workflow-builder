@@ -13,7 +13,7 @@ import { PageHeader } from "../pages/PageHeader";
 import { EditorSkeleton } from "./EditorSkeleton";
 import { K } from "./nodeText";
 import { useBlockCatalog, useWorkflowVersion, useWorkflowVersions } from "./useWorkflow";
-import { PARAMS, parseVersion } from "./viewport";
+import { PARAMS, parseVersion } from "../graph/viewport";
 import { WorkflowEditor } from "./WorkflowEditor";
 
 /** Code of the answer when a project has no such workflow version. */

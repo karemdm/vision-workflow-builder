@@ -2,7 +2,7 @@ import { act, screen } from "@testing-library/react";
 import { useEffect, useRef, type ReactNode } from "react";
 import { useBlocker } from "react-router";
 import { describe, expect, it, vi } from "vitest";
-import { URL_WRITE_DELAY, type Transform } from "../../src/workflow/viewport";
+import { URL_WRITE_DELAY, type Transform } from "../../src/graph/viewport";
 import { useViewInUrl } from "../../src/workflow/useViewInUrl";
 import { renderInRouter } from "../helpers/render";
 
