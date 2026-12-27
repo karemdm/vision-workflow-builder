@@ -1,5 +1,7 @@
 """Tests for vision_workflow_builder.projects.catalog."""
 
+from collections.abc import Callable
+
 import pytest
 from sqlalchemy.orm import Session
 from tests.vision_workflow_builder.conftest import FakeClock
@@ -115,3 +117,35 @@ def test_each_class_write_bumps_the_store_revision_once(session: Session, clock:
     assert session.get(Project, project).store_revision == 2  # type: ignore[union-attr]
     catalog.list_classes(session, project)
     assert session.get(Project, project).store_revision == 2  # type: ignore[union-attr]
+
+
+@pytest.mark.parametrize(
+    ("change", "bumps"),
+    [
+        (lambda a, b: [ClassSpec("a", "red", a), ClassSpec("b", None, b)], 0),  # identical
+        (lambda a, b: [ClassSpec("a2", "red", a), ClassSpec("b", None, b)], 1),  # rename
+        (lambda a, b: [ClassSpec("a", "blue", a), ClassSpec("b", None, b)], 1),  # recolour
+        (lambda a, b: [ClassSpec("b", None, b), ClassSpec("a", "red", a)], 1),  # reorder
+        (lambda a, b: [ClassSpec("a", "red", a)], 1),  # archive one
+        (lambda a, b: [ClassSpec("a", "red", a), ClassSpec("b", None, b), ClassSpec("c")], 1),  # add
+    ],
+)
+def test_store_revision_bumps_only_on_a_real_catalogue_change(
+    session: Session, clock: FakeClock, change: Callable[[str, str], list[ClassSpec]], bumps: int
+) -> None:
+    """Saving the catalogue again bumps nothing unless a class, name, colour, order or the set changed."""
+    catalog, project = setup(session, clock)
+    first, second = catalog.update_classes(session, project, [ClassSpec("a", "red"), ClassSpec("b")])
+    catalog.update_classes(session, project, change(first.id, second.id))
+    session.expire_all()
+    assert session.get(Project, project).store_revision == 1 + bumps  # type: ignore[union-attr]
+
+
+def test_restoring_an_archived_class_is_a_change(session: Session, clock: FakeClock) -> None:
+    """Archiving a class and then restoring it by id each count as a change."""
+    catalog, project = setup(session, clock)
+    (kept,) = catalog.update_classes(session, project, [ClassSpec("a")])
+    catalog.update_classes(session, project, [])
+    catalog.update_classes(session, project, [ClassSpec("a", None, kept.id)])
+    session.expire_all()
+    assert session.get(Project, project).store_revision == 3  # type: ignore[union-attr]

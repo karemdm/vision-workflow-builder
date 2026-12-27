@@ -18,6 +18,24 @@ from vision_workflow_builder.storage.project_tables import ProjectClass
 PLACEHOLDER_PREFIX = "~"
 
 
+def active_catalog(session: Session, project_id: str) -> list[tuple[str, str, str | None, int]]:
+    """Read what makes up the active catalog of a project: id, name, colour and position of each class.
+
+    Args:
+        session: Database session (pending changes are flushed first).
+        project_id: Project identifier.
+
+    Returns:
+        One tuple per active class in catalog order.
+    """
+    rows = session.execute(
+        select(ProjectClass.id, ProjectClass.name, ProjectClass.color, ProjectClass.position)
+        .where(ProjectClass.project_id == project_id, ProjectClass.archived_at.is_(None))
+        .order_by(ProjectClass.position, ProjectClass.id)
+    )
+    return [(row.id, row.name, row.color, row.position) for row in rows]
+
+
 def to_view(row: ProjectClass) -> ClassView:
     """Build the view of a catalog row.
 
@@ -116,7 +134,8 @@ class ClassCatalog:
 
         Entries with an id keep that id (rename, recolor, reorder, or restore if archived); entries
         without an id become new classes; active classes missing from ``specs`` are archived, never
-        deleted, so labels that reference them stay valid.
+        deleted, so labels that reference them stay valid. The store revision grows only when the active
+        catalog really changes (a save that sends the same classes bumps nothing).
 
         Args:
             session: Write session.
@@ -141,14 +160,16 @@ class ClassCatalog:
                 raise ProjectError(
                     ProjectErrorCode.CLASS_NOT_FOUND, f"class {spec.id} does not exist", {"class_id": spec.id}
                 )
+        before = active_catalog(session, project_id)
         now = self._clock()
         self._free_names(session, existing, wanted, now)
         result = [
             self._apply(session, project_id, existing, spec, position, now)
             for position, spec in enumerate(wanted)
         ]
-        bump_store_revision(session, project_id)
         session.flush()
+        if active_catalog(session, project_id) != before:
+            bump_store_revision(session, project_id)
         return [to_view(row) for row in result]
 
     @staticmethod
