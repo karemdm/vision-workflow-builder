@@ -10,7 +10,11 @@ import json
 from pathlib import Path
 from typing import Any
 
+from fastapi import FastAPI
 from fastapi.testclient import TestClient
+from tests.vision_workflow_builder.web.api.conftest import seed_project, seed_task
+
+from vision_workflow_builder.projects.service import ProjectService
 
 BASE = "/api/v1/projects"
 GOLDEN = Path(__file__).parents[3] / "fixtures" / "pipeline_document.json"
@@ -105,3 +109,26 @@ def test_validate_reports_the_issues_of_a_draft(client: TestClient) -> None:
     assert checked.status_code == 200
     assert checked.json()["valid"] is False
     assert [issue["code"] for issue in checked.json()["issues"]] == ["port_kind_mismatch"]
+
+
+def test_convert_saves_canvas_v1_once(app: FastAPI, client: TestClient) -> None:
+    """A task gives canvas v1 once with an up-to-date Import block; a second call converts nothing."""
+    project_id = seed_project(app, "Old")
+    seed_task(app, project_id)
+    url = f"{BASE}/{project_id}/pipeline/convert"
+    first = client.post(url)
+    assert first.status_code == 200 and first.json() == {"converted": True, "version_number": 1}
+    assert client.post(url).json() == {"converted": False, "version_number": 1}
+    latest = client.get(f"{BASE}/{project_id}/pipeline/versions/latest").json()
+    assert [node["id"] for node in latest["document"]["nodes"]] == ["import_1"]
+    state = client.get(f"{BASE}/{project_id}/pipeline/state").json()
+    assert state["blocks"]["import_1"]["state"] == "up_to_date"
+
+
+def test_convert_refusals_use_the_error_envelope(app: FastAPI, client: TestClient) -> None:
+    """A missing project is a 404 and an archived one a 409, both with today's envelope."""
+    assert client.post(f"{BASE}/nope/pipeline/convert").json()["code"] == "project_not_found"
+    project_id = seed_project(app, "Shelved")
+    app.state.runtime.writer.submit(lambda session: ProjectService().archive(session, project_id)).result()
+    refused = client.post(f"{BASE}/{project_id}/pipeline/convert")
+    assert refused.status_code == 409 and refused.json()["code"] == "project_archived"

@@ -371,6 +371,35 @@ Annotate).
 - Models pinned by the latest item graph get `project_models` links.
 - Saved as canvas v1 with note "Created from the project's data".
 
+Gaps closed by B11 (2026-12-27, working decisions, open to review). `orchestration/conversion.py` does all of
+the above in one write transaction:
+
+- **Response.** `{"converted": true, "version_number": 1}` when this call saved canvas v1; `{"converted":
+  false, "version_number": <latest>}` when a canvas version already exists (whoever saved it), and
+  `{"converted": false, "version_number": null}` for a project without tasks. Refusals use the envelope: 404
+  `project_not_found`, 409 `project_archived` (an archived project is never converted). No new error code.
+- **Model links** are made whether or not a canvas is made: the models pinned by the latest item graph and by
+  every item graph version a past prediction ran (its `workflow_version`), when the model row still exists.
+- **Predict block** exists when the project has tasks and an item graph or a past prediction. Its `model_id`
+  is the first model the latest item graph pins (document order), else null; with no item graph at all its
+  graph is `{"mode": "implicit"}`.
+- **Node ids and params.** `import_1` at (0, 0) and `predict_1` at (320, 0), edge `e1` on `items`. Every
+  param is written (`ImportParams(adopted=True)` and `PredictParams` dumped with their defaults), so the
+  fingerprint does not depend on later default changes.
+- **Adopted Import run.** One row, `outputs.task_ids` = every task oldest first, `created_at` and
+  `started_at` = the oldest task's `created_at`, `finished_at` = the newest's. Fingerprint v1 as §5.3, built with `pipeline/staleness.py` (B8a):
+  `parts = {type: "import_data", version: 1, params_hash: hash_json(params), inputs: {}, extra: {source:
+  null, target: params.target, sampling: params.sampling}}`, `fingerprint = hash_json(parts)`.
+- **Adopted Predict runs.** Only `done` `workflow.run` activities of the project are adopted (failed,
+  cancelled and interrupted ones have no results), skipping any whose params carry `block_run_id` or that a
+  block run already holds. Each run: `activity_id` set, `params_hash` of the Predict node, `created_at` and
+  `started_at` = the activity's `created_at`, `finished_at` = its `updated_at`, `outputs = {activity_id,
+  summary}` with `summary` = `item_count`, `scope`, `graph {mode: "version", number, hash}` and the worker
+  counts, as far as the activity stored them. One `block_run_inputs` row links it to the adopted Import run
+  on `items` with `upstream_fingerprint` null. A run whose results folder is gone is written
+  `output_removed` with no artifact row; otherwise one `output`/`activity` artifact on the folder and its
+  size cached.
+
 ## 7. API contract (slice 1)
 
 All paths are under `/api/v1`. Errors use today's envelope `{"error": {"code", "message", "params"}}`;
@@ -386,7 +415,7 @@ every new code gets a row in the status table of `core/errors.py`.
 | GET `/projects/{pid}/pipeline/versions/latest` | — | version | 404 `pipeline_version_not_found` | B3 |
 | GET `/projects/{pid}/pipeline/versions/{number}` | — | version | 404 `pipeline_version_not_found` | B3 |
 | POST `/projects/{pid}/pipeline/validate` | `{document}` | `{valid, issues}` (drafts may be invalid) | — | B3 |
-| POST `/projects/{pid}/pipeline/convert` | — | `{converted, version_number}` | — | B11 |
+| POST `/projects/{pid}/pipeline/convert` | — | `{converted, version_number}` | 404 `project_not_found`, 409 `project_archived` | B11 |
 | GET `/projects/{pid}/pipeline/state` | — | `{version_number, store_revision, blocks: {<bid>: {state, stale_reasons, progress, eta_seconds, last_run, active_run_id, key_count}}, active_pipeline_run}` (shapes below the table) | 404 `project_not_found` | B8a |
 | POST `/projects/{pid}/pipeline/runs` | `{version_number, scope, root_block_id?, block_ids?, skip_block_ids?, dry_run}` | `dry_run`: 200 plan `{blocks: [{block_id, will_run, reasons, flags: {gpu, human, weights, licence}}]}`; else 202 pipeline run | 409 `pipeline_version_conflict` (not the latest), 422 `pipeline_invalid`, 409 `input_not_ready` `{block_id}`, 409 `block_run_active`, 409 `pipeline_run_active`, 422 `predict_no_model`, 422 `predict_no_class_match`, 422 `predict_too_many_items`, 422 `prediction_no_output` | B8b |
 | GET `/projects/{pid}/pipeline/runs` and `/runs/{run_id}` | `cursor`, `limit` | page of pipeline runs, newest first / run with `block_runs` (run rows, oldest first) | 404 `pipeline_run_not_found` | B8a |

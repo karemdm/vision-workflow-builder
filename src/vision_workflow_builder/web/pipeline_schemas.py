@@ -46,3 +46,16 @@ class PipelineValidateResponse(StrictModel):
 
     valid: bool
     issues: list[PipelineIssueResponse]
+
+
+class ConvertResponse(StrictModel):
+    """Result of converting a project made before the canvas (docs/design/13-slice1-contracts.md §6).
+
+    Attributes:
+        converted: Whether this call saved canvas v1.
+        version_number: The latest canvas version after the call; ``None`` when the project has none
+            (a project without tasks gets no canvas).
+    """
+
+    converted: bool
+    version_number: int | None
