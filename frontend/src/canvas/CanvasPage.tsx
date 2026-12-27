@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { useSearchParams } from "react-router";
 import { CircleAlert } from "lucide-react";
@@ -10,7 +10,7 @@ import { useProjectId } from "../navigation/useProjectId";
 import { PageHeader } from "../pages/PageHeader";
 import { usePipelineBlocks, usePipelineVersion } from "../pipeline/usePipeline";
 import { usePipelineEvents } from "../pipeline/usePipelineEvents";
-import { buildCanvasGraph } from "./canvasGraph";
+import { EMPTY_DOCUMENT } from "./canvasEdit";
 import { CanvasShell } from "./CanvasShell";
 
 /** Code of the answer when a project has no saved canvas yet. */
@@ -63,7 +63,7 @@ function Loading(): ReactNode {
 }
 
 /**
- * The state of the canvas region: loading, failed, or the shell with the saved canvas (or the empty guidance).
+ * The state of the canvas region: loading, failed, or the shell with the saved canvas (or an empty one).
  * @param props - The project and the view switch.
  * @returns The region content.
  */
@@ -72,9 +72,6 @@ function CanvasRegion({ projectId }: { projectId: string }): ReactNode {
   const [listRequested, onToggleList] = useListParam();
   const version = usePipelineVersion(projectId, null);
   const catalogue = usePipelineBlocks();
-  const document = version.data?.document;
-  const blocks = catalogue.data;
-  const graph = useMemo(() => (document === undefined || blocks === undefined || document.nodes.length === 0 ? null : buildCanvasGraph(document, blocks)), [document, blocks]);
   const noCanvas = version.error instanceof ApiError && version.error.code === NO_CANVAS;
   if (catalogue.isPending || (version.isPending && !noCanvas)) {
     return <Loading />;
@@ -83,12 +80,13 @@ function CanvasRegion({ projectId }: { projectId: string }): ReactNode {
     const retry = (): void => void (catalogue.isError ? catalogue.refetch() : version.refetch());
     return <EmptyState icon={CircleAlert} message={t("canvas.loadError")} action={<Button onClick={retry}>{t("canvas.retry")}</Button>} />;
   }
-  return <CanvasShell projectId={projectId} graph={graph} blocks={catalogue.data} listRequested={listRequested} onToggleList={onToggleList} />;
+  const opened = noCanvas || version.data === undefined ? { document: EMPTY_DOCUMENT, base: null } : { document: version.data.document, base: version.data.number };
+  return <CanvasShell key={opened.base ?? "new"} projectId={projectId} document={opened.document} base={opened.base} blocks={catalogue.data} listRequested={listRequested} onToggleList={onToggleList} />;
 }
 
 /**
- * The project canvas page (route `/p/:pid/canvas`, screen spec docs/design/screens/project-canvas.md), read-only: the
- * latest saved canvas with the registered blocks beside it and the state of every block, or the empty guidance.
+ * The project canvas page (route `/p/:pid/canvas`, screen spec docs/design/screens/project-canvas.md): the latest
+ * saved canvas to edit, with the registered blocks beside it and the state of every block, or the empty guidance.
  * @returns The screen.
  */
 export function CanvasPage(): ReactNode {

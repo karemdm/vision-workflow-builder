@@ -1,0 +1,1 @@
+The project canvas can be edited: add blocks from the palette, quick add or the Next chip, link and remove them with Undo, tidy up, and see graph issues and run warnings in a validation strip; edits are kept as an unsaved draft until saving arrives.

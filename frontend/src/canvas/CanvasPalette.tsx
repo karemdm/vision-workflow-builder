@@ -1,8 +1,10 @@
-import { createElement, useId, useState, type ReactNode, type RefObject } from "react";
+import { createElement, useId, useState, type DragEvent, type ReactNode, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import { Search } from "lucide-react";
+import { BLOCK_DRAG_TYPE } from "../graph/react/GraphCanvas";
 import type { PipelineBlockType } from "../pipeline/pipelineApi";
+import { blockRef } from "./canvasEdit";
 import { CATEGORIES, blockHelp, blockIcon, blockName, isCategory, portName, type Category } from "./canvasText";
 
 /** Props of {@link CanvasPalette}. */
@@ -11,6 +13,10 @@ export interface CanvasPaletteProps {
   blocks: readonly PipelineBlockType[];
   /** Receives the search field, so a button can move the focus into it. */
   searchRef?: RefObject<HTMLInputElement | null>;
+  /** Adds a block; absent while the canvas cannot be edited, and the rows only inform. */
+  onAdd?: (block: PipelineBlockType) => void;
+  /** Title of the only selected block, which a new block is added after. */
+  after?: string;
 }
 
 /** A palette category with its blocks. */
@@ -46,29 +52,47 @@ export function groupBlocks(blocks: readonly PipelineBlockType[], query: string,
 }
 
 /**
- * One palette row: icon, name and the one-line purpose. The rows only inform until the canvas can edit (F8b).
- * @param props - The block.
+ * One palette row: icon, name and the one-line purpose. On an editable canvas it is a button that adds the block (at
+ * the view centre, or after the only selected block) and can be dragged onto the canvas; else it only informs.
+ * @param props - The block and the add action, if any.
  * @returns The row.
  */
-function PaletteRow({ block }: { block: PipelineBlockType }): ReactNode {
+function PaletteRow({ block, onAdd }: { block: PipelineBlockType; onAdd?: (block: PipelineBlockType) => void }): ReactNode {
   const { t } = useTranslation();
-  return (
-    <li className="canvas-palette__row">
+  const id = useId();
+  const content = (
+    <>
       {createElement(blockIcon(block), { "aria-hidden": true, className: "canvas-palette__icon" })}
       <span className="canvas-palette__text">
-        <span className="canvas-palette__name">{blockName(block, t)}</span>
-        <span className="canvas-palette__help">{blockHelp(block, t)}</span>
+        <span id={`${id}-name`} className="canvas-palette__name">{blockName(block, t)}</span>
+        <span id={`${id}-help`} className="canvas-palette__help">
+          {blockHelp(block, t)}
+        </span>
       </span>
+    </>
+  );
+  if (onAdd === undefined) {
+    return <li className="canvas-palette__row">{content}</li>;
+  }
+  const drag = (event: DragEvent<HTMLButtonElement>): void => {
+    event.dataTransfer.setData(BLOCK_DRAG_TYPE, blockRef(block));
+    event.dataTransfer.effectAllowed = "copy";
+  };
+  return (
+    <li>
+      <button type="button" className="canvas-palette__row canvas-palette__row--add" aria-labelledby={`${id}-name`} aria-describedby={`${id}-help`} draggable onDragStart={drag} onClick={() => onAdd(block)}>
+        {content}
+      </button>
     </li>
   );
 }
 
 /**
- * The block palette (screen spec §4.1): a search and the registered blocks grouped by category.
- * @param props - The registered blocks and the search field ref.
+ * The block palette (screen spec §4.1): a search and the registered blocks grouped by category, each a way to add it.
+ * @param props - The registered blocks, the search field ref, the add action and the block added after.
  * @returns The palette navigation region.
  */
-export function CanvasPalette({ blocks, searchRef }: CanvasPaletteProps): ReactNode {
+export function CanvasPalette({ blocks, searchRef, onAdd, after }: CanvasPaletteProps): ReactNode {
   const { t } = useTranslation();
   const [query, setQuery] = useState("");
   const id = useId();
@@ -90,6 +114,7 @@ export function CanvasPalette({ blocks, searchRef }: CanvasPaletteProps): ReactN
           onChange={(event) => setQuery(event.target.value)}
         />
       </div>
+      {onAdd !== undefined && after !== undefined && <p className="canvas-palette__after">{t("graph.palette.addAfter", { block: after })}</p>}
       {groups.length === 0 ? (
         <p className="canvas-palette__empty" role="status">
           {t("canvas.palette.noResults", { query: query.trim() })}
@@ -102,7 +127,7 @@ export function CanvasPalette({ blocks, searchRef }: CanvasPaletteProps): ReactN
             </h3>
             <ul className="canvas-palette__list">
               {group.blocks.map((block) => (
-                <PaletteRow key={`${block.type}@${block.version}`} block={block} />
+                <PaletteRow key={blockRef(block)} block={block} onAdd={onAdd} />
               ))}
             </ul>
           </section>

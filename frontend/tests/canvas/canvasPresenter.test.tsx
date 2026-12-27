@@ -43,6 +43,13 @@ describe("canvasPresenter", () => {
     expect(presenter.port.optional(predictNode, items)).toBe(false);
     expect(presenter.port.family(items)).toBe("pixels");
   });
+
+  it("gives a badge only to a node with strip entries", () => {
+    const counted = canvasPresenter(GRAPH, t, new Map([["predict_1", 1]]));
+    expect(counted.badge?.(importNode)).toBeNull();
+    renderWithProviders(<>{counted.badge?.(predictNode)}</>);
+    expect(screen.getByText("1 issue")).toBeInTheDocument();
+  });
 });
 
 describe("NodeState", () => {
