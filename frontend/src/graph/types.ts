@@ -76,3 +76,18 @@ export interface GraphAdapter<TDoc> {
   /** Adds a node of a block type near a point (moved to a free spot); an unknown type changes nothing. */
   newNode(type: string, position: Point, doc: TDoc): TDoc;
 }
+
+/** Side of a port on its node. */
+export type PortSide = "input" | "output";
+
+/** Family of a port kind, which gives its glyph a shape and a colour (screen spec §5). */
+export type PortFamily = "pixels" | "regions" | "labels" | "values" | "report" | "unknown";
+
+/** The selected nodes and connections of a graph editor. */
+export interface Selection {
+  nodes: ReadonlySet<string>;
+  edges: ReadonlySet<string>;
+}
+
+/** Nothing selected. */
+export const NO_SELECTION: Selection = { nodes: new Set(), edges: new Set() };

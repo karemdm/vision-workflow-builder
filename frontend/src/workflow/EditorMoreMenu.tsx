@@ -2,7 +2,7 @@ import { createElement, useId, useRef, useState, type FocusEvent, type KeyboardE
 import { useTranslation } from "react-i18next";
 import { Ellipsis, type LucideIcon } from "lucide-react";
 import { IconButton } from "../common/ui/IconButton";
-import { TOOLBAR_ITEM_ATTRIBUTE } from "./editorKeys";
+import { TOOLBAR_ITEM_ATTRIBUTE } from "../graph/react/editorKeys";
 import { K } from "./nodeText";
 
 /** One action of the menu. */

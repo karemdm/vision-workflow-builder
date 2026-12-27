@@ -8,18 +8,17 @@ import { Button } from "../common/ui/Button";
 import { useProjectId } from "../navigation/useProjectId";
 import { projectKeys, useProject } from "../projects/useProjects";
 import { BlockPalette, type BlockPaletteProps } from "./BlockPalette";
-import { ConnectDialog, type ConnectTarget } from "./ConnectDialog";
+import type { ConnectTarget } from "../graph/react/ConnectDialog";
 import { EditorDraft, focusWorkArea, useDraftedEditor } from "./EditorDraft";
-import { REGION_ATTRIBUTE, cycleRegion, editorShortcut, focusBlock } from "./editorKeys";
+import { REGION_ATTRIBUTE, cycleRegion, editorShortcut, focusBlock } from "../graph/react/editorKeys";
 import { EditorBanners, PaletteDialogs, PalettePanel, versionQuery } from "./EditorPanels";
 import { EditorToolbar, type ToolbarEditing, type ToolbarSave } from "./EditorToolbar";
-import { GraphListView } from "./GraphListView";
 import { EditorInspector, useInspectorPanel } from "./inspector/EditorInspector";
 import { GATE_PORT, blocksAtLimit, indexByRef } from "./blockCatalog";
 import type { Point } from "../graph/types";
 import { NODE_WIDTH, nodeHeight } from "./graphModel";
 import { K, titlesOf } from "./nodeText";
-import { PortActionsContext, type PortActions } from "./NodePort";
+import { PortActionsContext } from "../graph/react/NodePort";
 import { SampleTestPanel } from "./sample/SampleTestPanel";
 import { SaveDialogs } from "./SaveDialogs";
 import { ShortcutsDialog } from "./ShortcutsDialog";
@@ -28,7 +27,8 @@ import { useSaveVersion, type SaveVersion } from "./useSaveVersion";
 import { PHONE_QUERY, TABLET_QUERY, useMediaQuery } from "./useMediaQuery";
 import { PARAMS, revealRect } from "../graph/viewport";
 import type { BlockType, WorkflowVersion, WorkflowVersionSummary } from "./workflowApi";
-import { WorkflowCanvas } from "./WorkflowCanvas";
+import { WorkflowCanvas, WorkflowListView, workflowPortActions } from "./WorkflowCanvas";
+import { WorkflowConnectDialog } from "./WorkflowConnect";
 
 /** Distance from the view centre to the top-left corner of a block added there. */
 const CENTRE_OFFSET = { x: NODE_WIDTH / 2, y: 40 };
@@ -256,7 +256,7 @@ function EditorOverlays(props: EditorOverlaysProps): ReactNode {
         {props.editor.announcement}
       </p>
       <PaletteDialogs palette={props.palette} drawer={props.drawer} quickAdd={props.quickAdd} onClose={props.onClose} />
-      <ConnectDialog from={props.connectFrom} editor={props.editor} onClose={props.onCloseConnect} />
+      <WorkflowConnectDialog from={props.connectFrom} editor={props.editor} onClose={props.onCloseConnect} />
       <ShortcutsDialog open={props.shortcuts} onClose={props.onCloseShortcuts} />
       <SaveDialogs save={props.save} next={props.next} />
     </>
@@ -292,7 +292,7 @@ function EditorBody({ version, versions, blocks, versionsReady = true }: Workflo
   const adder = useAddBlock(editor, blocks, main, setConnectFrom, closeDialogs);
   const panel = useInspectorPanel(editor);
   const openQuickAdd = (): void => (readOnly ? editor.announce(t(`${K}.readOnly.announce`)) : setQuickAdd(true));
-  const portActions: PortActions | null = readOnly ? null : { check: editor.check, openConnect: (endpoint, side) => setConnectFrom({ endpoint, side }) };
+  const portActions = readOnly ? null : workflowPortActions(editor, (endpoint, side) => setConnectFrom({ endpoint, side }), t);
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>): void => {
     panel.onKeyDown(event);
     // The tablet inspector drawer is part of the editor: Ctrl/⌘+S and undo work in it as in the desktop column.
@@ -329,7 +329,7 @@ function EditorBody({ version, versions, blocks, versionsReady = true }: Workflo
               </Button>
             )}
             {listView ? (
-              <GraphListView graph={editor.graph} />
+              <WorkflowListView graph={editor.graph} />
             ) : (
               <WorkflowCanvas
                 key={`${version.number}-${i18n.language}`}

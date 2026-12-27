@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import { ToastContext } from "../common/ui/ToastContext";
 import { indexByRef } from "./blockCatalog";
 import { amend, record, redo, startHistory, undo, type History } from "../graph/editHistory";
-import type { GraphAdapter, Point } from "../graph/types";
+import { NO_SELECTION, type GraphAdapter, type Point, type Selection } from "../graph/types";
 import {
   addAfter,
   addNode,
@@ -21,14 +21,8 @@ import { K, copyLabels, linkText, titlesOf } from "./nodeText";
 import type { BlockType, Endpoint, WorkflowDocument } from "./workflowApi";
 import { workflowAdapter } from "./workflowAdapter";
 
-/** The selected blocks and connections. */
-export interface Selection {
-  nodes: ReadonlySet<string>;
-  edges: ReadonlySet<string>;
-}
-
-/** Nothing selected. */
-export const NO_SELECTION: Selection = { nodes: new Set(), edges: new Set() };
+/** The selected blocks and connections, and nothing selected (the shared graph types). */
+export { NO_SELECTION, type Selection };
 
 /** The edits of the inspector (screen spec §6.1.4), whose labels are `workflowEditor.inspector.history.<kind>`. */
 export const INSPECTOR_KINDS = ["changeParam", "resetParam", "resetAll", "rename", "mapOne", "matchAll", "unmapRow"] as const;

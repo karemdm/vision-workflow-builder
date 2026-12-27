@@ -7,10 +7,10 @@ import { Button } from "../common/ui/Button";
 import { IconButton } from "../common/ui/IconButton";
 import { Tooltip } from "../common/ui/Tooltip";
 import { EditorMoreMenu, type MoreAction } from "./EditorMoreMenu";
-import { REGION_ATTRIBUTE, TOOLBAR_ITEM_ATTRIBUTE, keepToolbarStop, moveInToolbar } from "./editorKeys";
+import { REGION_ATTRIBUTE, TOOLBAR_ITEM_ATTRIBUTE, keepToolbarStop, moveInToolbar } from "../graph/react/editorKeys";
 import { K } from "./nodeText";
 import type { WorkflowVersionSummary } from "./workflowApi";
-import { FIT_OPTIONS, ZoomValue } from "./ZoomControls";
+import { FIT_OPTIONS, ZoomValue } from "../graph/react/ZoomControls";
 
 /** Marks an element as a toolbar item (roving tabindex). */
 const ITEM = { [TOOLBAR_ITEM_ATTRIBUTE]: "" };
@@ -122,7 +122,7 @@ function FitItems(): ReactNode {
   const flow = useReactFlow();
   return (
     <>
-      <IconButton label={t(`${K}.toolbar.fit`)} icon={Maximize} tabIndex={-1} onClick={() => void flow.fitView(FIT_OPTIONS)} {...ITEM} />
+      <IconButton label={t("graph.zoom.fit")} icon={Maximize} tabIndex={-1} onClick={() => void flow.fitView(FIT_OPTIONS)} {...ITEM} />
       <ZoomValue item={{ ...ITEM, tabIndex: -1 }} />
     </>
   );
@@ -237,7 +237,7 @@ function moreActions(props: EditorToolbarProps, fit: () => void, t: TFunction): 
   const { listView, onToggleListView, editing, onShowShortcuts } = props;
   const actions: (MoreAction | false)[] = [
     editing !== undefined && !listView && { id: "tidy", label: t(`${K}.toolbar.tidy`), icon: LayoutGrid, onSelect: editing.onTidy },
-    !listView && { id: "fit", label: t(`${K}.toolbar.fit`), icon: Maximize, onSelect: fit },
+    !listView && { id: "fit", label: t("graph.zoom.fit"), icon: Maximize, onSelect: fit },
     { id: "view", label: t(listView ? `${K}.toolbar.canvasView` : `${K}.toolbar.listView`), icon: listView ? Network : List, onSelect: onToggleListView },
     onShowShortcuts !== undefined && { id: "shortcuts", label: t(`${K}.shortcuts.title`), icon: Keyboard, onSelect: onShowShortcuts },
   ];

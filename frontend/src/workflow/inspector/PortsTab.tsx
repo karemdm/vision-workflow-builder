@@ -28,12 +28,12 @@ export function PortsTab({ node, graph, focusPort }: PortsTabProps): ReactNode {
   }, [focusPort]);
   const row = (port: PortView, side: "input" | "output"): ReactNode => {
     const texts = port.links.map((link) =>
-      side === "input" ? t(`${K}.list.from`, { port: port.name, source: linkText(link, titles, t) }) : t(`${K}.list.to`, { port: port.name, target: linkText(link, titles, t) }),
+      side === "input" ? t("graph.list.from", { port: port.name, source: linkText(link, titles, t) }) : t("graph.list.to", { port: port.name, target: linkText(link, titles, t) }),
     );
     return (
       <li key={`${side}-${port.name}`} tabIndex={-1} data-port={port.name} className="wf-ports__row">
         <span className="wf-ports__name">{`${port.name} (${port.kind})`}</span>
-        <span className="wf-field__help">{texts.length === 0 ? t(`${K}.list.free`, { port: port.name }) : texts.join(" · ")}</span>
+        <span className="wf-field__help">{texts.length === 0 ? t("graph.list.free", { port: port.name }) : texts.join(" · ")}</span>
       </li>
     );
   };

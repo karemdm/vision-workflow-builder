@@ -730,6 +730,52 @@
       }
     }
   },
+  "graph": {
+    "zoom": {
+      "controls": "Zoom",
+      "in": "Zoom in",
+      "out": "Zoom out",
+      "fit": "Fit to screen",
+      "value": "Zoom {percent}",
+      "listHint": "At this zoom blocks show only their titles. Try the list view."
+    },
+    "palette": {
+      "title": "Blocks",
+      "search": "Search blocks",
+      "noResults": "No block matches “{query}”.",
+      "addAfter": "Add after {block}"
+    },
+    "connect": {
+      "title": "Connect {port} ({block}) to…",
+      "option": "{target} ({kind})",
+      "none": "No port of another block fits this one.",
+      "showOthers": "{count, plural, one {Show the other one (#)} other {Show the others (#)}}",
+      "hideOthers": "{count, plural, one {Hide the other one} other {Hide the others}}",
+      "current": "Current connections",
+      "disconnect": "Disconnect"
+    },
+    "list": {
+      "title": "Blocks in run order",
+      "heading": "{index}. {title} — {type}",
+      "headingPlain": "{index}. {title}",
+      "inputs": "Inputs: {list}.",
+      "outputs": "Outputs: {list}.",
+      "from": "{port} from {source}",
+      "to": "{port} to {target}",
+      "free": "{port} not connected",
+      "none": "none"
+    },
+    "edge": {
+      "aria": "{source} to {target}"
+    },
+    "node": {
+      "aria": "{title}, {type}"
+    },
+    "port": {
+      "optional": "optional",
+      "target": "{block} › {port}"
+    }
+  },
   "workflowEditor": {
     "inspector": {
       "name": "Name",
@@ -1110,11 +1156,6 @@
       "versionPicker": "Version",
       "version": "Version {number}",
       "versionLatest": "Version {number} (latest)",
-      "fit": "Fit to screen",
-      "zoom": "Zoom {percent}",
-      "zoomIn": "Zoom in",
-      "zoomOut": "Zoom out",
-      "zoomList": "At this zoom blocks show only their titles. Try the list view.",
       "listView": "List view",
       "canvasView": "Canvas view",
       "undo": "Undo: {action}",
@@ -1129,18 +1170,14 @@
       "saveKeys": "Save a new version (Ctrl/⌘+S)"
     },
     "regions": {
-      "palette": "Blocks",
       "canvas": "Workflow canvas",
       "showPalette": "Show the blocks",
       "hidePalette": "Hide the blocks"
     },
     "palette": {
-      "search": "Search blocks",
-      "noResults": "No block matches “{query}”.",
       "needsGpu": "Needs GPU",
       "needsGpuReason": "Runs only on a machine with a GPU.",
       "addBlock": "Add block",
-      "addAfter": "Add after {block}",
       "limitChip": "Limit reached",
       "limitReached": "A workflow can have only {max, plural, one {one block} other {# blocks}} of this type."
     },
@@ -1171,21 +1208,18 @@
       "roleDescription": "workflow canvas",
       "help": "Tab moves through the blocks, then the connections. Enter or Space selects; arrows then move the selected blocks. Left and right arrows move between the ports of a block, and Enter on a port lists where it can connect. Delete removes the selection, slash adds a block, question mark lists every shortcut. On the empty canvas, arrows pan. Plus and minus zoom, 0 is 100 %, 1 fits the workflow.",
       "nodeHelp": "Enter or Space selects this block; arrows then move it. Left and right arrows move between its ports.",
-      "zoomControls": "Zoom",
       "helpReadOnly": "Tab moves through the blocks. Left and right arrows move between the ports of a block. On the empty canvas, arrows pan. Plus and minus zoom, 0 is 100 %, 1 fits the workflow.",
       "nodeHelpReadOnly": "Left and right arrows move between the ports of this block.",
       "edgeHelp": "Enter or Space selects this connection; Delete then removes it.",
       "edgeHelpReadOnly": "Enter or Space selects this connection."
     },
     "node": {
-      "aria": "{title}, {type}",
       "meta": "{type} · {category}",
       "version": "v{version}",
       "newerVersion": "Version {version} of this block exists",
       "unknownBlock": "Unknown block: {ref}",
       "classes": "classes: {list}",
       "moreClasses": "+{count}",
-      "optional": "optional",
       "copy": "{title} (copy)",
       "copyNumber": "{title} (copy {number})"
     },
@@ -1195,22 +1229,10 @@
       "optional": "Optional.",
       "connected": "{port} {side, select, input {input} other {output}} ({kind}), connected to {targets}",
       "free": "{port} {side, select, input {input} other {output}} ({kind}), not connected",
-      "target": "{block} › {port}",
       "unknownKind": "unknown type"
     },
-    "edge": {
-      "aria": "{source} to {target}"
-    },
+    "edge": {},
     "list": {
-      "title": "Blocks in run order",
-      "heading": "{index}. {title} — {type}",
-      "headingPlain": "{index}. {title}",
-      "inputs": "Inputs: {list}.",
-      "outputs": "Outputs: {list}.",
-      "from": "{port} from {source}",
-      "to": "{port} to {target}",
-      "free": "{port} not connected",
-      "none": "none",
       "params": "Params",
       "defaults": "Every parameter has its default value."
     },
@@ -1348,20 +1370,13 @@
       "title": "Add a block"
     },
     "connect": {
-      "title": "Connect {port} ({block}) to…",
-      "option": "{target} ({kind})",
       "replaces": "replaces {source}",
-      "showOthers": "{count, plural, one {Show the other one (#)} other {Show the others (#)}}",
       "incompatible": "Needs {expected}; this is {actual}.",
       "loop": "This would make a loop.",
       "self": "A block cannot connect to itself.",
       "unknown": "The block catalog does not know this port.",
       "adapter": "adapter: masks are dropped",
-      "done": "Connected {source} to {target}.",
-      "disconnect": "Disconnect",
-      "current": "Current connections",
-      "none": "No port of another block fits this one.",
-      "hideOthers": "{count, plural, one {Hide the other one} other {Hide the others}}"
+      "done": "Connected {source} to {target}."
     },
     "history": {
       "add": "add {block}",

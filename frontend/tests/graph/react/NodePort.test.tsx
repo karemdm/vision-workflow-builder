@@ -1,19 +1,19 @@
 import { fireEvent, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import { PortGlyph } from "../../src/workflow/NodePort";
-import { renderCanvas } from "../helpers/flow";
-import { renderWithProviders } from "../helpers/render";
+import { PortGlyph } from "../../../src/graph/react/NodePort";
+import { renderCanvas } from "../../helpers/flow";
+import { renderWithProviders } from "../../helpers/render";
 
 describe("PortGlyph", () => {
   it.each([
-    ["image", "pixels", "circle"],
-    ["detections", "regions", "rect"],
-    ["classifications", "labels", "polygon"],
-    ["scalars", "values", "polygon"],
-    ["report", "report", "rect"],
-    ["point_cloud", "unknown", "circle"],
-  ])("draws %s as a %s %s", (kind, family, shape) => {
-    const { container } = renderWithProviders(<PortGlyph kind={kind} connected={false} />);
+    ["pixels", "circle"],
+    ["regions", "rect"],
+    ["labels", "polygon"],
+    ["values", "polygon"],
+    ["report", "rect"],
+    ["unknown", "circle"],
+  ] as const)("draws the %s family as a %s", (family, shape) => {
+    const { container } = renderWithProviders(<PortGlyph family={family} connected={false} />);
     const svg = container.querySelector("svg");
     expect(svg).toHaveClass(`wf-glyph--${family}`);
     expect(svg).not.toHaveClass("wf-glyph--connected");
@@ -21,7 +21,7 @@ describe("PortGlyph", () => {
   });
 
   it("fills the glyph of a connected port", () => {
-    const { container } = renderWithProviders(<PortGlyph kind="image" connected />);
+    const { container } = renderWithProviders(<PortGlyph family="pixels" connected />);
     expect(container.querySelector("svg")).toHaveClass("wf-glyph--connected");
   });
 });

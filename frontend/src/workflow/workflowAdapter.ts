@@ -1,7 +1,7 @@
 import type { GraphAdapter, GraphEdit, GraphModel, GraphPort, Point } from "../graph/types";
 import { indexByRef, latestVersions } from "./blockCatalog";
 import { addNode, connect, kindsConnect, moveNodes, removeElements } from "./graphEdit";
-import { buildGraph, type PortView } from "./graphModel";
+import { buildGraph, type GraphView, type PortView } from "./graphModel";
 import { renameNode } from "./inspector/paramEdits";
 import type { BlockType, WorkflowDocument } from "./workflowApi";
 
@@ -32,13 +32,12 @@ function findBlock(catalog: readonly BlockType[], type: string): BlockType | und
 }
 
 /**
- * Builds the drawable graph of a workflow document: nodes in run order with their catalogue ports, edges in run order.
- * @param document - The document.
- * @param catalog - The block catalog.
+ * Turns the drawn graph of a workflow into the shared graph model: nodes in run order with their catalogue ports,
+ * edges in run order.
+ * @param view - The workflow graph.
  * @returns The graph model; workflow edges are never dashed.
  */
-function workflowGraph(document: WorkflowDocument, catalog: readonly BlockType[]): GraphModel {
-  const view = buildGraph(document, catalog);
+export function graphModelOf(view: GraphView): GraphModel {
   return {
     nodes: view.nodes.map((node) => ({
       id: node.id,
@@ -50,6 +49,16 @@ function workflowGraph(document: WorkflowDocument, catalog: readonly BlockType[]
     })),
     edges: view.edges.map((edge) => ({ id: edge.id, source: { ...edge.source }, target: { ...edge.target }, dashed: false })),
   };
+}
+
+/**
+ * Builds the drawable graph of a workflow document.
+ * @param document - The document.
+ * @param catalog - The block catalog.
+ * @returns The graph model.
+ */
+function workflowGraph(document: WorkflowDocument, catalog: readonly BlockType[]): GraphModel {
+  return graphModelOf(buildGraph(document, catalog));
 }
 
 /**

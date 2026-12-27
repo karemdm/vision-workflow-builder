@@ -1,6 +1,7 @@
 import { fireEvent, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import { BLOCK_DRAG_TYPE, BlockPalette } from "../../src/workflow/BlockPalette";
+import { BLOCK_DRAG_TYPE } from "../../src/graph/react/GraphCanvas";
+import { BlockPalette } from "../../src/workflow/BlockPalette";
 import { renderWithProviders } from "../helpers/render";
 import { CATALOG, block } from "../helpers/workflow";
 

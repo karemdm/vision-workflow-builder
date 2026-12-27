@@ -730,6 +730,52 @@
       }
     }
   },
+  "graph": {
+    "zoom": {
+      "controls": "Zoom",
+      "in": "Aumentar o zoom",
+      "out": "Diminuir o zoom",
+      "fit": "Ajustar à tela",
+      "value": "Zoom {percent}",
+      "listHint": "Neste zoom os blocos mostram só o título. Experimente a lista."
+    },
+    "palette": {
+      "title": "Blocos",
+      "search": "Buscar blocos",
+      "noResults": "Nenhum bloco corresponde a “{query}”.",
+      "addAfter": "Adicionar depois de {block}"
+    },
+    "connect": {
+      "title": "Conectar {port} ({block}) a…",
+      "option": "{target} ({kind})",
+      "none": "Nenhuma porta de outro bloco combina com esta.",
+      "showOthers": "{count, plural, one {Mostrar a outra (#)} other {Mostrar as outras (#)}}",
+      "hideOthers": "{count, plural, one {Ocultar a outra} other {Ocultar as outras}}",
+      "current": "Conexões atuais",
+      "disconnect": "Desconectar"
+    },
+    "list": {
+      "title": "Blocos na ordem de execução",
+      "heading": "{index}. {title} — {type}",
+      "headingPlain": "{index}. {title}",
+      "inputs": "Entradas: {list}.",
+      "outputs": "Saídas: {list}.",
+      "from": "{port} vem de {source}",
+      "to": "{port} vai para {target}",
+      "free": "{port} não conectada",
+      "none": "nenhuma"
+    },
+    "edge": {
+      "aria": "{source} para {target}"
+    },
+    "node": {
+      "aria": "{title}, {type}"
+    },
+    "port": {
+      "optional": "opcional",
+      "target": "{block} › {port}"
+    }
+  },
   "workflowEditor": {
     "inspector": {
       "name": "Nome",
@@ -1110,11 +1156,6 @@
       "versionPicker": "Versão",
       "version": "Versão {number}",
       "versionLatest": "Versão {number} (mais recente)",
-      "fit": "Ajustar à tela",
-      "zoom": "Zoom {percent}",
-      "zoomIn": "Aumentar o zoom",
-      "zoomOut": "Diminuir o zoom",
-      "zoomList": "Neste zoom os blocos mostram só o título. Experimente a lista.",
       "listView": "Ver como lista",
       "canvasView": "Ver como diagrama",
       "undo": "Desfazer: {action}",
@@ -1129,18 +1170,14 @@
       "saveKeys": "Salvar uma nova versão (Ctrl/⌘+S)"
     },
     "regions": {
-      "palette": "Blocos",
       "canvas": "Diagrama do workflow",
       "showPalette": "Mostrar os blocos",
       "hidePalette": "Esconder os blocos"
     },
     "palette": {
-      "search": "Buscar blocos",
-      "noResults": "Nenhum bloco corresponde a “{query}”.",
       "needsGpu": "Precisa de GPU",
       "needsGpuReason": "Roda só em uma máquina com GPU.",
       "addBlock": "Adicionar bloco",
-      "addAfter": "Adicionar depois de {block}",
       "limitChip": "Limite atingido",
       "limitReached": "Um workflow pode ter só {max, plural, one {um bloco} other {# blocos}} deste tipo."
     },
@@ -1171,21 +1208,18 @@
       "roleDescription": "diagrama do workflow",
       "help": "Tab passa pelos blocos e depois pelas conexões. Enter ou Espaço seleciona; as setas então movem os blocos selecionados. As setas para a esquerda e a direita passam pelas portas de um bloco, e Enter em uma porta lista onde ela pode se conectar. Delete remove a seleção, barra adiciona um bloco, ponto de interrogação lista todos os atalhos. No diagrama vazio, as setas movem a vista. Mais e menos mudam o zoom, 0 é 100 %, 1 ajusta o workflow à tela.",
       "nodeHelp": "Enter ou Espaço seleciona este bloco; as setas então o movem. As setas para a esquerda e a direita passam pelas portas dele.",
-      "zoomControls": "Zoom",
       "helpReadOnly": "Tab passa pelos blocos. As setas para a esquerda e a direita passam pelas portas de um bloco. No diagrama vazio, as setas movem a vista. Mais e menos mudam o zoom, 0 é 100 %, 1 ajusta o workflow à tela.",
       "nodeHelpReadOnly": "As setas para a esquerda e a direita passam pelas portas deste bloco.",
       "edgeHelp": "Enter ou Espaço seleciona esta conexão; Delete então a remove.",
       "edgeHelpReadOnly": "Enter ou Espaço seleciona esta conexão."
     },
     "node": {
-      "aria": "{title}, {type}",
       "meta": "{type} · {category}",
       "version": "v{version}",
       "newerVersion": "Existe a versão {version} deste bloco",
       "unknownBlock": "Bloco desconhecido: {ref}",
       "classes": "classes: {list}",
       "moreClasses": "+{count}",
-      "optional": "opcional",
       "copy": "{title} (cópia)",
       "copyNumber": "{title} (cópia {number})"
     },
@@ -1195,22 +1229,10 @@
       "optional": "Opcional.",
       "connected": "{port} {side, select, input {entrada} other {saída}} ({kind}), conectada a {targets}",
       "free": "{port} {side, select, input {entrada} other {saída}} ({kind}), não conectada",
-      "target": "{block} › {port}",
       "unknownKind": "tipo desconhecido"
     },
-    "edge": {
-      "aria": "{source} para {target}"
-    },
+    "edge": {},
     "list": {
-      "title": "Blocos na ordem de execução",
-      "heading": "{index}. {title} — {type}",
-      "headingPlain": "{index}. {title}",
-      "inputs": "Entradas: {list}.",
-      "outputs": "Saídas: {list}.",
-      "from": "{port} vem de {source}",
-      "to": "{port} vai para {target}",
-      "free": "{port} não conectada",
-      "none": "nenhuma",
       "params": "Parâmetros",
       "defaults": "Todos os parâmetros estão no valor padrão."
     },
@@ -1348,20 +1370,13 @@
       "title": "Adicionar um bloco"
     },
     "connect": {
-      "title": "Conectar {port} ({block}) a…",
-      "option": "{target} ({kind})",
       "replaces": "substitui {source}",
-      "showOthers": "{count, plural, one {Mostrar a outra (#)} other {Mostrar as outras (#)}}",
       "incompatible": "Precisa de {expected}; esta é {actual}.",
       "loop": "Isso criaria um ciclo.",
       "self": "Um bloco não pode se conectar a si mesmo.",
       "unknown": "O catálogo de blocos não conhece esta porta.",
       "adapter": "adaptador: as máscaras são descartadas",
-      "done": "{source} conectada a {target}.",
-      "disconnect": "Desconectar",
-      "current": "Conexões atuais",
-      "none": "Nenhuma porta de outro bloco combina com esta.",
-      "hideOthers": "{count, plural, one {Ocultar a outra} other {Ocultar as outras}}"
+      "done": "{source} conectada a {target}."
     },
     "history": {
       "add": "adicionar {block}",

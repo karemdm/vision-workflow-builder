@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { REGION_ATTRIBUTE } from "../editorKeys";
+import { REGION_ATTRIBUTE } from "../../graph/react/editorKeys";
 import { K, nodeTitle } from "../nodeText";
 import type { GraphEditor } from "../useGraphEditor";
 import type { BlockType, WorkflowVersion } from "../workflowApi";

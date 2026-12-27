@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import type { KeyboardEvent } from "react";
 import { describe, expect, it, vi } from "vitest";
-import { PAN_STEP } from "../../src/graph/viewport";
+import { PAN_STEP } from "../../../src/graph/viewport";
 import {
   PORT_ATTRIBUTE,
   REGION_ATTRIBUTE,
@@ -16,7 +16,7 @@ import {
   type CanvasControls,
   type EditControls,
   type EditorControls,
-} from "../../src/workflow/editorKeys";
+} from "../../../src/graph/react/editorKeys";
 
 /** Records whether a handler took the key. */
 const handled: boolean[] = [];

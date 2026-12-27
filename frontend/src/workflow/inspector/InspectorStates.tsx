@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "../../common/ui/Button";
-import { paramText } from "../GraphListView";
+import { paramText } from "../BlockNode";
 import { savedPosition, type NodeView } from "../graphModel";
 import { K, linkText, titlesOf } from "../nodeText";
 import { tidyLayout } from "../graphEdit";
@@ -99,7 +99,7 @@ export function EdgeSelected({ editor, edgeId }: { editor: GraphEditor; edgeId: 
             editor.setSelection(NO_SELECTION);
           }}
         >
-          {t(`${K}.connect.disconnect`)}
+          {t("graph.connect.disconnect")}
         </Button>
       )}
     </div>

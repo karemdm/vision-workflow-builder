@@ -2,7 +2,7 @@ import { useRef, type ReactNode } from "react";
 import { act, fireEvent, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { DraftBanner, EditorDraft, draftTime, focusWorkArea, useDraftedEditor } from "../../src/workflow/EditorDraft";
-import { REGION_ATTRIBUTE } from "../../src/workflow/editorKeys";
+import { REGION_ATTRIBUTE } from "../../src/graph/react/editorKeys";
 import { WORKFLOW_DRAFT_FORMAT, draftKey, type WorkflowDraft } from "../../src/workflow/workflowDraft";
 import type { Language } from "../../src/i18n/i18n";
 import { renderInRouter, renderWithProviders } from "../helpers/render";

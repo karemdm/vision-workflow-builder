@@ -1,4 +1,5 @@
 import type { TFunction } from "i18next";
+import type { PortSide } from "../graph/types";
 import { blockName, categoryKey } from "./blockCatalog";
 import type { ConnectCheck } from "./graphEdit";
 import { UNKNOWN_KIND, type NodeView, type PortLink, type PortView } from "./graphModel";
@@ -6,8 +7,8 @@ import { UNKNOWN_KIND, type NodeView, type PortLink, type PortView } from "./gra
 /** Prefix of the editor's translation keys. */
 export const K = "workflowEditor";
 
-/** Side of a port on its node. */
-export type PortSide = "input" | "output";
+/** Side of a port on its node (the shared graph type). */
+export type { PortSide };
 
 /** Kinds with a translated description (port kind names themselves stay in English). */
 const KNOWN_KINDS = new Set([
@@ -109,7 +110,7 @@ export function copyLabels(nodes: readonly NodeView[], ids: ReadonlySet<string>,
  * @returns The text.
  */
 export function linkText(link: PortLink, titles: Record<string, string>, t: TFunction): string {
-  return t(`${K}.port.target`, { block: titles[link.node] ?? link.node, port: link.port });
+  return t("graph.port.target", { block: titles[link.node] ?? link.node, port: link.port });
 }
 
 /**
