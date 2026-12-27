@@ -39,6 +39,7 @@ a **database** for pagination at scale, a **reorderable activity queue**, and a 
 | [screens/workflow-templates.md](screens/workflow-templates.md) | Workflow templates spec: the eight templates as backend workflow documents served by a catalog route, availability of templates whose blocks are not built yet, the wizard's Template and Classes steps, saving version 1 or opening an editor draft, the editor's empty-state dialog, copy and PR split |
 | [audit-2026-12.md](audit-2026-12.md) | Design audit of every built screen (December 2026): grade, top five changes, findings per screen with severity, design-system gaps, comparison with similar tools, issues #147–#159 |
 | [audit-2026-12-second-opinion.md](audit-2026-12-second-opinion.md) | Independent second opinion on that audit: task walkthroughs for a newcomer and an expert, accessibility findings with WCAG criteria, agreement per finding, new findings and issues #164–#168 |
+| [audit-2026-12-third-review.md](audit-2026-12-third-review.md) | Third review, scoped to what survives the pipeline redesign: visual system and token drift table, micro-interactions, data density at scale (grids, tables, canvas with 17 blocks), Nielsen heuristics as guidance for the #172 and #173 specs, issues #176–#181 |
 
 ## 3. Design principles
 
