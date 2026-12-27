@@ -138,7 +138,7 @@
   background: var(--bg-surface);
   border: var(--border-width) solid var(--border);
   border-radius: var(--radius-md);
-  box-shadow: var(--shadow-popover);
+  box-shadow: var(--shadow-overlay);
 }
 
 .wf-more__item {

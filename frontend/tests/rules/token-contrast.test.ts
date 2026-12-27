@@ -5,6 +5,9 @@ import { SRC_ROOT, readText } from "../helpers/files";
 /** Non-text roles of the workflow canvas that must reach 3:1 (WCAG 1.4.11). */
 const CANVAS_ROLES = ["--edge", "--port-pixels", "--port-regions", "--port-labels", "--port-values", "--port-report", "--border-control"];
 
+/** Block states of 12 section 1.6; each has a --state-<name>-fg and --state-<name>-bg pair (StatusChip text on chip). */
+const STATES = ["never-run", "up-to-date", "stale", "queued", "waiting-deps", "running", "waiting-user", "done", "failed", "cancelled", "output-removed"];
+
 /** Backgrounds those roles are drawn on. */
 const BACKGROUNDS = ["--bg-surface", "--bg-canvas"];
 
@@ -53,6 +56,10 @@ const cases = (["standard", "high contrast"] as const).flatMap((mode) =>
   ),
 );
 
+const stateCases = (["standard", "high contrast"] as const).flatMap((mode) =>
+  (["light", "dark"] as const).flatMap((theme) => STATES.map((state) => [mode, theme, state] as const)),
+);
+
 describe("token contrast", () => {
   it("reads the roles of the file", () => {
     expect(valueOf(standard, "--bg-surface", 0)).toBe("#ffffff");
@@ -67,5 +74,15 @@ describe("token contrast", () => {
     expect(foreground).toMatch(/^#/);
     expect(behind).toMatch(/^#/);
     expect(contrast(foreground, behind)).toBeGreaterThanOrEqual(3);
+  });
+
+  it.each(stateCases)("%s %s: state chip %s text is at least 4.5:1 on its background", (mode, theme, state) => {
+    const roles = mode === "standard" ? standard : highContrast;
+    const side = theme === "light" ? 0 : 1;
+    const foreground = valueOf(roles, `--state-${state}-fg`, side);
+    const behind = valueOf(roles, `--state-${state}-bg`, side);
+    expect(foreground).toMatch(/^#/);
+    expect(behind).toMatch(/^#/);
+    expect(contrast(foreground, behind)).toBeGreaterThanOrEqual(4.5);
   });
 });

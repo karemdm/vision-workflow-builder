@@ -109,7 +109,7 @@ main:focus {
 
 .input,
 .select {
-  min-height: var(--touch);
+  min-height: var(--control-h);
   padding: 0 var(--space-3);
   background: var(--bg-surface);
   border: var(--border-width) solid var(--border-control);
