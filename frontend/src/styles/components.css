@@ -6,7 +6,7 @@
   align-items: center;
   justify-content: center;
   gap: var(--space-2);
-  min-height: var(--touch);
+  min-height: var(--control-h);
   padding: 0 var(--space-4);
   border: var(--border-width) solid var(--border-control);
   border-radius: var(--radius-sm);
@@ -60,8 +60,8 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: var(--touch);
-  height: var(--touch);
+  width: var(--control-h);
+  height: var(--control-h);
   padding: 0;
   border: 0;
   border-radius: var(--radius-sm);
@@ -73,6 +73,17 @@
 .icon-btn:hover {
   background: var(--bg-hover);
   color: var(--text);
+}
+
+.icon-btn::after {
+  /* keeps the 44 px hit area when the visible button is smaller (fine pointers) */
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: var(--touch);
+  height: var(--touch);
+  transform: translate(-50%, -50%);
 }
 
 .icon-btn__icon {
@@ -177,7 +188,7 @@
 .tabs__tab {
   display: inline-flex;
   align-items: center;
-  min-height: var(--touch);
+  min-height: var(--control-h);
   padding: 0 var(--space-3);
   color: var(--text-2);
   text-decoration: none;
@@ -264,7 +275,7 @@
   background: var(--bg-surface);
   border: var(--border-width) solid var(--border);
   border-radius: var(--radius-md);
-  box-shadow: var(--shadow-popover);
+  box-shadow: var(--shadow-overlay);
 }
 
 .toast__icon {
@@ -291,7 +302,7 @@
   background: var(--bg-surface);
   border: var(--border-width) solid var(--border);
   border-radius: var(--radius-md);
-  box-shadow: var(--shadow-popover);
+  box-shadow: var(--shadow-overlay);
 }
 
 .menu__group {
@@ -312,7 +323,7 @@
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  min-height: var(--touch);
+  min-height: var(--row-h);
   cursor: pointer;
 }
 
@@ -331,7 +342,7 @@
   align-items: center;
   gap: var(--space-2);
   width: 100%;
-  min-height: var(--touch);
+  min-height: var(--row-h);
   padding: 0 var(--space-2);
   border: 0;
   border-radius: var(--radius-sm);

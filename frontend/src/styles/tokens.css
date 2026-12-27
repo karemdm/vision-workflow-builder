@@ -92,6 +92,10 @@
   --text-2xl: 1.5rem;
   --leading-tight: 1.2;
   --leading-normal: 1.5;
+  --leading-sm: 20px; /* line heights for text-sm/md, text-lg, text-xl, text-2xl (12 §3) */
+  --leading-md: 24px;
+  --leading-xl: 28px;
+  --leading-2xl: 32px;
   --weight-regular: 400;
   --weight-medium: 500;
   --weight-semibold: 600;
@@ -134,11 +138,21 @@
   --focus-width: 3px;
   --focus-offset: 2px;
   --border-width: 1px;
+  --border-width-strong: 2px; /* selection border (12 §2) */
+
+  /* density (12 §3): fine pointer values here, coarse values in the media query below */
+  --control-h: 32px; /* buttons, inputs, selects, tabs */
+  --control-h-sm: 28px;
+  --row-h: 36px; /* list and menu rows */
+  --bar-h: 40px; /* toolbars and bars inside a screen */
+  --runs-strip-h: 32px;
+  --port-size: 12px; /* workflow canvas port */
 
   /* ---------- motion ---------- */
   --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
   --dur-fast: 120ms;
   --dur-base: 180ms;
+  --dur-slow: 240ms;
 
   /* ---------- z ---------- */
   --z-sticky: 10;
@@ -147,6 +161,18 @@
   --z-overlay: 40;
   --z-dialog: 50;
   --z-toast: 60;
+}
+
+/* Coarse pointers (touch): every control reaches the 44 px hit area, bars and ports grow. */
+@media (pointer: coarse) {
+  :root {
+    --control-h: 44px;
+    --control-h-sm: 44px;
+    --row-h: 44px;
+    --bar-h: 48px;
+    --runs-strip-h: 40px;
+    --port-size: 16px;
+  }
 }
 
 /* ============================== semantic roles (light, dark) ============================== */
@@ -183,7 +209,33 @@
   --info: light-dark(var(--blue-600), var(--blue-400));
   --info-soft: light-dark(var(--blue-50), var(--blue-950));
 
-  --shadow-popover: 0 8px 24px light-dark(rgb(20 23 30 / 0.14), rgb(0 0 0 / 0.5));
+  --shadow-raised: 0 1px 3px light-dark(rgb(20 23 30 / 0.12), rgb(0 0 0 / 0.4)); /* cards, nodes, sticky bars */
+  --shadow-overlay: 0 8px 24px light-dark(rgb(20 23 30 / 0.14), rgb(0 0 0 / 0.5)); /* menus, popovers, dialogs, toasts */
+
+  /* block states (12 §1.6): one foreground and background pair per state, drawn by StatusChip with an icon and a
+     word. Written as direct primitives so tests/rules/token-contrast.test.ts can check each pair at 4.5:1. */
+  --state-never-run-fg: light-dark(var(--gray-600), var(--gray-300));
+  --state-never-run-bg: light-dark(var(--gray-100), var(--gray-800));
+  --state-up-to-date-fg: light-dark(var(--green-700), var(--green-300));
+  --state-up-to-date-bg: light-dark(var(--green-50), var(--green-950));
+  --state-stale-fg: light-dark(var(--amber-700), var(--amber-300));
+  --state-stale-bg: light-dark(var(--amber-50), var(--amber-950));
+  --state-queued-fg: light-dark(var(--gray-600), var(--gray-300));
+  --state-queued-bg: light-dark(var(--gray-100), var(--gray-800));
+  --state-waiting-deps-fg: light-dark(var(--gray-600), var(--gray-300));
+  --state-waiting-deps-bg: light-dark(var(--gray-100), var(--gray-800));
+  --state-running-fg: light-dark(var(--blue-700), var(--blue-300));
+  --state-running-bg: light-dark(var(--blue-50), var(--blue-950));
+  --state-waiting-user-fg: light-dark(var(--iris-700), var(--iris-100));
+  --state-waiting-user-bg: light-dark(var(--iris-50), var(--iris-900));
+  --state-done-fg: light-dark(var(--green-700), var(--green-300));
+  --state-done-bg: light-dark(var(--green-50), var(--green-950));
+  --state-failed-fg: light-dark(var(--red-700), var(--red-300));
+  --state-failed-bg: light-dark(var(--red-50), var(--red-950));
+  --state-cancelled-fg: light-dark(var(--amber-700), var(--amber-300));
+  --state-cancelled-bg: light-dark(var(--amber-50), var(--amber-950));
+  --state-output-removed-fg: light-dark(var(--amber-700), var(--amber-300));
+  --state-output-removed-bg: light-dark(var(--amber-50), var(--amber-950));
 
   /* workflow canvas: edges and port kind families (shape and name carry the meaning too) */
   --canvas-dot: light-dark(var(--gray-200), var(--gray-800));
