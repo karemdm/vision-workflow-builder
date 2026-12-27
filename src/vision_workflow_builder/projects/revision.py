@@ -9,7 +9,7 @@ from vision_workflow_builder.storage.project_tables import Project
 def bump_store_revision(session: Session, project_id: str) -> None:
     """Add one to the store revision of a project, inside the caller's write transaction.
 
-    Only an import apply and a class catalogue change call it (13 section 2.5); the update is atomic in
+    Only an import apply and a real class catalogue change call it (13 section 2.5); the update is atomic in
     SQL, so it never loses a concurrent bump.
 
     Args:
