@@ -13,6 +13,9 @@ describe("describeError", () => {
     [apiError(409, "project_archived"), null, "projects.errors.archived"],
     [apiError(404, "project_not_found"), null, "projects.errors.notFound"],
     [apiError(409, "activity_running"), null, "projects.errors.activityRunning"],
+    [apiError(409, "project_name_taken", { name: "A", suggestion: "A (2)" }), "name", 'projects.errors.nameTakenSuggestion{"name":"A","suggestion":"A (2)"}'],
+    [apiError(409, "project_not_in_trash"), null, "projects.errors.notInTrash"],
+    [apiError(409, "project_purge_pending"), null, "projects.errors.purgePending"],
     [apiError(0, "network_error"), null, "projects.errors.network"],
     [apiError(400, "validation_error", { field: "name" }), "name", "projects.errors.nameInvalid"],
     [apiError(400, "validation_error", { field: "name", max: 200 }), "name", 'projects.errors.nameTooLong{"max":200}'],
@@ -32,5 +35,9 @@ describe("describeError", () => {
     [apiError(422, "http_422", { errors: [{ loc: ["body", "classes", 1, "name"] }] }), "projects.errors.classInvalid"],
   ])("never shows a problem of the classes call as a project-name error: %j", (error, message) => {
     expect(describeError(error, t, "classes")).toEqual({ field: "classes", message });
+  });
+
+  it("words activity_running for the trash actions, not for moving a project to the trash", () => {
+    expect(describeError(apiError(409, "activity_running"), t, "trash")).toEqual({ field: null, message: "projects.errors.purgeBusy" });
   });
 });

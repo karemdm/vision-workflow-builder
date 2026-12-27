@@ -11,7 +11,7 @@ describe("DangerSection", () => {
   it("opens the impact dialog, moves the project to the trash and goes to the project list", async () => {
     installFakeApi((request) => (request.method === "GET" ? impact() : project()));
     const { router } = renderInRouter(<DangerSection project={project()} />, { path: "/p/p1/settings" });
-    expect(screen.getByRole("link", { name: "Open the trash" })).toHaveAttribute("href", "/settings");
+    expect(screen.getByRole("link", { name: "Open the trash" })).toHaveAttribute("href", "/settings/trash");
     await userEvent.click(screen.getByRole("button", { name: "Move project to the trash" }));
     expect(await screen.findByRole("dialog", { name: "Move project “Street cameras” to the trash?" })).toBeInTheDocument();
     await screen.findByText(/1 image/);

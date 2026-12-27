@@ -480,7 +480,8 @@
     },
     "deleted": "Project “{name}” moved to the Trash.",
     "undo": "Undo",
-    "restored": "Project “{name}” restored."
+    "restored": "Project “{name}” restored.",
+    "trashLink": "Trash ({count})"
   },
   "settings": {
     "title": "Project settings",
@@ -1977,6 +1978,42 @@
         "integer": "Enter a whole number.",
         "range": "Enter a value within the allowed range ({bounds})."
       }
+    }
+  },
+  "trash": {
+    "title": "Trash",
+    "purpose": "Projects moved to the trash stay here with their data until you delete them for good.",
+    "back": "Projects",
+    "listHeading": "Projects in the trash",
+    "pages": "Trash pages",
+    "none": "The trash is empty.",
+    "summary": "{count, plural, one {# project} other {# projects}} · {size}",
+    "row": {
+      "meta": "Moved to the trash {date} · {size}",
+      "restore": "Restore",
+      "restoreLabel": "Restore {name}",
+      "delete": "Delete for good",
+      "deleteLabel": "Delete {name} for good"
+    },
+    "restore": {
+      "title": "Restore “{name}” under another name?",
+      "body": "A project called “{name}” already exists. Accept the suggested name or type another one.",
+      "hint": "The project comes back with this name.",
+      "confirm": "Restore with this name"
+    },
+    "purge": {
+      "title": "Delete “{name}” for good?",
+      "body": "“{name}” and all its data will be deleted for good, freeing {size}.",
+      "final": "This cannot be undone. It is refused while any activity runs.",
+      "confirm": "Delete for good",
+      "done": "Project “{name}” deleted for good."
+    },
+    "empty": {
+      "button": "Empty the trash",
+      "title": "Empty the trash?",
+      "body": "{count, plural, one {# project} other {# projects}} will be deleted for good, freeing {size}.",
+      "confirm": "Empty the trash",
+      "done": "Trash emptied. {size} freed."
     }
   }
 }

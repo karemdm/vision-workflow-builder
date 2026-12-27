@@ -15,6 +15,7 @@ import { ProjectListToolbar } from "./ProjectListToolbar";
 import { ProjectTable } from "./ProjectTable";
 import { ProjectsEmpty } from "./ProjectsEmpty";
 import { TrashProjectDialog } from "../TrashProjectDialog";
+import { TrashLink } from "./TrashLink";
 import { useAfterTrash } from "./useAfterTrash";
 import { useProjectList } from "./useProjectList";
 
@@ -88,6 +89,7 @@ export function ProjectsPage(): ReactNode {
     <div className="page">
       <PageHeader title={t("pages.projects.title")} purpose={t("pages.projects.purpose")} />
       <div className="page__actions">
+        <TrashLink />
         <ButtonLink variant="primary" icon={Plus} to="/projects/new">
           {t("home.new")}
         </ButtonLink>

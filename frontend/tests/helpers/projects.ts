@@ -2,6 +2,7 @@ import { ApiError } from "../../src/api/client";
 import type { Paged } from "../../src/common/query/paging";
 import type { Project, ProjectClass } from "../../src/projects/projectsApi";
 import type { ProjectSummary } from "../../src/projects/list/listApi";
+import type { TrashedProject } from "../../src/projects/trashApi";
 import type { FakeRequest } from "./api";
 
 /** A project with defaults; override what the test is about. */
@@ -53,4 +54,17 @@ export function apiError(status: number, code: string, params: Record<string, un
 /** Tells whether a request is `method path` below the API prefix. */
 export function is(request: FakeRequest, method: string, path: string): boolean {
   return request.method === method && request.url.pathname === `/api/v1${path}`;
+}
+
+/** A project in the trash with defaults; override what the test is about. */
+export function trashed(overrides: Partial<TrashedProject> = {}): TrashedProject {
+  return {
+    id: "p1",
+    name: "Old street set",
+    description: null,
+    archived: false,
+    deleted_at: "2026-12-12T10:42:00Z",
+    bytes: 5476083302,
+    ...overrides,
+  };
 }

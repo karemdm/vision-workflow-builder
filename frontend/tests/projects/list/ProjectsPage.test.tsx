@@ -32,7 +32,7 @@ describe("ProjectsPage", () => {
     installFakeApi(listing({ "": projectPage([summary()]) }));
     await renderPage("/?q=street&state=needs_run&sort=name&order=asc");
     await screen.findByRole("link", { name: "Street cameras" });
-    expect(Object.fromEntries(requests[0]?.url.searchParams ?? [])).toMatchObject({ q: "street", state: "needs_run", sort: "name", order: "asc", limit: "50" });
+    expect(Object.fromEntries(requests.find((request) => request.url.pathname === "/api/v1/projects")?.url.searchParams ?? [])).toMatchObject({ q: "street", state: "needs_run", sort: "name", order: "asc", limit: "50" });
     expect(screen.getByRole("searchbox", { name: "Search projects" })).toHaveValue("street");
     expect(screen.getByText("1 of 1 project")).toBeInTheDocument();
   });
