@@ -1,6 +1,6 @@
 import { useRef, type RefObject } from "react";
 import { useBlocker } from "react-router";
-import { isDraftEmpty, type WizardDraft } from "./wizardDraft";
+import { isDraftEmpty, type NewProjectDraft } from "./new/newProjectDraft";
 
 /** The leave dialog's state and its three answers. */
 export interface LeaveGuard {
@@ -11,12 +11,12 @@ export interface LeaveGuard {
 }
 
 /**
- * Asks to keep or discard the draft when the person leaves the wizard for another page with something typed.
+ * Asks to keep or discard the draft when the person leaves the New project page for another page with something typed.
  * @param draft - The draft.
  * @param forget - Forgets the draft (used by "discard").
  * @returns The guard, and a flag that lets a navigation pass without asking (set it right before navigating away).
  */
-export function useLeaveGuard(draft: WizardDraft, forget: () => void): { leave: LeaveGuard; leaving: RefObject<boolean> } {
+export function useLeaveGuard(draft: NewProjectDraft, forget: () => void): { leave: LeaveGuard; leaving: RefObject<boolean> } {
   const leaving = useRef(false);
   const blocker = useBlocker(
     ({ currentLocation, nextLocation }) =>

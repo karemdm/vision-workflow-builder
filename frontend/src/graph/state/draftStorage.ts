@@ -3,7 +3,7 @@ import type { BrowserStorage } from "../../storage/browserStorage";
 /**
  * The local draft of a graph editor (workflow screen spec §3.5): the unsaved document of a project kept in the
  * browser, with the version it started from, so a reload or a later visit can restore it. Adapted from the wizard
- * draft (`projects/wizardDraft.ts`): stored data is untrusted, and a draft that cannot be read is dropped. The key and
+ * draft (`projects/new/newProjectDraft.ts`): stored data is untrusted, and a draft that cannot be read is dropped. The key and
  * the shape check of the document come from the editor's versions adapter.
  */
 

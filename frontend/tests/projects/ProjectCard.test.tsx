@@ -2,7 +2,6 @@ import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ProjectCard, formatDate } from "../../src/projects/ProjectCard";
-import { saveProjectMeta } from "../../src/projects/projectMeta";
 import { renderInRouter } from "../helpers/render";
 import { project } from "../helpers/projects";
 
@@ -32,10 +31,12 @@ describe("ProjectCard", () => {
     expect(actions.onUnarchive).toHaveBeenCalled();
   });
 
-  it("shows the description kept in this browser", () => {
-    saveProjectMeta("p1", { description: "Parking lot cameras", template: null });
-    renderInRouter(<ProjectCard project={project()} {...handlers()} />);
+  it("shows the description the server stores, and nothing when it has none", () => {
+    const { unmount } = renderInRouter(<ProjectCard project={project({ description: "Parking lot cameras" })} {...handlers()} />);
     expect(screen.getByText("Parking lot cameras")).toBeInTheDocument();
+    unmount();
+    renderInRouter(<ProjectCard project={project()} {...handlers()} />);
+    expect(document.querySelector(".project-card__description")).toBeNull();
   });
 
   it("formats dates in the interface language", () => {

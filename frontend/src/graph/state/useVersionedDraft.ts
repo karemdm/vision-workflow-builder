@@ -6,7 +6,7 @@ import type { VersionsAdapter } from "./versions";
 
 /**
  * The local draft and the leave guard of a graph editor (workflow screen spec §3.5), shared by the workflow editor and
- * the pipeline canvas through their versions adapter; adapted from the wizard's `projects/useWizardDraft.ts` and
+ * the pipeline canvas through their versions adapter; adapted from the New project page's `projects/new/useNewProjectDraft.ts` and
  * `projects/useLeaveGuard.ts`.
  */
 

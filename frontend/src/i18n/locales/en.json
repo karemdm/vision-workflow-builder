@@ -125,7 +125,7 @@
     "projects": {
       "title": "Projects",
       "purpose": "Every computer vision project on this computer.",
-      "empty": "No projects yet. Start from a template or open the sample project.",
+      "empty": "No projects yet. Create the first one.",
       "action": "New project",
       "link": "Open the sample project"
     },
@@ -138,16 +138,10 @@
     },
     "wizard": {
       "title": "New project",
-      "purpose": "Name the project, pick a workflow template and list the classes of each model block.",
+      "purpose": "Name the project and describe it in a line. It opens an empty canvas.",
       "empty": "The steps of the new-project wizard arrive in a later phase.",
       "action": "Create project",
-      "link": "Back to projects",
-      "tabs": {
-        "basics": "Basics",
-        "template": "Template",
-        "classes": "Classes",
-        "review": "Review"
-      }
+      "link": "Back to projects"
     },
     "appSettings": {
       "title": "App settings",
@@ -425,107 +419,17 @@
       "classInvalid": "The class list is not valid. Check the class names."
     }
   },
-  "wizard": {
-    "steps": "Wizard steps",
-    "back": "Back",
-    "next": "Next",
+  "newProject": {
+    "title": "New project",
+    "name": "Name",
+    "nameHint": "Up to {max} characters. It must differ from your other active projects.",
+    "description": "Description (optional)",
+    "descriptionHint": "A line or two to tell this project from similar ones.",
+    "next": "Next: an empty canvas. Start it with an Import block.",
+    "create": "Create",
     "creating": "Creating…",
+    "created": "Project “{name}” created.",
     "restored": "Your unfinished project from last time was restored.",
-    "basics": {
-      "title": "Name your project",
-      "name": "Project name",
-      "nameHint": "Up to {max} characters. It must differ from your other active projects.",
-      "description": "Description (optional)",
-      "descriptionHint": "Kept only in this browser for now: the server does not store descriptions yet.",
-      "exists": "The project already exists on the server, so its name and description can no longer be changed here. Create only saves the classes again."
-    },
-    "template": {
-      "title": "Pick a template",
-      "notSure": "Not sure? Pick “{name}”. The workflow is applied when the workflow editor arrives.",
-      "recommended": "Recommended",
-      "blocks": "Blocks of this template",
-      "example": "Example output: {example}"
-    },
-    "templates": {
-      "classify": {
-        "name": "Classify whole images",
-        "summary": "Gives each image one label.",
-        "example": "“damaged” for the whole photo."
-      },
-      "detect": {
-        "name": "Detect objects",
-        "summary": "Finds objects and draws a box around each.",
-        "example": "boxes around every vehicle and person."
-      },
-      "smallObjects": {
-        "name": "Small objects",
-        "summary": "Cuts large images into tiles, detects in each and joins the results.",
-        "example": "tiny defects found on a large panel."
-      },
-      "cascade": {
-        "name": "Detect, crop and classify",
-        "summary": "Finds objects, crops them and classifies each crop; the result stays on the full image.",
-        "example": "each vehicle box labelled car, truck or bus."
-      },
-      "conditionalSegment": {
-        "name": "Detect, then segment on a condition",
-        "summary": "Runs instance segmentation only when a chosen class is present.",
-        "example": "masks only on images that contain a person."
-      },
-      "zeroShot": {
-        "name": "Zero-shot detect and refine",
-        "summary": "Uses foundation models to pre-annotate, then refines the shapes.",
-        "example": "suggested masks you review instead of drawing."
-      },
-      "semantic": {
-        "name": "Semantic segmentation",
-        "summary": "Labels every pixel with a class.",
-        "example": "a map that marks road, sidewalk and sky."
-      },
-      "blank": {
-        "name": "Blank canvas",
-        "summary": "Starts with no blocks so you build the workflow yourself.",
-        "example": "whatever you connect."
-      }
-    },
-    "blocks": {
-      "image": "Image",
-      "classify": "Classify",
-      "detect": "Detect",
-      "slice": "Slice",
-      "stitch": "Stitch",
-      "crop": "Crop",
-      "attach": "Attach labels",
-      "condition": "Condition",
-      "instanceSegment": "Instance segmentation",
-      "zeroShotDetect": "Zero-shot detect",
-      "samRefine": "SAM refine",
-      "semanticSegment": "Semantic segmentation",
-      "output": "Output",
-      "canvas": "Empty canvas"
-    },
-    "classes": {
-      "title": "List your classes",
-      "hint": "The classes of this project, such as vehicle or person. Optional now; one list for the whole project until the workflow editor adds a list per model block.",
-      "none": "No classes yet.",
-      "rowLabel": "Class {number}",
-      "add": "Add class",
-      "remove": "Remove class {name}"
-    },
-    "review": {
-      "title": "Review and create",
-      "name": "Name",
-      "description": "Description",
-      "template": "Template",
-      "templateLater": "(applied when the workflow editor arrives)",
-      "noTemplate": "None chosen",
-      "classes": "Classes",
-      "none": "None",
-      "later": "You can change all of this later.",
-      "blocked": "Some details need fixing before the project can be created.",
-      "fix": "Go to the details",
-      "created": "The project “{name}” was already created; only its classes still need saving."
-    },
     "leave": {
       "title": "Leave the new project?",
       "body": "Your draft is saved in this browser. Keep it to continue later, or discard it.",
