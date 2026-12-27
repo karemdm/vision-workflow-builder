@@ -16,12 +16,12 @@ Restated in English; everything else in this document is a proposal.
 
 1. **No fixed pipeline.** A flexible, scalable, modular system; the wizard's template step is not
    what was asked for.
-2. **Home screen** creates a project and lists the existing ones; the architect checks what else
-   it needs.
+2. **Home screen** creates a project and lists the existing ones; what else it needs is checked in
+   its screen spec ([screens/home.md](screens/home.md)).
 3. **A project is a canvas of blocks** the user drags and links. Blocks are **tasks**.
 4. **Import** brings images and/or annotations and splits them into **tasks and jobs** as in the
    earlier projects (a job is 50 images or 50 frames, assignee optional). A project holds several
-   tasks; the user imports many times.
+   tasks; the user imports many times. (The "assignee optional" clause is superseded by decision 26.)
 5. **Curation** (quality, duplicates, …) is inspired by CL and activelabel. **Removing an image
    removes its annotations.**
 6. **Annotation like in CL:** boxes, polygons, masks, SAM click-to-segment, model suggestions
@@ -42,17 +42,18 @@ Restated in English; everything else in this document is a proposal.
     forces a change; every block below says where and why it deviates. The new parts are the
     canvas, the orchestration and the glue.
 15. **Fully organised code, no duplication:** each block in its own subdirectory, shared code in a
-    common directory; the architect defines the layout (§9).
+    common directory; the layout is defined in §9.
 
-16. **The canvas only composes the order of the stages** (drag and link). **Each stage opens its own
-    full screen with its data**, results and actions (curation, annotation, split, training,
-    prediction, ...). The screen per stage is the main place to work; the canvas is the map.
+16. **The canvas only composes the order of the blocks** (drag and link). **Each block opens its own
+    full screen with its data** (the "block screen"), results and actions (curation, annotation, split,
+    training, prediction, ...). The block screen is the main place to work; the canvas is the map.
 17. **Curation removal: both.** Manual review by default (CL), plus an optional rule that may only
     exclude (reversible), never delete for good.
-18. **One canvas per project, with branches** for experiments.
-19. **Retraining and the per-item inference graph: the architect decides.** Adopted: retraining
-    re-runs the Train stage (no loop on the canvas); the per-item inference graph lives in the
-    Predict stage's own screen (today's editor), as recommended in §4 and §5.
+18. **One canvas per project, with branches** for experiments (working reading: parallel paths inside the
+    canvas plus its saved history, §2.1).
+19. **Retraining and the per-item inference graph.** Decided: retraining re-runs the Train block (no
+    loop on the canvas); the per-item inference graph lives in the Predict block's own screen (today's
+    editor), as recommended in §4 and §5.
 20. **Ultralytics YOLO is offered behind a licence acceptance** (AGPL-3.0), as in activelabel. The
     licence still needs a check by HBR's legal team before release.
 21. **Deleting a project moves it to a trash first;** emptying the trash removes everything (data,
@@ -152,7 +153,7 @@ rest. The two sets never mix on one canvas (§4).
 | `findings` | Per-item or per-object findings of one check, with thresholds applied when read (CL) | Quality, Duplicates, Outliers, Label check | Read by Review images and by the Data filters |
 | `dataset` | A frozen dataset version, with or without split parts | Split; Select items with "Freeze" on (an external test set for Evaluate) | Traditional Train requires one with parts |
 | `model` | A model version, or "the current version of block X" (pinned at plan time per pipeline run) | Train; a project model picked in Predict or Evaluate parameters (existing `models` table) | Predict, Evaluate and Annotate read it |
-| `predictions` | One prediction run (existing `predictions` tables) | Predict | Evaluate reads it from slice 4 on |
+| `predictions` | One prediction run (a `workflow.run` activity and its results folder; there are no prediction tables) | Predict | Evaluating predictions is deferred (11 §5) |
 | `metrics` | A metrics report with `n` and intervals | Evaluate | Shown in the block screen |
 
 Exported files (dataset zip, ONNX, class balance report) are **outputs of action rows**, not ports
@@ -171,7 +172,9 @@ Rules mirror CL `projects/tasks.py`, activelabel `workspace/tasks_store.py`, thi
   stage *accepted*); the validation stage returns with the team version.
 - **Each Import run** creates a **new task** (default, as CL "every import makes a new one", named
   `Task <n>` unless named) or **adds to an existing task**, whose new items go into new jobs at its
-  end. Working proposal: any task, not only an open one as CL's `ImportTarget.task_id`.
+  end. Working proposal: any task, not only an open one as CL's `ImportTarget.task_id`. The default name is
+  the folder name (today's behaviour); `Task <n>` only when there is none
+  ([13-slice1-contracts.md](13-slice1-contracts.md) §5.1).
 - **Several Import blocks** may sit on one canvas (one per source or camera). An Import output is,
   by param, the items of all tasks the block created (default) or of its last run only.
 - **Video.** The Import plan states the frame count before importing ("About 36,000 frames from 100
@@ -229,8 +232,7 @@ produced m7".
 
 ```mermaid
 erDiagram
-  PROJECT ||--|| PIPELINE : has
-  PIPELINE ||--o{ PIPELINE_VERSION : "saved as canvas vN"
+  PROJECT ||--o{ PIPELINE_VERSION : "canvas vN (no pipelines table)"
   PIPELINE_VERSION ||--o{ BLOCK : contains
   BLOCK ||--o{ BLOCK_RUN : "runs as"
   PROJECT ||--o{ BLOCK_RUN : "action rows (block optional)"
@@ -238,6 +240,7 @@ erDiagram
   BLOCK_RUN ||--o| ACTIVITY : "submitted as"
   BLOCK_RUN ||--o{ ARTIFACT : "input / output / tmp"
   BLOCK_RUN ||--o{ BLOCK_RUN_INPUT : "upstream run + fingerprints"
+  PROJECT ||--o{ PROJECT_MODEL : "links workspace models"
   PROJECT ||--o{ TASK : contains
   TASK ||--o{ JOB : "split into"
   TASK ||--o{ ITEM : contains
@@ -364,7 +367,7 @@ optional **worker** and optional **views**. Defaults, thresholds and flows are t
 the block says otherwise.
 
 **Reuse key.** **C&A** = copy and adapt, credited in the module docstring ("adapted from
-karemdm/<repo> (Apache-2.0)"); **Vendor** = near-verbatim copy into `vendor/` (§9.4); **Size** =
+github.com/karemdm/<repo> (Apache-2.0)"); **Vendor** = near-verbatim copy into `vendor/` (§9.4); **Size** =
 estimated adaptation, S (days), M (one to two weeks), L (more). **Depend** (importing CL or
 activelabel as packages) is not proposed: both are apps with JSON storage and their own servers,
 which would bring a second store. **Deviations common to every block** (not repeated): JSON files
@@ -419,11 +422,13 @@ block consumes, or it is a human step; otherwise it is an action inside a block 
 
 ### 3.3 Select items
 
-Picks a subset by task, job, state, tag, class, annotation status (unknown, has suggestions, labelled,
+Picks a subset by task, job, state, class, annotation status (unknown, has suggestions, labelled,
 marked complete), measure-set membership, finding, or a seeded random sample; sort and limit. It stays a
 block (decision 25) because it composes saved, re-runnable subsets for experiments ("train on site A,
 test on site B", learning curves). With **Freeze** on, its output is a `dataset` version of kind
-`export`, usable by Evaluate as an external test set. Filters become keyset queries (03 §4). Reuse:
+`export` (S2), usable by Evaluate as an external test set. Measure images are kept by default and
+downstream blocks apply the blind rule; "Leave out the measure set" is an option, off by default. Tags are
+deferred (11 §5). Filters become keyset queries (03 §4). Reuse:
 activelabel `images/filters.py`, `images/query.py` (C&A, S). Screen:
 [screens/stage-select-items.md](screens/stage-select-items.md).
 
@@ -549,8 +554,8 @@ row. Removes nothing. Reuse: C&A, S.
 
 - activelabel `datasets/` with one forced deviation: **the test part is the measure set** (decision 23).
   Test = measure set ∩ candidates; a group touching the measure set goes to test whole or is left out;
-  train and val (default 70/20 of the rest, activelabel ratios renormalised) or K-fold (2–10) are drawn
-  from the rest. There is no test % field and no "lock test" toggle; inheritance (`base_version`,
+  train and val (default 70/20 of the rest, activelabel ratios renormalised) are drawn from the rest
+  (K-fold 2–10 is deferred, 11 §5). There is no test % field and no "lock test" toggle; inheritance (`base_version`,
   `inherit.py`) keeps train and val stable across rounds. Refused with `split_no_measure_set` when the
   project has none.
 - Unchanged from activelabel: deterministic seed; iterative multi-label stratification, rarest class
@@ -611,8 +616,8 @@ implicit. Output `metrics`.
   7 of 10 vehicles; 2 of 10 boxes it draws are wrong"); a gallery of the worst images that opens them in
   Annotate (blind rule kept).
 - Refuses `measure_set_mismatch` (§2.9) and runs below the floor say "not enough data", never a bare mean.
-- **Later:** `by_group` by tag and import batch (S3), coverage and cross-fit (with the memory family's
-  suggestion levels), Evaluate on `predictions` and whole item graphs (S4).
+- **Later:** `by_group` by import batch (S3); by tag, coverage and cross-fit (with the memory family's
+  suggestion levels) and Evaluate on `predictions` and whole item graphs are deferred (11 §5).
 - Screen: [screens/stage-evaluate.md](screens/stage-evaluate.md). Reuse: C&A, M.
 
 ### 3.15 Active-learning pick (action)
@@ -649,10 +654,15 @@ Predict block can pick it.
 | Split groups lack embedding groups | `split_groups_incomplete` (warning, recorded) |
 | Label check with a model whose snapshot holds the checked items | `label_check_in_sample` (warning) |
 | Predict needs a model (link or picked) or a graph with pinned models | `predict_no_model` |
+| Predict's model classes must match a project class | `predict_no_class_match` (on run) |
+| Predict runs on at most 10,000 items | `predict_too_many_items` (on run) |
+| Predict's item graph needs an Output block | `prediction_no_output` (on run, existing code) |
 | Ultralytics family needs an accepted licence | `licence_required` (on run) |
 | A foundation family needs weights consent | `weights_consent_required` (on run, CL; shown before Run in the plan preview) |
 
-As in the editor today, an invalid **save** is refused. A draft may be invalid, and it shows its
+Run refusals (`input_not_ready`, `block_run_active`, `pipeline_run_active`) and every other code are
+listed once in [13-slice1-contracts.md](13-slice1-contracts.md) §7.2. As in the editor today, an invalid
+**save** is refused. A draft may be invalid, and it shows its
 issues on the canvas. The former `train_needs_split` and `foundation_no_split` codes disappear: the two
 Train types have static ports.
 
@@ -753,7 +763,7 @@ sequenceDiagram
   participant API as orchestration (server)
   participant Q as activity queue
   participant W as worker (blocks/<id>/worker.py)
-  UI->>API: POST /pipeline/runs (scope block, from or all; block ids ticked)
+  UI->>API: POST /projects/{pid}/pipeline/runs (scope block, from, all or selected)
   API->>API: plan stale blocks, create block_runs (queued or waiting_deps)
   API->>Q: submit an activity only for blocks whose upstream runs are all done
   Q->>W: spec.json (inputs as frozen refs, params, run folder)
@@ -767,8 +777,10 @@ sequenceDiagram
   `waiting_deps` block runs itself and submits each one only when **all** its upstream block runs are
   done (a release model), so `activities/` needs no change. A restart re-derives waiting runs from
   `block_runs`.
-- **Kinds.** Each block registers activity kinds in the existing `KindRegistry`, e.g. `block.import`
-  (io), `block.quality` (cpu), `block.train_foundation` and `block.train_traditional`
+- **Kinds.** Slice 1 reuses today's `data.import` and `workflow.run` kinds and their finalisers; the end
+  of an activity reaches the orchestrator through a decorated event sink plus a reconcile at start
+  ([13-slice1-contracts.md](13-slice1-contracts.md) §4). From slice 2 each new block registers its kinds
+  in the existing `KindRegistry`, e.g. `block.quality` (cpu), `block.train_foundation` and `block.train_traditional`
   (`ActivityNeeds.COMPUTE`, gpu:N when present). Weights downloads are separate `net` activities placed
   first (CL consent).
 - **Concurrency.** Independent branches queue in parallel within queue limits. Two runs of one block
@@ -808,34 +820,43 @@ sequenceDiagram
   cache/weights/...                    foundation weights (CL weights.py, consent)
   projects/<pid>/
     runs/<block_id>/<run_id>/
-      input.json                       resolved inputs: refs + fingerprints (kept)
+      input/                           input.json (resolved inputs: refs + fingerprints), materialised
+                                       trainer folders (S4) (kept)
       output/                          manifest.json, model weights, export zips, reports (kept)
       tmp/                             checkpoints, worker scratch, intermediate files (removable)
-      activity/                        activity folder (cancel file, logs) as today
+  activities/<activity_id>/            activity folder (cancel file, logs, Predict results) as today
 ```
+
+Activity folders stay where the runner puts them (`activities/` is unchanged); a run's `artifacts` rows
+point at them. In slice 1 no file moves: Import has no output files (its output is task rows), Predict's
+output is its activity's `results/` folder ([13-slice1-contracts.md](13-slice1-contracts.md) §3).
 
 Inputs are references, so small: the manifest plus frozen id lists for a reproducible re-run.
 Outputs hold the heavy, non-rebuildable files. Tmp holds the rest; a Train run's `last.pt` stays in
 `tmp/` while the run is resumable, and the final weights move to `output/` on success.
 
-### 6.2 In SQLite (new tables, Alembic from r0008)
+### 6.2 In SQLite (new tables, Alembic from revision 0009)
+
+Columns, owners and migration order are in [13-slice1-contracts.md](13-slice1-contracts.md) §2.
 
 | Table | Holds | Slice |
 |---|---|---|
 | `pipeline_versions` | canvas documents (JSON, hash, number); one pipeline per project, so no `pipelines` table | S1 |
+| `projects` (new columns) | `description`, `annotation_types`, `store_revision`, `deleted_at` | S1 |
+| `project_models` | which workspace models a project uses | S1 |
 | `pipeline_runs` | one run of Run pipeline / from here / block, its scope and plan | S1 |
 | `block_runs` | one row per block execution or action (`kind = block` or `action`, nullable `block_id`), state, fingerprints, resolved inputs, sizes | S1 |
 | `artifacts` | files of a run (role input, output or tmp; path; bytes) | S1 |
 | `item_states` | active or ignored, reason, source, rule (§2.5) | S2 |
 | `findings` | check results per item, dismissals | S2 |
-| `dataset_versions`, `dataset_members`, `label_snapshots` | every frozen set: measure set, split, training snapshot, export (§2.8) | S1 (measure set), S2 (rest) |
-| `models` (new columns) | source, status (current or candidate), parent, card, training snapshot, measure-set version | S1 |
-| `regions`, `labels`, `suggestions` | today's tables (03 §3.1), plus `marks` (`complete`, `absent`) | today, S2 |
-| `item_graph_versions` | today's `workflow_versions` (the table keeps its name; only the UI and the code use the new term) | today |
+| `dataset_versions`, `dataset_members`, `label_snapshots` | every frozen set: measure set, split, training snapshot, export (§2.8) | S2 (measure set, training snapshot, export), S4 (split) |
+| `models` (new columns) | source, status (current or candidate), parent, card, training snapshot, measure-set version | S2 |
+| `regions`, `labels`, `suggestions` | annotation tables (03 §3.1), plus `marks` (`complete`, `absent`) | S2 |
+| `workflow_versions` | item graphs (kept with its name; "item graph" is only a UI and domain word) | today |
 
 ### 6.3 Remove buttons and policy (decision 12)
 
-Words follow the removal ladder in [12-ui-conventions.md](12-ui-conventions.md) §2.
+Words follow the removal ladder in [12-ui-conventions.md](12-ui-conventions.md) §1.4.
 
 - **Clear temporary files** ("Limpar arquivos temporários"), per run and per block; always allowed
   except while a run is active; on a resumable run it warns "resume will no longer be possible".
@@ -904,7 +925,7 @@ Shared rules:
 | Template catalog backend (#142: blank, detect, smallObjects) | **Kept as item-graph starters** only, in the Predict prediction-steps empty state. Never a project pipeline |
 | Wizard template step, editor empty-state template dialog, [screens/workflow-templates.md](screens/workflow-templates.md) | **Retired** (the spec is marked superseded) |
 | Placeholder pages (overview, data quality, item and video detail, label, train, results, models, deploy export, settings) | **Retired** as stage pages. Their content returns as block screens; settings split into Home settings and Project settings |
-| Stage sidebar (D9) | **Reshaped**: Canvas (default), Data, Models, Activity, Settings |
+| Stage sidebar (D9) | **Reshaped**: Canvas (default), Data, Models (from S2), Activity, Project settings |
 | Activity queue, kinds, workers protocol | **Kept**. New kinds per block; `activities/` unchanged (§5.4) |
 | Existing projects | **Lazy conversion**: on first open a project with no canvas gets one generated from its data (Import for its tasks, Predict for its item graphs), saved as canvas v1 |
 
@@ -943,14 +964,14 @@ src/vision_workflow_builder/
     geometry/        boxes, polygons, RLE                      (workflow/geometry.py, masks.py)
     grouping/        stratified, grouped splitting core        (activelabel datasets/splitter, CL core/split)
     fingerprints/    canonical hashes, Merkle keys             (workflow/hashing.py)
-    artifacts/       run folders, input/output/tmp, sizes, remove, purge
     licences/        licence gate and weights consent          (activelabel licences.py, CL weights.py)
   workerlib/         worker-side shared (impure): emit protocol, model runtime, ONNX sessions, checkpoints
   project_data/      projects, classes, tasks, jobs, items, item states, annotations,
                      findings, dataset versions, model versions (the one store API)
   pipeline/          PURE: document, port kinds, block contract, validation, planning, staleness
   inference_graph/   PURE engine (today's workflow/), blocks/<id>/ for item-level blocks
-  orchestration/     pipeline versions, pipeline runs, block run -> activity, events
+  orchestration/     pipeline runs, block run -> activity, event sink, run_files (run folders,
+                     input/output/tmp, sizes, remove, purge: impure, so not in common/)
   blocks/
     _registry.py     discovers blocks/<id>/manifest.py (adding a block = adding a folder)
     import_data/  select_items/  quality/  duplicates/  outliers/  label_check/
@@ -980,9 +1001,6 @@ blocks/train_traditional/
 
 Model-version code shared by both Train types lives in `project_data/models/` and `common/`.
 
-```text
-```
-
 ### 9.3 Frontend tree
 
 The frontend tree, shared components and layering are in [12-ui-conventions.md](12-ui-conventions.md) §4,
@@ -998,7 +1016,7 @@ common/  <-  graph/ , pipeline/  <-  canvas/ , stage/  <-  blocks/_registry.ts (
   Frontend tests mirror `frontend/src` under `frontend/tests/`, as today. The no-duplicates rule
   holds: shared behaviour is tested once, in `common/`.
 - **Adapted code** (C&A) lives in the block or `common/` module. Its docstring says "adapted from
-  karemdm/<repo> (Apache-2.0): <path>".
+  github.com/karemdm/<repo> (Apache-2.0): <path>".
 - **Vendored code** keeps the upstream file layout under `vendor/<repo>/`, a header with repo, path
   and commit, and a row in `vendor/sources.toml`.
   - Only `worker.py` files and `workerlib/` may import `vendor/`.
@@ -1119,8 +1137,6 @@ first (§5.1); lazy moves instead of a rename milestone (§9.1).
   coverage)? A legal check is needed before one is bundled or downloaded.
 - **Open question: should Import have a "for prediction only" option** that keeps its images out of the
   measure set and out of Annotate's queue? Working proposal: yes, off by default.
-- **Open question: default measure-set share.** 20 % (CL, adopted for now) or 10 % (activelabel's test
-  share)? The floor of 10 per class holds either way.
 - **Open question: largest supported project size** for tests and performance budgets. Working proposal:
   100,000 images on one machine.
 - **Open question: Ultralytics legal check** (decision 20) is still pending; until then the family stays
