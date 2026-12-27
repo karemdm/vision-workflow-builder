@@ -318,13 +318,17 @@ def launched(env: Env) -> list[str]:
 
 
 def test_fan_in_starts_a_run_only_when_every_upstream_run_is_done(env: Env) -> None:
-    """Two imports feed a predict: it waits for both, gets both outputs, then releases its own downstream."""
+    """Two imports feed a predict: it waits for both, gets both outputs, then releases its own downstream.
+
+    Releasing a run seals the fingerprints of its upstream runs on its input rows.
+    """
     add_runs(
         env,
         ("A", "queued", ()),
         ("B", "queued", ()),
         ("C", "waiting_deps", ("A", "B")),
         ("D", "waiting_deps", ("C",)),
+        fingerprint="f" * 64,
     )
     with env.factory() as session:
         write_run_input(session, env.workspace, session.get_one(BlockRun, "C"), {"params": {"model": "m"}})
@@ -342,6 +346,11 @@ def test_fan_in_starts_a_run_only_when_every_upstream_run_is_done(env: Env) -> N
     ]
     assert states(env)["C"] == "queued" and runs(env)["C"].activity_id == "a-C"
     assert pipeline_state(env) == "running"
+    with env.factory() as session:
+        sealed = session.scalars(
+            select(BlockRunInput.upstream_fingerprint).where(BlockRunInput.block_run_id == "C")
+        ).all()
+    assert sealed == ["f" * 64, "f" * 64]
     assert finish(env, "C", result={"summary": {"items": 2}}) == ["D"]
     finish(env, "D")
     done = runs(env)

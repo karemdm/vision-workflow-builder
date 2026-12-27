@@ -36,6 +36,7 @@ from vision_workflow_builder.activities.models import ActivityStatus
 from vision_workflow_builder.activities.runner import WORKER_ERROR
 from vision_workflow_builder.core.errors import INTERNAL_ERROR, AppError
 from vision_workflow_builder.orchestration.event_sink import TerminalEvent
+from vision_workflow_builder.orchestration.fingerprints import seal_fingerprint
 from vision_workflow_builder.orchestration.reconcile import (
     ENDED_STATUSES,
     ReconcileAction,
@@ -288,6 +289,8 @@ def stop_downstream(session: Session, root_id: str, error: Mapping[str, Any]) ->
 def release_one(session: Session, block_run: BlockRun) -> tuple[list[str], set[str]]:
     """Queue a waiting run whose upstreams are all done, or stop it when one ended without output.
 
+    A queued run has its fingerprint sealed in the same write (``orchestration/fingerprints.py``).
+
     Args:
         session: Open write session.
         block_run: A run in ``waiting_deps``.
@@ -300,6 +303,7 @@ def release_one(session: Session, block_run: BlockRun) -> tuple[list[str], set[s
         return [], set()
     if state == Readiness.READY:
         move(block_run, BlockRunState.QUEUED)
+        seal_fingerprint(session, block_run)
         session.flush()
         return [block_run.id], pipeline_ids(block_run)
     error = blocked_error(blocker)
