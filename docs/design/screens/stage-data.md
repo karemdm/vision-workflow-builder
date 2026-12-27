@@ -178,7 +178,8 @@ page every task of the project (Task filter instead of the scope line).
 - **Job row**: "Job k" (from 1), item range, progress "{labeled} of {total} labeled" or ✓ Done, **Show
   images** (Images tab filtered), **Annotate** (opens the Annotate block fed by this block at this job;
   disabled with "No Annotate block uses these items yet." and a link "Add one on the canvas"), **Mark job
-  done** / **Reopen job**, ⋯ Move job to trash. No stage, no assignee (decision 26).
+  done** / **Reopen job**. A job is never removed on its own (it is a slice of its task; its images go
+  through the image actions). No stage, no assignee (decision 26).
 - Badges: "Upload cut off" (CL `ui.tasks.incomplete`), "Receiving images", "Video".
 
 ### 5.2 Desktop: Images
@@ -405,9 +406,11 @@ Slices and PR ids are those of [11-delivery-plan.md](../11-delivery-plan.md); en
 - **S1:** block frame and routes F12 (with `RunsTable` F11 for Runs and files); Import block UI F13 (`data/`
   moves into `blocks/import_data/`; tabs Import, Tasks, Images; the project-wide Data page; video frame plan;
   redirects); Import services B6a (new: folder source, images and videos, new task, frame sampling by time)
-  and B6b (existing task). Trash and delete for good use `ImpactDialog` (12 §4).
+  and B6b (existing task). Rename task is the only task action in S1.
+- **S2:** item states (`item_states`), so Move to trash, Restore and Delete for good for images and tasks,
+  with `ImpactDialog` (12 §4) and the delete impact; job Mark done / Reopen job.
 - **S2:** Measure set panel (§5.5; action rows B12 and the S2 `dataset_versions` tables), annotation import
-  (report, class mapping, modes), job Mark done.
+  (report, class mapping, modes).
 
 ## 12. Reviewer checklist
 
