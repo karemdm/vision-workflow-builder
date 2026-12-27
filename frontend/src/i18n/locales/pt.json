@@ -1885,6 +1885,30 @@
       "pipeline_run_finished": "Esta execução do pipeline já terminou, então não há o que parar.",
       "pipeline_version_conflict": "O pipeline foi salvo de novo depois que você o abriu. Recarregue e rode de novo."
     },
+    "run": {
+      "region": "Executar",
+      "pipeline": "Executar pipeline",
+      "block": "Executar bloco",
+      "fromHere": "Executar a partir daqui",
+      "blockGroup": "Executar {block}",
+      "starting": "Iniciando a execução…",
+      "selectFirst": "Selecione um bloco para executá-lo.",
+      "started": "{count, plural, one {Execução do pipeline iniciada: # bloco.} other {Execução do pipeline iniciada: # blocos.}}",
+      "nothing": "Todos os blocos estão atualizados: nada precisou executar.",
+      "autoSaved": "Salvo como canvas v{number} antes de executar.",
+      "autoSavedOpen": "Salvo como canvas v{number} antes de abrir o bloco.",
+      "invalidDraft": "{count, plural, one {Executar precisa de um canvas salvo, e suas alterações ainda não podem ser salvas. Corrija # problema e execute de novo.} other {Executar precisa de um canvas salvo, e suas alterações ainda não podem ser salvas. Corrija # problemas e execute de novo.}}",
+      "saveConflict": "Executar precisa de um canvas salvo, e o canvas v{latest} foi salvo nesse meio-tempo, então suas alterações não foram salvas. Salve-as por cima dele e execute de novo.",
+      "notSaved": "Executar precisa de um canvas salvo, e suas alterações não puderam ser salvas. Elas continuam aqui. Nada foi executado.",
+      "network": "Não foi possível acessar o servidor. Nada foi executado.",
+      "failed": "A execução não pôde começar. Tente de novo.",
+      "runFrom": "Executar a partir de {block}",
+      "notReady": {
+        "upstream": "{block} ainda não executou. Execute-o primeiro.",
+        "port": "{block} não pode executar: a entrada “{port}” não está ligada. Ligue-a e execute de novo.",
+        "field": "{block} não pode executar: “{field}” está vazio. Preencha e execute de novo."
+      }
+    },
     "next": "Próximo:",
     "nextMore": "Mais…",
     "nextList": "Próximo bloco depois de {block}",

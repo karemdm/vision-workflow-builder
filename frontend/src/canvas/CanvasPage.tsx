@@ -10,6 +10,7 @@ import { useProjectId } from "../navigation/useProjectId";
 import { PageHeader } from "../pages/PageHeader";
 import { usePipelineBlocks, usePipelineVersion, usePipelineVersions } from "../pipeline/usePipeline";
 import { usePipelineEvents } from "../pipeline/usePipelineEvents";
+import { useRunActions } from "../pipeline/useRunActions";
 import { EMPTY_DOCUMENT } from "./canvasEdit";
 import { CanvasShell } from "./CanvasShell";
 
@@ -64,7 +65,7 @@ function Loading(): ReactNode {
 
 /**
  * The state of the canvas region: loading, failed, or the shell with the saved canvas asked for (`v=<n>`, read-only
- * when older), the latest one, or an empty one for a project without a saved canvas.
+ * when older), the latest one, or an empty one for a project without a saved canvas, and the run controls' actions.
  * @param props - The project.
  * @returns The region content.
  */
@@ -76,6 +77,8 @@ function CanvasRegion({ projectId }: { projectId: string }): ReactNode {
   const version = usePipelineVersion(projectId, requested);
   const versions = usePipelineVersions(projectId);
   const catalogue = usePipelineBlocks();
+  // Above the keyed shell: Run may save a new version, which mounts a new shell, and the run must outlive it.
+  const runActions = useRunActions(projectId);
   const missing = version.error instanceof ApiError && version.error.code === NO_CANVAS;
   const noCanvas = missing && requested === null;
   if (catalogue.isPending || (version.isPending && !noCanvas)) {
@@ -98,6 +101,7 @@ function CanvasRegion({ projectId }: { projectId: string }): ReactNode {
       blocks={catalogue.data}
       versions={versions.data?.items ?? []}
       versionsReady={!versions.isPending}
+      runActions={runActions}
     />
   );
 }

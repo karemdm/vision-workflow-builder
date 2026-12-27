@@ -26,7 +26,7 @@ const isInvalidated = (client: Client, key: readonly unknown[]) => client.getQue
 
 describe("pipelineKeys", () => {
   it("puts every project key under the project and names the latest version apart", () => {
-    const keys = [pipelineKeys.versions("demo"), pipelineKeys.version("demo", null), pipelineKeys.version("demo", 2), pipelineKeys.save("demo"), pipelineKeys.state("demo")];
+    const keys = [pipelineKeys.versions("demo"), pipelineKeys.version("demo", null), pipelineKeys.version("demo", 2), pipelineKeys.save("demo"), pipelineKeys.run("demo"), pipelineKeys.state("demo")];
     expect(keys.every((key) => key.slice(0, 2).join() === pipelineKeys.project("demo").join())).toBe(true);
     expect(keys.slice(1, 3)).toEqual([
       ["pipeline", "demo", "version", "latest"],

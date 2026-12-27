@@ -1885,6 +1885,30 @@
       "pipeline_run_finished": "This pipeline run has already ended, so there is nothing to stop.",
       "pipeline_version_conflict": "The pipeline was saved again since you opened it. Reload it, then run again."
     },
+    "run": {
+      "region": "Run",
+      "pipeline": "Run pipeline",
+      "block": "Run block",
+      "fromHere": "Run from here",
+      "blockGroup": "Run {block}",
+      "starting": "Starting the run…",
+      "selectFirst": "Select a block to run it.",
+      "started": "{count, plural, one {Pipeline run started: # block.} other {Pipeline run started: # blocks.}}",
+      "nothing": "Every block is up to date: nothing had to run.",
+      "autoSaved": "Saved as canvas v{number} before running.",
+      "autoSavedOpen": "Saved as canvas v{number} before opening the block.",
+      "invalidDraft": "{count, plural, one {Running needs a saved canvas, and your changes cannot be saved yet. Fix # issue, then run again.} other {Running needs a saved canvas, and your changes cannot be saved yet. Fix # issues, then run again.}}",
+      "saveConflict": "Running needs a saved canvas, and canvas v{latest} was saved meanwhile, so your changes were not saved. Save them on top of it, then run again.",
+      "notSaved": "Running needs a saved canvas, and your changes could not be saved. They are still here. Nothing ran.",
+      "network": "The server could not be reached. Nothing ran.",
+      "failed": "The run could not start. Try again.",
+      "runFrom": "Run from {block}",
+      "notReady": {
+        "upstream": "{block} has not run yet. Run it first.",
+        "port": "{block} cannot run: its “{port}” input is not linked. Link it, then run again.",
+        "field": "{block} cannot run: “{field}” is empty. Fill it in, then run again."
+      }
+    },
     "next": "Next:",
     "nextMore": "More…",
     "nextList": "Next block after {block}",

@@ -47,6 +47,12 @@ export const pipelineKeys = {
    */
   save: (projectId: string) => ["pipeline", projectId, "save"] as const,
   /**
+   * Key of the run mutation of a project (Run and Open, with the save before them).
+   * @param projectId - The project.
+   * @returns The key.
+   */
+  run: (projectId: string) => ["pipeline", projectId, "run"] as const,
+  /**
    * Key of the block states of a project.
    * @param projectId - The project.
    * @returns The key.

@@ -32,6 +32,7 @@ import "./styles/workflow-sample.css";
 import "./styles/canvas.css";
 import "./styles/canvas-edit.css";
 import "./styles/canvas-save.css";
+import "./styles/pipeline-run.css";
 
 /**
  * Starts the app in an element: loads preferences, creates the translations and the router, and renders.

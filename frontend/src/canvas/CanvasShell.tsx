@@ -7,6 +7,7 @@ import { REGION_ATTRIBUTE, editorShortcut, focusBlock, inField } from "../graph/
 import { PortActionsContext } from "../graph/react/NodePort";
 import type { SaveVersion } from "../graph/state/useSaveVersion";
 import type { PipelineBlockType, PipelineDocument, PipelineVersionSummary } from "../pipeline/pipelineApi";
+import type { RunActions, RunTarget } from "../pipeline/useRunActions";
 import { PHONE_QUERY, TABLET_QUERY, useMediaQuery } from "../workflow/useMediaQuery";
 import { useArchived } from "../workflow/WorkflowEditor";
 import { CanvasBar, type PaletteMode } from "./CanvasBar";
@@ -20,6 +21,7 @@ import { CanvasIssueStrip } from "./CanvasIssueStrip";
 import { NEXT_ATTRIBUTE, NextActionsContext, type NextActions } from "./CanvasNext";
 import { CanvasPalette, type CanvasPaletteProps } from "./CanvasPalette";
 import { CanvasQuickAdd, type QuickAddRequest } from "./CanvasQuickAdd";
+import { CanvasRun, runShortcut, selectedBlock, useCanvasRun } from "./CanvasRun";
 import { graphTitle } from "./canvasText";
 import { CanvasUndoNotice, type UndoNotice } from "./CanvasUndoNotice";
 import { CanvasView } from "./CanvasView";
@@ -51,6 +53,8 @@ export interface CanvasShellProps {
   versions?: readonly PipelineVersionSummary[];
   /** Whether that list has loaded; until then the canvas is read-only (it may be an older one). */
   versionsReady?: boolean;
+  /** The run actions, kept above the shell so a run outlives the editor a save opens; none hides the run controls. */
+  runActions?: RunActions;
 }
 
 /**
@@ -112,14 +116,16 @@ function useUndoNotice() {
 
 /**
  * The focus moves of the screen and its keys: Show me and Esc on a chip focus a block; Ctrl/⌘+Z undoes, Ctrl/⌘+Shift+Z
- * and Ctrl+Y redo, Ctrl/⌘+S saves, and `N` focuses the Next chips of the selected block. Keys in a dialog are left to
- * it.
+ * and Ctrl+Y redo, Ctrl/⌘+S saves, Ctrl/⌘+Enter runs (with Shift from the block, with Alt the pipeline), and `N`
+ * focuses the Next chips of the selected block. Keys in a dialog are left to it.
  * @param editing - The canvas editor.
  * @param main - The element around the canvas.
  * @param save - Asks to save the canvas.
+ * @param run - Runs a target, or undefined when the canvas cannot run.
  * @returns The focus moves and the keydown handler.
  */
-function useShellFocus(editing: CanvasEditing, main: RefObject<HTMLElement | null>, save: () => void) {
+function useShellFocus(editing: CanvasEditing, main: RefObject<HTMLElement | null>, save: () => void, run?: (target: RunTarget) => void) {
+  const { t } = useTranslation();
   const focusNode = (id: string): void => {
     const canvas = canvasOf(main.current);
     if (canvas !== null) {
@@ -131,6 +137,11 @@ function useShellFocus(editing: CanvasEditing, main: RefObject<HTMLElement | nul
     focusNode(id);
   };
   const focusCanvas = (): void => canvasOf(main.current)?.focus();
+  // The Remove button goes with the selection, so the focus moves to the canvas.
+  const removeSelection = (): void => {
+    editing.deleteSelection();
+    focusCanvas();
+  };
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>): void => {
     if ((event.target as HTMLElement).closest("[role='dialog']") !== null) {
       return;
@@ -143,10 +154,13 @@ function useShellFocus(editing: CanvasEditing, main: RefObject<HTMLElement | nul
       }
       return;
     }
+    if (run !== undefined && runShortcut(event, run, selectedBlock(editing), editing.announce, t)) {
+      return;
+    }
     // The shortcuts dialog comes with a later PR: `?` does nothing yet.
     editorShortcut(event, { undo: editing.undo, redo: editing.redo, showShortcuts: NOTHING, save });
   };
-  return { focusNode, showMe, focusCanvas, onKeyDown };
+  return { focusNode, showMe, focusCanvas, removeSelection, onKeyDown };
 }
 
 /** An action the canvas does not have yet. */
@@ -232,7 +246,7 @@ function CanvasOverlays({ editing, palette, drawer, onCloseDrawer, quickAdd, onA
  * @param phone - Whether the screen is a phone.
  * @returns The state.
  */
-function useCanvasState({ projectId, document, base, blocks, versions = [], versionsReady = true }: CanvasShellProps, phone: boolean) {
+function useCanvasState({ projectId, document, base, blocks, versions = [], versionsReady = true, runActions }: CanvasShellProps, phone: boolean) {
   const main = useRef<HTMLDivElement>(null);
   const root = useRef<HTMLDivElement>(null);
   const [opened] = useState(() => withPositions(document, blocks));
@@ -247,8 +261,11 @@ function useCanvasState({ projectId, document, base, blocks, versions = [], vers
   const [quickAdd, setQuickAdd] = useState<QuickAddRequest | null>(null);
   const [connectFrom, setConnectFrom] = useState<ConnectTarget | null>(null);
   const adder = useCanvasAdd(editing, blocks, main, setConnectFrom);
-  const focus = useShellFocus(editing, main, save.request);
-  const history = { archived, newest, save, guard };
+  // Runs need the latest canvas of a project that is not archived, with at least one block.
+  const runs = runActions !== undefined && !archived && (base === null || base >= newest) && editing.document.nodes.length > 0 ? runActions : undefined;
+  const run = useCanvasRun({ actions: runs, editing, draft, base });
+  const focus = useShellFocus(editing, main, save.request, runs === undefined ? undefined : run);
+  const history = { archived, newest, save, guard, runs };
   return { main, root, undo, editing, draft, found, counts, quickAdd, setQuickAdd, connectFrom, setConnectFrom, adder, focus, history };
 }
 
@@ -298,10 +315,6 @@ function CanvasBody(props: CanvasShellProps): ReactNode {
     onAdd: editable ? (block) => add(block, only) : undefined,
     after: only === undefined ? undefined : graphTitle(editing.graph, only, t),
   };
-  const remove = (): void => {
-    editing.deleteSelection();
-    focus.focusCanvas();
-  };
   return (
     <PortActionsContext.Provider value={editable ? canvasPortActions(editing, (endpoint, side) => setConnectFrom({ endpoint, side }), t) : null}>
       <NextActionsContext.Provider value={nextActions(editing, blocks, add, setQuickAdd, focus.focusNode)}>
@@ -317,9 +330,10 @@ function CanvasBody(props: CanvasShellProps): ReactNode {
             onToggleList={onToggleList}
             editing={editing.readOnly ? undefined : editing}
             dirty={draft.dirty}
-            onRemove={remove}
+            onRemove={focus.removeSelection}
             {...barSaving(base, props.versions ?? [], openCanvas, !editing.readOnly, draft.dirty, history.save)}
           />
+          {history.runs !== undefined && <CanvasRun actions={history.runs} editing={editing} draft={draft} base={base} onShow={focus.showMe} />}
           <CanvasReadOnlyBanners projectId={projectId} archived={history.archived} number={base} newest={history.newest} />
           {phone && <p className="canvas-note">{t("canvas.phoneNote")}</p>}
           {draft.offer !== null && <CanvasDraftBanner draft={draft.offer} onRestore={draft.restore} onDiscard={draft.discard} />}
