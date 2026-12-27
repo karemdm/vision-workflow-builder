@@ -24,6 +24,7 @@ from vision_workflow_builder.activities.kinds import (
 from vision_workflow_builder.activities.runner import ActivityRunner, EventSink, RunnerOptions
 from vision_workflow_builder.activities.scheduler import Scheduler
 from vision_workflow_builder.activities.sql_store import SqlActivityStore, SqlEventLog
+from vision_workflow_builder.blocks._registry import block_services
 from vision_workflow_builder.core.config import Settings
 from vision_workflow_builder.core.devices import get_devices
 from vision_workflow_builder.orchestration.event_sink import OrchestratingEventSink
@@ -97,7 +98,8 @@ class WorkspaceRuntime:
             kinds: Registered activity kinds; the built-in ones by default.
             gpu_indices: Available GPUs; detected when ``None``.
             options: Runner options; workers get ``PYTHONPATH`` set to the package folder by default.
-            block_services: Block services by block type, used by the orchestrator to submit block runs.
+            block_services: Block services by block type, used by the orchestrator to submit block runs;
+                they replace the registered services (``blocks/_registry.py``) of the same type.
         """
         self.settings = settings
         self._events = (
@@ -174,7 +176,10 @@ class WorkspaceRuntime:
             self.session_factory,
             self._writer,
             self.settings.workspace_dir,
-            self._block_services,
+            {
+                **block_services(self.session_factory, self.runner, self.blobs, self.activities_dir),
+                **self._block_services,
+            },
             self.runner.cancel,
         )
         self._events.attach(self.orchestrator.notify)

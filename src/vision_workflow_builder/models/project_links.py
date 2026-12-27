@@ -2,11 +2,12 @@
 
 Models are workspace-wide (one row and one blob each); ``project_models`` says which a project uses
 (docs/design/13-slice1-contracts.md section 2.6). Removing a model from a project deletes the link only
-and is refused with ``model_in_use`` while a model block of the project's latest saved workflow picks the
-model. Until the pipeline canvas exists the latest saved workflow is the only place a block picks a
-model, so the check reads its model nodes (``model_nodes`` in ``models/service.py``); the canvas's
-Predict block joins it when it lands.
+and is refused with ``model_in_use`` while a block picks the model: a Predict block of the project's latest
+saved canvas, or a model block of its latest saved item graph (``model_nodes`` in ``models/service.py``),
+which a Predict block with a saved graph runs and which projects not yet converted to the canvas still use.
 """
+
+from typing import Any
 
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
@@ -15,11 +16,45 @@ from vision_workflow_builder.models.errors import ModelError, ModelErrorCode
 from vision_workflow_builder.models.service import ModelView, load_model, model_nodes, to_view
 from vision_workflow_builder.projects.service import load_active_project, load_project
 from vision_workflow_builder.storage.model_tables import ModelRecord, ProjectModel
+from vision_workflow_builder.storage.pipeline_tables import PipelineVersion
 from vision_workflow_builder.storage.workflow_tables import WorkflowVersion
+
+PREDICT_BLOCK = "predict"
+"""Block type of the canvas block that picks a project model (``params.model_id``)."""
+
+
+def latest_document(
+    session: Session, table: type[PipelineVersion] | type[WorkflowVersion], project_id: str
+) -> dict[str, Any] | None:
+    """Read the document of the latest saved version of a project's canvas or item graph.
+
+    Args:
+        session: Database session.
+        table: ``PipelineVersion`` (canvas) or ``WorkflowVersion`` (item graph).
+        project_id: Project identifier.
+
+    Returns:
+        The document, or ``None`` when nothing is saved.
+    """
+    return session.scalar(
+        select(table.document).where(table.project_id == project_id).order_by(table.number.desc()).limit(1)
+    )
+
+
+def node_type(node: dict[str, Any]) -> str:
+    """Give the block type of a document node.
+
+    Args:
+        node: A node of a canvas or workflow document.
+
+    Returns:
+        The type part of its ``type@version`` block reference.
+    """
+    return str(node.get("block", "")).partition("@")[0]
 
 
 def blocks_using(session: Session, project_id: str, model_id: str) -> list[dict[str, str]]:
-    """List the model blocks of the latest saved workflow of a project that pick a model.
+    """List the blocks of a project that pick a model.
 
     Args:
         session: Database session.
@@ -27,21 +62,23 @@ def blocks_using(session: Session, project_id: str, model_id: str) -> list[dict[
         model_id: Identifier of the model.
 
     Returns:
-        ``{"block_id", "kind"}`` per block, in document order; empty when the project has no workflow.
+        ``{"block_id", "kind"}`` per block: the Predict blocks of the latest canvas, then the model blocks
+        of the latest item graph, each in document order; empty when neither picks the model.
     """
-    document = session.scalar(
-        select(WorkflowVersion.document)
-        .where(WorkflowVersion.project_id == project_id)
-        .order_by(WorkflowVersion.number.desc())
-        .limit(1)
-    )
-    if document is None:
-        return []
-    picked = model_nodes(document)
-    kinds = {str(node["id"]): str(node.get("block", "")).partition("@")[0] for node in document["nodes"]}
-    return [
-        {"block_id": node_id, "kind": kinds[node_id]} for node_id in kinds if picked.get(node_id) == model_id
-    ]
+    found: list[dict[str, str]] = []
+    canvas = latest_document(session, PipelineVersion, project_id)
+    for node in (canvas or {}).get("nodes", []):
+        if node_type(node) == PREDICT_BLOCK and (node.get("params") or {}).get("model_id") == model_id:
+            found.append({"block_id": str(node["id"]), "kind": PREDICT_BLOCK})
+    document = latest_document(session, WorkflowVersion, project_id)
+    if document is not None:
+        picked = model_nodes(document)
+        found.extend(
+            {"block_id": str(node["id"]), "kind": node_type(node)}
+            for node in document["nodes"]
+            if picked.get(str(node["id"])) == model_id
+        )
+    return found
 
 
 def link_model(session: Session, project_id: str, model_id: str) -> bool:
@@ -137,7 +174,7 @@ class ProjectModelService:
         Raises:
             ProjectError: ``project_not_found`` or ``project_archived``.
             ModelError: ``model_not_found`` when the model does not exist, or ``model_in_use`` (with
-                ``blocks`` in the params) while a block of the latest workflow picks it.
+                ``blocks`` in the params) while a block of the latest canvas or item graph picks it.
         """
         load_active_project(session, project_id)
         load_model(session, model_id)
