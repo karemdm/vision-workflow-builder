@@ -39,10 +39,10 @@ add migrations never merge in parallel).
 
 | Rev | PR | Content |
 |---|---|---|
-| 0009 | B3 | `pipeline_versions` |
-| 0010 | B4a | `pipeline_runs`, `block_runs`, `block_run_inputs`, `artifacts` |
-| 0011 | B4c | project columns and the trash-aware name index |
-| 0012 | B13 | `project_models` |
+| 0010 | B4c | project columns and the trash-aware name index (merged; `down_revision` 0008, so 0009 is unused) |
+| 0011 | B3 | `pipeline_versions` |
+| 0012 | B4a | `pipeline_runs`, `block_runs`, `block_run_inputs`, `artifacts` |
+| 0013 | B13 | `project_models` |
 
 Every migration has an up and down test with data (the pattern of the existing migration tests).
 
@@ -53,7 +53,7 @@ the pipeline's identity; slice 1 has no per-pipeline field that a project column
 history is `pipeline_versions` keyed by `project_id`. The ER diagram of 10 §2.7 reads `PROJECT ||--o{
 PIPELINE_VERSION`. Revisit only if a project ever holds several canvases.
 
-### 2.3 `pipeline_versions` (0009, B3)
+### 2.3 `pipeline_versions` (0011, B3)
 
 Same columns as `workflow_versions`, through one shared mixin (§9): `id`, `project_id` (FK cascade),
 `number` (1, 2, … per project), `document` (JSON), `content_hash` (SHA-256 of the canonical document, `ui`
@@ -62,7 +62,7 @@ document whose hash equals the latest returns the latest (no new number), as `wo
 
 `workflow_versions` keeps its name (doc 11 "Never"); "item graph" is a UI and domain word only.
 
-### 2.4 Run tables (0010, B4a)
+### 2.4 Run tables (0012, B4a)
 
 `pipeline_runs`
 
@@ -109,7 +109,7 @@ Indexes: `(project_id, block_id, created_at, id)` for the runs table, `(activity
 under the run folder \| `activity` = inside an activity folder), `path` (relative to the workspace),
 `bytes`, `created_at`. `artifacts` is slice 1 (doc 10 §6.2); B4a creates the table, B4b writes rows.
 
-### 2.5 Project columns (0011, B4c)
+### 2.5 Project columns (0010, B4c)
 
 | Column | Type | Default | Notes |
 |---|---|---|---|
@@ -128,7 +128,7 @@ called in the same write transaction as the change): import apply (`finalise_imp
 changes (`PUT /classes`), and from S2 every write to item states, labels, suggestions and marks. Nothing
 else bumps it.
 
-### 2.6 Project models (0012, B13)
+### 2.6 Project models (0013, B13)
 
 Decision (2026-12-26): models stay **workspace-wide** (one row and one blob per model); a project uses a
 model through `project_models(project_id FK cascade, model_id FK models cascade, added_at)`, primary key

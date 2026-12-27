@@ -47,8 +47,8 @@ class ClassSpec:
 
 
 @dataclass(frozen=True)
-class WorkflowVersionView:
-    """A saved workflow version; ``document`` is ``None`` in list summaries."""
+class DocumentVersionView:
+    """A saved version of a workflow or canvas document; ``document`` is ``None`` in list summaries."""
 
     id: str
     project_id: str

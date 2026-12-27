@@ -17,6 +17,9 @@ class ProjectErrorCode(StrEnum):
     WORKFLOW_VERSION_NOT_FOUND = "workflow_version_not_found"
     WORKFLOW_VERSION_CONFLICT = "workflow_version_conflict"
     WORKFLOW_INVALID = "workflow_invalid"
+    PIPELINE_VERSION_NOT_FOUND = "pipeline_version_not_found"
+    PIPELINE_VERSION_CONFLICT = "pipeline_version_conflict"
+    PIPELINE_INVALID = "pipeline_invalid"
     VALIDATION = "validation_error"
 
 
