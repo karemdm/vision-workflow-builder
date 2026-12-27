@@ -9,6 +9,7 @@ from typing import Annotated, Literal
 from fastapi import APIRouter, Depends, Query, Response
 
 from vision_workflow_builder.projects.catalog import ClassCatalog
+from vision_workflow_builder.projects.listing import MAX_QUERY_LENGTH, ProjectListing, ProjectStateFilter
 from vision_workflow_builder.projects.models import ClassSpec
 from vision_workflow_builder.projects.service import UNSET, ProjectService
 from vision_workflow_builder.storage.pagination import DEFAULT_LIMIT, MAX_LIMIT
@@ -22,6 +23,7 @@ from vision_workflow_builder.web.project_schemas import (
     DeleteImpactResponse,
     Paged,
     ProjectResponse,
+    ProjectSummaryResponse,
     RestoreProjectRequest,
     UpdateProjectRequest,
     page_of,
@@ -32,6 +34,7 @@ SortOrder = Literal["asc", "desc"]
 
 router = APIRouter(prefix="/api/v1/projects", tags=["projects"])
 PROJECTS = ProjectService()
+LISTING = ProjectListing()
 CATALOG = ClassCatalog()
 Database = Annotated[WorkspaceDatabase, Depends(get_database)]
 
@@ -39,17 +42,23 @@ Database = Annotated[WorkspaceDatabase, Depends(get_database)]
 @router.get("")
 def list_projects(
     database: Database,
+    q: Annotated[str | None, Query(max_length=MAX_QUERY_LENGTH)] = None,
+    state: ProjectStateFilter | None = None,
     include_archived: bool = False,
     sort: SortKey = "created_at",
     order: SortOrder = "desc",
     limit: Annotated[int, Query(ge=1, le=MAX_LIMIT)] = DEFAULT_LIMIT,
     cursor: str | None = None,
-) -> Paged[ProjectResponse]:
-    """List projects with cursor pagination.
+) -> Paged[ProjectSummaryResponse]:
+    """List projects outside the trash with counts, size and pipeline state, one page at a time.
 
     Args:
         database: Workspace database.
-        include_archived: Whether archived projects are listed too.
+        q: Words to find in the name, description or id, ignoring case.
+        state: ``active``, ``archived`` or ``all``, or a pipeline word (``failed``, ``running``,
+            ``waiting_for_you``, ``needs_run``, ``up_to_date``, ``not_run``, ``empty``); left out, archived
+            projects follow ``include_archived``.
+        include_archived: Whether archived projects are listed when ``state`` is left out.
         sort: Sort key.
         order: ``asc`` or ``desc``.
         limit: Page size.
@@ -58,9 +67,13 @@ def list_projects(
     Returns:
         The page.
     """
+    if state is None:
+        state = ProjectStateFilter.ALL if include_archived else ProjectStateFilter.ACTIVE
     page = database.read(
-        lambda session: PROJECTS.list_projects(
+        lambda session: LISTING.list_summaries(
             session,
+            text=q,
+            state=state,
             include_archived=include_archived,
             sort=sort,
             descending=order == "desc",
@@ -68,7 +81,7 @@ def list_projects(
             cursor=cursor,
         )
     )
-    return page_of(page, ProjectResponse)
+    return page_of(page, ProjectSummaryResponse)
 
 
 @router.post("", status_code=201)
