@@ -32,12 +32,13 @@ example dataset is chosen).
 
 | Card | Result |
 |---|---|
-| Import images | Adds an Import block, selects it and opens its screen at the import step |
+| Import images | Adds an Import block, saves canvas v1 silently, selects the block and opens its block screen on the `import` tab (`/p/:pid/blocks/:bid/import`) |
 | Try example data | Adds an Import block whose source is the bundled or downloaded example set (asks before downloading, with size and licence) |
 | Import a model to predict | Opens the model picker; on success adds Import and Predict linked, with the model chosen in Predict's Parameters |
 
-After the first block, a free output port shows **one** suggested next block (after Import: Annotate) plus
-**More…** with the valid ones (10 §3.18).
+After the first block, a free output port shows **one** suggested next block plus **More…** with the valid
+ones (10 §3.18). The suggestion is the next *registered* block: in S1, after Import it is Predict (Annotate
+is suggested from S2, when it is registered).
 
 ## 3. Copy (en / pt)
 
@@ -49,7 +50,12 @@ After the first block, a free output port shows **one** suggested next block (af
 | `firstRun.model` | Import a model to predict | Importar um modelo para predizer |
 | `firstRun.hint` | Or drag a block from the palette. Start with Import. | Ou arraste um bloco da paleta. Comece por Importar. |
 
-## 4. Open questions
+## 4. Delivery
+
+Slice S1 builds cards 1 and 3 (F9, after the canvas F8; the new-project page that opens this canvas is F16).
+Card 2 waits for S2 and for the example dataset. See [11-delivery-plan.md](../11-delivery-plan.md) §3.
+
+## 5. Open questions
 
 - **Open question: which public example dataset** backs "Try example data" (licence, size, task coverage);
   see 10 §12.2. Until it is chosen, the card is hidden.
