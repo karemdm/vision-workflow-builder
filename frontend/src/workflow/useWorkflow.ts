@@ -1,13 +1,10 @@
-import { useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
+import { useQuery, type QueryClient } from "@tanstack/react-query";
 import type { Paged } from "../common/query/paging";
 import { retryUnlessRefused } from "../common/query/paging";
 import {
   getWorkflowVersion,
   listBlocks,
   listWorkflowVersions,
-  saveWorkflowVersion,
-  type SaveVersionBody,
-  type SavedVersion,
   type WorkflowVersion,
   type WorkflowVersionSummary,
 } from "./workflowApi";
@@ -90,24 +87,4 @@ export function cacheSavedVersion(client: QueryClient, projectId: string, versio
     return { ...page, items: [{ id, project_id, number, content_hash, note, created_at }, ...page.items], total: page.total + 1 };
   });
   void client.invalidateQueries({ queryKey: workflowKeys.versions(projectId) });
-}
-
-/**
- * Saves the workflow of a project as a new version (screen spec §3.8) and caches the answer. `onSaved` runs first (and
- * is awaited), before the cache opens the new version (which mounts a new editor), so the editor can still clear its
- * local draft and write the URL the new editor opens with.
- * @param projectId - The project.
- * @param onSaved - Runs with the answer before it is cached.
- * @returns The mutation; its variable is the save body.
- */
-export function useSaveWorkflow(projectId: string, onSaved: (saved: SavedVersion) => void | Promise<void>) {
-  const client = useQueryClient();
-  return useMutation<SavedVersion, Error, SaveVersionBody>({
-    mutationKey: workflowKeys.save(projectId),
-    mutationFn: (body) => saveWorkflowVersion(projectId, body),
-    onSuccess: async (saved) => {
-      await onSaved(saved);
-      cacheSavedVersion(client, projectId, saved.version);
-    },
-  });
 }

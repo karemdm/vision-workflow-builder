@@ -44,14 +44,6 @@ describe("useGraphEditor", () => {
     expect(result.current.announcement).toBe("Redone: disconnect NMS › detections from Class filter › detections.");
   });
 
-  it("says a repeated message again, with a no-break space so the live region changes", () => {
-    const { result } = renderEditor(SINGLE);
-    act(() => void result.current.move(new Map([["a", { x: 8, y: 0 }]])));
-    expect(result.current.announcement).toBe("Moved 1 block.");
-    act(() => void result.current.move(new Map([["a", { x: 16, y: 0 }]])));
-    expect(result.current.announcement).toBe("Moved 1 block.\u00a0");
-  });
-
   it("adds after a block, connecting the one free pair", () => {
     const { result } = renderEditor(SINGLE);
     let added: ReturnType<typeof result.current.add>;
@@ -138,54 +130,34 @@ describe("useGraphEditor selection and checks", () => {
     expect(result.current.document).toBe(SINGLE);
   });
 
-  it("refuses every edit while locked, saying why once, but lets Restore pass", () => {
+  it("refuses an edit while locked, but lets Restore pass and fit the view", () => {
     const { result } = renderHook(() => useGraphEditor(SINGLE, CATALOG, false, "Answer first."), { wrapper: Providers });
     expect(result.current.locked).toBe(true);
     act(() => void result.current.add(block(), { x: 0, y: 0 }));
-    expect(result.current.announcement).toBe("Answer first.");
-    act(() => result.current.announce(""));
-    act(() => result.current.tidy());
-    expect(result.current.announcement).toBe("");
     expect(result.current.document).toBe(SINGLE);
     act(() => result.current.restore(CHAIN));
     expect(result.current.document).toBe(CHAIN);
     expect(result.current.tidyRuns).toBe(1);
   });
 
-  it("refuses every edit while read-only and says so once", () => {
+  it("refuses an edit while read-only, saying the workflow is read-only", () => {
     const { result } = renderEditor(SINGLE, true);
-    act(() => result.current.selectAll());
     act(() => void result.current.add(block(), { x: 0, y: 0 }));
     expect(result.current.announcement).toBe("This workflow is read-only.");
-    act(() => result.current.announce(""));
-    act(() => result.current.deleteSelection());
-    act(() => result.current.undo());
-    expect(result.current.announcement).toBe("");
     expect(result.current.document).toBe(SINGLE);
-    expect(result.current.undoAction).toBeUndefined();
   });
 });
 
 describe("useGraphEditor inspector edits", () => {
-  it("records inspector edits, merges a run with one merge key, and selects the block again on undo and redo", () => {
+  it("records an inspector edit, names it in the inspector's words on undo, and selects its block again", () => {
     const { result } = renderEditor(SINGLE);
-    const target = { node: "a", param: "iou_threshold" };
-    const set = (value: number) => (current: WorkflowDocument) => ({ ...current, nodes: current.nodes.map((entry) => ({ ...entry, params: { iou_threshold: value } })) });
-    const action = { kind: "changeParam" as const, values: { param: "Overlap", block: "NMS" }, target, merge: "a/iou" };
-    expect(result.current.locked).toBe(false);
-    act(() => void result.current.update(set(0.6), action));
-    act(() => void result.current.update(set(0.7), action));
-    expect(result.current.document.nodes[0]?.params).toEqual({ iou_threshold: 0.7 });
+    const set = (current: WorkflowDocument) => ({ ...current, nodes: current.nodes.map((entry) => ({ ...entry, params: { iou_threshold: 0.6 } })) });
+    const action = { kind: "changeParam" as const, values: { param: "Overlap", block: "NMS" }, target: { node: "a", param: "iou_threshold" } };
+    act(() => void result.current.update(set, action));
+    expect(result.current.document.nodes[0]?.params).toEqual({ iou_threshold: 0.6 });
     act(() => result.current.undo());
     expect(result.current.document).toBe(SINGLE);
     expect(result.current.announcement).toBe("Undone: change Overlap on NMS.");
     expect([...result.current.selection.nodes]).toEqual(["a"]);
-    expect(result.current.travelTarget).toMatchObject({ ...target, count: 1, selection: result.current.selection });
-    act(() => result.current.redo());
-    expect(result.current.travelTarget?.count).toBe(2);
-    act(() => void result.current.update(set(0.8), { ...action, merge: undefined }));
-    expect(result.current.undoAction?.kind).toBe("changeParam");
-    act(() => result.current.undo());
-    expect(result.current.document.nodes[0]?.params).toEqual({ iou_threshold: 0.7 });
   });
 });

@@ -2,7 +2,7 @@ import { useState, type ReactNode } from "react";
 import { fireEvent, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { SaveDialogs } from "../../src/workflow/SaveDialogs";
-import type { SaveVersion } from "../../src/workflow/useSaveVersion";
+import type { SaveVersion } from "../../src/graph/state/useSaveVersion";
 import { renderInRouter } from "../helpers/render";
 
 /** A save flow with the dialog open; override what the test is about. */
