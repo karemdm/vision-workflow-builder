@@ -18,24 +18,10 @@ from vision_workflow_builder.core.errors import INTERNAL_ERROR, AppError, status
 from vision_workflow_builder.core.version import resolve_version
 from vision_workflow_builder.storage.pagination import InvalidCursorError, InvalidPageRequestError
 from vision_workflow_builder.storage.writer import WriterClosedError
-from vision_workflow_builder.web import events, static
-from vision_workflow_builder.web.api import (
-    activities,
-    imports,
-    items,
-    prediction_results,
-    predictions,
-    projects,
-    system,
-    tasks,
-    workflow_templates,
-    workflow_tests,
-    workflow_versions,
-)
-from vision_workflow_builder.web.api import blocks as block_catalog
-from vision_workflow_builder.web.api import models as model_registry
+from vision_workflow_builder.web import static
 from vision_workflow_builder.web.broker import EventBroker
 from vision_workflow_builder.web.guard import HostOriginGuard
+from vision_workflow_builder.web.routers import API_ROUTERS
 from vision_workflow_builder.web.runtime import WorkspaceRuntime
 from vision_workflow_builder.workflow.blocks import builtin_registry
 from vision_workflow_builder.workflow.registry import BlockRegistry
@@ -232,20 +218,8 @@ def create_app(
     app.add_exception_handler(RequestValidationError, handle_validation_error)
     app.add_exception_handler(StarletteHTTPException, handle_http_exception)
     app.add_exception_handler(Exception, handle_unexpected_error)
-    app.include_router(system.router)
-    app.include_router(events.router)
-    app.include_router(activities.router)
-    app.include_router(projects.router)
-    app.include_router(tasks.router)
-    app.include_router(imports.router)
-    app.include_router(items.router)
-    app.include_router(workflow_versions.router)
-    app.include_router(workflow_tests.router)
-    app.include_router(predictions.router)
-    app.include_router(prediction_results.router)
-    app.include_router(block_catalog.router)
-    app.include_router(workflow_templates.router)
-    app.include_router(model_registry.router)
+    for router in API_ROUTERS:
+        app.include_router(router)
     for extra in extra_routers:
         app.include_router(extra)
     app.include_router(static.router)
