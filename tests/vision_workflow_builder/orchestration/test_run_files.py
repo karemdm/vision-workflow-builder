@@ -157,16 +157,20 @@ def test_write_run_input_creates_the_folder_and_records_the_snapshot(
     assert run.bytes_input == session.query(Artifact).one().bytes == path.stat().st_size
 
 
-def test_actions_without_a_block_have_no_run_folder(
-    session: Session, workspace: Path, clock: FakeClock
+@pytest.mark.parametrize("block_id", [None, "n1"])
+def test_actions_have_no_run_folder(
+    session: Session, workspace: Path, clock: FakeClock, block_id: str | None
 ) -> None:
-    """A project action cannot write an input snapshot nor read one."""
-    action = block_run(add_project(session, clock).id, clock, kind="action", block_id=None, action="export")
+    """An action row, with a block or without, cannot write an input snapshot nor read one."""
+    action = block_run(
+        add_project(session, clock).id, clock, kind="action", block_id=block_id, action="export"
+    )
     insert(session, action)
-    with pytest.raises(ValueError, match="no block"):
+    with pytest.raises(ValueError, match="no run folder"):
         write_run_input(session, workspace, action, DOCUMENT)
     with pytest.raises(FileNotFoundError):
         read_run_input(workspace, action)
+    assert not (workspace / "projects").exists()
 
 
 def test_sizes_count_the_run_folder_and_activity_artifacts(

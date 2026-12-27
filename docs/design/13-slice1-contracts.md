@@ -115,6 +115,18 @@ under the run folder \| `activity` = inside an activity folder), `path` (relativ
 unique per block run), `bytes`, `created_at`. `artifacts` is slice 1 (doc 10 §6.2); B4a creates the
 table, B4b writes rows.
 
+**Action rows (B12).** An action row records a use, it does not run anything: `POST
+/projects/{pid}/actions/{name}` writes one `block_runs` row with `kind = action`, `state = done` at once
+(`started_at = finished_at = created_at`), no `activity_id`, no `pipeline_run_id`, `fingerprint = null`,
+`fingerprint_parts = {}` and sizes 0. `block_type` and `block_version` hold the block type that owns the
+action and its contract version, whether or not a `block_id` is given (`export_prediction_results` is
+`predict`, 1); the validated params are kept in `outputs.params` and hashed into `params_hash`. Decision:
+**an action gets no run folder and no artifact rows** (`block_run_folder` returns none for
+`kind = action`, so `write_run_input` refuses it); a file an action produces is streamed to the client, as
+today's exports are. `orchestration/actions.py` holds the registry of known actions (`export_prediction_results`,
+params `{activity_id, format: csv | jsonl}`) and `list_run_rows`, the query for block runs and action rows
+together (newest first, filters `block_id` and `kind`) that `GET /projects/{pid}/block-runs` (B8a) uses.
+
 **Run states (B4a).** `pipeline/run_states.py` holds the enums and the allowed block-run moves:
 `queued` → `running`, `waiting_user`, `done`, `failed`, `cancelled` (a terminal state missed while the
 server was down is applied from `queued`); `waiting_deps` → `queued`, `failed`, `cancelled`; `running` →
@@ -327,7 +339,7 @@ every new code gets a row in the status table of `core/errors.py`.
 | GET `/projects/{pid}/block-runs/{id}/dependents` | — | `[{block_run_id, block_id, kind}]` | — | B9 |
 | POST `/projects/{pid}/block-runs/{id}/files/clear-tmp` · `/delete-output` · `/delete-input` | — | run | 409 `block_run_active`, 409 `model_is_current` (S2) | B9 |
 | GET `/projects/{pid}/storage` | — | `{bytes_input, bytes_output, bytes_tmp, bytes_items}` | — | B9 |
-| POST `/projects/{pid}/actions/{name}` | `{block_id?, params}` | 201 action row | 404 `action_not_found` | B12 |
+| POST `/projects/{pid}/actions/{name}` | `{block_id?, params}` | 201 action row (2.4) | 404 `action_not_found`, 409 `project_archived`, 422 `validation_error` | B12 |
 | GET `/projects` | `q`, `state`, `sort`, `cursor`, `limit` | page with `{description, counts, labeled_share, pipeline_state, bytes, updated_at}` | — | B14 |
 | POST `/projects`, PATCH `/projects/{pid}` | `{name, description?}` | project | 409 `project_name_taken` | B4c |
 | GET `/projects/{pid}/delete-impact` | — | `{tasks, items, runs, bytes, active_activities}` | — | B10 |

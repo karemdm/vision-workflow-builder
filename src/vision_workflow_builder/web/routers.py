@@ -9,6 +9,7 @@ from fastapi import APIRouter
 
 from vision_workflow_builder.web import events
 from vision_workflow_builder.web.api import (
+    actions,
     activities,
     blocks,
     imports,
@@ -45,5 +46,6 @@ API_ROUTERS: tuple[APIRouter, ...] = (
     workflow_templates.router,
     models.router,
     project_models.router,
+    actions.router,
 )
 """Every API router, in mounting order."""

@@ -33,6 +33,7 @@ from sqlalchemy.orm import Session
 from vision_workflow_builder.core.atomic import atomic_write_bytes, atomic_write_text
 from vision_workflow_builder.core.errors import AppError
 from vision_workflow_builder.core.paths import SEPARATORS, check_relative_part, safe_join
+from vision_workflow_builder.pipeline.run_states import BlockRunKind
 from vision_workflow_builder.storage.ids import new_id
 from vision_workflow_builder.storage.run_tables import Artifact, BlockRun, PipelineRun
 from vision_workflow_builder.workers.file_retry import read_text_with_retry
@@ -194,9 +195,10 @@ def block_run_folder(workspace: Path, block_run: BlockRun) -> RunFolder | None:
         block_run: The block run row.
 
     Returns:
-        Its run folder, or ``None`` for a project action, which has no block.
+        Its run folder, or ``None`` for an action row (with or without a block) and a row with no block:
+        actions get no run folder (13 §2.4).
     """
-    if block_run.block_id is None:
+    if block_run.kind == BlockRunKind.ACTION or block_run.block_id is None:
         return None
     return run_folder(workspace, block_run.project_id, block_run.block_id, block_run.id)
 
@@ -212,11 +214,11 @@ def create_run_folder(workspace: Path, block_run: BlockRun) -> RunFolder:
         The run folder.
 
     Raises:
-        ValueError: If the row is a project action without a block.
+        ValueError: If the row is an action row or has no block.
     """
     folder = block_run_folder(workspace, block_run)
     if folder is None:
-        raise ValueError(f"block run {block_run.id} has no block, so no run folder")
+        raise ValueError(f"block run {block_run.id} is an action or has no block, so no run folder")
     for role in ArtifactRole:
         folder.role_dir(role).mkdir(parents=True, exist_ok=True)
     return folder

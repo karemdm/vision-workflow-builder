@@ -409,6 +409,7 @@
       "classTaken": "A classe “{name}” aparece duas vezes. Os nomes das classes devem ser diferentes.",
       "archived": "Este projeto está arquivado e não pode ser alterado.",
       "notFound": "Este projeto não existe mais.",
+      "actionNotFound": "Esta ação não existe.",
       "nameInvalid": "Este nome não é válido.",
       "nameEmpty": "Digite um nome para o projeto.",
       "nameTooLong": "O nome pode ter no máximo {max} caracteres.",

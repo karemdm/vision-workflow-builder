@@ -16,6 +16,7 @@ ERROR_STATUS: dict[str, int] = {
     "class_not_found": 404,
     "workflow_version_not_found": 404,
     "pipeline_version_not_found": 404,
+    "action_not_found": 404,
     "task_not_found": 404,
     "job_not_found": 404,
     "item_not_found": 404,
