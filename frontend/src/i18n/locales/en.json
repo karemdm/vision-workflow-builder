@@ -1753,6 +1753,11 @@
     "loadErrors": {
       "block_run_not_found": "This block run no longer exists. Open the block's runs again.",
       "pipeline_run_not_found": "This pipeline run no longer exists. Open the list of runs again."
+    },
+    "fileErrors": {
+      "block_run_active": "This block run, or a block that reads it, is still running. Wait for it to finish or stop it first.",
+      "run_files_busy": "Some files are open in another program, so they could not be deleted. Close that program and try again.",
+      "run_output_not_deletable": "The output of this block is the project's data, so it cannot be deleted here. Delete the task on the Data page instead."
     }
   },
   "blocks": {

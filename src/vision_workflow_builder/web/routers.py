@@ -11,6 +11,7 @@ from vision_workflow_builder.web import events
 from vision_workflow_builder.web.api import (
     actions,
     activities,
+    block_run_files,
     blocks,
     imports,
     items,
@@ -51,5 +52,6 @@ API_ROUTERS: tuple[APIRouter, ...] = (
     actions.router,
     pipeline_state.router,
     trash.router,
+    block_run_files.router,
 )
 """Every API router, in mounting order."""

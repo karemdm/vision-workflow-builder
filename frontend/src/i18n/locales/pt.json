@@ -1753,6 +1753,11 @@
     "loadErrors": {
       "block_run_not_found": "Esta execução do bloco não existe mais. Abra as execuções do bloco de novo.",
       "pipeline_run_not_found": "Esta execução do pipeline não existe mais. Abra a lista de execuções de novo."
+    },
+    "fileErrors": {
+      "block_run_active": "Esta execução do bloco, ou um bloco que lê o resultado dela, ainda está rodando. Espere terminar ou pare antes.",
+      "run_files_busy": "Alguns arquivos estão abertos em outro programa e não puderam ser apagados de vez. Feche o programa e tente de novo.",
+      "run_output_not_deletable": "O resultado deste bloco são os dados do projeto, então não dá para apagar aqui. Apague a tarefa na página Data."
     }
   },
   "blocks": {
