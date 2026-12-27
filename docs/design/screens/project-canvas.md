@@ -578,12 +578,14 @@ runs is computed on the client from run history (CL `train-estimate.js`, no endp
 
 ## 12. Delivery
 
-Slice S1 ([11-delivery-plan.md](../11-delivery-plan.md) §3). Frontend: the `graph/` layer F3 and F4, the
-`pipeline/` module and registry F5 to F7, the read-only and edit canvas with the one bar, palette, list view,
-phone list and Next chips F8, first-run cards F9, run controls with the plan preview, gates, stop dialog and
-auto-save on Run and Open F10, the Last run panel with sizes and deletions F11, the block frame and routes
+Slice S1 ([11-delivery-plan.md](../11-delivery-plan.md) §3). Frontend: the `graph/` layer F3 and F4a–F4c,
+the `pipeline/` module, bus and registry F5 to F7, the canvas read-only (route, palette, nodes, list view,
+phone list) F8a, editing (add, connect, delete, Next chips, validation strip) F8b and save, history and
+conflict F8c, first-run cards F9, run controls with refusals and auto-save on Run and Open F10a, the plan
+preview and stop dialog F10b, the Last run panel with sizes and deletions F11, the block frame and routes
 with the back link and blocked card F12, navigation F19. Backend: B1 to B3 (document, registry, canvas
-versions), B4 and B5 (block runs, orchestration), B8 (staleness, run endpoints, SSE), B9 (run files). The
+versions), B4a, B4b and B5 (block runs, run folders, orchestration), B8a and B8b (staleness, state, run
+endpoints, SSE), B9 (run files), B11 (lazy conversion). The
 minimap and level-of-detail nodes come in S3.
 
 ## 13. Reviewer checklist (designer + UX/UI)

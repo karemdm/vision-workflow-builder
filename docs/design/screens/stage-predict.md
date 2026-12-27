@@ -263,9 +263,9 @@ Muted text `--text-2`, overlays `--shadow-overlay`, heights from 12 §3.
 Slices and PR ids are those of [11-delivery-plan.md](../11-delivery-plan.md); endpoints and error codes are in
 [13-slice1-contracts.md](../13-slice1-contracts.md) §7 and are not listed here.
 
-- **S1:** block frame and routes F12; Predict block UI F14 (may be split F14a/F14b: `predict/` moves into
-  `blocks/predict/`; Results tab with viewer, export menu, score filter, tablet and phone; Parameters
-  replaces `NewPredictionForm` with the model picker; redirects); Prediction steps tab F15 (the editor on
+- **S1:** block frame and routes F12; Predict block UI F14a (`predict/` moves into `blocks/predict/`; Results tab with viewer, export
+  menu, score filter, tablet and phone; redirects) and F14b (Parameters replaces `NewPredictionForm` with
+  the model picker); Prediction steps tab F15 (the editor on
   `graph/`, starters in its empty state, "Used by"); Predict service B7 (implicit graph from the model's
   task, item graph reference, `workflow_versions` kept under its name, the refusal codes of §4.1); project
   models B13 (`project_models`, the picker's "Add a model from this workspace").

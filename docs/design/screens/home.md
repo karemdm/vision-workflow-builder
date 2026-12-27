@@ -486,8 +486,9 @@ are deferred.
 ## 11. Delivery
 
 Slice S1 ([11-delivery-plan.md](../11-delivery-plan.md) §3): the list, search, new-project page and Trash are
-F16 (new project, no template step) and F17 (Home list with the pipeline word from the block state map, Move
-to trash on `ImpactDialog`, Trash), on B3 (project fields) and B10 (project trash). The workspace storage
+F16 (new project, no template step), F17a (Home list with the pipeline word from the block state map, Move
+to trash on `ImpactDialog`) and F17b (Trash), on B4c (project fields), B14 (list summary and search) and B10
+(project trash). The workspace storage
 page and clears follow B9 and the S3 storage panel. Project package export and import are deferred (§5 of the
 plan), so there is no PR for them.
 

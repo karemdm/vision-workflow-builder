@@ -49,7 +49,8 @@ use `ImpactDialog`.
 
 ## 5. Delivery
 
-Slice S1: F18 (the page) on B3 and B9/B10 for the danger zone; storage section in S3. The endpoints the
+Slice S1: F18 (the page) on B4c (name, description), today's class endpoints, B13 (project models) and B10
+for the danger zone; storage section in S3. The endpoints the
 page calls (project fields, classes, project models, trash) are listed in
 [13-slice1-contracts.md](../13-slice1-contracts.md) §7. See [11-delivery-plan.md](../11-delivery-plan.md) §3.
 
