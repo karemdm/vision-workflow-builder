@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { QueryClientProvider, type QueryClient } from "@tanstack/react-query";
 import type { i18n as I18n } from "i18next";
 import { I18nextProvider } from "react-i18next";
-import { ToastProvider } from "../components/Toast";
+import { ToastProvider } from "../common/ui/Toast";
 import type { PreferenceStorage, Preferences } from "../preferences/preferences";
 import { PreferencesProvider } from "../preferences/PreferencesProvider";
 

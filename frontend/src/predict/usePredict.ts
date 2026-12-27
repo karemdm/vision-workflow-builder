@@ -1,7 +1,8 @@
 import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { isFinalStatus, type ActivityPage } from "../activity/activityApi";
-import { listJobs, listTasks, type Job, type Paged, type Task } from "../data/dataApi";
-import { retryUnlessRefused } from "../data/useData";
+import { listJobs, listTasks, type Job, type Task } from "../data/dataApi";
+import type { Paged } from "../common/query/paging";
+import { retryUnlessRefused } from "../common/query/paging";
 import { workflowKeys } from "../workflow/useWorkflow";
 import { getWorkflowVersion } from "../workflow/workflowApi";
 import { listRuns, startPrediction, type PredictionRequest } from "./predictApi";

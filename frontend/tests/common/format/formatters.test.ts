@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatBytes, formatDuration } from "../../src/data/formatters";
+import { formatBytes, formatDuration } from "../../../src/common/format/formatters";
 
 describe("formatBytes", () => {
   it.each([

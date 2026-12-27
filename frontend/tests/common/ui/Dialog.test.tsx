@@ -2,8 +2,8 @@ import { useRef, useState, type ReactNode } from "react";
 import { fireEvent, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
-import { Dialog, type DialogProps } from "../../src/components/Dialog";
-import { renderWithProviders } from "../helpers/render";
+import { Dialog, type DialogProps } from "../../../src/common/ui/Dialog";
+import { renderWithProviders } from "../../helpers/render";
 
 /** Opens a dialog from a button, as the app does. */
 function Harness(props: Partial<DialogProps>): ReactNode {

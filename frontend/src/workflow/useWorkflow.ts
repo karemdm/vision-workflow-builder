@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
-import type { Paged } from "../data/dataApi";
-import { retryUnlessRefused } from "../data/useData";
+import type { Paged } from "../common/query/paging";
+import { retryUnlessRefused } from "../common/query/paging";
 import {
   getWorkflowVersion,
   listBlocks,

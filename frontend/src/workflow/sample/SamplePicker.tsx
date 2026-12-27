@@ -1,8 +1,8 @@
 import { useId, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { Button, ButtonLink } from "../../components/Button";
-import { Dialog } from "../../components/Dialog";
+import { Button, ButtonLink } from "../../common/ui/Button";
+import { Dialog } from "../../common/ui/Dialog";
 import { itemThumbnailUrl, type Item, type Task } from "../../data/dataApi";
 import { dataPaths } from "../../data/dataPaths";
 import { useItemsPage, useTasksPage } from "../../data/useData";

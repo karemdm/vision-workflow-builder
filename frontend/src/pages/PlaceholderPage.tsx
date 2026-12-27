@@ -1,10 +1,10 @@
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { useLocation, useParams } from "react-router";
-import { Button, ButtonLink } from "../components/Button";
-import { EmptyState } from "../components/EmptyState";
-import { Tabs } from "../components/Tabs";
-import { useToast } from "../components/ToastContext";
+import { Button, ButtonLink } from "../common/ui/Button";
+import { EmptyState } from "../common/ui/EmptyState";
+import { Tabs } from "../common/ui/Tabs";
+import { useToast } from "../common/ui/ToastContext";
 import { buildPageTabs } from "../navigation/pageTabs";
 import { getPage, type PageId } from "../navigation/pages";
 import { fillPath } from "../navigation/paths";

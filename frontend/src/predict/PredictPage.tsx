@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { useLocation } from "react-router";
-import { Tabs } from "../components/Tabs";
+import { Tabs } from "../common/ui/Tabs";
 import { buildPageTabs } from "../navigation/pageTabs";
 import { useProjectId } from "../navigation/useProjectId";
 import { PageHeader } from "../pages/PageHeader";

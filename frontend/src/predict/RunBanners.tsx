@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { isFinalStatus, type Activity, type ActivityStatus } from "../activity/activityApi";
-import { STATUS_ICONS, type StatusTone } from "../components/Badge";
+import { STATUS_ICONS, type StatusTone } from "../common/ui/Badge";
 import { runFacts } from "./predictApi";
 import { durationText, finishedOf } from "./runDetailText";
 import type { RunSummary } from "./runResultsApi";

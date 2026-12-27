@@ -1,7 +1,7 @@
 import { createContext, useContext, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Handle, Position, useConnection } from "@xyflow/react";
-import { Tooltip } from "../components/Tooltip";
+import { Tooltip } from "../common/ui/Tooltip";
 import { portFamily, type PortFamily } from "./blockCatalog";
 import { PORT_ATTRIBUTE } from "./editorKeys";
 import type { ConnectCheck } from "./graphEdit";

@@ -1,8 +1,8 @@
 import { createElement, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { useViewportStore, type Node, type NodeProps, type ViewportStore } from "@xyflow/react";
-import { Badge } from "../components/Badge";
-import { Tooltip } from "../components/Tooltip";
+import { Badge } from "../common/ui/Badge";
+import { Tooltip } from "../common/ui/Tooltip";
 import { blockIcon } from "./blockCatalog";
 import type { NodeView } from "./graphModel";
 import { moveInNode } from "./editorKeys";

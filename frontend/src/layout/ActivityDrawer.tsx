@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { ActivitySections } from "../activity/ActivitySections";
-import { Dialog } from "../components/Dialog";
+import { Dialog } from "../common/ui/Dialog";
 
 /** Props of {@link ActivityDrawer}. */
 export interface ActivityDrawerProps {

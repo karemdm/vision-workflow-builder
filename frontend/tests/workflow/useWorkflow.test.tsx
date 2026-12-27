@@ -11,7 +11,7 @@ import {
   useWorkflowVersions,
   workflowKeys,
 } from "../../src/workflow/useWorkflow";
-import type { Paged } from "../../src/data/dataApi";
+import type { Paged } from "../../src/common/query/paging";
 import type { WorkflowVersionSummary } from "../../src/workflow/workflowApi";
 import { installFakeApi, requests } from "../helpers/api";
 import { Providers } from "../helpers/render";

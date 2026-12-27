@@ -1,7 +1,7 @@
 import { createElement, useId, useRef, useState, type FocusEvent, type KeyboardEvent, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Ellipsis, type LucideIcon } from "lucide-react";
-import { IconButton } from "../components/IconButton";
+import { IconButton } from "../common/ui/IconButton";
 import { TOOLBAR_ITEM_ATTRIBUTE } from "./editorKeys";
 import { K } from "./nodeText";
 

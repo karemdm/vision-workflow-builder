@@ -1,9 +1,9 @@
 import { useId, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { ChevronDown, ChevronUp, Play, RotateCw, Square } from "lucide-react";
-import { Badge } from "../../components/Badge";
-import { Button } from "../../components/Button";
-import { IconButton } from "../../components/IconButton";
+import { Badge } from "../../common/ui/Badge";
+import { Button } from "../../common/ui/Button";
+import { IconButton } from "../../common/ui/IconButton";
 import { itemThumbnailUrl } from "../../data/dataApi";
 import { K, titlesOf } from "../nodeText";
 import type { GraphEditor } from "../useGraphEditor";

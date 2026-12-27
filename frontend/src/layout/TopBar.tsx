@@ -2,8 +2,8 @@ import { useId, useLayoutEffect, useRef, useState, type ReactNode, type RefObjec
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { ChevronsUpDown, ScanEye, Search } from "lucide-react";
-import { Tooltip } from "../components/Tooltip";
-import { useToast } from "../components/ToastContext";
+import { Tooltip } from "../common/ui/Tooltip";
+import { useToast } from "../common/ui/ToastContext";
 import { useProjectId } from "../navigation/useProjectId";
 import { useProject } from "../projects/useProjects";
 import { ActivityButton } from "./ActivityButton";

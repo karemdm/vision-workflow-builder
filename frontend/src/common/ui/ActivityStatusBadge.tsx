@@ -1,8 +1,8 @@
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import type { ActivityStatus } from "../activity/activityApi";
-import { STATUS_TONES } from "../activity/ActivityItem";
-import { Badge } from "../components/Badge";
+import type { ActivityStatus } from "../../activity/activityApi";
+import { STATUS_TONES } from "../../activity/ActivityItem";
+import { Badge } from "./Badge";
 
 /**
  * The status of an activity as a badge with its word and icon, using the tones of the Activity screen.

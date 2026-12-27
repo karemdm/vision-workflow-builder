@@ -1,7 +1,7 @@
 import { Fragment, useId, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { ChevronRight } from "lucide-react";
-import { Badge } from "../components/Badge";
+import { Badge } from "../common/ui/Badge";
 import { DEFAULT_TEMPLATE, TEMPLATE_BLOCKS, type TemplateId } from "./templates";
 
 /** Props of {@link TemplateCard}. */

@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { useLocation } from "react-router";
 import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
-import { IconButton } from "../components/IconButton";
+import { IconButton } from "../common/ui/IconButton";
 import { usePreferences } from "../preferences/PreferencesContext";
 import { useMediaQuery } from "../workflow/useMediaQuery";
 import { StageNav } from "./StageNav";

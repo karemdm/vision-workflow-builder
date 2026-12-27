@@ -1,5 +1,5 @@
 import type { TFunction } from "i18next";
-import type { TabItem } from "../components/Tabs";
+import type { TabItem } from "../common/ui/Tabs";
 import { getPage, pageHref, tabsOfGroup, type PageId } from "./pages";
 import { pickTab, withSearchParam, type PathParams } from "./paths";
 

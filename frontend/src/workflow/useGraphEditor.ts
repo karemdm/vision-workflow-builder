@@ -1,7 +1,7 @@
 import { useContext, useMemo, useState, type Dispatch, type SetStateAction } from "react";
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
-import { ToastContext } from "../components/ToastContext";
+import { ToastContext } from "../common/ui/ToastContext";
 import { indexByRef } from "./blockCatalog";
 import { amend, record, redo, startHistory, undo, type History } from "./editHistory";
 import {

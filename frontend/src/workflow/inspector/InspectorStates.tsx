@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { Button } from "../../components/Button";
+import { Button } from "../../common/ui/Button";
 import { paramText } from "../GraphListView";
 import { savedPosition, type NodeView } from "../graphModel";
 import { K, linkText, titlesOf } from "../nodeText";

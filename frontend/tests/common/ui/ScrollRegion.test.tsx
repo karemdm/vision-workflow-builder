@@ -1,6 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { ScrollRegion } from "../../src/data/ScrollRegion";
+import { ScrollRegion } from "../../../src/common/ui/ScrollRegion";
 
 describe("ScrollRegion", () => {
   it("is a named region the keyboard can reach, holding its content", () => {

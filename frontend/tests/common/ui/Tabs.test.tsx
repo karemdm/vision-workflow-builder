@@ -1,7 +1,7 @@
 import { screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { Tabs } from "../../src/components/Tabs";
-import { renderInRouter } from "../helpers/render";
+import { Tabs } from "../../../src/common/ui/Tabs";
+import { renderInRouter } from "../../helpers/render";
 
 describe("Tabs", () => {
   it("renders links and marks the current tab", () => {

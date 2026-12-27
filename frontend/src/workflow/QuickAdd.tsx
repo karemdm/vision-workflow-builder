@@ -1,7 +1,7 @@
 import { createElement, useEffect, useId, useState, type KeyboardEvent, type ReactNode, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 import { Search } from "lucide-react";
-import { Badge } from "../components/Badge";
+import { Badge } from "../common/ui/Badge";
 import { blockHelp, blockIcon, blockName, searchCatalog } from "./blockCatalog";
 import { K } from "./nodeText";
 import type { BlockType } from "./workflowApi";

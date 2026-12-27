@@ -1,9 +1,9 @@
 import type { DragEvent, ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { ArrowDown, ArrowUp, RotateCcw, Trash2, X } from "lucide-react";
-import { Badge, type BadgeTone } from "../components/Badge";
-import { Button } from "../components/Button";
-import { IconButton } from "../components/IconButton";
+import { Badge, type BadgeTone } from "../common/ui/Badge";
+import { Button } from "../common/ui/Button";
+import { IconButton } from "../common/ui/IconButton";
 import type { Activity, ActivityStatus } from "./activityApi";
 import type { ActivityAction } from "./useActivities";
 

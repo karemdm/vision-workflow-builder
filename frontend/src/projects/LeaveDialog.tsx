@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { Button } from "../components/Button";
-import { Dialog } from "../components/Dialog";
+import { Button } from "../common/ui/Button";
+import { Dialog } from "../common/ui/Dialog";
 
 /** Props of {@link LeaveDialog}. */
 export interface LeaveDialogProps {

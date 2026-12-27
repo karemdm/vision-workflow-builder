@@ -1,8 +1,8 @@
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { FolderX } from "lucide-react";
-import { ButtonLink } from "../components/Button";
-import { EmptyState } from "../components/EmptyState";
+import { ButtonLink } from "../common/ui/Button";
+import { EmptyState } from "../common/ui/EmptyState";
 import { MainRegion } from "../layout/MainRegion";
 import { PageHeader } from "./PageHeader";
 

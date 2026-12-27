@@ -2,7 +2,7 @@ import { useCallback, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { NavLink } from "react-router";
 import { Activity, Database, Ellipsis, LayoutDashboard } from "lucide-react";
-import { Dialog } from "../components/Dialog";
+import { Dialog } from "../common/ui/Dialog";
 import { useCloseOnNavigate } from "../navigation/useCloseOnNavigate";
 import { getStage, stagePath } from "../navigation/stages";
 import { useActivityDrawer } from "./ActivityDrawerContext";

@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { ApiError } from "../../api/client";
-import type { Paged } from "../../data/dataApi";
-import { retryUnlessRefused } from "../../data/useData";
+import type { Paged } from "../../common/query/paging";
+import { retryUnlessRefused } from "../../common/query/paging";
 import type { WorkflowDocument } from "../workflowApi";
 import { getModel, listModels, listProjectClasses, validateWorkflow, type ModelSummary, type WorkflowIssue } from "./inspectorApi";
 

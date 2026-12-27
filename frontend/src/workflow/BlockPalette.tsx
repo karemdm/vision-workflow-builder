@@ -1,8 +1,8 @@
 import { createElement, useId, useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 import { Search } from "lucide-react";
-import { Badge } from "../components/Badge";
-import { Tooltip } from "../components/Tooltip";
+import { Badge } from "../common/ui/Badge";
+import { Tooltip } from "../common/ui/Tooltip";
 import { blockHelp, blockIcon, blockName, searchCatalog } from "./blockCatalog";
 import { REGION_ATTRIBUTE } from "./editorKeys";
 import { K } from "./nodeText";

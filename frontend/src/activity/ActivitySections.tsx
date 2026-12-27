@@ -1,7 +1,7 @@
 import { useId, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { Button } from "../components/Button";
-import { EmptyState } from "../components/EmptyState";
+import { Button } from "../common/ui/Button";
+import { EmptyState } from "../common/ui/EmptyState";
 import { ACTIVITY_SECTIONS, type ActivitySection } from "./activity";
 import type { Activity } from "./activityApi";
 import { ActivityItem, type ActivityReorder } from "./ActivityItem";

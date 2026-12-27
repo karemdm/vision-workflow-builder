@@ -1,8 +1,8 @@
 import { useRef, type KeyboardEvent, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Plus, Trash2 } from "lucide-react";
-import { Button } from "../components/Button";
-import { IconButton } from "../components/IconButton";
+import { Button } from "../common/ui/Button";
+import { IconButton } from "../common/ui/IconButton";
 import { Field } from "./Field";
 import { MAX_NAME_LENGTH } from "./projectsApi";
 import { classProblems, newClassKey, type WizardDraft } from "./wizardDraft";

@@ -1,12 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { filtersPatch, hasJobFilters, patchSearch, readJobFilters } from "../../src/data/dataParams";
-
-describe("patchSearch", () => {
-  it("sets and removes parameters and keeps the others", () => {
-    expect(patchSearch("?a=1&b=2", { a: null, c: "3", b: "" })).toBe("?c=3");
-    expect(patchSearch("", { x: "y" })).toBe("?x=y");
-  });
-});
+import { filtersPatch, hasJobFilters, readJobFilters } from "../../src/data/jobFilters";
 
 describe("readJobFilters", () => {
   it("reads known values and ignores unknown ones", () => {

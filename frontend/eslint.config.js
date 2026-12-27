@@ -7,6 +7,7 @@ import jsxA11y from "eslint-plugin-jsx-a11y";
 import reactHooks from "eslint-plugin-react-hooks";
 import globals from "globals";
 import tseslint from "typescript-eslint";
+import { layerConfigs } from "./eslint.layers.js";
 
 const NESTING_RULES = [
   {
@@ -62,8 +63,9 @@ export default tseslint.config(
       "jsdoc/check-param-names": ["error", { checkDestructured: false }],
     },
   },
+  ...layerConfigs,
   {
-    files: ["eslint.config.js"],
+    files: ["eslint.config.js", "eslint.layers.js"],
     ...tseslint.configs.disableTypeChecked,
   },
 );

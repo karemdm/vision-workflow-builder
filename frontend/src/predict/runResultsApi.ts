@@ -1,6 +1,7 @@
 import { ApiError, apiRequest } from "../api/client";
 import type { Activity } from "../activity/activityApi";
-import { getActivity, queryOf, type Paged } from "../data/dataApi";
+import { getActivity, queryOf } from "../data/dataApi";
+import type { Paged } from "../common/query/paging";
 import { RUN_KIND } from "./predictApi";
 
 /** Results per page of the results grid (screen spec §4.2). */

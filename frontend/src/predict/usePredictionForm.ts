@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
-import { useToast } from "../components/ToastContext";
+import { useToast } from "../common/ui/ToastContext";
 import type { Job, Task } from "../data/dataApi";
 import { useProject } from "../projects/useProjects";
 import { browserStorage } from "../storage/browserStorage";

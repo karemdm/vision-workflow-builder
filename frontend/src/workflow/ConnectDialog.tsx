@@ -1,7 +1,7 @@
 import { useId, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { Button } from "../components/Button";
-import { Dialog } from "../components/Dialog";
+import { Button } from "../common/ui/Button";
+import { Dialog } from "../common/ui/Dialog";
 import type { ConnectOption } from "./graphEdit";
 import { K, connectReason, linkText, titlesOf, type PortSide } from "./nodeText";
 import type { GraphEditor } from "./useGraphEditor";

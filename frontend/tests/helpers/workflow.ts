@@ -1,5 +1,5 @@
 import { vi } from "vitest";
-import type { Paged } from "../../src/data/dataApi";
+import type { Paged } from "../../src/common/query/paging";
 import type {
   BlockPort,
   BlockType,
