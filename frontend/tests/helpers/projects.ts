@@ -1,5 +1,7 @@
 import { ApiError } from "../../src/api/client";
-import type { Project, ProjectClass, ProjectPage } from "../../src/projects/projectsApi";
+import type { Paged } from "../../src/common/query/paging";
+import type { Project, ProjectClass } from "../../src/projects/projectsApi";
+import type { ProjectSummary } from "../../src/projects/list/listApi";
 import type { FakeRequest } from "./api";
 
 /** A project with defaults; override what the test is about. */
@@ -15,8 +17,21 @@ export function project(overrides: Partial<Project> = {}): Project {
   };
 }
 
+/** A project of the Home list: counts, size and pipeline word with defaults. */
+export function summary(overrides: Partial<ProjectSummary> = {}): ProjectSummary {
+  return {
+    ...project(),
+    counts: { tasks: 4, items: 12400, classes: 6 },
+    labeled_share: null,
+    pipeline_state: "up_to_date",
+    running_blocks: 0,
+    bytes: 4400000000,
+    ...overrides,
+  };
+}
+
 /** A page of projects; the total defaults to the number of items. */
-export function projectPage(items: Project[], overrides: Partial<ProjectPage> = {}): ProjectPage {
+export function projectPage<T = ProjectSummary>(items: T[], overrides: Partial<Paged<T>> = {}): Paged<T> {
   return { items, next_cursor: null, total: items.length, total_is_estimate: false, ...overrides };
 }
 

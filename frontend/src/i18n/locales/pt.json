@@ -8,7 +8,9 @@
     "close": "Fechar",
     "dismiss": "Dispensar",
     "later": "Isto chega em uma fase posterior.",
+    "loading": "Carregando…",
     "notifications": "Notificações",
+    "retry": "Tentar de novo",
     "sections": "Seções",
     "views": "Visões"
   },
@@ -355,37 +357,9 @@
     }
   },
   "projects": {
-    "toolbar": "Ordenar e filtrar projetos",
-    "sortBy": "Ordenar por",
-    "order": "Ordem",
-    "showArchived": "Mostrar arquivados",
-    "sorts": {
-      "name": "Nome",
-      "created_at": "Criação",
-      "updated_at": "Última alteração"
-    },
-    "orders": {
-      "asc": "Crescente",
-      "desc": "Decrescente"
-    },
-    "listHeading": "Lista de projetos",
-    "loading": "Carregando projetos…",
-    "retry": "Tentar de novo",
-    "total": "{count, plural, one {# projeto} other {# projetos}}",
-    "totalMore": "Mais de {count, plural, one {# projeto} other {# projetos}}",
-    "pages": "Páginas de projetos",
-    "firstPage": "Voltar à primeira página",
-    "nextPage": "Próxima página",
-    "emptyArchived": "Não há projetos, nem arquivados nem ativos. Comece um novo.",
-    "archivedBadge": "Arquivado",
-    "updatedOn": "Alterado em {date}",
-    "createdOn": "criado em {date}",
     "rename": "Renomear",
     "archive": "Arquivar",
     "unarchive": "Desarquivar",
-    "renameNamed": "Renomear {name}",
-    "archiveNamed": "Arquivar {name}",
-    "unarchiveNamed": "Desarquivar {name}",
     "renameTitle": "Renomear projeto",
     "nameLabel": "Nome do projeto",
     "renamed": "Renomeado para {name}.",
@@ -395,7 +369,6 @@
     "unarchiveBody": "O projeto volta à lista e pode ser aberto de novo.",
     "archived": "{name} foi arquivado.",
     "unarchived": "{name} voltou à lista.",
-    "cursorReset": "Essa página não está mais disponível; a lista voltou para a primeira página.",
     "errors": {
       "generic": "Algo deu errado. Tente de novo em instantes.",
       "network": "Não foi possível falar com o servidor. Confira se o app está em execução e tente de novo.",
@@ -418,6 +391,96 @@
       "classTooLong": "O nome de uma classe pode ter no máximo {max} caracteres.",
       "classInvalid": "A lista de classes não é válida. Confira os nomes das classes."
     }
+  },
+  "home": {
+    "new": "Novo projeto",
+    "toolbar": "Buscar e filtrar projetos",
+    "search": "Buscar projetos…",
+    "searchLabel": "Buscar projetos",
+    "filter": "Mostrar",
+    "sortBy": "Ordenar por",
+    "states": {
+      "active": "Projetos ativos",
+      "archived": "Projetos arquivados",
+      "all": "Todos os projetos"
+    },
+    "sorts": {
+      "updated_at": {
+        "desc": "Última alteração, mais recente primeiro",
+        "asc": "Última alteração, mais antiga primeiro"
+      },
+      "name": {
+        "asc": "Nome, de A a Z",
+        "desc": "Nome, de Z a A"
+      },
+      "created_at": {
+        "desc": "Criação, mais recente primeiro",
+        "asc": "Criação, mais antiga primeiro"
+      }
+    },
+    "listHeading": "Lista de projetos",
+    "caption": "Projetos, ordenados por {column}, {direction}",
+    "ascending": "crescente",
+    "descending": "decrescente",
+    "col": {
+      "name": "Nome",
+      "updated_at": "Atualizado",
+      "created_at": "Criação",
+      "classes": "Classes",
+      "items": "Itens",
+      "tasks": "Tasks",
+      "labeled": "Rotulados",
+      "pipeline": "Pipeline",
+      "disk": "Disco",
+      "actions": "Ações"
+    },
+    "summary": "{items, plural, one {# item} other {# itens}} · {tasks, plural, one {# task} other {# tasks}}",
+    "labeledNone": "—",
+    "archivedBadge": "Arquivado",
+    "actions": "Ações de {name}",
+    "menu": {
+      "open": "Abrir",
+      "rename": "Renomear",
+      "archive": "Arquivar",
+      "unarchive": "Desarquivar",
+      "trash": "Mover para a lixeira"
+    },
+    "pipeline": {
+      "running": "Executando {count}",
+      "empty": "Canvas vazio"
+    },
+    "pages": "Páginas de projetos",
+    "count": "{count, plural, one {# projeto} other {# projetos}}",
+    "countFound": "{shown} de {count, plural, one {# projeto} other {# projetos}}",
+    "countMore": "Mais de {count, plural, one {# projeto} other {# projetos}}",
+    "noMatch": "Nenhum projeto corresponde a “{query}”.",
+    "clearSearch": "Limpar a busca",
+    "noMatchFilter": "Nenhum projeto está neste estado.",
+    "clearFilter": "Mostrar projetos ativos",
+    "allArchived": "Todos os projetos estão arquivados.",
+    "showArchived": "Mostrar projetos arquivados",
+    "onboarding": {
+      "title": "Comece em 3 passos",
+      "one": "Crie um projeto. Dê um nome e descreva-o em uma linha.",
+      "two": "Adicione um bloco Importar. Traga imagens ou vídeos para tasks e jobs.",
+      "three": "Ligue os próximos blocos. Faça curadoria, anote, treine: você escolhe a ordem.",
+      "create": "Criar meu primeiro projeto"
+    },
+    "delete": {
+      "title": "Mover o projeto “{name}” para a lixeira?",
+      "body": "Ele vai para a Lixeira com {items} ({size}).",
+      "bodyEmpty": "Ele vai para a Lixeira ({size}).",
+      "recover": "Você pode restaurá-lo da Lixeira até que a Lixeira seja esvaziada.",
+      "busy": "{count, plural, one {Uma atividade deste projeto está em execução.} other {# atividades deste projeto estão em execução.}} Cancele {count, plural, one {a atividade} other {as atividades}} em Atividades primeiro.",
+      "openActivity": "Abrir Atividades",
+      "confirm": "Mover para a lixeira",
+      "images": "{count, plural, one {# imagem} other {# imagens}}",
+      "tasks": "{count, plural, one {# task} other {# tasks}}",
+      "runs": "{count, plural, one {# execução de bloco} other {# execuções de bloco}}"
+    },
+    "deleted": "Projeto “{name}” movido para a Lixeira.",
+    "undo": "Desfazer",
+    "restored": "Projeto “{name}” restaurado."
   },
   "settings": {
     "title": "Configurações do projeto",
@@ -494,13 +557,6 @@
       "hint": "Mover o projeto para a lixeira esconde o projeto e seus dados. Dá para restaurar pela lixeira até ela ser esvaziada.",
       "trash": "Mover projeto para a lixeira",
       "openTrash": "Abrir a lixeira",
-      "dialogTitle": "Mover {name} para a lixeira?",
-      "dialogBody": "Vai junto com o projeto:",
-      "impactTasks": "{count, plural, one {# task} other {# tasks}}",
-      "impactItems": "{count, plural, one {# item} other {# itens}}",
-      "impactRuns": "{count, plural, one {# execução} other {# execuções}}",
-      "impactBytes": "{size} em arquivos",
-      "running": "{count, plural, one {# atividade deste projeto está em execução} other {# atividades deste projeto estão em execução}}. Pare antes.",
       "runningError": "Uma atividade deste projeto está em execução. Pare e tente de novo.",
       "moved": "{name} movido para a lixeira."
     }

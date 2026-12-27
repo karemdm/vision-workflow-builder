@@ -13,6 +13,8 @@ export interface MoreAction {
   onSelect: () => void;
   /** Whether the item is shown but cannot be chosen. */
   disabled?: boolean;
+  /** Whether the action is destructive: it is drawn in the danger colour. */
+  danger?: boolean;
 }
 
 /** Props of {@link EditorMoreMenu}. */
@@ -94,7 +96,7 @@ export function EditorMoreMenu({ actions, label, inToolbar = true }: EditorMoreM
               type="button"
               role="menuitem"
               tabIndex={-1}
-              className="wf-more__item"
+              className={action.danger === true ? "wf-more__item wf-more__item--danger" : "wf-more__item"}
               disabled={action.disabled}
               onClick={() => {
                 close(true);

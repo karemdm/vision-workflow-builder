@@ -1,4 +1,4 @@
-import { screen, waitFor } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { DangerSection } from "../../../src/projects/settings/DangerSection";
@@ -13,9 +13,9 @@ describe("DangerSection", () => {
     const { router } = renderInRouter(<DangerSection project={project()} />, { path: "/p/p1/settings" });
     expect(screen.getByRole("link", { name: "Open the trash" })).toHaveAttribute("href", "/settings");
     await userEvent.click(screen.getByRole("button", { name: "Move project to the trash" }));
-    expect(await screen.findByRole("dialog", { name: "Move Street cameras to the trash?" })).toBeInTheDocument();
-    await screen.findByText("2 tasks");
-    await userEvent.click(screen.getAllByRole("button", { name: "Move project to the trash" })[1] as HTMLElement);
+    expect(await screen.findByRole("dialog", { name: "Move project “Street cameras” to the trash?" })).toBeInTheDocument();
+    await screen.findByText(/1 image/);
+    await userEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Move to trash" }));
     await waitFor(() => expect(router.state.location.pathname).toBe("/"));
     expect(await screen.findByText("Street cameras moved to the trash.")).toBeInTheDocument();
   });

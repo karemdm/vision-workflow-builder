@@ -77,3 +77,14 @@ describe("EditorMoreMenu", () => {
     expect(reset).not.toHaveBeenCalled();
   });
 });
+
+describe("EditorMoreMenu destructive action", () => {
+  it("marks a danger action so it is drawn in the danger colour", () => {
+    renderWithProviders(
+      <EditorMoreMenu inToolbar={false} actions={[{ id: "a", label: "Plain", icon: List, onSelect: vi.fn() }, { id: "b", label: "Remove", icon: List, onSelect: vi.fn(), danger: true }]} />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "More actions" }));
+    expect(screen.getByRole("menuitem", { name: "Remove" })).toHaveClass("wf-more__item--danger");
+    expect(screen.getByRole("menuitem", { name: "Plain" })).not.toHaveClass("wf-more__item--danger");
+  });
+});

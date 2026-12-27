@@ -186,14 +186,6 @@
   gap: var(--space-4);
 }
 
-.settings-impact {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-  margin: 0;
-  padding-inline-start: var(--space-5);
-}
-
 /* Desktop: the list of sections stays at the side while the forms scroll. */
 @media (min-width: 1024px) {
   .settings-layout {

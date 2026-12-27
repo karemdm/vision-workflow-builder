@@ -2,7 +2,6 @@ import { beforeEach, describe, expect, it } from "vitest";
 import {
   createProject,
   getProject,
-  listProjects,
   renameProject,
   saveClasses,
   setProjectArchived,
@@ -12,22 +11,6 @@ import { project, projectPage } from "../helpers/projects";
 
 describe("projectsApi", () => {
   beforeEach(() => installFakeApi(() => projectPage([project()])));
-
-  it("lists with sort, order, archived flag, limit and cursor", async () => {
-    await listProjects({ sort: "name", order: "asc", archived: true, cursor: "c1" }, 5);
-    expect(Object.fromEntries(requests[0]?.url.searchParams ?? [])).toEqual({
-      sort: "name",
-      order: "asc",
-      include_archived: "true",
-      limit: "5",
-      cursor: "c1",
-    });
-  });
-
-  it("leaves the cursor out on the first page", async () => {
-    await listProjects({ sort: "created_at", order: "desc", archived: false, cursor: null });
-    expect(requests[0]?.url.searchParams.has("cursor")).toBe(false);
-  });
 
   it.each([
     ["loads one", () => getProject("p 1"), "GET", "/api/v1/projects/p%201", undefined],

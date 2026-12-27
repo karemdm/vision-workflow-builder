@@ -1,0 +1,36 @@
+/* Impact dialog (12 section 4): what goes with a destructive choice, before the choice. */
+.impact {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.impact p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.impact__recover {
+  color: var(--text-2);
+}
+
+.impact__blocked,
+.impact__error {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--warning-soft);
+  color: var(--text);
+}
+
+.impact__error {
+  background: var(--danger-soft);
+}
+
+.impact__failure {
+  color: var(--danger);
+  font-weight: var(--weight-medium);
+}

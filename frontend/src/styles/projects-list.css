@@ -1,0 +1,198 @@
+/* Projects home (screens/home.md): toolbar, the table that becomes cards on a phone, the first-launch steps. */
+
+/* ---------- toolbar ---------- */
+.project-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3) var(--space-5);
+}
+
+.project-toolbar__search {
+  position: relative;
+  flex: 1 1 16rem;
+  max-width: 28rem;
+}
+
+.project-toolbar__icon {
+  position: absolute;
+  inset-inline-start: var(--space-3);
+  top: 50%;
+  width: var(--icon-sm);
+  height: var(--icon-sm);
+  color: var(--text-muted);
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+.project-toolbar__input {
+  padding-inline-start: calc(var(--space-3) + var(--icon-sm) + var(--space-2));
+}
+
+.project-toolbar__item {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+/* Desktop sorts by the column headers; the compact control is for the card list. */
+.project-toolbar__sort {
+  display: none;
+}
+
+/* ---------- table ---------- */
+.project-table__busy[aria-busy="true"] {
+  opacity: 0.6;
+}
+
+.project-table__busy {
+  transition: opacity var(--dur-fast) var(--ease-out);
+}
+
+.project-table__sort {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: var(--control-h-sm);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.project-table__sort:focus-visible {
+  outline: var(--focus-width) solid var(--focus-ring);
+  outline-offset: var(--focus-offset);
+}
+
+.project-table__arrow {
+  width: var(--icon-sm);
+  height: var(--icon-sm);
+}
+
+.project-row th {
+  font-weight: inherit;
+}
+
+.project-row__name {
+  min-width: 14rem;
+}
+
+.project-row__link {
+  margin-inline-end: var(--space-2);
+  color: var(--text);
+  font-weight: var(--weight-semibold);
+  overflow-wrap: anywhere;
+}
+
+.project-row__description {
+  margin: var(--space-1) 0 0;
+  color: var(--text-2);
+  font-weight: var(--weight-regular);
+  overflow-wrap: anywhere;
+}
+
+.project-row__summary {
+  display: none;
+}
+
+.project-row__num {
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+}
+
+.project-row__actions {
+  width: var(--touch);
+  text-align: end;
+}
+
+/* ---------- first launch ---------- */
+.project-onboarding {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-10) var(--space-4);
+  background: var(--bg-surface);
+  border: var(--border-width) solid var(--border);
+  border-radius: var(--radius-lg);
+  text-align: center;
+}
+
+.project-onboarding__steps {
+  max-width: var(--measure);
+  margin: 0;
+  padding-inline-start: var(--space-6);
+  color: var(--text-2);
+  text-align: start;
+}
+
+/* ---------- tablet: Tasks and Disk leave the table ---------- */
+@media (max-width: 1023px) {
+  .project-row__tablet-hidden {
+    display: none;
+  }
+}
+
+/* ---------- phone: one column of cards, the compact sort control ---------- */
+@media (max-width: 639px) {
+  .project-toolbar__search {
+    flex-basis: 100%;
+    max-width: none;
+  }
+
+  .project-toolbar__sort {
+    display: inline-flex;
+  }
+
+  .project-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .project-table,
+  .project-table tbody {
+    display: block;
+  }
+
+  .project-row {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    gap: var(--space-2);
+    padding: var(--space-3) var(--space-4);
+    border-bottom: var(--border-width) solid var(--border);
+  }
+
+  .project-row > th,
+  .project-row > td {
+    padding: 0;
+    border: 0;
+  }
+
+  .project-row__name {
+    grid-column: 1 / -1;
+  }
+
+  .project-row__optional {
+    display: none;
+  }
+
+  .project-row__summary {
+    display: block;
+    margin: var(--space-1) 0 0;
+    color: var(--text-2);
+    font-weight: var(--weight-regular);
+    font-size: var(--text-sm);
+  }
+
+  .project-row__actions {
+    grid-column: 2;
+    grid-row: 2;
+  }
+}

@@ -6,7 +6,8 @@ import { Button } from "../../common/ui/Button";
 import { useToast } from "../../common/ui/ToastContext";
 import { pageHref } from "../../navigation/pages";
 import type { Project } from "../projectsApi";
-import { TrashDialog } from "./TrashDialog";
+import { TrashProjectDialog } from "../TrashProjectDialog";
+
 
 /** Props of {@link DangerSection}. */
 export interface DangerSectionProps {
@@ -35,7 +36,7 @@ export function DangerSection({ project }: DangerSectionProps): ReactNode {
         </Link>
       </div>
       {open && (
-        <TrashDialog
+        <TrashProjectDialog
           project={project}
           onClose={() => setOpen(false)}
           onMoved={() => {

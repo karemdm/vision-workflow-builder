@@ -24,15 +24,6 @@ export interface ProjectStorage {
   bytes_items: number;
 }
 
-/** What goes with a project moved to the trash (server `DeleteImpactResponse`). */
-export interface DeleteImpact {
-  tasks: number;
-  items: number;
-  runs: number;
-  bytes: number;
-  active_activities: number;
-}
-
 /** Fields of a project that can change; a field left out stays as it is. */
 export interface ProjectFields {
   name?: string;
@@ -116,22 +107,4 @@ export function importModel(projectId: string, path: string, name: string): Prom
  */
 export function getStorage(projectId: string): Promise<ProjectStorage> {
   return apiRequest<ProjectStorage>(under(projectId, "/storage"));
-}
-
-/**
- * Reads what a move to the trash takes with it.
- * @param projectId - Project id.
- * @returns The counts, the size and the activities running now.
- */
-export function getDeleteImpact(projectId: string): Promise<DeleteImpact> {
-  return apiRequest<DeleteImpact>(under(projectId, "/delete-impact"));
-}
-
-/**
- * Moves the project to the trash (it can be restored until the trash is emptied).
- * @param projectId - Project id.
- * @returns The project.
- */
-export function moveToTrash(projectId: string): Promise<Project> {
-  return apiRequest<Project>(under(projectId, "/trash"), { method: "POST" });
 }

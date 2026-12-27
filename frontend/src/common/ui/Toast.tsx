@@ -23,12 +23,25 @@ interface ToastItemProps {
 function ToastItem({ toast, onDismiss }: ToastItemProps): ReactNode {
   const { t } = useTranslation();
   const Icon = STATUS_ICONS[toast.tone];
+  const [paused, setPaused] = useState(false);
+  const durationMs = toast.action?.durationMs ?? TOAST_DURATION_MS;
   useEffect(() => {
-    const timer = window.setTimeout(() => onDismiss(toast.id), TOAST_DURATION_MS);
+    if (paused) {
+      return undefined;
+    }
+    const timer = window.setTimeout(() => onDismiss(toast.id), durationMs);
     return () => window.clearTimeout(timer);
-  }, [toast.id, onDismiss]);
+  }, [toast.id, durationMs, paused, onDismiss]);
   return (
-    <li className={`toast toast--${toast.tone}`}>
+    // The item only listens, to pause the timer while the pointer or the focus is on it (WCAG 2.2.1).
+    // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions
+    <li
+      className={`toast toast--${toast.tone}`}
+      onMouseEnter={() => setPaused(true)}
+      onMouseLeave={() => setPaused(false)}
+      onFocus={() => setPaused(true)}
+      onBlur={() => setPaused(false)}
+    >
       <Icon aria-hidden="true" className="toast__icon" />
       <span className="toast__message">{toast.message}</span>
       {toast.action !== undefined && (

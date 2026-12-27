@@ -1,12 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
-  getDeleteImpact,
   getStorage,
   importModel,
   linkModel,
   listClasses,
   listProjectModels,
-  moveToTrash,
   unlinkModel,
   updateProject,
 } from "../../../src/projects/settings/settingsApi";
@@ -26,8 +24,6 @@ describe("settingsApi", () => {
     ["lists the linked models", () => listProjectModels("p1"), ["GET", "/projects/p1/models", undefined]],
     ["links a model", () => linkModel("p1", "m1"), ["PUT", "/projects/p1/models/m1", undefined]],
     ["reads the storage", () => getStorage("p1"), ["GET", "/projects/p1/storage", undefined]],
-    ["reads the delete impact", () => getDeleteImpact("p1"), ["GET", "/projects/p1/delete-impact", undefined]],
-    ["moves to the trash", () => moveToTrash("p1"), ["POST", "/projects/p1/trash", undefined]],
   ] as const)("%s", async (_name, call, expected) => {
     installFakeApi(() => project());
     await call();

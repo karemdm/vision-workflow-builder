@@ -1,17 +1,19 @@
 import { renderHook, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it } from "vitest";
-import { projectKeys, useArchiveProject, useProject, useProjectList, useRenameProject } from "../../src/projects/useProjects";
+import { projectKeys, useArchiveProject, useProject, useRenameProject } from "../../src/projects/useProjects";
+import { useProjectList } from "../../src/projects/list/useProjectList";
+import { DEFAULT_QUERY } from "../../src/projects/list/listQuery";
 import { installFakeApi, requests } from "../helpers/api";
 import { Providers } from "../helpers/render";
 import { envelope, project, projectPage } from "../helpers/projects";
 
-const QUERY = { sort: "name" as const, order: "asc" as const, archived: false, cursor: null };
+const QUERY = DEFAULT_QUERY;
 
 describe("useProjects", () => {
   beforeEach(() => installFakeApi((request) => (request.method === "GET" ? projectPage([project()]) : project({ name: "New" }))));
 
-  it("keys each list state apart", () => {
-    expect(projectKeys.list(QUERY)).not.toEqual(projectKeys.list({ ...QUERY, cursor: "c" }));
+  it("keys the project detail below the key every change invalidates", () => {
+    expect(projectKeys.detail("p1").slice(0, projectKeys.all.length)).toEqual(projectKeys.all);
   });
 
   it("loads one project, and nothing without an id", async () => {
@@ -19,11 +21,6 @@ describe("useProjects", () => {
     const { result } = renderHook(() => ({ one: useProject("p1"), none: useProject("") }), { wrapper: Providers });
     await waitFor(() => expect(result.current.one.data?.id).toBe("p1"));
     expect(result.current.none.fetchStatus).toBe("idle");
-  });
-
-  it("loads the list of a state", async () => {
-    const { result } = renderHook(() => useProjectList(QUERY), { wrapper: Providers });
-    await waitFor(() => expect(result.current.data?.items).toHaveLength(1));
   });
 
   it("renames and then reloads the lists", async () => {
