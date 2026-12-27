@@ -1,4 +1,5 @@
 import type { RouteObject } from "react-router";
+import { CANVAS_ROUTES } from "../canvas/canvasRoutes";
 import { AppLayout } from "../layout/AppLayout";
 import { AppShell } from "../layout/AppShell";
 import { ProjectLayout } from "../layout/ProjectLayout";
@@ -15,8 +16,8 @@ import { WORKFLOW_ROUTES } from "../workflow/workflowRoutes";
 import { projectLoader } from "./projectLoader";
 import { RedirectKeepingLocation } from "./RedirectKeepingLocation";
 
-/** Pages that have their real screen and so no placeholder. */
-export const BUILT_PAGES: readonly PageId[] = ["projects", "wizard", "workflowEditor"];
+/** Pages that have their real screen or a redirect, and so no placeholder (the overview index goes to the canvas). */
+export const BUILT_PAGES: readonly PageId[] = ["projects", "wizard", "workflowEditor", "overview"];
 
 /**
  * Builds the route of one catalog page.
@@ -65,6 +66,8 @@ export function createRoutes(): RouteObject[] {
           element: <ProjectLayout />,
           errorElement: <RouteErrorPage />,
           children: [
+            { index: true, element: <RedirectKeepingLocation to="canvas" /> },
+            ...CANVAS_ROUTES,
             ...scopeRoutes("project"),
             ...DATA_EXTRA_ROUTES,
             ...PREDICT_EXTRA_ROUTES,

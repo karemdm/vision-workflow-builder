@@ -1758,7 +1758,73 @@
       "block_run_active": "This block run, or a block that reads it, is still running. Wait for it to finish or stop it first.",
       "run_files_busy": "Some files are open in another program, so they could not be deleted. Close that program and try again.",
       "run_output_not_deletable": "The output of this block is the project's data, so it cannot be deleted here. Delete the task on the Data page instead."
-    }
+    },
+    "title": "Canvas",
+    "purpose": "The map of the project: its blocks and how they link. This view is read-only for now.",
+    "region": "Project canvas",
+    "roleDescription": "pipeline canvas",
+    "cat": {
+      "data": "Data",
+      "curation": "Curation",
+      "labeling": "Labeling",
+      "inference": "Inference",
+      "datasets": "Datasets",
+      "models": "Models"
+    },
+    "palette": {
+      "title": "Blocks",
+      "search": "Search blocks",
+      "noResults": "No block matches “{query}”.",
+      "show": "Show the blocks",
+      "hide": "Hide the blocks",
+      "open": "Blocks"
+    },
+    "empty": {
+      "title": "This canvas is empty.",
+      "body": "Start with Import: it brings images or videos into tasks and jobs. Then link the blocks you need, in the order you choose.",
+      "browse": "Browse all blocks"
+    },
+    "view": {
+      "list": "List view",
+      "canvas": "Canvas view"
+    },
+    "phoneNote": "Open on a larger screen to change the blocks.",
+    "help": {
+      "canvas": "Tab visits the blocks in run order, then the links. Arrow keys pan the view.",
+      "nodeHelp": "Blocks cannot be changed in this view.",
+      "edgeHelp": "Links cannot be changed in this view."
+    },
+    "node": {
+      "unknownBlock": "Unknown block: {ref}",
+      "summary": "{type} · {params}",
+      "keyCount": "{count, plural, one {# item} other {# items}}",
+      "titleNumbered": "{name} {number}"
+    },
+    "stale": {
+      "params_changed": "settings changed",
+      "upstream_ran": "a block before it ran again",
+      "store_changed": "items or labels changed",
+      "model_changed": "the model changed",
+      "graph_changed": "the links changed",
+      "block_version_changed": "the block was updated",
+      "adopted_run": "imported before the canvas existed"
+    },
+    "port": {
+      "items": "items",
+      "model": "model",
+      "predictions": "predictions",
+      "dataset": "dataset",
+      "findings": "findings",
+      "metrics": "metrics",
+      "input": "input",
+      "output": "output",
+      "many": "(any number)",
+      "label": "{name}, {side}, {kind}"
+    },
+    "loading": "Loading the canvas…",
+    "loadError": "The canvas could not be loaded.",
+    "retry": "Try again",
+    "loadingSlow": "This is taking longer than usual."
   },
   "blocks": {
     "fallback": {

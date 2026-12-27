@@ -1,0 +1,1 @@
+The project canvas opens at `/p/:pid/canvas` (the project address redirects there) as a read-only map: a palette of the registered blocks by category, nodes with a state chip and a key line, a list view, and an empty canvas that says where to start.
