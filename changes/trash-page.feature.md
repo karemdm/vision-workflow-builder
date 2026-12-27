@@ -1,0 +1,1 @@
+The Trash page lists the projects moved to the trash with their sizes: Restore (with the suggested name when the name is taken), Delete for good and Empty the trash, each asking first and naming the size it frees. Home gets a "Trash (n)" link, and the project settings link opens the Trash.

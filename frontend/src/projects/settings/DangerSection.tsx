@@ -4,10 +4,9 @@ import { Link, useNavigate } from "react-router";
 import { Trash2 } from "lucide-react";
 import { Button } from "../../common/ui/Button";
 import { useToast } from "../../common/ui/ToastContext";
-import { pageHref } from "../../navigation/pages";
 import type { Project } from "../projectsApi";
+import { TRASH_PATH } from "../trash/trashPath";
 import { TrashProjectDialog } from "../TrashProjectDialog";
-
 
 /** Props of {@link DangerSection}. */
 export interface DangerSectionProps {
@@ -31,7 +30,7 @@ export function DangerSection({ project }: DangerSectionProps): ReactNode {
         <Button variant="danger" icon={Trash2} onClick={() => setOpen(true)}>
           {t("settings.danger.trash")}
         </Button>
-        <Link className="link" to={pageHref("appSettings", {})}>
+        <Link className="link" to={TRASH_PATH}>
           {t("settings.danger.openTrash")}
         </Link>
       </div>

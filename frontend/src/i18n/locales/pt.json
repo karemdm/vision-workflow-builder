@@ -480,7 +480,8 @@
     },
     "deleted": "Projeto “{name}” movido para a Lixeira.",
     "undo": "Desfazer",
-    "restored": "Projeto “{name}” restaurado."
+    "restored": "Projeto “{name}” restaurado.",
+    "trashLink": "Lixeira ({count})"
   },
   "settings": {
     "title": "Configurações do projeto",
@@ -1977,6 +1978,42 @@
         "integer": "Informe um número inteiro.",
         "range": "Informe um valor dentro do intervalo permitido ({bounds})."
       }
+    }
+  },
+  "trash": {
+    "title": "Lixeira",
+    "purpose": "Projetos movidos para a lixeira ficam aqui com seus dados até você apagá-los de vez.",
+    "back": "Projetos",
+    "listHeading": "Projetos na lixeira",
+    "pages": "Páginas da lixeira",
+    "none": "A lixeira está vazia.",
+    "summary": "{count, plural, one {# projeto} other {# projetos}} · {size}",
+    "row": {
+      "meta": "Movido para a lixeira em {date} · {size}",
+      "restore": "Restaurar",
+      "restoreLabel": "Restaurar {name}",
+      "delete": "Apagar de vez",
+      "deleteLabel": "Apagar {name} de vez"
+    },
+    "restore": {
+      "title": "Restaurar “{name}” com outro nome?",
+      "body": "Já existe um projeto chamado “{name}”. Aceite o nome sugerido ou digite outro.",
+      "hint": "O projeto volta com este nome.",
+      "confirm": "Restaurar com este nome"
+    },
+    "purge": {
+      "title": "Apagar “{name}” de vez?",
+      "body": "“{name}” e todos os seus dados serão apagados de vez, liberando {size}.",
+      "final": "Isso não pode ser desfeito. É recusado enquanto alguma atividade estiver em execução.",
+      "confirm": "Apagar de vez",
+      "done": "Projeto “{name}” apagado de vez."
+    },
+    "empty": {
+      "button": "Esvaziar a lixeira",
+      "title": "Esvaziar a lixeira?",
+      "body": "{count, plural, one {# projeto será apagado} other {# projetos serão apagados}} de vez, liberando {size}.",
+      "confirm": "Esvaziar a lixeira",
+      "done": "Lixeira esvaziada. {size} liberados."
     }
   }
 }

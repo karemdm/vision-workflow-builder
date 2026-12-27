@@ -10,8 +10,8 @@ export interface DescribedError {
   message: string;
 }
 
-/** The call that failed: the project itself (create, rename) or the replacement of its class list. */
-export type ErrorContext = "project" | "classes";
+/** The call that failed: the project itself (create, rename), its class list, or a Trash action (restore, delete for good, empty). */
+export type ErrorContext = "project" | "classes" | "trash";
 
 /**
  * Tells whether a 422 body has a problem whose `loc` path (such as ["body", "classes", 0, "name"]) contains a part.
@@ -41,7 +41,9 @@ export function describeError(error: unknown, t: TFunction, context: ErrorContex
   const name = typeof error.params.name === "string" ? error.params.name : "";
   switch (error.code) {
     case "project_name_taken":
-      return { field: "name", message: t("projects.errors.nameTaken", { name }) };
+      return typeof error.params.suggestion === "string"
+        ? { field: "name", message: t("projects.errors.nameTakenSuggestion", { name, suggestion: error.params.suggestion }) }
+        : { field: "name", message: t("projects.errors.nameTaken", { name }) };
     case "class_name_taken":
       return { field: "classes", message: t("projects.errors.classTaken", { name }) };
     case "project_archived":
@@ -49,7 +51,11 @@ export function describeError(error: unknown, t: TFunction, context: ErrorContex
     case "project_not_found":
       return { field: null, message: t("projects.errors.notFound") };
     case "activity_running":
-      return { field: null, message: t("projects.errors.activityRunning") };
+      return { field: null, message: t(context === "trash" ? "projects.errors.purgeBusy" : "projects.errors.activityRunning") };
+    case "project_not_in_trash":
+      return { field: null, message: t("projects.errors.notInTrash") };
+    case "project_purge_pending":
+      return { field: null, message: t("projects.errors.purgePending") };
     case "network_error":
       return { field: null, message: t("projects.errors.network") };
     case "validation_error":

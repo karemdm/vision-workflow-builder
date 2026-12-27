@@ -12,6 +12,8 @@ import { PlaceholderPage } from "../pages/PlaceholderPage";
 import { RouteErrorPage } from "../pages/RouteErrorPage";
 import { NewProjectPage } from "../projects/new/NewProjectPage";
 import { ProjectsPage } from "../projects/list/ProjectsPage";
+import { TrashPage } from "../projects/trash/TrashPage";
+import { TRASH_PATH } from "../projects/trash/trashPath";
 import { SETTINGS_ELEMENTS } from "../projects/settings/settingsRoutes";
 import { WORKFLOW_ROUTES } from "../workflow/workflowRoutes";
 import { projectLoader } from "./projectLoader";
@@ -56,6 +58,7 @@ export function createRoutes(): RouteObject[] {
           children: [
             { index: true, element: <ProjectsPage /> },
             { path: "projects/new", element: <NewProjectPage /> },
+            { path: TRASH_PATH.slice(1), element: <TrashPage /> },
             ...scopeRoutes("app"),
             { path: "activity", element: <ActivityPage /> },
             { path: "*", element: <NotFoundPage /> },
