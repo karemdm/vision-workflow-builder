@@ -307,6 +307,33 @@ class ModelService:
         return map_page(page, to_view)
 
 
+def create_and_follow(
+    session: Session,
+    name: str,
+    version: str,
+    size_bytes: int,
+    facts: ModelFacts,
+    on_created: Callable[[Session, ModelView], None] | None,
+) -> ModelView:
+    """Write the row of a stored model, then run the follow-up of the same transaction.
+
+    Args:
+        session: Write session.
+        name: Display name.
+        version: SHA-256 of the stored file.
+        size_bytes: File size.
+        facts: What inspection read.
+        on_created: Follow-up that receives the session and the new model, or ``None``.
+
+    Returns:
+        The new model.
+    """
+    view = ModelService().create(session, name, version, size_bytes, facts)
+    if on_created is not None:
+        on_created(session, view)
+    return view
+
+
 def prepare_import(
     spec: ModelImportSpec, allowed_roots: Sequence[Path] = ()
 ) -> tuple[bytes, str, ModelFacts]:
@@ -335,6 +362,7 @@ def import_model(
     write: Callable[[Callable[[Session], ModelView]], ModelView],
     spec: ModelImportSpec,
     allowed_roots: Sequence[Path] = (),
+    on_created: Callable[[Session, ModelView], None] | None = None,
 ) -> ModelView:
     """Import a model file: check it, store it as a blob, then write its row.
 
@@ -346,6 +374,8 @@ def import_model(
         write: Runs a callable on the single database writer and returns its result.
         spec: The request.
         allowed_roots: Folders the file must be inside; empty allows any.
+        on_created: Runs in the same write transaction right after the row is written (a project import
+            links the model here); an error it raises undoes the row.
 
     Returns:
         The new model.
@@ -353,11 +383,11 @@ def import_model(
     Raises:
         AppError: With ``path_unsafe`` for an unsafe path.
         ModelError: With a ``model_*`` code or ``validation_error`` when the file is refused.
-        ProjectError: With ``validation_error`` for an unusable name.
+        ProjectError: With ``validation_error`` for an unusable name, or whatever ``on_created`` raises.
     """
     data, name, facts = prepare_import(spec, allowed_roots)
     version = blobs.put(data)
-    return write(lambda session: ModelService().create(session, name, version, len(data), facts))
+    return write(lambda session: create_and_follow(session, name, version, len(data), facts, on_created))
 
 
 def model_nodes(document: Mapping[str, Any]) -> dict[str, str]:

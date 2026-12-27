@@ -11,6 +11,7 @@ class ModelErrorCode(StrEnum):
 
     MODEL_NOT_FOUND = "model_not_found"
     MODEL_ALREADY_IMPORTED = "model_already_imported"
+    MODEL_IN_USE = "model_in_use"
     MODEL_INVALID = "model_invalid"
     MODEL_TASK_UNSUPPORTED = "model_task_unsupported"
     MODEL_OUTPUT_UNSUPPORTED = "model_output_unsupported"

@@ -55,6 +55,7 @@ ERROR_STATUS: dict[str, int] = {
     "worker_launch_failed": 500,
     "model_not_found": 404,
     "model_already_imported": 409,
+    "model_in_use": 409,
     "model_invalid": 422,
     "model_task_unsupported": 422,
     "model_output_unsupported": 422,
