@@ -1,0 +1,13 @@
+/* Schema-only fallback block (12 section 4): a plain stacked form on the common field styles. */
+.fallback-block__form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  max-width: 40rem;
+}
+
+.fallback-block__check {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}

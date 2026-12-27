@@ -1717,5 +1717,20 @@
       "upstream_cancelled": "Não rodou: o bloco {block} antes dele foi parado.",
       "upstream_failed": "Não rodou: o bloco {block} antes dele falhou. Corrija esse bloco e rode de novo."
     }
+  },
+  "blocks": {
+    "fallback": {
+      "formLabel": "Parâmetros do bloco",
+      "noParams": "Este bloco não tem parâmetros.",
+      "noResults": "Este bloco ainda não tem uma tela de resultados.",
+      "none": "Nenhum",
+      "unsupported": "Este parâmetro ainda não pode ser editado aqui.",
+      "errors": {
+        "required": "Informe um valor.",
+        "number": "Informe um número.",
+        "integer": "Informe um número inteiro.",
+        "range": "Informe um valor dentro do intervalo permitido ({bounds})."
+      }
+    }
   }
 }
