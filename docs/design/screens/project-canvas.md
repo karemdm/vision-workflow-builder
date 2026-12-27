@@ -1,8 +1,8 @@
 # Screen spec — Project canvas (the pipeline map)
 
-Status: **draft for review** (issue #172, pipeline redesign M0). Prepared with AI assistance; every decision
+Status: **draft for review** (issue #172, pipeline redesign). Prepared with AI assistance; every decision
 here needs human review before it becomes binding. It refines [10-project-pipeline.md](../10-project-pipeline.md)
-§3.18, §5, §6.3 and §7.2–7.4 and decisions 1, 3, 7, 11, 12, 16, 18 and 19. The canvas **reuses today's workflow
+§3.18, §5, §6.3 and §7 and decisions 1, 3, 7, 11, 12, 16, 18 and 19. The canvas **reuses today's workflow
 editor** ([workflow-editor.md](workflow-editor.md)): everything that spec says about the React Flow canvas,
 palette, quick add, connect list, inspector form, local draft, leave guard, validation, save, save conflict,
 undo, Tidy up, URL state, list view and accessibility holds here unless this spec says otherwise. Only the
@@ -19,16 +19,22 @@ After three rounds of panel review the pipeline spec was consolidated ([10](../1
 - **Run and Open save a valid draft** as a new canvas version first; there is no "Save and run" dialog and no
   "Save the canvas first" wall. An invalid draft cannot run and shows its issues.
 - **Palette:** Data (Import, Select items), Curation (Quality, Duplicates, Outliers, Label check, Review images),
-  Labelling (Annotate), Inference (Predict), Datasets (Split), Models (Train, Evaluate). No Learning category:
+  Labeling (Annotate), Inference (Predict), Datasets (Split), Models (Train, Evaluate). No Learning category:
   class balance, "Most useful first", Export dataset and Export model are **buttons on block screens**
   (decision 25), listed as action rows in the block's runs.
 - **Train is one tile** that asks the type when dropped, Foundation preselected (decisions 9, 22).
 - **Next chips:** one suggested block plus **More…**, only on the selected block.
-- **Right panel:** *Parameters* (a summary; full editing on the block screen, which saves a canvas version) and
-  *Last run*.
+- **Right panel:** tabs *Parameters / Parâmetros* (a summary; full editing on the block screen, which saves a
+  canvas version) and *Last run / Última execução* (`panel=parameters|lastrun`, keys `P` and `L`). The button
+  says **Save / Salvar**; the history menu lists "canvas v12".
 - **Empty canvas** shows the first-run cards ([first-run.md](first-run.md), decision 24); never a template.
 - **Plan preview** before Run pipeline and Run from here ([10](../10-project-pipeline.md) §5.1).
-- **States** add *Waiting for blocks before it* and *Waiting for you*; human blocks marked done stay done on Run pipeline (10 §5.3).
+- **States** are exactly the twelve of [12](../12-ui-conventions.md) §1.6 (`never_run` Not run yet,
+  `waiting_deps` Waiting for blocks before it, `waiting_user` Waiting for you, `cancelled` Stopped,
+  `output_removed` Output deleted, ...); human blocks marked done stay done on Run pipeline (10 §5.3).
+- **Ports:** six dataset-level kinds only (items, findings, dataset, model, predictions, metrics); exported
+  files are outputs of action rows, not ports.
+- **Tokens** (`--bar-h`, `--runs-strip-h`, shadows, muted text) defer to 12 §3.
 - The **measure set** is a project resource, not a node.
 - **Minimap and level-of-detail nodes** ship in slice 3, the minimap from 12 blocks ([12](../12-ui-conventions.md) §2).
 - pt block names follow [12](../12-ui-conventions.md) §1.2 (decision 28).
@@ -39,35 +45,35 @@ Read from `main` (2026-12-26).
 
 | Piece | Today | Fate |
 |---|---|---|
-| Workflow editor | `frontend/src/workflow/`: `WorkflowCanvas.tsx`, `BlockNode.tsx`, `NodePort.tsx`, `BlockPalette.tsx`, `QuickAdd.tsx`, `ConnectDialog.tsx`, `GraphListView.tsx`, `inspector/`, `EditorToolbar.tsx`, `EditorPanels.tsx`, `SaveDialogs.tsx`, `ShortcutsDialog.tsx`, `ZoomControls.tsx`, `editHistory.ts`, `tidyLayout.ts` (dagre), `useViewInUrl.ts`, `useWorkflowDraft.ts`, `placement.ts` | Shared layer moves to `frontend/src/graph/` (M1, 10-project-pipeline §9.3); the canvas is a second user of it, the item-graph editor (Predict's inside) the first |
-| Block catalogue | `GET /api/v1/blocks` (item-level blocks: ref, category, ports, params JSON Schema, i18n keys) | A second catalogue `GET /api/v1/blocks/pipeline` (M2 item 9) feeds the palette |
-| Versions | `workflow_versions` with save, list, latest, validate, `409 workflow_version_conflict` | Mirrored as `pipeline_versions` (M2 item 10), same flows |
-| Running | `workflow.run` activity over items; `POST …/workflow/test` for one item | Block runs as activities with `after` dependencies (M2 items 11–13) |
+| Workflow editor | `frontend/src/workflow/`: `WorkflowCanvas.tsx`, `BlockNode.tsx`, `NodePort.tsx`, `BlockPalette.tsx`, `QuickAdd.tsx`, `ConnectDialog.tsx`, `GraphListView.tsx`, `inspector/`, `EditorToolbar.tsx`, `EditorPanels.tsx`, `SaveDialogs.tsx`, `ShortcutsDialog.tsx`, `ZoomControls.tsx`, `editHistory.ts`, `tidyLayout.ts` (dagre), `useViewInUrl.ts`, `useWorkflowDraft.ts`, `placement.ts` | Shared layer moves to `frontend/src/graph/` (F3 and F4 of the plan; layering in 12 §4); the canvas is a second user of it, the item-graph editor (Predict's inside) the first |
+| Block catalogue | `GET /api/v1/blocks` (item-level blocks: ref, category, ports, params JSON Schema, i18n keys) | A second catalogue `GET /api/v1/blocks/pipeline` (B2) feeds the palette |
+| Versions | `workflow_versions` with save, list, latest, validate, `409 workflow_version_conflict` | Mirrored as `pipeline_versions` (B3), same flows; the conflict code is `pipeline_version_conflict` |
+| Running | `workflow.run` activity over items; `POST …/workflow/test` for one item | Block runs are activities submitted by the orchestrator's release model: a block's activity is submitted only when every upstream block run is done, and `activities/` does not change (10 §5.4; B4 and B5 of the plan) |
 | Overview page | placeholder that states false facts (audit G2, #148) | Retired; the canvas is the project's first screen and its empty inspector shows the project summary (§4.5) |
-| Stage sidebar | Overview, Workflow, Data, Label, Train, Results, Models, Deploy (D9) | Canvas, Data, Models, Activity, Settings (10-project-pipeline §8) |
+| Sidebar | Overview, Workflow, Data, Label, Train, Results, Models, Deploy (D9) | Canvas, Data, Activity, Project settings; Models from S2 (12 §5) |
 
 ## 2. Goals and personas
 
-**Goal**: compose the order of the project's stages by dragging and linking task blocks, see at a glance what
-each stage holds and whether it is up to date, run one block, a block and what follows, or everything, and open
-the stage's own screen to do the real work there. The canvas is the map; the stage screen is the place to work.
+**Goal**: compose the order of the project's blocks by dragging and linking them, see at a glance what
+each block holds and whether it is up to date, run one block, a block and what follows, or everything, and open
+the block's own screen to do the real work there. The canvas is the map; the block screen is the place to work.
 
 | Persona | Need | Design answer |
 |---|---|---|
 | Newcomer | Not a blank page; know what comes next; never a fixed path forced on them | Empty canvas with **Add Import**; on a selected block, **Next** chips with the valid follow-ups (suggestions, never templates); every state in words; messages say what to do |
 | Expert | Branches for experiments, fast edits, run exactly what is needed | Quick add (`/`), Add after, multi-select, **Run from here** on a selection, staleness so "Run pipeline" skips up-to-date blocks, list view, URL state |
-| ML engineer | Reproducible runs, know why a block is stale, free disk | Saved pipeline versions; stale reason in the results panel; input / output / tmp sizes with **Clear temporary files** and **Remove** |
-| Annotator or reviewer (human blocks) | Find the work waiting | A person badge and "84 to review" on the node; **Open** goes straight to the stage screen |
+| ML engineer | Reproducible runs, know why a block is stale, free disk | Saved canvas versions; stale reason in the Last run panel; input / output / tmp sizes with **Clear temporary files** and **Delete output files** |
+| Person doing a human block (Review, Annotate) | Find the work waiting | A person badge and "84 to review" on the node; **Open** goes straight to the block screen |
 | Keyboard / screen-reader user | Same power | The editor's list view and keyboard model; run controls in the toolbar and in each list item; calm announcements |
 
-Not goals: the stage screens themselves (#173), the item-graph editor inside Predict (today's editor), a loop
+Not goals: the block screens themselves (#173), the item-graph editor inside Predict (today's editor), a loop
 block (decision 19: retraining re-runs the path), templates of any kind (decision 1).
 
 ## 3. Patterns mirrored from CL, activelabel and other tools
 
 Neither source repo has a canvas: both have a **fixed sequence of steps** (activelabel `cv/project/stepper.js`:
 seven steps in three groups; CL sidebar sections Overview, Data, Label, Models, Evaluate in
-`shell/routes.js`). The canvas replaces that sequence (decision 1). What we keep from them is how a stage
+`shell/routes.js`). The canvas replaces that sequence (decision 1). What we keep from them is how a block
 **looks and behaves**, now on a node.
 
 | Pattern | Source (repo: file) | What we take | Deviation and why |
@@ -78,18 +84,18 @@ seven steps in three groups; CL sidebar sections Overview, Data, Label, Models, 
 | The project's **activity strip** (running and finished jobs) under the page | activelabel `pages/project_jobs.js` | The bottom **Runs** strip lists the activities of the current pipeline run | — |
 | Activity rows: what and which step, state and time, progress, time left, **Cancel** | CL `shell/activity.js`, `pages/activity.js`; activelabel `shell/queue_indicator.js` | Same row in the strip and on the node (progress, ETA) | Rows are named by block title, never by kind (#149) |
 | **Time estimate** from earlier runs, an upper bound, never a fixed number | CL `shell/train-estimate.js` | "about 40 min (from 2 earlier runs)" on Train, Predict and Evaluate nodes while queued | Shown only when an earlier run exists |
-| Clears **ask first and are refused while an activity runs**; caches rebuilt when needed | CL `components/storage-card.js` | Clear temporary files and Remove follow it | Per run and per block, not only per workspace |
+| Clears **ask first and are refused while an activity runs**; caches rebuilt when needed | CL `components/storage-card.js` | Clear temporary files and Delete output files follow it | Per run and per block, not only per workspace |
 | Remove the **checkpoints of runs not saved as a model**, delete **old runs** by age, sizes by category | activelabel `cv/project/storage.js` | "Clear temporary files of older runs" on a block; sizes for input / output / tmp | — |
-| **What goes with it** before removing | CL `components/delete-impact.js`; activelabel `images/delete-impact` | Remove output lists its dependents (model versions used by Predict, dataset versions used by Train) | — |
-| **Current version** badge on models; manual promotion | CL `ml/versions/`; activelabel models step | Train node key count "m7 current · mAP50 0.71 ± 0.03" | — |
+| **What goes with it** before removing | CL `components/delete-impact.js`; activelabel `images/delete-impact` | Delete output files lists its dependents (model versions used by Predict, dataset versions used by Train) | — |
+| **Current version** badge on models; manual promotion | CL `ml/versions/`; activelabel models step | Train node key count "m7 current · mAP50 0.71 (0.68–0.74)" | — |
 | Command palette with the **page's own actions** | CL `shell/palette.js` | Ctrl/⌘+K lists Run pipeline, Run block, Open, Add block on this screen | — |
 | Other tools (public docs, not re-read for this spec) | Dataiku Flow "Build: only this / downstream / required upstream" ([docs](https://doc.dataiku.com/dss/latest/flow/building-datasets.html)); Dagster asset graph "Materialize", stale and up-to-date markers ([docs](https://docs.dagster.io/guides/build/assets)); KNIME node status under each node (not configured, configured, executed); Roboflow Workflows and Node-RED as in workflow-editor §12 | Run block = "build only this", Run from here = "build downstream"; a visible stale marker with the reason; the state under the node in words | KNIME's traffic-light colours alone are avoided |
 
 ## 4. Layout
 
 Decision 16: the canvas only composes the order. Each block has three things on this screen: its node, its
-**Settings** (inspector) and its **Results** (last run, history, sizes, remove buttons). Its data lives in its own
-screen, reached with **Open**.
+**Parameters** (inspector) and its **Last run** (history, sizes, delete buttons). Its data lives in its own
+block screen, reached with **Open**.
 
 ### 4.1 Desktop ≥ 1440 px
 
@@ -100,42 +106,42 @@ and **Full screen** hides the app chrome.
 ```
 ┌ Top bar ─────────────────────────────────────────────────────────────── [⌘K] [Activity 2] [☰] ┐
 ├──┬─────────────────────────────────────────────────────────────────────────────────────────────┤
-│▣ │ Street scenes ▾  · Canvas   [v12 ▾] ● Unsaved · ⚠ 1   ↶ ↷ ⊞ ⤢   [Save version]             │ one bar
-│◫ │                       ◌ Run 31: 2 running · 1 waiting for people  [Cancel run] [▶ Run pipeline]│
+│▣ │ Street scenes ▾  · Canvas   [canvas v12 ▾] ● Unsaved · ⚠ 1  ↶ ↷ ⊞ ⤢   [Save]               │ one bar
+│◫ │                       ◌ Run 31: 2 running · 1 waiting for you  [Stop…] [▶ Run pipeline]        │
 │⚙ ├──────────┬────────────────────────────────────────────────────────────┬────────────────────┤
-│  │ BLOCKS   │                                                            │ [Settings][Results]│
+│  │ BLOCKS   │                                                            │[Parameters][Last run]│
 │  │ [Search /]│  ┌──────────────┐   ┌──────────────┐   ┌──────────────┐  │ Train 2            │
 │  │ Data     │  │▣ Import: site A│●─▶│◇ Quality      │◆─▶│👤 Review      │  │ Train · foundation │
-│  │  Import  │  │✓ Up to date    │ ┌▶│✓ Up to date   │ ┌▶│👤 Waiting     │  │ ✓ Up to date       │
+│  │  Import  │  │✓ Up to date    │ ┌▶│✓ Up to date   │ ┌▶│👤 For you     │  │ ✓ Up to date       │
 │  │  Select… │  │1,240 img·2 tasks│ │ │31 flagged     │ │ │84 to review   │  │ [Open ↗] [Run ▾]   │
 │  │ Curation │  └──────────────┘  │ └──────────────┘  │ └──────────────┘  │ ─────────────────  │
 │  │  Quality │  ┌──────────────┐  │ ┌──────────────┐  │        │          │ Last run #4        │
 │  │  Dupl…   │  │▣ Import: site B│●┴▶│◇ Duplicates   │◆─┘        ▼          │ 25 Dec 14:02 · 38m │
-│  │ Labelling│  │↻ Needs a run   │   │◌ Running 42 % │   ┌──────────────┐  │ Input   0.2 MB     │
+│  │ Labeling │  │↻ Needs a run   │   │◌ Running 42 % │   ┌──────────────┐  │ Input   0.2 MB     │
 │  │  Annotate│  │+300 new images │   │ETA 3 min      │   │✎ Annotate    │  │ Output  1.9 GB     │
-│  │ Inference│  └──────────────┘    └──────────────┘   │– Never run    │  │ Temp.   6.1 GB     │
+│  │ Inference│  └──────────────┘    └──────────────┘   │– Not run yet  │  │ Temp.   6.1 GB     │
 │  │ Datasets │       Next: [Annotate] [More…]                              │  [Clear temporary  │
-│  │ Models   │                                                            │   files]  Remove ▾ │
+│  │ Models   │                                                            │   files]  Delete ▾ │
 │  │          │                                          [−] 85 % [+] [Fit]│ History (4) ▸      │
 │  │ 240 px   ├────────────────────────────────────────────────────────────┴────────────────────┤
 │  │          │ Run 31 · started 14:02 by you · Import B ✓ · Duplicates ◌ 42 % · Review 👤 · Train ○ │ runs strip
 └──┴──────────┴──────────────────────────────────────────────────────────────────────────────────┘
 ```
 
-- **One bar** (48 px): project switcher (`Street scenes ▾`, #168) · "Canvas" · version picker · save status ·
-  issues count · undo/redo · Tidy up · Full screen · **Save version**; second row right: pipeline-run status text,
-  **Cancel run** (only while a run is active), **Run pipeline** (primary). Fit and zoom live only in the floating
+- **One bar** (`--bar-h`): project switcher (`Street scenes ▾`, #168) · "Canvas" · canvas history menu ("canvas v12") · save status ·
+  issues count · undo/redo · Tidy up · Full screen · **Save**; second row right: pipeline-run status text,
+  **Stop…** (only while a run is active), **Run pipeline** (primary). Fit and zoom live only in the floating
   canvas control (one set, audit E4). Run block and Run from here are in the right panel and the node menu (§6).
 - **Palette** (`--palette-w` 240 px, collapsible to a 44 px rail): categories Data, Curation,
-  Labelling, Inference, Datasets, Models (no Learning category: small functions are buttons, decision 25), each row icon + name + one plain sentence on **two
+  Labeling, Inference, Datasets, Models (no Learning category: small functions are buttons, decision 25), each row icon + name + one plain sentence on **two
   lines** (audit I3), search over names, sentences and port kinds. Only blocks registered by
   `GET /blocks/pipeline` are listed; nothing "coming soon" (#148).
 - **Canvas**: React Flow as in the editor; zoom 25–200 %; dagre Tidy up left to right; branches are just
   several links from one output (decision 18).
-- **Right panel** (`--inspector-w` 360 px, collapsible): tabs **Settings** and **Results** for the selected block
+- **Right panel** (`--inspector-w` 360 px, collapsible): tabs **Parameters** and **Last run** for the selected block
   (§6); the project summary when nothing is selected (§4.5). Header: block title, "type · key param" line, state
   chip, **Open ↗** (secondary) and **Run ▾** (split button: Run block · Run from here).
-- **Runs strip** (40 px, expands to 200 px): the current or last pipeline run as a horizontal list of its block
+- **Runs strip** (`--runs-strip-h`, expands to 200 px): the current or last pipeline run as a horizontal list of its block
   runs in planned order, each "title + icon + word + %", a link to select the node; **Show all runs** opens the
   run history of the pipeline (paged). It replaces the editor's bottom panel; Issues move to a popover from the
   "⚠ 1" counter in the bar (as the editor's issues list, same "Show me").
@@ -155,7 +161,7 @@ More**). Tap a port → compatible targets list (main way to connect on touch). 
 
 ### 4.4 Phone (≤ 639 px): read-only list with run controls
 
-The list view (§8.3) read-only for the graph, but **runs work** (10-project-pipeline §7.4):
+The list view (§8.3) read-only for the graph, but **runs work** (10-project-pipeline §7, responsive rules):
 
 ```
 ┌──────────────────────────────┐
@@ -174,13 +180,13 @@ The list view (§8.3) read-only for the graph, but **runs work** (10-project-pip
 └──────────────────────────────┘
 ```
 
-Each row's `⋯` menu: Open, Run block, Run from here, Cancel, Results (a full-screen sheet with sizes and Clear
-temporary files). The Review grid opens on a phone; the annotator does not (stage spec #173).
+Each row's `⋯` menu: Open, Run block, Run from here, Stop, Last run (a full-screen sheet with sizes and Clear
+temporary files). The Review grid opens on a phone; the annotator does not (block screen spec #173).
 
 ### 4.5 Nothing selected: project summary
 
 The right panel without a selection shows (replaces the Overview page): project name and types, items / tasks /
-labelled share, the pipeline state word, the last pipeline run with its result, the project's disk use split into
+labeled share, the pipeline state word, the last pipeline run with its result, the project's disk use split into
 inputs / outputs / temporary files with **Clear temporary files of all blocks** (asks), and two tips ("`/` adds a
 block", "`?` shows the shortcuts"; audit I4).
 
@@ -197,7 +203,7 @@ Fixed width `--node-w` 240 px, as the editor's node, with dataset-level content:
 │ ▲ model (current of Train 1) ┄┄          │ dotted when bound to "current version of block X"
 ├──────────────────────────────────────────┤
 │ ✓ Up to date                     38 min  │ state chip (icon + word), duration or ETA
-│ m7 current · mAP50 0.71 ± 0.03           │ one key count line
+│ m7 current · mAP50 0.71 (0.68–0.74)      │ one key count line
 └──────────────────────────────────────────┘
           Next: [Evaluate] [More…]     ← only on the selected block: one suggestion plus More… (Q4)
 ```
@@ -205,20 +211,24 @@ Fixed width `--node-w` 240 px, as the editor's node, with dataset-level content:
 ### 5.1 States (never by colour alone)
 
 Each state has an icon, a word and a border style; the border style alone also differs, so the state reads in
-greyscale and high contrast. Icons come from the one `StatusBadge` map (#155), shared with the Home rows.
+greyscale and high contrast. The words are the one map of [12](../12-ui-conventions.md) §1.6; icons come from
+the one `StatusChip` map, shared with the Home rows (Home collapses `stale`, `cancelled` and `output_removed`
+into "Needs a run" on purpose). A block downstream of a failed block is not started in this run: it shows its
+own state with the reason in the key line ("after Duplicates failed"); there is no separate "Not run" state.
 
-| State | Icon + word | Border | Key line / extra |
+| State (`id`) | Icon + word (en / pt) | Border | Key line / extra |
 |---|---|---|---|
-| Never run | – Never run | default 1 px | what it will make ("Makes a dataset version") |
-| Up to date | ✓ Up to date | `--success` 2 px solid | its key count |
-| Stale | ↻ Needs a run | `--warning` 2 px dashed | the reason, short ("+300 new images", "settings changed", "Import A ran again") |
-| Queued | ○ Queued | `--info` 2 px dotted | position and ETA ("2nd in the GPU queue · about 40 min") |
-| Running | ◌ Running 42 % | `--accent` 2 px solid + progress bar 3 px at the bottom | ETA; the icon spins only without reduced motion |
-| Waiting for people | 👤 Waiting for people | `--info` 2 px solid | remaining work ("84 to review", "3 jobs left") + **Open** |
-| Failed | ✕ Failed | `--danger` 2 px solid | the message, one line; **Retry** in the panel |
-| Cancelled | ⊘ Cancelled | default dashed | what was kept ("612 of 1,240 done, can resume") |
-| Output removed | ▢ Output removed | dotted, 60 % opacity title row | "Run it again to rebuild" |
-| Not run in this run | – Not run | dotted | "after Duplicates failed" (downstream of a failure) |
+| `never_run` | – Not run yet / Ainda não executado | default 1 px | what it will make ("Makes a dataset version") |
+| `up_to_date` | ✓ Up to date / Atualizado | `--success` 2 px solid | its key count |
+| `stale` | ↻ Needs a run / Precisa executar | `--warning` 2 px dashed | the reason, short ("+300 new images", "settings changed", "Import A ran again") |
+| `queued` | ○ Queued / Na fila | `--info` 2 px dotted | position and ETA ("2nd in the GPU queue · about 40 min") |
+| `waiting_deps` | ○ Waiting for blocks before it / Aguardando blocos anteriores | `--info` 2 px dotted | which block it waits for ("after Duplicates") |
+| `running` | ◌ Running 42 % / Executando 42 % | `--accent` 2 px solid + progress bar 3 px at the bottom | ETA; the icon spins only without reduced motion |
+| `waiting_user` | 👤 Waiting for you / Aguardando você | `--info` 2 px solid | remaining work ("84 to review", "3 jobs left") + **Open** |
+| `done` (human block) | ✓ Done / Concluído | `--success` 2 px solid | does not reopen on Run pipeline (10 §5.3) |
+| `failed` | ✕ Failed / Falhou | `--danger` 2 px solid | the message, one line; **Retry** in the panel |
+| `cancelled` | ⊘ Stopped / Parado | default dashed | what was kept ("612 of 1,240 done, can resume") |
+| `output_removed` | ▢ Output deleted / Saída apagada | dotted, 60 % opacity title row | "Run it again to rebuild" |
 | Invalid (draft) | ⚠ {n} issues badge (combines with any state) | issue ring on the port or node | as the editor (§3.7 there) |
 
 Read-time thresholds (Quality, Duplicates bands) never turn a block stale (10-project-pipeline §5.2); the
@@ -226,7 +236,8 @@ panel says "Thresholds apply when read: changing them does not need a run."
 
 ### 5.2 Ports and links
 
-Dataset-level kinds (10-project-pipeline §2.2), each with a shape, a colour role and its name always written:
+The six dataset-level kinds (10-project-pipeline §2.2; no `file` kind: exported files are outputs of action
+rows), each with a shape, a colour role and its name always written:
 
 | Kind | Shape | Token (new role, aliased to an existing port colour) |
 |---|---|---|
@@ -236,19 +247,18 @@ Dataset-level kinds (10-project-pipeline §2.2), each with a shape, a colour rol
 | `metrics` | diamond outline ◇ | `--port-metrics` → `--port-labels` |
 | `model` | triangle ▲ | `--port-model` → `--port-values` |
 | `predictions` | square outline □ | `--port-predictions` → `--port-regions` |
-| `file` | bar ▬ | `--port-file` → `--port-report` |
 
 - An `items` input accepts several links (union; the port label adds "(any number)").
 - A `model` link bound to "current version of block X" is drawn **dashed** with a chip "current" on the edge
   (10-project-pipeline §3.19); it is not a DAG cycle.
-- Incompatible drops are refused with the §3.18 reason in words ("Traditional training needs a dataset with parts
-  from Split."; "Foundation training does not use a split; connect the items directly.").
+- Incompatible drops are refused with the §3.18 reason in words (`port_kind_mismatch`: "This output is a model;
+  that input takes items.").
 
 ### 5.3 Telling blocks apart (#164, second opinion F1)
 
 - Default titles are unique: the second Import is "Import 2"; the user renames freely ("Import: site A").
 - The second line shows the type and **key params** chosen by each manifest (Train: type · task · family; Split:
-  70/20/10 · group by task; Import: target task; Predict: model or graph name), so two Train blocks differ even
+  train/val 80/20 · group by task; Import: target task; Predict: model or graph name), so two Train blocks differ even
   before renaming.
 - Edges, the list view, the runs strip, Activity rows and live announcements all use the **title**, never the
   type alone or an id.
@@ -256,27 +266,28 @@ Dataset-level kinds (10-project-pipeline §2.2), each with a shape, a colour rol
 
 ## 6. Right panel
 
-### 6.1 Settings tab
+### 6.1 Parameters tab
 
 The schema-generated inspector of workflow-editor §6.1 (fields, help under fields, Advanced folded, Reset to
 default, validation linked to fields), fed by the params JSON Schema of `GET /blocks/pipeline`, plus the block's
 own extras from `frontend/src/blocks/<id>/Inspector.tsx` (10-project-pipeline §9.3). Compact header (audit I1):
 title field, type line, help behind an ⓘ button. Changing a param marks the draft unsaved and, after save, the
-block stale ("settings changed"). Read-time thresholds are edited on the stage screen, not here.
+block stale ("settings changed"). Read-time thresholds are edited on the block screen, not here.
 
 At the end of the tab: **Next block** list (the same follow-ups as the chips, §7.2) for keyboard users.
 
-### 6.2 Results tab
+### 6.2 Last run tab
 
 ```
-│ Results                                         │
+│ Last run                                        │
 │ ✓ Up to date · last run #4 · 25 Dec 14:02 · 38m │
-│ Made m7 (candidate) · mAP50 0.71 ± 0.03, n = 214 │  block's Results.tsx body
+│ Made m7 (current) · mAP50 0.71 (0.68–0.74)       │  block's Results.tsx body
+│ on 118 images, 14 groups                         │
 │ [Open model card ↗]                              │
 │ ─────────────────────────────────────────────── │
 │ Files of run #4                                  │
-│   Input            0.2 MB   kept   [Remove…]     │
-│   Output           1.9 GB   kept   [Remove…]     │
+│   Input            0.2 MB   kept   [Delete…]     │
+│   Output           1.9 GB   kept   [Delete…]     │
 │   Temporary files  6.1 GB          [Clear]       │
 │   Resume: possible from epoch 31 (needs temp.)   │
 │ This block, all runs: 14.3 GB                    │
@@ -285,41 +296,42 @@ At the end of the tab: **Next block** list (the same follow-ups as the chips, §
 │ History (4)                                      │
 │  #4 ✓ 25 Dec 14:02 · 38m · 8.2 GB          ⋯    │
 │  #3 ✕ 24 Dec 09:10 · "CUDA out of memory"  ⋯    │
-│  #2 ✓ 22 Dec · output removed              ⋯    │
+│  #2 ✓ 22 Dec · output deleted              ⋯    │
 │  ‹ Previous  Next ›                              │
 ```
 
 - **Summary**: state, run number, start time, duration; the block's own result line and link from
-  `frontend/src/blocks/<id>/Results.tsx` (e.g. Quality "31 flagged: 12 blurry, 19 dark"; Split "v3 · 868 / 248 /
+  `frontend/src/blocks/<id>/Results.tsx` (e.g. Quality "31 flagged: 12 blurry, 19 dark"; Split "split v3 · 868 / 248 /
   124 · no leaks"). **Stale**: why ("Annotate has 10 new labels since this run"; "the settings changed"), with
   **Run block** and **Run from here**.
 - **Files of the selected run** (decision 12): Input, Output, Temporary files with sizes (`Intl` units); a resumable
   run says so.
   - **Clear** (temporary files) asks only when the run is resumable: "Clear 6.1 GB of temporary files? This run
     can no longer resume." Refused while the run is active (CL rule).
-  - **Remove…** (output or input) opens the dependents dialog (§6.3).
+  - **Delete output files…** / **Delete input files…** (input under Advanced) opens the dependents dialog (§6.3).
 - **Block total** and **Clear temporary files of all runs** (asks, lists how many runs; skips the active one).
 - **History**: block runs of this block, newest first, cursor paged (10); each row: number, icon + word, time,
   duration or error, total size; `⋯`: Select run (shows its files above), Copy details, Clear temporary files,
-  Remove output, Remove input. A row with removed output says "output removed".
+  Delete output files, Delete input files. A row with deleted output says "output deleted".
 
-### 6.3 Remove output / input dialog
+### 6.3 Delete output files / input files dialog
 
 ```
-Remove the output of Train 2, run #4?
+Delete the output files of Train 2, run #4?
 1.9 GB: model weights and the training report.
 These use it and will need a run:
-  • m7 is used by Predict "Street cams" (current model)   ✕ cannot remove: promote another version first
+  • m7 is used by Predict "Street cams" (current model)   ✕ cannot delete: promote another version first (S2)
   • Evaluate "Compare v6 v7"                              becomes "Needs a run"
 The run stays in the history with its fingerprints (lineage is kept).
-                                                     Cancel   [ Remove output ]
+                                                     Cancel   [ Delete output files ]
 ```
 
-- From `GET …/dependents` (M2 item 14). A **current** model version blocks the removal with the reason and a link
-  **Open model versions** (10-project-pipeline §6.3); the danger button is disabled.
-- Removing **input** says: "The frozen list of items of this run is removed. Run #4 can no longer be repeated
+- The dependents come from the dependents endpoint ([13-slice1-contracts.md](../13-slice1-contracts.md) §7). A
+  **current** model version (S2) blocks the deletion with `model_is_current` and a link **Open model versions**
+  (10-project-pipeline §6.3); the danger button is disabled.
+- Deleting **input** files says: "The frozen list of items of this run is deleted. Run #4 can no longer be repeated
   exactly; its output stays." (inputs are small; the dialog says the size anyway).
-- After removal: the node may turn "Output removed"; consumers turn stale; a toast "Removed 1.9 GB."
+- After deletion: the node may turn "Output deleted"; consumers turn stale; a toast "Deleted 1.9 GB."
 
 ## 7. Interactions
 
@@ -337,19 +349,18 @@ save conflict (`409 pipeline_version_conflict`), read-only older versions (`?v=`
 - When **one block is selected** and it has a free or multi-link output, a row of up to four chips appears under
   it: "Next: [Quality] [Duplicates] [Annotate] [Select items]" (Q4).
 - The list comes from the catalogue: blocks whose input kind accepts this output and that pass §3.18 for this
-  node (after a foundation Train no Split is offered; after Split only traditional Train, Evaluate and Export
-  dataset), ordered by a `suggested_next` hint in each manifest; **+ More** opens quick add filtered to compatible
+  node (after a foundation Train no Split is offered; after Split only traditional Train and Evaluate), ordered by a `suggested_next` hint in each manifest; **+ More** opens quick add filtered to compatible
   blocks.
-- A chip adds the block to the right (24 px clear of others), connects it, selects it and opens Settings. One undo
+- A chip adds the block to the right (24 px clear of others), connects it, selects it and opens Parameters. One undo
   step. Nothing else is added: a chip is one block, never a chain.
 - Hidden in read-only, while dragging, and below 60 % zoom.
 
-### 7.3 Open a stage screen (decision 16)
+### 7.3 Open a block screen (decision 16)
 
 - **Double-click** a node, **Open ↗** in the panel header, `O` on a focused node, or **Open** in the list view
-  → `/p/:pid/blocks/:bid` (the block's default view; #173). Single click only selects.
-- The stage screen has a back link "‹ Canvas" that returns to the same view (zoom, pan, selection from the URL).
-- Opening a block whose input never ran shows the stage screen's blocked card (activelabel `blockedState`):
+  → `/p/:pid/blocks/:bid` (redirects to the block's default tab, 12 §5; #173). Single click only selects.
+- The block screen has a back link "‹ Canvas" that returns to the same view (zoom, pan, selection from the URL).
+- Opening a block whose input never ran shows the block screen's blocked card (activelabel `blockedState`):
   "Import B has not run yet. Run it to see its data here." **Run Import B**.
 - Open saves a valid draft as a new canvas version first, so a block added in the draft opens at once; an
   invalid draft cannot be opened from and shows its issues (Q1).
@@ -362,8 +373,8 @@ save conflict (`409 pipeline_version_conflict`), read-only older versions (`?v=`
 | **Run block** | panel Run ▾; node menu; list item; `Ctrl/⌘+Enter` | this block on its current inputs | an input never ran (`input_not_ready`: "Run Import B first." **Run from Import B**); this block is running (`block_run_active`) |
 | **Run from here** | panel Run ▾; node menu; `Ctrl/⌘+Shift+Enter` | this block, then every stale block downstream | as Run block |
 | **Run selected** | with several blocks selected: panel and node menu | the selected blocks and what they need between them, in order | as above |
-| **Cancel run** | bar (while active) | the whole pipeline run: waiting and running activities | — |
-| **Cancel** (one block) | panel; node menu; runs strip row | that block run; its downstream in this run becomes "Not run" | — |
+| **Stop run** | bar (while active) | the whole pipeline run: waiting and running activities | — |
+| **Stop** (one block) | panel; node menu; runs strip row | that block run; its downstream blocks are not started in this run | — |
 | **Retry** | panel of a failed block | Run from here on it | — |
 
 - **Saved version only** (Q1): with unsaved changes, any Run saves a valid draft as a new canvas version first,
@@ -373,9 +384,9 @@ save conflict (`409 pipeline_version_conflict`), read-only older versions (`?v=`
 - **Licence and consent gates** before queueing (`licence_required`, `weights_consent_required`): a dialog with
   the licence or the weights size and licence, **Accept and run** / Cancel (activelabel `licences.py`, CL
   `weights.py`); accepting is stored in Settings → Licences and downloads.
-- **Human blocks** (Review, Annotate): running one sets it to *Waiting for people*; their downstream waits, other
+- **Human blocks** (Review, Annotate): running one sets it to *Waiting for you*; their downstream waits, other
   branches go on (Q7 of 10-project-pipeline). The node shows **Open** and the remaining count; **Mark done** /
-  **Mark reviewed** live on the stage screen and in the panel.
+  **Mark reviewed** live on the block screen and in the panel.
 - On start, a polite toast "Pipeline run 31 started: 4 blocks." and the runs strip expands to one line; the
   Activity drawer lists each block run as "Train · Train 2 · Street scenes" in its queue ("GPU queue"), never
   `block.train` (#149).
@@ -384,15 +395,14 @@ save conflict (`409 pipeline_version_conflict`), read-only older versions (`?v=`
 
 ### 7.5 Live updates
 
-SSE `block_run.updated` and `pipeline_run.updated` (M2 item 13) update node states, progress, the strip and the
+SSE `block_run.updated` and `pipeline_run.updated` update node states, progress, the strip and the
 panel at most every 2 s; the canvas never moves nodes or focus because of an update. A reconnect resyncs from
 `GET …/pipeline/state` (replay as today).
 
 ### 7.6 URL state
 
-As editor §4.7, with: `node=<bid>`, `panel=settings|results`, `run=<block_run_id>` (selected history row),
-`strip=open`, `view=list`, `v=<n>`, `dialog=save|run|remove`. Refresh restores; Back closes dialogs and leaves the
-canvas.
+As editor §4.7, with: `node=<bid>`, `panel=parameters|lastrun`, `run=<block_run_id>` (selected history row),
+`strip=open`, `view=list`, `v=<n>`. Dialogs are never in the URL. Refresh restores; Back leaves the canvas.
 
 ## 8. Keyboard and screen reader
 
@@ -403,7 +413,7 @@ port navigation, connect list, shortcuts dialog `?`, list view `Ctrl/⌘+Shift+L
 
 Bar (`role="toolbar"` for the edit buttons; the version picker is **outside** the toolbar, second opinion F3),
 palette (`<nav>` with `h2` "Blocks"), canvas (`role="application"`, `aria-roledescription` "pipeline canvas"),
-right panel (`<aside>` with `h2` "Block settings" / "Block results" / "Project summary"), runs strip
+right panel (`<aside>` with `h2` "Block parameters" / "Last run" / "Project summary"), runs strip
 (`<section>` `h2` "Pipeline run"). Heading outline h1 project name → h2 regions (F4).
 
 ### 8.2 Keys (canvas focus unless noted)
@@ -415,25 +425,25 @@ right panel (`<aside>` with `h2` "Block settings" / "Block results" / "Project s
 | `Ctrl/⌘+Shift+Enter` | Run from here |
 | `Ctrl/⌘+Alt+Enter` | Run pipeline (also in the command palette) |
 | `N` | Focus the Next chips of the selected block (arrows move, Enter adds, Esc returns) |
-| `R` | Switch the right panel to Results (`S` to Settings) |
+| `L` | Switch the right panel to Last run (`P` to Parameters) |
 
 Single-key shortcuts never fire inside fields (WCAG 2.1.4) and are listed in the `?` dialog.
 
 ### 8.3 List view
 
 Each item: heading "3. Duplicates — Duplicates, running 42 %, about 3 minutes left", then "Inputs: items from
-Import: site A, Import: site B. Outputs: findings to Review." and buttons **Open**, **Settings**, **Results**,
+Import: site A, Import: site B. Outputs: findings to Review." and buttons **Open**, **Parameters**, **Last run**,
 **Run block**, **Run from here**, **Connect…**, **Delete**, **Show on canvas**. It is a full editing and running
 path, and the phone view (read-only for edits).
 
 ### 8.4 Announcements (#166, second opinion F6)
 
 One polite live region:
-- pipeline run started (with block count), each block **finished, failed or waiting for people** (by title), run
-  finished ("Pipeline run 31 finished: 4 up to date, 1 waiting for people.") or stopped;
+- pipeline run started (with block count), each block **finished, failed or waiting for you** (by title), run
+  finished ("Pipeline run 31 finished: 4 up to date, 1 waiting for you.") or stopped;
 - progress of a running block only at 25 / 50 / 75 %, at most every 10 s across all blocks;
-- edit results as the editor (connected, added, deleted, "2 issues" only when the count changes), removal results
-  ("Removed 1.9 GB.").
+- edit results as the editor (connected, added, deleted, "2 issues" only when the count changes), deletion results
+  ("Deleted 1.9 GB.").
 Failures are announced once; per-item progress never is. Node `aria-label`: "{title}, {type}, {state}, {key
 line}, {n} issues".
 
@@ -459,9 +469,9 @@ full table is [12-ui-conventions.md](../12-ui-conventions.md) §1.2). Keys under
 | `canvas.title` | Canvas | Canvas |
 | `canvas.palette` | Blocks | Blocos |
 | `canvas.palette.search` | Search blocks | Buscar blocos |
-| `canvas.cat.data` / `curation` / `labelling` / `inference` / `datasets` / `models` | Data · Curation · Labelling · Inference · Datasets · Models | Dados · Curadoria · Rotulagem · Inferência · Datasets · Modelos |
+| `canvas.cat.data` / `curation` / `labeling` / `inference` / `datasets` / `models` | Data · Curation · Labeling · Inference · Datasets · Models | Dados · Curadoria · Rotulagem · Inferência · Datasets · Modelos |
 | `canvas.empty.title` | This canvas is empty. | Este canvas está vazio. |
-| `canvas.empty.body` | Start with Import: it brings images, videos or labels into tasks and jobs. Then link the blocks you need, in the order you choose. | Comece pelo Importar: ele traz imagens, vídeos ou rótulos para tasks e jobs. Depois ligue os blocos de que precisar, na ordem que escolher. |
+| `canvas.empty.body` | Start with Import: it brings images or videos into tasks and jobs. Then link the blocks you need, in the order you choose. | Comece pelo Importar: ele traz imagens ou vídeos para tasks e jobs. Depois ligue os blocos de que precisar, na ordem que escolher. |
 | `canvas.empty.addImport` | Add Import | Adicionar Importar |
 | `canvas.empty.browse` | Browse all blocks | Ver todos os blocos |
 | `canvas.next` | Next: | Próximo: |
@@ -469,17 +479,17 @@ full table is [12-ui-conventions.md](../12-ui-conventions.md) §1.2). Keys under
 | `canvas.nextList` | Next block | Próximo bloco |
 | `canvas.runPipeline` | Run pipeline | Executar pipeline |
 | `canvas.runBlock` | Run block | Executar bloco |
-| `canvas.runFromHere` | Run from here | Executar daqui em diante |
+| `canvas.runFromHere` | Run from here | Executar a partir daqui |
 | `canvas.runSelected` | Run selected | Executar selecionados |
 | `canvas.cancelRun` | Stop… | Parar… |
 | `canvas.cancelBlock` | Stop this block | Parar este bloco |
 | `canvas.retry` | Retry | Tentar de novo |
 | `canvas.open` | Open | Abrir |
 | `canvas.back` | Canvas | Canvas |
-| `canvas.runStatus` | Run {number}: {running} running · {waiting} waiting for people | Execução {number}: {running} em execução · {waiting} aguardando pessoas |
+| `canvas.runStatus` | Run {number}: {running} running · {waiting} waiting for you | Execução {number}: {running} em execução · {waiting} aguardando você |
 | `canvas.runStarted` | Pipeline run {number} started: {count, plural, one {# block} other {# blocks}}. | Execução {number} do pipeline iniciada: {count, plural, one {# bloco} other {# blocos}}. |
-| `canvas.runFinished` | Pipeline run {number} finished: {done} up to date, {waiting} waiting for people, {failed} failed. | Execução {number} do pipeline terminou: {done} atualizados, {waiting} aguardando pessoas, {failed} com falha. |
-| `canvas.state.neverRun` / `upToDate` / `stale` / `queued` / `running` / `waiting` / `failed` / `cancelled` / `outputRemoved` / `notRun` | Never run · Up to date · Needs a run · Queued · Running {percent} % · Waiting for people · Failed · Cancelled · Output removed · Not run | Nunca executado · Atualizado · Precisa executar · Na fila · Em execução {percent} % · Aguardando pessoas · Falhou · Cancelado · Saída removida · Não executado |
+| `canvas.runFinished` | Pipeline run {number} finished: {done} up to date, {waiting} waiting for you, {failed} failed. | Execução {number} do pipeline terminou: {done} atualizados, {waiting} aguardando você, {failed} com falha. |
+| `canvas.state.neverRun` / `upToDate` / `stale` / `queued` / `waitingDeps` / `running` / `waitingUser` / `done` / `failed` / `cancelled` / `outputRemoved` | Not run yet · Up to date · Needs a run · Queued · Waiting for blocks before it · Running {percent} % · Waiting for you · Done · Failed · Stopped · Output deleted | Ainda não executado · Atualizado · Precisa executar · Na fila · Aguardando blocos anteriores · Executando {percent} % · Aguardando você · Concluído · Falhou · Parado · Saída apagada |
 | `canvas.stale.newItems` | +{count} new images | +{count} imagens novas |
 | `canvas.stale.newLabels` | {count} new labels in {block} | {count} rótulos novos em {block} |
 | `canvas.stale.params` | settings changed | configurações alteradas |
@@ -501,7 +511,8 @@ full table is [12-ui-conventions.md](../12-ui-conventions.md) §1.2). Keys under
 | `canvas.stop.body` | Finished blocks keep their outputs. Running blocks stop; a training can resume from its last epoch. | Blocos concluídos mantêm suas saídas. Blocos em execução param; um treino pode continuar da última época. |
 | `canvas.stop.keep` | Keep running | Continuar executando |
 | `canvas.stop.confirm` | Stop run | Parar execução |
-| `canvas.panel.settings` / `results` / `summary` | Settings · Results · Project summary | Configurações · Resultados · Resumo do projeto |
+| `canvas.panel.parameters` / `lastRun` / `summary` | Parameters · Last run · Project summary | Parâmetros · Última execução · Resumo do projeto |
+| `canvas.save` / `history` | Save · canvas v{n} | Salvar · canvas v{n} |
 | `canvas.results.lastRun` | Last run #{number} · {date} · {duration} | Última execução nº {number} · {date} · {duration} |
 | `canvas.results.files` | Files of run #{number} | Arquivos da execução nº {number} |
 | `canvas.results.input` / `output` / `tmp` | Input · Output · Temporary files | Entrada · Saída · Arquivos temporários |
@@ -512,36 +523,41 @@ full table is [12-ui-conventions.md](../12-ui-conventions.md) §1.2). Keys under
 | `canvas.results.clearAll` | Clear temporary files of all runs ({size}) | Limpar arquivos temporários de todas as execuções ({size}) |
 | `canvas.results.clearResumable` | Clear {size} of temporary files? This run can no longer resume. | Limpar {size} de arquivos temporários? Esta execução não poderá mais ser retomada. |
 | `canvas.results.history` | History ({count}) | Histórico ({count}) |
-| `canvas.results.removed` | output removed | saída removida |
-| `canvas.remove.outputTitle` | Remove the output of {block}, run #{number}? | Remover a saída de {block}, execução nº {number}? |
-| `canvas.remove.inputTitle` | Remove the input of {block}, run #{number}? | Remover a entrada de {block}, execução nº {number}? |
-| `canvas.remove.dependents` | These use it and will need a run: | Estes usam isto e vão precisar executar: |
-| `canvas.remove.current` | {model} is the current model of {block}. Promote another version first. | {model} é o modelo atual de {block}. Promova outra versão primeiro. |
-| `canvas.remove.lineage` | The run stays in the history with its fingerprints. | A execução fica no histórico com suas impressões digitais (fingerprints). |
-| `canvas.remove.inputBody` | The frozen list of items of this run is removed. It can no longer be repeated exactly; its output stays. | A lista congelada de itens desta execução é removida. Ela não poderá mais ser repetida exatamente; a saída fica. |
-| `canvas.remove.confirmOutput` / `confirmInput` | Remove output · Remove input | Remover saída · Remover entrada |
-| `canvas.removed` | Removed {size}. | {size} removidos. |
+| `canvas.results.removed` | output deleted | saída apagada |
+| `canvas.delete.outputTitle` | Delete the output files of {block}, run #{number}? | Apagar os arquivos de saída de {block}, execução nº {number}? |
+| `canvas.delete.inputTitle` | Delete the input files of {block}, run #{number}? | Apagar os arquivos de entrada de {block}, execução nº {number}? |
+| `canvas.delete.dependents` | These use it and will need a run: | Estes usam isto e vão precisar executar: |
+| `canvas.delete.current` (S2, `model_is_current`) | {model} is the current model of {block}. Promote another version first. | {model} é o modelo atual de {block}. Promova outra versão primeiro. |
+| `canvas.delete.lineage` | The run stays in the history with its fingerprints. | A execução fica no histórico com suas impressões digitais (fingerprints). |
+| `canvas.delete.inputBody` | The frozen list of items of this run is deleted. It can no longer be repeated exactly; its output stays. | A lista congelada de itens desta execução é apagada. Ela não poderá mais ser repetida exatamente; a saída fica. |
+| `canvas.delete.confirmOutput` / `confirmInput` | Delete output files · Delete input files | Apagar arquivos de saída · Apagar arquivos de entrada |
+| `canvas.deleted` | Deleted {size}. | {size} apagados. |
 | `canvas.licence.title` | Accept the licence of {family}? | Aceitar a licença de {family}? |
 | `canvas.licence.confirm` | Accept and run | Aceitar e executar |
 | `canvas.weights.body` | {family} downloads {size} of weights under the {licence} licence. | {family} baixa {size} de pesos sob a licença {licence}. |
-| `canvas.port.items` / `dataset` / `findings` / `metrics` / `model` / `predictions` / `file` | items · dataset · findings · metrics · model · predictions · file | itens · dataset · achados · métricas · modelo · predições · arquivo |
+| `canvas.port.items` / `dataset` / `findings` / `metrics` / `model` / `predictions` | items · dataset · findings · metrics · model · predictions | itens · dataset · achados · métricas · modelo · predições |
 | `canvas.port.many` | (any number) | (qualquer quantidade) |
 | `canvas.link.current` | current | atual |
 | `canvas.summary.tips` | Press / to add a block, ? for the shortcuts. | Pressione / para adicionar um bloco e ? para os atalhos. |
 | activity name (any block kind) | {blockType} · {blockTitle} · {project} | {blockType} · {blockTitle} · {project} |
 
-Issue messages for the §3.18 codes (`pipeline_cycle`, `port_kind_mismatch`, `port_single_link`,
-`train_needs_split`, `foundation_no_split`, `split_no_labels`, `evaluate_no_measure_set`,
-`label_check_geometry_only`, `predict_no_model`, `licence_required`, `weights_consent_required`) follow the editor's
-§7.4 pattern (what is wrong + what to do) and are written with the backend PR that adds each code (M2 item 8);
-the two sentences of §5.2 are the model.
+Issue messages for the codes of [13-slice1-contracts.md](../13-slice1-contracts.md) §7 that the canvas shows
+(`pipeline_cycle`, `port_kind_mismatch`, `port_single_link`, `split_no_labels`, `split_no_measure_set`,
+`split_groups_incomplete`, `measure_set_mismatch`, `evaluate_no_measure_set`, `label_check_in_sample`,
+`predict_no_model`, `predict_no_class_match`, `predict_too_many_items`, `licence_required`,
+`weights_consent_required`, plus the run refusals `input_not_ready`, `block_run_active`, `pipeline_run_active`,
+`pipeline_invalid`, `pipeline_version_conflict`) follow the editor's §7.4 pattern (what is wrong + what to do)
+and are written with the backend PR that adds each code (B1, B7, B8 of the plan); the sentence of §5.2 is the
+model. The retired codes `train_needs_split`, `foundation_no_split` and `label_check_geometry_only` do not appear.
 
 ## 10. Tokens
 
 Reused: everything in workflow-editor §9 (`--canvas-dot`, `--edge`, `--node-w`, `--palette-w`, `--inspector-w`,
 port colours), status roles and their `-soft` backgrounds for state chips, `--accent` for running and
-selection, `--focus-ring`, `--shadow-popover` for menus and the drawer, `--z-overlay` for the 1024–1439 drawer,
-`--sidebar-w-collapsed`, `--touch`, `--dur-base`/`--ease-out`.
+selection, `--focus-ring`, `--shadow-overlay` for menus and the drawer, `--z-overlay` for the 1024–1439 drawer,
+`--sidebar-w-collapsed`, `--touch`, `--dur-base`/`--ease-out`. The density tokens (`--bar-h`, `--runs-strip-h`,
+`--control-h`, `--row-h`, `--port-size`) are those of [12](../12-ui-conventions.md) §3; this spec defines no
+value of its own for them. Muted text uses `--text-2`.
 
 New semantic roles (aliases, no new primitives; each passes the token contrast test):
 
@@ -551,42 +567,24 @@ New semantic roles (aliases, no new primitives; each passes the token contrast t
 | `--port-findings`, `--port-metrics` | `var(--port-labels)` |
 | `--port-model` | `var(--port-values)` |
 | `--port-predictions` | `var(--port-regions)` |
-| `--port-file` | `var(--port-report)` |
-| `--runs-strip-h` | 40px (expanded 200px) |
-| `--bar-h` | 48px (the one bar) |
 
-## 11. Backend needs (M2, #175)
+## 11. Backend
 
-Paths are proposals mirroring `web/api/workflow_versions.py`; final names land with each M2 PR.
+The endpoints this screen calls (block catalogue, canvas versions with validate and conflict, state of every
+block, run history, run pipeline / block / from here / selected, cancel, human-block done, clear and delete
+files with dependents, project-wide clear, SSE `block_run.updated` and `pipeline_run.updated`) are specified
+once, with their error codes, in [13-slice1-contracts.md](../13-slice1-contracts.md) §7. The ETA from earlier
+runs is computed on the client from run history (CL `train-estimate.js`, no endpoint).
 
-| Need | Proposed endpoint | M2 item (#175 / §11) |
-|---|---|---|
-| Palette | `GET /api/v1/blocks/pipeline` → type, version, category, ports (kind, many), params JSON Schema, i18n keys, icon, device needs, `human: bool`, `summary_fields` (key params for the node's second line), `suggested_next` | 2 / #9 |
-| Versions | `POST /projects/{pid}/pipeline/versions` (with `base_number`, `409 pipeline_version_conflict`), `GET …/versions`, `…/versions/latest`, `…/versions/{n}`, `POST …/pipeline/validate` | 3 / #10 |
-| State of every block | `GET /projects/{pid}/pipeline/state` → per block: state, stale reasons, last block run id, progress, ETA, waiting count, key line values, sizes (input, output, tmp); project totals | 5 / #12 |
-| Run history | `GET /projects/{pid}/pipeline/blocks/{bid}/runs?cursor=`; `GET /block-runs/{id}` with artifacts (role, bytes), resume level; `GET /projects/{pid}/pipeline/runs?cursor=` | 4 / #11 |
-| Run | `POST /projects/{pid}/pipeline/runs` body `{version_number, scope: "block" \| "from" \| "selected" \| "all", block_ids}` → 202 pipeline run; errors `pipeline_invalid`, `input_not_ready` (with the block), `block_run_active`, `pipeline_run_active`, `licence_required`, `weights_consent_required` (with size and licence) | 6 / #13 |
-| Cancel | `POST /pipeline-runs/{id}/cancel`, `POST /block-runs/{id}/cancel` | 6 / #13 |
-| Live | SSE `block_run.updated`, `pipeline_run.updated` (state, progress, eta) with replay | 6 / #13 |
-| Human blocks | `POST /block-runs/{id}/done` (Mark done / Mark reviewed) | 5 / #12 (contract), view in #173 |
-| Clear and remove | `POST /block-runs/{id}/tmp/clear`, `POST /projects/{pid}/pipeline/blocks/{bid}/tmp/clear`; `GET /block-runs/{id}/dependents?role=output\|input`; `DELETE /block-runs/{id}/output`, `…/input`; errors `run_active`, `model_is_current` | 7 / #14 |
-| Project-wide clear | `POST /projects/{pid}/tmp/clear` | 7 / #14 |
+## 12. Delivery
 
-Not in M2: the ETA from earlier runs (computed on the client from run history, CL `train-estimate.js`, no
-endpoint); per-block result lines come from each block's own routes (M4–M9).
-
-## 12. Split into pull requests
-
-Small, merged at once; review fixes go in the next PR.
-
-| # | Content | Depends on |
-|---|---|---|
-| C1 | `graph/` extracted from `workflow/` (M1 item 7), no behaviour change | M1 |
-| C2 | Canvas read-only: route `/p/:pid`, one bar, focused layout per breakpoint, palette by category from the catalogue, dataset port shapes, node anatomy with states from `pipeline/state`, list view, phone list, project-not-found reuse, Overview retired | C1, M2 items 2, 3, 5 |
-| C3 | Edit and save: add, connect, delete, Next chips, unique default titles, Settings tab from the schema, draft, validation, save, conflict, older versions | C2, M2 item 3 |
-| C4 | Run controls (pipeline, block, from here, selected, cancel, retry), Save and run, licence and consent dialogs, SSE states, runs strip, stop dialog, announcements, Activity naming | C3, M2 item 6 |
-| C5 | Results tab: last run, stale reasons, history paged, input / output / tmp sizes, Clear, Clear all runs, Remove with dependents, project summary with project-wide clear | C4, M2 item 7 |
-| C6 | Open: double-click / `O` / Open to `/p/:pid/blocks/:bid`, back link keeps the view, blocked card, redirects from old stage routes and `/p/:pid/workflow` | C2, #173 |
+Slice S1 ([11-delivery-plan.md](../11-delivery-plan.md) §3). Frontend: the `graph/` layer F3 and F4, the
+`pipeline/` module and registry F5 to F7, the read-only and edit canvas with the one bar, palette, list view,
+phone list and Next chips F8, first-run cards F9, run controls with the plan preview, gates, stop dialog and
+auto-save on Run and Open F10, the Last run panel with sizes and deletions F11, the block frame and routes
+with the back link and blocked card F12, navigation F19. Backend: B1 to B3 (document, registry, canvas
+versions), B4 and B5 (block runs, orchestration), B8 (staleness, run endpoints, SSE), B9 (run files). The
+minimap and level-of-detail nodes come in S3.
 
 ## 13. Reviewer checklist (designer + UX/UI)
 
@@ -595,7 +593,7 @@ Small, merged at once; review fixes go in the next PR.
 - [ ] At 1280 and 1024 px the canvas keeps ≥ 900 px of width with a block selected; Fit shows block titles readable
       (audit E1, second opinion top 3).
 - [ ] Newcomer, mouse only and keyboard only: empty canvas → Add Import → Next chip Quality → Next chip Review →
-      Save version → Run pipeline; no template offered anywhere.
+      Save → Run pipeline (Run also auto-saves); no template offered anywhere.
 - [ ] Two Train blocks and two Import blocks are told apart on the node, in edges, the list view, the strip,
       Activity and announcements (#164).
 - [ ] Every state of §5.1 reads in greyscale (icon, word, border style); high contrast checked.
@@ -603,10 +601,10 @@ Small, merged at once; review fixes go in the next PR.
       up-to-date blocks; a failed block stops only its downstream; human blocks wait and show Open.
 - [ ] Stop dialog uses Stop… / Keep running / Stop run; announcements at most every 10 s, by title (#166).
 - [ ] Activity drawer names block runs by type, title and project, in the right queue (#149).
-- [ ] Results tab: sizes match Storage; Clear on a resumable run warns; Remove output of a current model is
-      refused with the reason; consumers turn "Needs a run".
-- [ ] Double-click, Open and `O` open the stage screen; "‹ Canvas" returns to the same zoom, pan and selection.
-- [ ] Phone: list with states, Run pipeline, Run block, Open (Review), Results sheet with Clear.
+- [ ] Last run tab: sizes match Storage; Clear on a resumable run warns; Delete output files of a current model
+      (S2) is refused with the reason; consumers turn "Needs a run".
+- [ ] Double-click, Open and `O` open the block screen; "‹ Canvas" returns to the same zoom, pan and selection.
+- [ ] Phone: list with states, Run pipeline, Run block, Open (Review), Last run sheet with Clear.
 - [ ] No dead controls (#148): only registered blocks in the palette; no disabled "coming soon".
 
 ## 14. Open questions
@@ -618,9 +616,9 @@ Small, merged at once; review fixes go in the next PR.
 - **Q2** **Yes**: the project opens on its canvas; the Overview page is retired.
 - **Q3** **Yes**: Run pipeline, Run block and Stop on a phone; editing stays on larger screens.
 - **Q4** Next chips **only on the selected block**: one suggestion plus More….
-- **Q5** **No labelled frames** for now.
+- **Q5** **No labeled frames** for now.
 - **Q6** **Translate** block names, with the type id in the tooltip (decision 28).
-- **Q7** **Keep every run row**; files can be removed; "Clear temporary files of older runs" per block.
+- **Q7** **Keep every run row**; files can be deleted; "Clear temporary files of older runs" per block.
 - **Q8** A **minimap from 12 blocks**, with level-of-detail nodes below 50 % zoom, in slice 3.
 
 No question specific to this screen stays open.
