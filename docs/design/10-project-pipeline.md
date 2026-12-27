@@ -1,7 +1,14 @@
 # 10 — Project pipeline: a canvas of task blocks
 
-Status: **proposal for review** (2026-12-26). Prepared with AI assistance; every proposal here needs
-review before it becomes binding. Only the decisions listed in §0 are binding.
+Status: **proposal for review** (2026-12-26), consolidated after three rounds of panel review (architecture,
+data science, product; simplification, ML research; UX/UI, end users, frontend). Prepared with AI
+assistance; every proposal here needs review before it becomes binding. Only the decisions listed in §0 are
+binding; everything marked "working proposal" is open to review.
+
+Companion documents: [11-delivery-plan.md](11-delivery-plan.md) (slices S1–S5, slice 1 PRs, deferred list;
+replaces the former milestones M0–M10) and [12-ui-conventions.md](12-ui-conventions.md) (vocabulary, verbs,
+version names, states, shared components, layering, routes, density). Screen specs live in
+[screens/](screens/).
 
 ## 0. Decisions (2026-12-26)
 
@@ -50,6 +57,27 @@ Restated in English; everything else in this document is a proposal.
     licence still needs a check by HBR's legal team before release.
 21. **Deleting a project moves it to a trash first;** emptying the trash removes everything (data,
     inputs, outputs, temporary files), as in CL.
+22. **First usable delivery and slice order.** Slice 1 = the canvas running today's Import and Predict
+    (plumbing, no new ML); slice 2 = the CL foundation loop (import, review, annotate, train foundation,
+    evaluate, predict); then curation depth; then traditional models and the comparison; extras deferred
+    ([11-delivery-plan.md](11-delivery-plan.md)).
+23. **One shared measure set.** CL's "kept to measure" set is the test for all models; no model trains on
+    it. Traditional Split uses it as its test part (no separate test % and no lock toggle). Whole videos go
+    together. In unlabelled projects it is drawn at random before labelling. It grows only by appending.
+    Evaluate refuses to compare versions measured on different sets (§2.9).
+24. **A new project's canvas opens empty, with guidance:** CL first-run cards, example data as an Import
+    source, one suggested next block. Never pre-filled.
+25. **Small features are buttons inside block screens,** each use recorded as an action row: class
+    balance (a view), export dataset, export model, active-learning pick. Select items and Evaluate stay
+    blocks (§2.12, §3.1).
+26. **Version 1 is single-user:** no named annotators, assignees, roles, QA sampling or agreement metrics
+    (a later version).
+27. **Portuguese removal words as in CL:** "Ignorar" (reversible exclude), "Mover para a lixeira",
+    "Apagar de vez", "Limpar" (temporary files), "Dispensar" (a finding); never "Excluir".
+28. **Block names are translated in pt** (Importar, Revisar, Anotar, Treinar, Avaliar, Predizer…);
+    technical terms (split, SAM, embedding, recall, task, job) stay in English; the UI says "bloco",
+    never "etapa" or "stage".
+29. **SAM also works in detection projects:** click → SAM contour → a box the user adjusts.
 
 ## 1. Summary
 
