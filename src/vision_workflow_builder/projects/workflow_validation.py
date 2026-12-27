@@ -3,8 +3,8 @@
 Parsing and every rule come from the workflow engine: the project only supplies its class catalog
 (active classes) and the caller supplies the block registry. The pure ``workflow`` package may not
 read the model registry, so this layer (which may use the database) loads the models the document's
-model blocks (Detect, Classify) name and hands their tasks and class counts to validation; saving a
-version validates through the same service, so both report the same model issues.
+model blocks (Detect, Classify, Semantic segmentation) name and hands their tasks and class counts to
+validation; saving a version validates through the same service, so both report the same model issues.
 """
 
 from sqlalchemy import select

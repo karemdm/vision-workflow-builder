@@ -18,11 +18,12 @@ from vision_workflow_builder.workflow.blocks import builtin_registry
 from vision_workflow_builder.workflow.blocks.output import Output
 from vision_workflow_builder.workflow.executor import ExecutionResult, execute
 from vision_workflow_builder.workflow.freezing import thaw
-from vision_workflow_builder.workflow.geometry import IDENTITY_CHAIN, crop_step, tile_grid
+from vision_workflow_builder.workflow.geometry import IDENTITY_CHAIN, TransformChain, crop_step, tile_grid
 from vision_workflow_builder.workflow.graph import Workflow
 from vision_workflow_builder.workflow.ports import (
     Classification,
     ClassificationsValue,
+    ClassMask,
     ClassScore,
     DetectionsValue,
     ImageRef,
@@ -32,6 +33,7 @@ from vision_workflow_builder.workflow.ports import (
     ReportSkip,
     ReportValue,
     RleMask,
+    SemanticMaskValue,
 )
 from vision_workflow_builder.workflow.spec import BlockContext, InputOrigin
 
@@ -351,3 +353,43 @@ def test_whole_image_classifications_are_rows_and_region_ones_are_not() -> None:
     }
     skipped = report_of(classifications=ClassificationsValue(skipped_by="g"))
     assert skipped.rows == () and skipped.skipped == (ReportSkip(input="classifications", gate="g"),)
+
+
+def test_each_class_of_a_semantic_mask_is_a_row_with_its_area_on_the_original_image() -> None:
+    """A mask in a crop's frame is moved to the original image: box of its pixels, area, re-projected mask.
+
+    A class whose pixels all fall outside the image adds no row; ``include_masks`` off keeps the area.
+    """
+    road = RleMask.from_rows([[True, True, False, False], [True, True, False, False]])
+    outside = RleMask.from_rows([[False, False, False, False], [False, False, False, True]])
+    semantic = SemanticMaskValue(
+        masks=(ClassMask(class_id="road", mask=road, score=0.7), ClassMask(class_id="sky", mask=outside)),
+        transform=TransformChain((crop_step(97, 58),)),
+    )
+    context = BlockContext(
+        "out", input_origins=(InputOrigin("semantic_mask", "seg", "segment_semantic@1", 1),)
+    )
+    out = BLOCK.run({"image": IMAGE, "semantic_mask": semantic}, BLOCK.parse_params({}), context)
+    report = out["report"]
+    assert isinstance(report, ReportValue)
+    [row] = rows_of(report)
+    assert row["region_id"].startswith("r-")
+    expected = RleMask.from_rows(
+        [[x in (97, 98) for x in range(100)] if y in (58, 59) else [False] * 100 for y in range(60)]
+    )
+    assert {key: value for key, value in row.items() if key != "region_id"} == {
+        "source": "semantic_mask",
+        "source_node": "seg",
+        "source_block": "segment_semantic@1",
+        "class_id": "road",
+        "score": 0.7,
+        "box": [97.0, 58.0, 99.0, 60.0],
+        "track_id": None,
+        "labels": [],
+        "mask": expected.model_dump(mode="json"),
+        "area": 4,
+    }
+    plain = rows_of(report_of(semantic_mask=semantic, params={"include_masks": False}))
+    assert [(r["mask"], r["area"]) for r in plain] == [(None, 4)]
+    skipped = report_of(semantic_mask=SemanticMaskValue(skipped_by="g"))
+    assert skipped.rows == () and skipped.skipped == (ReportSkip(input="semantic_mask", gate="g"),)

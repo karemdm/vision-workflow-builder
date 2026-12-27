@@ -1,4 +1,4 @@
-"""Check that an ONNX header describes a model the Detect or Classify block can run, and read its facts.
+"""Check that an ONNX header describes a model a model block can run, and read its facts.
 
 Supported: one image input ``[batch, 3, height, width]`` (float32 or float16) and either a YOLO-style
 raw output ``[batch, 4 + classes, anchors]`` (or its transpose), boxes as centre, width and height in
@@ -9,7 +9,7 @@ shape is always read as end-to-end (a raw head has thousands of anchors). The in
 the fixed input dimensions, else from the Ultralytics ``imgsz`` metadata. Class names come from the
 Ultralytics ``names`` metadata (a Python dict literal such as ``{0: 'person', 1: 'car'}``, read with
 ``ast.literal_eval``), else from the names given at import; when both exist they must agree.
-A ``task`` metadata entry other than ``detect`` or ``classify`` is refused.
+A ``task`` metadata entry other than ``detect``, ``classify`` or ``segment`` is refused.
 
 Classifiers (task ``classification``, head ``class_scores``): the same image input and one output
 ``[batch, classes]``, one score per class (logits or probabilities). A model is a classifier when its
@@ -17,6 +17,15 @@ Ultralytics ``task`` metadata is ``classify``, or, without a ``task`` entry, whe
 rank 2, a batch dimension of 1 (or not fixed) and either no fixed class dimension or exactly as many as
 the class names. Any other rank-2 output keeps the detector rules (an ``[N, 6]`` output is then an
 end-to-end head without a batch dimension and is refused).
+
+Semantic segmenters (task ``semantic_segmentation``, head ``class_map``): the same image input and one
+output ``[batch, classes, height, width]``, one score per class for every cell of a grid that covers the
+whole input (logits or probabilities; the grid may be smaller than the input). A model is a semantic
+segmenter when its Ultralytics ``task`` metadata is ``segment`` and its first output is not rank 3, or,
+without a ``task`` entry, when its first output has rank 4. Its batch dimension must be 1 (or not fixed)
+and a fixed class dimension must equal the number of class names. Ultralytics also writes ``task:
+segment`` into YOLO-seg *instance* segmentation exports, whose first output is a rank-3 detection head
+next to mask prototypes: those are refused as not supported yet (``model_task_unsupported``).
 
 Reading the Ultralytics metadata (``names``, ``imgsz``, ``task``) is adapted from
 ``ultralytics_metadata`` in karemdm/activelabel (Apache-2.0), ``training/workers/own_model.py``.
@@ -27,18 +36,23 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 
 from vision_workflow_builder.core.model_heads import (
+    HEAD_CLASS_MAP,
     HEAD_CLASS_SCORES,
     HEAD_END_TO_END,
     HEAD_RAW,
     TASK_CLASSIFICATION,
     TASK_DETECTION,
+    TASK_SEMANTIC_SEGMENTATION,
 )
 from vision_workflow_builder.models.errors import ModelError, ModelErrorCode
 from vision_workflow_builder.models.onnx_header import Dimension, OnnxHeader
 
 DETECT_TASK = "detect"
 CLASSIFY_TASK = "classify"
+SEGMENT_TASK = "segment"
+KNOWN_TASKS = (DETECT_TASK, CLASSIFY_TASK, SEGMENT_TASK)
 CLASSIFIER_OUTPUT_RANK = 2
+SEGMENTER_OUTPUT_RANK = 4
 BOX_VALUES = 4
 IMAGE_CHANNELS = 3
 INPUT_RANK = 4
@@ -59,8 +73,8 @@ class ModelFacts:
         input_width: Width of the network input in pixels.
         input_height: Height of the network input in pixels.
         class_names: Class names in model index order.
-        head: ``raw``, ``end_to_end`` or ``class_scores`` (see ``core/model_heads.py``).
-        task: ``detection`` or ``classification``.
+        head: ``raw``, ``end_to_end``, ``class_scores`` or ``class_map`` (see ``core/model_heads.py``).
+        task: ``detection``, ``classification`` or ``semantic_segmentation``.
     """
 
     input_width: int
@@ -335,8 +349,84 @@ def check_classifier_output(header: OnnxHeader, class_count: int) -> str:
     return HEAD_CLASS_SCORES
 
 
+def first_output_dims(header: OnnxHeader) -> tuple[Dimension, ...] | None:
+    """Return the dimensions of the first output.
+
+    Args:
+        header: Model header.
+
+    Returns:
+        The dimensions, or ``None`` when the model has no output or its first output has no known rank.
+    """
+    if not header.outputs or header.outputs[0].dims is None:
+        return None
+    return tuple(header.outputs[0].dims)
+
+
+def is_segmenter(header: OnnxHeader) -> bool:
+    """Tell whether a model is a semantic segmenter (see the module docstring).
+
+    Args:
+        header: Model header.
+
+    Returns:
+        ``True`` for task ``segment`` with a first output that is not rank 3, or no task and a rank-4
+        first output.
+
+    Raises:
+        ModelError: ``model_task_unsupported`` for task ``segment`` with a rank-3 first output (a YOLO-seg
+            instance segmentation export).
+    """
+    task = header.metadata.get("task")
+    dims = first_output_dims(header)
+    if task is None:
+        return dims is not None and len(dims) == SEGMENTER_OUTPUT_RANK
+    if task != SEGMENT_TASK:
+        return False
+    if dims is not None and len(dims) == OUTPUT_RANK:
+        raise ModelError(
+            ModelErrorCode.MODEL_TASK_UNSUPPORTED,
+            "the model is a YOLO instance segmentation model (task 'segment' with a detection head); "
+            "instance segmentation models cannot be imported yet",
+            {"task": task},
+        )
+    return True
+
+
+def check_segmenter_output(header: OnnxHeader, class_count: int) -> str:
+    """Check that the first output can hold one score per class for every pixel.
+
+    Args:
+        header: Model header.
+        class_count: Number of classes.
+
+    Returns:
+        ``class_map``.
+
+    Raises:
+        ModelError: ``model_invalid`` when there is no output, its rank is not 4, its fixed batch is not 1
+            or its fixed class dimension differs from the class count.
+    """
+    if not header.outputs:
+        raise invalid("the model has no output")
+    dims = first_output_dims(header)
+    if dims is None:
+        return HEAD_CLASS_MAP
+    if len(dims) != SEGMENTER_OUTPUT_RANK:
+        raise invalid(
+            f"the model output has rank {len(dims)}, a segmentation output is [batch, classes, height, width]"
+        )
+    batch, classes = fixed(dims[0]), fixed(dims[1])
+    if batch not in (None, 1) or (classes is not None and classes != class_count):
+        raise invalid(
+            f"the model output {list(dims)} does not hold {class_count} class scores per pixel for one image",
+            classes=class_count,
+        )
+    return HEAD_CLASS_MAP
+
+
 def inspect_model(header: OnnxHeader, class_names: Sequence[str] | None) -> ModelFacts:
-    """Check a model and read what the Detect or Classify block needs.
+    """Check a model and read what its model block needs.
 
     Args:
         header: Model header.
@@ -352,14 +442,18 @@ def inspect_model(header: OnnxHeader, class_names: Sequence[str] | None) -> Mode
     if header.external_data:
         raise invalid("models with weights in separate files are not supported; export one file")
     task = header.metadata.get("task")
-    if task is not None and task not in (DETECT_TASK, CLASSIFY_TASK):
+    if task is not None and task not in KNOWN_TASKS:
         raise ModelError(
             ModelErrorCode.MODEL_TASK_UNSUPPORTED,
-            f"the model task is {task!r}; only detection and classification models can be imported",
+            f"the model task is {task!r}; only detection, classification and semantic segmentation models"
+            " can be imported",
             {"task": task},
         )
     width, height = input_size(header)
     names = choose_class_names(header, class_names)
+    if is_segmenter(header):
+        head = check_segmenter_output(header, len(names))
+        return ModelFacts(width, height, names, head, TASK_SEMANTIC_SEGMENTATION)
     if is_classifier(header, len(names)):
         head = check_classifier_output(header, len(names))
         return ModelFacts(width, height, names, head, TASK_CLASSIFICATION)

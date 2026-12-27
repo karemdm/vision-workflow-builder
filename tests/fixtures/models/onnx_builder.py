@@ -1,12 +1,12 @@
-"""Build tiny synthetic ONNX detection and classification models in tests, without onnx and without weights.
+"""Build tiny synthetic ONNX detection, classification and segmentation models in tests, without onnx.
 
 The file is a protobuf ``ModelProto`` written by hand (field numbers from onnx.proto, onnx/onnx,
 Apache-2.0). The graph ignores the pixels: ``output0 = ReduceMean(images) * 0 + predictions``, so the
 model always returns the fixed head ``predictions``: a raw YOLO head ``[1, 4 + classes, anchors]`` (boxes as
 centre, width and height in input pixels, then one score per class), or an end-to-end head ``[1, N, 6]``
-(rows ``x1, y1, x2, y2, score, class``, NMS already applied), or classifier scores ``[1, classes]``.
-Opset 13 keeps
-``axes`` of ReduceMean an attribute.
+(rows ``x1, y1, x2, y2, score, class``, NMS already applied), classifier scores ``[1, classes]`` or
+per-pixel segmenter scores ``[1, classes, height, width]``. Opset 13 keeps ``axes`` of ReduceMean an
+attribute.
 """
 
 import struct
@@ -264,3 +264,17 @@ def classifier_model(scores: Sequence[float], **options: Any) -> bytes:
         The ``.onnx`` bytes.
     """
     return predictions_model([1, len(scores)], [float(score) for score in scores], **options)
+
+
+def segmenter_model(maps: Sequence[Sequence[Sequence[float]]], **options: Any) -> bytes:
+    """Build a semantic segmenter that always returns the given per-pixel class scores.
+
+    Args:
+        maps: One ``height x width`` grid of scores (logits or probabilities) per class.
+        **options: Options of ``predictions_model``; the output shape is ``[1, classes, height, width]``.
+
+    Returns:
+        The ``.onnx`` bytes.
+    """
+    shape = [1, len(maps), len(maps[0]), len(maps[0][0])]
+    return predictions_model(shape, [float(v) for grid in maps for row in grid for v in row], **options)

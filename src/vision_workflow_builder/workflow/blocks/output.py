@@ -1,8 +1,9 @@
 """Output block: the final report of a run, every region on the full original image.
 
 Design 02 section 3 (Output / Report). The block collects the regions of its ``detections`` and
-``instances`` inputs (typically Attach labels and a segmenter) and the whole-image classifications of
-its ``classifications`` input (Classify without crops), and builds a ``report`` value:
+``instances`` inputs (typically Attach labels and a segmenter), the whole-image classifications of
+its ``classifications`` input (Classify without crops) and the classes of its ``semantic_mask`` input
+(Semantic segmentation), and builds a ``report`` value:
 
 * ``rows``: one JSON object per region, in original-image coordinates: ``region_id``, ``source``
   (the input port the region came from), ``source_node`` and ``source_block`` (the node that
@@ -14,7 +15,11 @@ its ``classifications`` input (Classify without crops), and builds a ``report`` 
   ``classifications``, the whole image as ``box``, its best class as ``class_id`` and ``score``, the
   other kept classes as ``labels`` and an id from namespace ``image``; an empty one adds no row.
   Classifications of regions (Classify after Crop) add no row of their own: Attach labels writes them
-  onto their regions.
+  onto their regions. A semantic mask gives one row per class present, with ``source``
+  ``semantic_mask``: the class's mean probability as ``score``, the bounding box of its pixels as
+  ``box``, its pixels re-projected onto the original image as ``mask`` (``null`` when
+  ``include_masks`` is off), their count as ``area`` (a key only these rows have) and an id from
+  namespace ``semantic``; a class with no pixel left on the image adds no row.
 * ``image``: the full original image the rows refer to.
 * ``skipped``: ``{input, gate}`` for every input that arrived as the empty value of a gate-skipped
   branch ("skipped by <gate>"), never an error (docs/design/02-workflow-engine.md section 5).
@@ -31,7 +36,7 @@ from pydantic import BaseModel, ConfigDict, JsonValue
 
 from vision_workflow_builder.workflow.blocks.region_ids import AUTO_NAMESPACE, assign_region_ids
 from vision_workflow_builder.workflow.geometry import Box
-from vision_workflow_builder.workflow.masks import reproject_mask
+from vision_workflow_builder.workflow.masks import foreground_bounds, reproject_mask
 from vision_workflow_builder.workflow.ports import (
     ClassificationsValue,
     Detection,
@@ -44,6 +49,7 @@ from vision_workflow_builder.workflow.ports import (
     ReportSkip,
     ReportValue,
     RleMask,
+    SemanticMaskValue,
 )
 from vision_workflow_builder.workflow.spec import (
     BlockCategory,
@@ -56,10 +62,12 @@ from vision_workflow_builder.workflow.spec import (
     SkipPolicy,
 )
 
-REGION_INPUTS = ("detections", "instances", "classifications")
+REGION_INPUTS = ("detections", "instances", "classifications", "semantic_mask")
 """Input ports that give rows, in the order their rows are listed."""
 IMAGE_NAMESPACE = "image"
 """Namespace of the region ids of whole-image classification rows."""
+SEMANTIC_NAMESPACE = "semantic"
+"""Namespace of the region ids of semantic mask rows."""
 
 
 class OutputParams(BaseModel):
@@ -208,6 +216,39 @@ def image_rows(
     return tuple(row for row in rows if row is not None)
 
 
+def semantic_rows(
+    semantic: SemanticMaskValue,
+    size: tuple[int, int],
+    include_masks: bool,
+    origins: Sequence[InputOrigin] = (),
+) -> tuple[dict[str, JsonValue], ...]:
+    """Build the rows of the classes of a semantic mask.
+
+    Args:
+        semantic: Semantic mask input.
+        size: Original image ``(width, height)``.
+        include_masks: Whether rows carry their mask.
+        origins: Per-edge origins of the inputs, to name the node behind the mask.
+
+    Returns:
+        One row per class with pixels on the original image, in mask order.
+    """
+    producer = next(((o.node_id, o.block) for o in origins if o.port == "semantic_mask"), (None, None))
+    placed: list[tuple[Detection, RleMask]] = []
+    for entry in semantic.masks:
+        mask = reproject_mask(entry.mask, semantic.transform, *size)
+        bounds = foreground_bounds(mask)
+        if bounds is not None:
+            placed.append((Detection(box=bounds, class_id=entry.class_id, score=entry.score), mask))
+    regions = assign_region_ids(tuple(region for region, _ in placed), SEMANTIC_NAMESPACE)
+    rows: list[dict[str, JsonValue]] = []
+    for region, (_, mask) in zip(regions, placed, strict=True):
+        row = region_row(region, "semantic_mask", mask if include_masks else None, size, producer)
+        if row is not None:
+            rows.append({**row, "area": mask.area})
+    return tuple(rows)
+
+
 class Output(BlockType[OutputParams]):
     """Collects the final regions on the full image into a report."""
 
@@ -220,6 +261,7 @@ class Output(BlockType[OutputParams]):
             PortSpec("detections", PortKind.DETECTIONS, required=False, multiple=True),
             PortSpec("instances", PortKind.INSTANCES, required=False, multiple=True),
             PortSpec("classifications", PortKind.CLASSIFICATIONS, required=False, multiple=True),
+            PortSpec("semantic_mask", PortKind.SEMANTIC_MASK, required=False),
         ),
         outputs=(PortSpec("report", PortKind.REPORT),),
         skip_policy=SkipPolicy.RUN,
@@ -232,8 +274,8 @@ class Output(BlockType[OutputParams]):
         """Build the report.
 
         Args:
-            inputs: The ``image`` input and the connected ``detections``, ``instances`` and
-                ``classifications`` inputs.
+            inputs: The ``image`` input and the connected ``detections``, ``instances``,
+                ``classifications`` and ``semantic_mask`` inputs.
             params: Validated parameters.
             context: Node id and the classes around it.
 
@@ -260,4 +302,8 @@ class Output(BlockType[OutputParams]):
         assert classifications is None or isinstance(classifications, ClassificationsValue)
         if classifications is not None:
             rows += image_rows(classifications, size, context.input_origins)
+        semantic = found.get("semantic_mask")
+        assert semantic is None or isinstance(semantic, SemanticMaskValue)
+        if semantic is not None:
+            rows += semantic_rows(semantic, size, params.include_masks, context.input_origins)
         return {"report": ReportValue(rows=rows, image=ref, skipped=skipped)}

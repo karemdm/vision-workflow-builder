@@ -8,7 +8,7 @@ from typing import Any
 
 import pytest
 from PIL import Image
-from tests.fixtures.models.onnx_builder import classifier_model, detector_model
+from tests.fixtures.models.onnx_builder import classifier_model, detector_model, segmenter_model
 from tests.fixtures.workers.photos import write_oriented_jpeg
 from tests.fixtures.workflow.blocks import (
     Counter,
@@ -28,6 +28,7 @@ from vision_workflow_builder.activities.settings import INPUT_FILE_NAME
 from vision_workflow_builder.workers import run_workflow
 from vision_workflow_builder.workers.blocks.classify import OnnxClassify
 from vision_workflow_builder.workers.blocks.detect import OnnxDetect
+from vision_workflow_builder.workers.blocks.segment_semantic import OnnxSegmentSemantic
 from vision_workflow_builder.workers.emit import CANCEL_FILE_NAME, SPEC_FILE_NAME
 from vision_workflow_builder.workers.report_export import SUFFIXES
 from vision_workflow_builder.workers.results_index import INDEX_NAME
@@ -316,10 +317,11 @@ def test_invalid_workflow_is_reported(tmp_path: Path) -> None:
 
 
 def test_build_registry_runs_the_model_blocks_with_their_executors() -> None:
-    """The production registry has the built-in blocks, Detect and Classify replaced by ONNX executors."""
+    """The production registry has the built-in blocks, each model block replaced by its ONNX executor."""
     registry = build_registry()
     assert isinstance(registry.get(BlockRef("detect", 1)), OnnxDetect)
     assert isinstance(registry.get(BlockRef("classify", 1)), OnnxClassify)
+    assert isinstance(registry.get(BlockRef("segment_semantic", 1)), OnnxSegmentSemantic)
     assert registry.find(BlockRef("image_input", 1)) is None
 
 
@@ -444,6 +446,61 @@ def test_detect_crop_classify_attach_output_cascade_runs_both_models(tmp_path: P
         ("detections", "attach", "car", pytest.approx([50, 25, 150, 75]), ["bus", "truck"]),
         ("classifications", "scene", "bus", [0.0, 0.0, 200.0, 100.0], []),
     ]
+
+
+def test_detect_crop_segment_output_cascade_reports_each_class_at_its_place(tmp_path: Path) -> None:
+    """Input -> Detect -> Crop -> Semantic segmentation -> Output runs both real models.
+
+    The segmenter's classes come back inside the detected box of the full image, one report row per class
+    with its pixel area and RLE mask, next to the detection row.
+    """
+    workflow = Workflow(
+        nodes=(
+            node("in", "input@1"),
+            DETECT_NODE,
+            node("crop", "crop@1", {"pad_ratio": 0}),
+            node("seg", "segment_semantic@1", {"model_id": "s"}, (None, "truck", "bus")),
+            node("out", "output@1"),
+        ),
+        edges=(
+            edge("e1", "in.image", "det.image"),
+            edge("e2", "in.image", "crop.image"),
+            edge("e3", "det.detections", "crop.detections"),
+            edge("e4", "in.image", "seg.image"),
+            edge("e5", "crop.crops", "seg.crops"),
+            edge("e6", "in.image", "out.image"),
+            edge("e7", "det.detections", "out.detections"),
+            edge("e8", "seg.semantic_mask", "out.semantic_mask"),
+        ),
+    )
+    params = detect_params(tmp_path, workflow=workflow)
+    segmenter = tmp_path / "segmenter.onnx"
+    high = 4.0
+    segmenter.write_bytes(segmenter_model([[[0.0, 0.0]] * 2, [[high, 0.0]] * 2, [[0.0, high]] * 2]))
+    params["models"]["s"] = {
+        "path": str(segmenter),
+        "version": "v3",
+        "input_width": 64,
+        "input_height": 64,
+        "class_count": 3,
+        "head": "class_map",
+        "task": "semantic_segmentation",
+    }
+    params["model_versions"] = {"det": "v1", "seg": "v3"}
+    activity = tmp_path / "act"
+    code, messages = run_worker(activity, params, production=True)
+    assert code == 0 and result_of(messages)["done"] == 1
+    report = json.loads((activity / RESULTS_DIR / "item0.report.json").read_text(encoding="utf-8"))
+    rows = [
+        (r["source"], r["source_node"], r["class_id"], r["box"], r.get("area")) for r in report["regions"]
+    ]
+    assert rows == [
+        ("detections", "det", "car", pytest.approx([50, 25, 150, 75]), None),
+        ("semantic_mask", "seg", "truck", [50.0, 25.0, 100.0, 75.0], 2500),
+        ("semantic_mask", "seg", "bus", [100.0, 25.0, 150.0, 75.0], 2500),
+    ]
+    mask = report["regions"][1]["mask"]
+    assert (mask["width"], mask["height"], sum(mask["counts"][1::2])) == (200, 100, 2500)
 
 
 def test_malformed_model_entry_is_bad_input(tmp_path: Path) -> None:

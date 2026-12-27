@@ -1,4 +1,4 @@
-"""Checks of model blocks (Detect, Classify) against the models they name (model-picker.md §9).
+"""Checks of model blocks (Detect, Classify, Semantic segmentation) against their models (model-picker.md §9).
 
 This module is pure: it never reads the model registry. The caller (the project layer, which may reach
 the database) loads the models the document names and passes ``slot_models``, the task and number of
@@ -6,8 +6,8 @@ classes of each model that exists, keyed by model id. A model id missing from th
 imported model. When no mapping is given the checks are skipped, so a caller that cannot look models up
 (the run planner, which reports an unknown model when the run starts) keeps working unchanged.
 
-Each model block runs models of one task (``MODEL_BLOCK_TASKS``): a Detect node naming a classifier, or
-a Classify node naming a detector, is ``MODEL_TASK_MISMATCH``.
+Each model block runs models of one task (``MODEL_BLOCK_TASKS``): a Detect node naming a classifier, a
+Classify node naming a detector or a Semantic segmentation node naming either, is ``MODEL_TASK_MISMATCH``.
 """
 
 from collections.abc import Mapping
@@ -16,7 +16,11 @@ from dataclasses import dataclass
 from vision_workflow_builder.workflow.errors import ValidationIssue, WorkflowErrorCode
 from vision_workflow_builder.workflow.graph import Node, Workflow
 
-MODEL_BLOCK_TASKS = {"detect": "detection", "classify": "classification"}
+MODEL_BLOCK_TASKS = {
+    "detect": "detection",
+    "classify": "classification",
+    "segment_semantic": "semantic_segmentation",
+}
 """Task of the models each model block type runs (spelled as ``core/model_heads.py``)."""
 MODEL_PARAM = "model_id"
 CLASS_SET_PARAM = "class_set"
@@ -27,7 +31,7 @@ class SlotModel:
     """What the checks need to know about an imported model.
 
     Attributes:
-        task: ``detection`` or ``classification``.
+        task: ``detection``, ``classification`` or ``semantic_segmentation``.
         class_count: Number of model classes.
     """
 

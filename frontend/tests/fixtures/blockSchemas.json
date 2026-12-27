@@ -529,6 +529,12 @@
         "multiple": true
       },
       {
+        "name": "semantic_mask",
+        "kind": "semantic_mask",
+        "required": false,
+        "multiple": false
+      },
+      {
         "name": "when",
         "kind": "boolean",
         "required": false,
@@ -678,6 +684,73 @@
         }
       },
       "title": "ScoreSizeFilterParams",
+      "type": "object"
+    }
+  },
+  {
+    "ref": "segment_semantic@1",
+    "type": "segment_semantic",
+    "version": 1,
+    "category": "model",
+    "name_key": "workflowEditor.blocks.segment_semantic.name",
+    "help_key": "workflowEditor.blocks.segment_semantic.help",
+    "icon": "paint-bucket",
+    "device": "cpu",
+    "class_slot": true,
+    "inputs": [
+      {
+        "name": "image",
+        "kind": "image",
+        "required": true,
+        "multiple": false
+      },
+      {
+        "name": "crops",
+        "kind": "crops",
+        "required": false,
+        "multiple": false
+      },
+      {
+        "name": "when",
+        "kind": "boolean",
+        "required": false,
+        "multiple": false
+      }
+    ],
+    "outputs": [
+      {
+        "name": "semantic_mask",
+        "kind": "semantic_mask",
+        "required": true,
+        "multiple": false
+      }
+    ],
+    "max_per_workflow": null,
+    "params_schema": {
+      "additionalProperties": false,
+      "properties": {
+        "model_id": {
+          "default": "",
+          "maxLength": 64,
+          "title": "Model Id",
+          "type": "string"
+        },
+        "min_score": {
+          "default": 0.0,
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Min Score",
+          "type": "number"
+        },
+        "min_area": {
+          "default": 0,
+          "maximum": 1073741824,
+          "minimum": 0,
+          "title": "Min Area",
+          "type": "integer"
+        }
+      },
+      "title": "SegmentSemanticParams",
       "type": "object"
     }
   },

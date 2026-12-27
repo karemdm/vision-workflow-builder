@@ -21,7 +21,7 @@
 | `crops` | Sub-images from regions + transform to parent + source region id | Crop | Model blocks, Re-project |
 | `detections` | Boxes, class, score, optional track id | Detect, Zero-shot detect, Filter, Stitch | Filter, Crop, SAM refine, Visualize, Output |
 | `instances` | Detections + masks (RLE) | Instance seg, SAM refine | Filter, Crop, Output |
-| `semantic_mask` | Class map (RLE/PNG) | Semantic seg | Output, Region stats |
+| `semantic_mask` | Class map: one RLE mask per class present (no overlap), with the class's mean probability | Semantic seg | Output, Region stats |
 | `classifications` | Top-k classes + scores, per image or per region id | Classify | Attach labels, Filter, Output |
 | `scalars` | Named numbers (counts, areas) | Count, Region stats | Condition, Output |
 | `boolean` | Gate signal | Condition | Any block's optional `when` port |

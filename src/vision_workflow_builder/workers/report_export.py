@@ -7,6 +7,9 @@ in original-image coordinates. This module is the pixel and file side the runner
     <activity folder>/results/<item_id>.report.csv      one row per region (UTF-8 with a BOM for Excel)
     <activity folder>/results/<item_id>.overlay.png     the original image with boxes, labels and masks
 
+Rows of a semantic mask (``source`` ``semantic_mask``, one per class) are drawn as their tinted pixels and
+their caption only: the bounding box of every pixel of a class says nothing about where the class is.
+
 All three are written atomically next to ``<item_id>.json`` (same folder as the runner's results).
 Adapted from karemdm/continuous-learning (Apache-2.0): the CSV conventions of ``data/export/results.py``
 (UTF-8 with a BOM, one row per answer with a score) and the mask painting of
@@ -66,6 +69,8 @@ PALETTE = (
 )
 MASK_OPACITY = 0.45
 FORMULA_PREFIXES = ("=", "+", "-", "@", "\t", "\r")
+UNBOXED_SOURCES = frozenset({"semantic_mask"})
+"""Row sources drawn without a box (see the module docstring)."""
 
 
 def find_report(result: ExecutionResult) -> tuple[str, ReportValue] | None:
@@ -339,7 +344,8 @@ def draw_overlay(image: Image.Image, regions: Sequence[Mapping[str, Any]]) -> Im
 
     Returns:
         A new RGB image of the same size. Corners are rounded outwards to whole pixels, so a box
-        narrower or shorter than one pixel is drawn one pixel wide instead of failing.
+        narrower or shorter than one pixel is drawn one pixel wide instead of failing. Rows of
+        ``UNBOXED_SOURCES`` get their caption but no box.
     """
     canvas = image.convert("RGB")
     for region in regions:
@@ -352,7 +358,8 @@ def draw_overlay(image: Image.Image, regions: Sequence[Mapping[str, Any]]) -> Im
         x0, y0, x1, y1 = region["box"]
         left_edge, top_edge = math.floor(x0), math.floor(y0)
         corners = (left_edge, top_edge, max(left_edge, math.ceil(x1) - 1), max(top_edge, math.ceil(y1) - 1))
-        draw.rectangle(corners, outline=color, width=thickness)
+        if region.get("source") not in UNBOXED_SOURCES:
+            draw.rectangle(corners, outline=color, width=thickness)
         text_box = draw.textbbox((x0, y0), caption_of(region), font=font)
         top = max(0, int(y0) - (text_box[3] - text_box[1]) - 2)
         left = int(x0)

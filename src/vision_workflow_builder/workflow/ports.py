@@ -489,19 +489,49 @@ class InstancesValue(PortValueBase):
     items: tuple[Instance, ...] = ()
 
 
-class SemanticMaskValue(PortValueBase):
-    """A class map; empty when ``class_map`` is ``None``.
+class ClassMask(FrozenModel):
+    """The pixels of one class in a semantic mask.
 
     Attributes:
-        class_map: Stored image whose pixel values index ``class_ids`` (0 = first class).
-        class_ids: Class ids in index order.
-        transform: Steps from the original image to the class map's frame.
+        class_id: Id of the class in the project class catalog.
+        mask: Its pixels, over the whole frame of the semantic mask.
+        score: Mean probability of the class over its pixels, in ``[0, 1]``.
+    """
+
+    class_id: str
+    mask: RleMask
+    score: Score = 1.0
+
+
+class SemanticMaskValue(PortValueBase):
+    """A class map, stored as one RLE mask per class present; empty when ``masks`` is empty.
+
+    A pixel belongs to at most one class (the masks do not overlap); a pixel in no mask has no class.
+
+    Attributes:
+        masks: One mask per class present, each class at most once, all of the same size.
+        transform: Steps from the original image to the frame of the masks.
     """
 
     kind: Literal[PortKind.SEMANTIC_MASK] = PortKind.SEMANTIC_MASK
-    class_map: ImageRef | None = None
-    class_ids: tuple[str, ...] = ()
+    masks: tuple[ClassMask, ...] = ()
     transform: ChainField = IDENTITY_CHAIN
+
+    @model_validator(mode="after")
+    def check_masks(self) -> "SemanticMaskValue":
+        """Check that the masks share one size and name each class once.
+
+        Returns:
+            The value.
+
+        Raises:
+            ValueError: If two masks differ in size or name the same class.
+        """
+        if len({(entry.mask.width, entry.mask.height) for entry in self.masks}) > 1:
+            raise ValueError("the masks of a semantic mask must all have the same size")
+        if len({entry.class_id for entry in self.masks}) != len(self.masks):
+            raise ValueError("a semantic mask names each class at most once")
+        return self
 
 
 class ClassificationsValue(PortValueBase):

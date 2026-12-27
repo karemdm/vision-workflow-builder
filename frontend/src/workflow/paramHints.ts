@@ -66,6 +66,10 @@ export const BLOCK_HINTS: Readonly<Record<string, BlockHints>> = {
     order: ["model_id", "top_k", "min_score"],
     params: { model_id: { widget: "model" }, top_k: { step: 1 }, min_score: SHARE },
   },
+  "segment_semantic@1": {
+    order: ["model_id", "min_score", "min_area"],
+    params: { model_id: { widget: "model" }, min_score: SHARE, min_area: { unit: "px2", step: 100, advanced: true } },
+  },
   "slice@1": {
     order: ["tile_size", "overlap_ratio", "include_full_image"],
     params: { tile_size: { unit: "px", step: 32 }, overlap_ratio: SHARE, include_full_image: { advanced: true } },

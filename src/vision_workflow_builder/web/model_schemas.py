@@ -45,16 +45,17 @@ class ModelResponse(StrictModel):
     """An imported model.
 
     Attributes:
-        id: Identifier of the model (what a Detect or Classify block's ``model_id`` names).
+        id: Identifier of the model (what a model block's ``model_id`` names).
         name: Display name.
         version: SHA-256 of the model file; part of the cache key of every block that runs it.
-        task: ``detection`` or ``classification``.
+        task: ``detection``, ``classification`` or ``semantic_segmentation``.
         format: ``onnx``.
         input_width: Network input width in pixels.
         input_height: Network input height in pixels.
         class_names: Class names in model index order.
         head: ``raw`` (YOLOv8-style output, NMS by the Detect block), ``end_to_end`` (NMS inside the model)
-            or ``class_scores`` (a classifier's ``[batch, classes]`` scores).
+            ``class_scores`` (a classifier's ``[batch, classes]`` scores) or ``class_map`` (a semantic
+            segmenter's ``[batch, classes, height, width]`` scores).
         size_bytes: File size.
         created_at: Import time (UTC).
     """

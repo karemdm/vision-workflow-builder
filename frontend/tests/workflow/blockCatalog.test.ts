@@ -1,4 +1,4 @@
-import { Box, Funnel, Grid3x3, Layers, Split, Tag } from "lucide-react";
+import { Box, Funnel, Grid3x3, Layers, PaintBucket, Split, Tag } from "lucide-react";
 import { describe, expect, it } from "vitest";
 import { createI18n } from "../../src/i18n/i18n";
 import {
@@ -52,6 +52,7 @@ describe("blockIcon", () => {
     ["grid-3x3", Grid3x3],
     ["split", Split],
     ["tag", Tag],
+    ["paint-bucket", PaintBucket],
     ["rocket", Box],
   ])("finds %s", (name, icon) => {
     expect(blockIcon(name)).toBe(icon);

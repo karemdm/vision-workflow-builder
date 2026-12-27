@@ -6,7 +6,7 @@ item content hash; and the class set of each node in index order (``BlockContext
 unordered set). ``load_source`` opens the item image of a node's ``image`` input, which must be a whole
 stored image (an empty transform chain, as the Input block gives); ``cut_frame`` cuts a tile or crop out
 of it, which must be a whole-pixel window of the image (``frame_window``, what Slice and Crop record).
-Moved out of ``workers/blocks/detect.py`` so Detect and Classify read pixels the same way.
+Moved out of ``workers/blocks/detect.py`` so every model block reads pixels the same way.
 No code was copied from karemdm/activelabel or karemdm/continuous-learning.
 """
 
@@ -37,8 +37,8 @@ class ModelFile:
         input_width: Network input width.
         input_height: Network input height.
         class_count: Number of model classes.
-        head: ``raw``, ``end_to_end`` or ``class_scores`` (see ``core/model_heads.py``).
-        task: ``detection`` or ``classification``.
+        head: ``raw``, ``end_to_end``, ``class_scores`` or ``class_map`` (see ``core/model_heads.py``).
+        task: ``detection``, ``classification`` or ``semantic_segmentation``.
     """
 
     path: str
@@ -121,7 +121,7 @@ def load_source(runtime: ModelRuntime, image: ImageValue, node_id: str, block: s
         runtime: The run's images.
         image: A non-empty image value.
         node_id: Node id, for errors.
-        block: Block name, for errors (``Detect``, ``Classify``).
+        block: Block name, for errors (``Detect``, ``Classify``, ``Semantic segmentation``).
 
     Returns:
         The RGB image, turned by its EXIF orientation.
