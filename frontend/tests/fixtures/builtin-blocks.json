@@ -50,6 +50,11 @@
     "help_key": "workflowEditor.blocks.score_size_filter.help"
   },
   {
+    "ref": "segment_semantic@1",
+    "name_key": "workflowEditor.blocks.segment_semantic.name",
+    "help_key": "workflowEditor.blocks.segment_semantic.help"
+  },
+  {
     "ref": "slice@1",
     "name_key": "workflowEditor.blocks.slice.name",
     "help_key": "workflowEditor.blocks.slice.help"

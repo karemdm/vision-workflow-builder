@@ -1,8 +1,8 @@
 """Import, list and resolve models: the model registry of the workspace.
 
-An import reads a local ``.onnx`` file, checks that the Detect or Classify block can run it
-(``models/inspection.py``),
-stores the file as a content-addressed blob and writes one row. The SHA-256 of the file is the model
+An import reads a local ``.onnx`` file, checks that a model block (Detect, Classify, Semantic
+segmentation) can run it (``models/inspection.py``), stores the file as a content-addressed blob and
+writes one row. The SHA-256 of the file is the model
 **version**: it names the blob and enters the cache key of every block that runs the model, so a
 different file is always a different version and never reuses cached outputs.
 
@@ -17,9 +17,9 @@ service, which already enforces them on the typed and the resolved path. If the 
 other users, both imports would have to read an administrator-configured list of roots there (or replace
 the path by an upload), since a typed server path would otherwise expose any file the server can read.
 
-``run_models`` turns the model nodes (Detect and Classify) of a workflow document into what the
-``workflow.run`` worker needs: the model version of each node (cache keys) and, per model id, the blob
-path, input size, class count, head kind and task.
+``run_models`` turns the model nodes (Detect, Classify, Semantic segmentation) of a workflow document into
+what the ``workflow.run`` worker needs: the model version of each node (cache keys) and, per model id, the
+blob path, input size, class count, head kind and task.
 """
 
 from collections.abc import Callable, Mapping, Sequence
@@ -47,7 +47,7 @@ ONNX_SUFFIX = ".onnx"
 MAX_MODEL_BYTES = 2 * 1024**3
 """Largest model file accepted: protobuf messages cannot exceed 2 GiB."""
 ONNX_FORMAT = "onnx"
-MODEL_BLOCK_TYPES = frozenset({"detect", "classify"})
+MODEL_BLOCK_TYPES = frozenset({"detect", "classify", "segment_semantic"})
 """Block types whose ``model_id`` names a model of the registry."""
 MODEL_PARAM = "model_id"
 SORT_KEYS = {"name": ModelRecord.name, "created_at": ModelRecord.created_at}
@@ -61,12 +61,12 @@ class ModelView:
         id: Identifier of the model.
         name: Display name.
         version: SHA-256 of the model file.
-        task: ``detection`` or ``classification``.
+        task: ``detection``, ``classification`` or ``semantic_segmentation``.
         format: ``onnx``.
         input_width: Network input width in pixels.
         input_height: Network input height in pixels.
         class_names: Class names in model index order.
-        head: ``raw``, ``end_to_end`` or ``class_scores`` (see ``core/model_heads.py``).
+        head: ``raw``, ``end_to_end``, ``class_scores`` or ``class_map`` (see ``core/model_heads.py``).
         size_bytes: File size.
         created_at: When it was imported.
     """
@@ -359,7 +359,7 @@ def import_model(
 
 
 def model_nodes(document: Mapping[str, Any]) -> dict[str, str]:
-    """Find the model nodes (Detect, Classify) of a workflow document and the model each one names.
+    """Find the model nodes (Detect, Classify, Semantic segmentation) of a document and the model each names.
 
     Args:
         document: A validated workflow document.

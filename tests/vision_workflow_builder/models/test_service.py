@@ -7,7 +7,12 @@ from typing import Any
 
 import pytest
 from sqlalchemy.orm import Session
-from tests.fixtures.models.onnx_builder import classifier_model, detector_model, end_to_end_model
+from tests.fixtures.models.onnx_builder import (
+    classifier_model,
+    detector_model,
+    end_to_end_model,
+    segmenter_model,
+)
 
 from vision_workflow_builder.core.errors import AppError
 from vision_workflow_builder.models import service
@@ -170,7 +175,10 @@ def test_list_pages_and_unknown_model(session: Session, tmp_path: Path) -> None:
 
 
 def test_run_models_resolves_model_nodes(session: Session, tmp_path: Path) -> None:
-    """Each Detect and Classify node gets its model version; the worker gets one entry per model."""
+    """Each model node (Detect, Classify, Semantic segmentation) gets its model version.
+
+    The worker gets one entry per model.
+    """
     blobs = BlobStore(tmp_path / "blobs")
     view = import_model(
         blobs, writer(session), ModelImportSpec(path=str(write_model(tmp_path, metadata=NAMES)))
@@ -178,19 +186,28 @@ def test_run_models_resolves_model_nodes(session: Session, tmp_path: Path) -> No
     classifier_path = tmp_path / "classifier.onnx"
     classifier_path.write_bytes(classifier_model([0.2, 0.8], metadata=NAMES))
     classifier = import_model(blobs, writer(session), ModelImportSpec(path=str(classifier_path)))
+    segmenter_path = tmp_path / "segmenter.onnx"
+    segmenter_path.write_bytes(segmenter_model([[[0.0] * 4] * 4] * 2, metadata=NAMES))
+    segmenter = import_model(blobs, writer(session), ModelImportSpec(path=str(segmenter_path)))
     document = {
         "nodes": [
             {"id": "in", "block": "input@1"},
             {"id": "d1", "block": "detect@1", "params": {"model_id": view.id}},
             {"id": "d2", "block": "detect@1", "params": {"model_id": view.id}},
             {"id": "c1", "block": "classify@1", "params": {"model_id": classifier.id}},
+            {"id": "s1", "block": "segment_semantic@1", "params": {"model_id": segmenter.id}},
             {"id": "d3", "block": "detect@1", "params": {}},
             {"id": "x", "block": "other@1", "params": {"model_id": "ignored"}},
         ]
     }
-    assert model_nodes(document) == {"d1": view.id, "d2": view.id, "c1": classifier.id}
+    assert model_nodes(document) == {"d1": view.id, "d2": view.id, "c1": classifier.id, "s1": segmenter.id}
     versions, models = run_models(session, blobs, document)
-    assert versions == {"d1": view.version, "d2": view.version, "c1": classifier.version}
+    assert versions == {
+        "d1": view.version,
+        "d2": view.version,
+        "c1": classifier.version,
+        "s1": segmenter.version,
+    }
     assert models == {
         view.id: {
             "path": str(blobs.path_for(view.version)),
@@ -209,6 +226,15 @@ def test_run_models_resolves_model_nodes(session: Session, tmp_path: Path) -> No
             "class_count": 2,
             "head": "class_scores",
             "task": "classification",
+        },
+        segmenter.id: {
+            "path": str(blobs.path_for(segmenter.version)),
+            "version": segmenter.version,
+            "input_width": 64,
+            "input_height": 64,
+            "class_count": 2,
+            "head": "class_map",
+            "task": "semantic_segmentation",
         },
     }
     with pytest.raises(ModelError) as unknown:

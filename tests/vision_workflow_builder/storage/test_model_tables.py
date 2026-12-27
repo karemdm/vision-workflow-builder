@@ -1,4 +1,4 @@
-"""Tests for vision_workflow_builder.storage.model_tables and the r0004 to r0006 migrations."""
+"""Tests for vision_workflow_builder.storage.model_tables and the r0004 to r0007 migrations."""
 
 from pathlib import Path
 
@@ -41,6 +41,7 @@ def test_migration_reverts_and_applies_again(tmp_path: Path) -> None:
     [
         {"id": "'m2'"},  # same version as the first row
         {"id": "'m2'", "version": "'v2'", "task": "'segmentation'"},
+        {"id": "'m2'", "version": "'v2'", "task": "'instance_segmentation'"},
         {"id": "'m2'", "version": "'v2'", "format": "'pt'"},
         {"id": "'m2'", "version": "'v2'", "width": "0"},
         {"id": "'m2'", "version": "'v2'", "head": "'nms'"},
@@ -84,24 +85,24 @@ def test_models_imported_before_r0005_read_as_raw(tmp_path: Path) -> None:
     engine.dispose()
 
 
-def test_r0006_accepts_classifiers_and_its_downgrade_drops_them(tmp_path: Path) -> None:
-    """At head a classifier row is valid; back at r0005 it is deleted and refused again."""
+@pytest.mark.parametrize(
+    ("task", "head", "previous"),
+    [("classification", "class_scores", "0005"), ("semantic_segmentation", "class_map", "0006")],
+)
+def test_new_tasks_are_accepted_and_their_downgrade_drops_them(
+    tmp_path: Path, task: str, head: str, previous: str
+) -> None:
+    """At head a classifier (r0006) or a segmenter (r0007) row is valid; one revision back it is deleted."""
     url = sqlite_url(tmp_path / "db.sqlite")
     upgrade(url)
     engine = create_engine(url, poolclass=NullPool)
-    classifier = {
-        **VALID,
-        "id": "'c1'",
-        "version": "'v2'",
-        "task": "'classification'",
-        "head": "'class_scores'",
-    }
+    added = {**VALID, "id": "'c1'", "version": "'v2'", "task": f"'{task}'", "head": f"'{head}'"}
     with engine.begin() as connection:
         connection.execute(text(INSERT.format(**VALID)))
-        connection.execute(text(INSERT.format(**classifier)))
-    run_command(url, "downgrade", "0005")
+        connection.execute(text(INSERT.format(**added)))
+    run_command(url, "downgrade", previous)
     with engine.begin() as connection:
         assert connection.execute(text("SELECT id FROM models")).scalars().all() == ["m1"]
     with pytest.raises(IntegrityError), engine.begin() as connection:
-        connection.execute(text(INSERT.format(**classifier)))
+        connection.execute(text(INSERT.format(**added)))
     engine.dispose()

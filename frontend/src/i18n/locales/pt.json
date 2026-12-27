@@ -923,6 +923,24 @@
           "help": "Classes abaixo deste score são descartadas."
         }
       },
+      "segment_semantic": {
+        "model_id": {
+          "label": "Modelo",
+          "help": "O modelo de segmentação semântica ONNX que este bloco roda."
+        },
+        "class_set": {
+          "label": "Classes deste bloco",
+          "help": "A ordem precisa seguir a do modelo: a primeira classe do modelo vira a primeira daqui. Deixe o fundo como “Não usada”."
+        },
+        "min_score": {
+          "label": "Score mínimo",
+          "help": "Pixels cuja classe tem score abaixo deste ficam sem classe."
+        },
+        "min_area": {
+          "label": "Área mínima",
+          "help": "Classes que cobrem menos pixels que isto ficam fora do resultado."
+        }
+      },
       "slice": {
         "tile_size": {
           "label": "Tamanho da parte",
@@ -1284,6 +1302,10 @@
       "classify": {
         "name": "Classificar",
         "help": "Dá a cada imagem, ou a cada crop, as suas melhores classes com um modelo de classificação ONNX importado."
+      },
+      "segment_semantic": {
+        "name": "Segmentação semântica",
+        "help": "Dá uma classe a cada pixel da imagem, ou de cada crop, com um modelo de segmentação ONNX importado."
       }
     },
     "quickAdd": {

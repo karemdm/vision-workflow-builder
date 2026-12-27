@@ -3,7 +3,12 @@
 from typing import Any
 
 import pytest
-from tests.fixtures.models.onnx_builder import classifier_model, detector_model, end_to_end_model
+from tests.fixtures.models.onnx_builder import (
+    classifier_model,
+    detector_model,
+    end_to_end_model,
+    segmenter_model,
+)
 
 from vision_workflow_builder.models.errors import ModelError
 from vision_workflow_builder.models.inspection import ModelFacts, inspect_model
@@ -74,7 +79,8 @@ def test_unknown_output_rank_is_accepted() -> None:
     ("options", "given", "code", "message"),
     [
         ({"external": True}, ["a", "b"], "model_invalid", "separate files"),
-        ({"metadata": {"task": "segment"}}, ["a", "b"], "model_task_unsupported", "segment"),
+        ({"metadata": {"task": "pose"}}, ["a", "b"], "model_task_unsupported", "'pose'"),
+        ({"metadata": {"task": "segment"}}, ["a", "b"], "model_task_unsupported", "instance segmentation"),
         ({"input_dims": (1, 3, 64)}, ["a", "b"], "model_invalid", "float image tensor"),
         ({"input_dims": None}, ["a", "b"], "model_invalid", "float image tensor"),
         ({"input_dims": (1, 1, 64, 64)}, ["a", "b"], "model_invalid", "1 channels"),
@@ -188,8 +194,53 @@ def test_unusable_classifiers_are_refused(options: dict[str, Any], message: str)
     assert refused.value.code == "model_invalid"
 
 
-def test_a_classify_model_without_outputs_is_refused() -> None:
-    """The classifier rules also need an output."""
-    header = classifier_header(metadata={"task": "classify"})
+@pytest.mark.parametrize("task", ["classify", "segment"])
+def test_a_classify_or_segment_model_without_outputs_is_refused(task: str) -> None:
+    """The classifier and segmenter rules also need an output."""
+    header = classifier_header(metadata={"task": task})
     with pytest.raises(ModelError, match="no output"):
         inspect_model(OnnxHeader(**{**header.__dict__, "outputs": ()}), ["a", "b"])
+
+
+def segmenter_header(**options: Any) -> OnnxHeader:
+    """Build a two-class segmenter with an ``8 x 8`` grid and read its header.
+
+    Args:
+        **options: Options of ``segmenter_model``.
+
+    Returns:
+        The header.
+    """
+    return read_onnx_header(segmenter_model([[[0.0] * 8] * 8] * 2, **options))
+
+
+SEGMENTER = ModelFacts(64, 64, ("a", "b"), "class_map", "semantic_segmentation")
+
+
+@pytest.mark.parametrize(
+    "options",
+    [
+        {},
+        {"output_dims": ("n", "classes", "h", "w")},
+        {"output_dims": (1, 2, 64, 64), "metadata": {"task": "segment"}},
+        {"output_dims": None, "metadata": {"task": "segment"}},
+    ],
+)
+def test_semantic_segmenters_are_read(options: dict[str, Any]) -> None:
+    """A rank-4 output without a task, or a ``segment`` model whose output is not a YOLO-seg head."""
+    assert inspect_model(segmenter_header(**options), ["a", "b"]) == SEGMENTER
+
+
+@pytest.mark.parametrize(
+    ("options", "message"),
+    [
+        ({"output_dims": (1, 3, 8, 8)}, "does not hold 2 class scores per pixel"),
+        ({"output_dims": (2, 2, 8, 8)}, "does not hold 2 class scores per pixel"),
+        ({"output_dims": (1, 2), "metadata": {"task": "segment"}}, "rank 2, a segmentation output"),
+    ],
+)
+def test_unusable_segmenters_are_refused(options: dict[str, Any], message: str) -> None:
+    """A segmenter needs one image and one score per class for each pixel."""
+    with pytest.raises(ModelError, match=message) as refused:
+        inspect_model(segmenter_header(**options), ["a", "b"])
+    assert refused.value.code == "model_invalid"

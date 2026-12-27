@@ -10,6 +10,7 @@ from vision_workflow_builder.workflow.blocks.input import Input
 from vision_workflow_builder.workflow.blocks.nms import Nms
 from vision_workflow_builder.workflow.blocks.output import Output
 from vision_workflow_builder.workflow.blocks.score_size_filter import ScoreSizeFilter
+from vision_workflow_builder.workflow.blocks.segment_semantic import SegmentSemantic
 from vision_workflow_builder.workflow.blocks.slice import Slice
 from vision_workflow_builder.workflow.blocks.stitch import Stitch
 from vision_workflow_builder.workflow.registry import BlockRegistry
@@ -25,6 +26,7 @@ __all__ = [
     "Nms",
     "Output",
     "ScoreSizeFilter",
+    "SegmentSemantic",
     "Slice",
     "Stitch",
     "builtin_registry",
@@ -53,4 +55,5 @@ def builtin_registry() -> BlockRegistry:
     )
     registry.register(Detect())
     registry.register(Classify())
+    registry.register(SegmentSemantic())
     return registry

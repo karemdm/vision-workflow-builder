@@ -32,6 +32,7 @@ def detect(model_id: object, class_set: tuple[str | None, ...] | None = ("car",)
     [
         ("detect@1", {"model_id": "m1"}, "m1"),
         ("classify@1", {"model_id": "m1"}, "m1"),
+        ("segment_semantic@1", {"model_id": "m1"}, "m1"),
         ("detect@1", {"model_id": ""}, None),
         ("detect@1", {}, None),
         ("detect@1", {"model_id": 3}, None),
@@ -39,7 +40,7 @@ def detect(model_id: object, class_set: tuple[str | None, ...] | None = ("car",)
     ],
 )
 def test_node_model_id(block: str, params: dict[str, object], expected: str | None) -> None:
-    """Only a model node (Detect, Classify) with a non-empty text model id names a model."""
+    """Only a model node (Detect, Classify, Semantic segmentation) with a text model id names a model."""
     assert node_model_id(node("n", block, params)) == expected
 
 
@@ -110,9 +111,16 @@ def test_validate_runs_the_model_checks_only_when_given_the_models() -> None:
     assert "workflow_model_not_found" in [i.code.value for i in checked]
 
 
-def test_a_classify_node_needs_a_classifier() -> None:
-    """Classify checks its model like Detect, against the classification task."""
-    classify = node("cls", "classify@1", {"model_id": "m1"}, ("car",))
-    assert model_issues(classify, {"m1": SlotModel("classification", 1)}) == []
-    mismatch = model_issues(classify, {"m1": SlotModel("detection", 1)})
+@pytest.mark.parametrize(
+    ("block", "task", "other"),
+    [
+        ("classify@1", "classification", "detection"),
+        ("segment_semantic@1", "semantic_segmentation", "classification"),
+    ],
+)
+def test_classify_and_segment_nodes_need_a_model_of_their_task(block: str, task: str, other: str) -> None:
+    """Classify and Semantic segmentation check their model like Detect, against their own task."""
+    model_node = node("n", block, {"model_id": "m1"}, ("car",))
+    assert model_issues(model_node, {"m1": SlotModel(task, 1)}) == []
+    mismatch = model_issues(model_node, {"m1": SlotModel(other, 1)})
     assert [issue.code.value for issue in mismatch] == ["workflow_model_task_mismatch"]

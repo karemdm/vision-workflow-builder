@@ -9,6 +9,7 @@ from vision_workflow_builder.workflow.ports import (
     BooleanValue,
     Classification,
     ClassificationsValue,
+    ClassMask,
     ClassScore,
     CropsValue,
     Detection,
@@ -55,7 +56,7 @@ def sample_values() -> list[PortValueBase]:
         CropsValue(items=(SubImage(image=IMAGE, source_region_id="r1"),)),
         DetectionsValue(items=(detection,)),
         InstancesValue(items=(Instance(detection=detection, mask=mask),)),
-        SemanticMaskValue(class_map=IMAGE, class_ids=("bg", "road")),
+        SemanticMaskValue(masks=(ClassMask(class_id="road", mask=mask, score=0.75),), transform=TILE_CHAIN),
         ClassificationsValue(
             items=(Classification(region_id="r1", top_k=(ClassScore(class_id="car", score=1),)),)
         ),
@@ -166,6 +167,20 @@ def test_adapters_and_connections() -> None:
         adapt(adapted, PortKind.IMAGE)
     with pytest.raises(TypeError):
         instances_to_detections(adapted)
+
+
+@pytest.mark.parametrize(
+    ("second", "message"),
+    [
+        (ClassMask(class_id="sky", mask=RleMask.from_rows([[True]])), "same size"),
+        (ClassMask(class_id="road", mask=RleMask.from_rows([[True, False]])), "at most once"),
+    ],
+)
+def test_semantic_masks_share_one_size_and_name_each_class_once(second: ClassMask, message: str) -> None:
+    """Masks of different sizes, or two masks of one class, are refused."""
+    first = ClassMask(class_id="road", mask=RleMask.from_rows([[False, True]]))
+    with pytest.raises(ValidationError, match=message):
+        SemanticMaskValue(masks=(first, second))
 
 
 def test_huge_masks_are_refused() -> None:

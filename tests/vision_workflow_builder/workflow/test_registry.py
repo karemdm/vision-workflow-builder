@@ -92,6 +92,7 @@ BUILTIN = [
     "nms@1",
     "output@1",
     "score_size_filter@1",
+    "segment_semantic@1",
     "slice@1",
     "stitch@1",
 ]

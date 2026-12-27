@@ -224,6 +224,22 @@ def test_a_box_smaller_than_a_pixel_is_drawn_without_failing(box: tuple[float, f
     assert painted.getpixel((int(box[0]), int(box[1]) + 1)) == class_color("car")
 
 
+@pytest.mark.parametrize(("source", "boxed"), [("semantic_mask", False), ("detections", True)])
+def test_semantic_mask_rows_are_drawn_without_a_box(source: str, boxed: bool) -> None:
+    """A class of a semantic mask is its tinted pixels and caption; other rows keep their box."""
+    region: dict[str, Any] = {
+        "source": source,
+        "class_id": "road",
+        "class_name": "Road",
+        "score": 0.5,
+        "box": [10, 20, 90, 70],
+        "labels": [],
+    }
+    with Image.new("RGB", (WIDTH, HEIGHT), (0, 0, 0)) as canvas:
+        painted = draw_overlay(canvas, [region])
+    assert (painted.getpixel((89, 50)) == class_color("road")) == boxed
+
+
 def csv_region(**changes: Any) -> dict[str, Any]:
     """Build one region row for the CSV tests."""
     region: dict[str, Any] = {
