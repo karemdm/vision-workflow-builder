@@ -294,7 +294,7 @@
         }
       },
       "additionalProperties": false,
-      "description": "Parameters of a Predict node.\n\nAttributes:\n    model_id: A model linked to the project; required to run.\n    graph: Implicit graph (default) or a saved item graph version.\n    scope: Items predicted; ``all`` (every item reaching the block) in slice 1.",
+      "description": "Parameters of a Predict node.\n\nAttributes:\n    model_id: A model linked to the project; required to run the implicit graph, optional with a\n        saved item graph (when picked, it must still be linked).\n    graph: Implicit graph (default) or a saved item graph version.\n    scope: Items predicted; ``all`` (every item reaching the block) in slice 1.",
       "properties": {
         "model_id": {
           "anyOf": [
