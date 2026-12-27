@@ -32,6 +32,7 @@ ERROR_STATUS: dict[str, int] = {
     "pipeline_invalid": 422,
     "class_name_taken": 409,
     "job_invalid_transition": 409,
+    "block_run_invalid_transition": 409,
     "prediction_no_output": 422,
     "result_not_found": 404,
     "validation_error": 422,
