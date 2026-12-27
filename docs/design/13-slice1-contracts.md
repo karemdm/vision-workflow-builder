@@ -179,8 +179,10 @@ the runner puts them, and artifact rows link the two.
 | Predict | `input/input.json` (`run`) | `activities/<id>/results/` (`activity`) | none |
 | Adopted runs (§6) | none | Predict: the results folder of the adopted activity | none |
 
-- Run ids are short (8 base32 characters, unique per project); the folder is created at queue time by
-  `orchestration/run_files.py` (impure, so not in `common/`, which stays pure).
+- Run ids are short (8 lowercase base32 characters, drawn again until no row of the table holds them, so
+  unique in every project); the folder is created at queue time by `orchestration/run_files.py` (impure,
+  so not in `common/`, which stays pure), which also records artifact rows and caches the sizes: a
+  role's total is its run subfolder plus that role's artifacts inside activity folders.
 - **Clear temporary files** is offered and shows "No temporary files" (0 bytes) for both S1 blocks.
 - **Delete output files**: Predict deletes the results folder, the run becomes `output_removed`, consumers
   turn stale; Import offers no output deletion (its output is the project's data: tasks are handled on the
@@ -189,7 +191,8 @@ the runner puts them, and artifact rows link the two.
 - **Purge** (B10, emptying the trash): `projects/<pid>/`, the activity folders, `activity_records` and
   `events` rows whose `project_id` is the project, its SQLite rows (cascade), and blobs no other project's
   items reference. Model blobs are workspace-wide and stay. Order: write a marker file
-  `projects/<pid>/.purging`, delete folders, delete rows last; a restart finishes a marked purge.
+  `projects/<pid>/.purging`, delete folders (the marker stays), delete rows, then remove the marker and
+  the project folder; a restart finishes a marked purge.
 - Doc 10 §6.1 shows this layout (with `input/`); the `activity/` line there is dropped.
 
 ## 4. Terminal-state hook and activity kinds
