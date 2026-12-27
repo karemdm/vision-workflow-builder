@@ -6,6 +6,7 @@ from types import SimpleNamespace
 
 import pytest
 from fastapi import APIRouter
+from fastapi.routing import APIRoute
 from fastapi.testclient import TestClient
 
 from vision_workflow_builder.activities.errors import ActivityErrorCode
@@ -13,6 +14,7 @@ from vision_workflow_builder.core.config import Settings
 from vision_workflow_builder.core.errors import ERROR_STATUS, AppError
 from vision_workflow_builder.storage.writer import WriterClosedError
 from vision_workflow_builder.web.app import create_app
+from vision_workflow_builder.web.routers import API_ROUTERS
 from vision_workflow_builder.web.schemas import StrictModel
 
 probe = APIRouter()
@@ -172,3 +174,16 @@ def test_lifespan_starts_and_stops_the_runtime() -> None:
     with TestClient(app, base_url="http://localhost"):
         assert calls == ["start"]
     assert calls == ["start", "stop"] and app.state.events.closed
+
+
+def test_factory_mounts_every_listed_router() -> None:
+    """Each documented route of the router list is served by the application."""
+    served = create_app(Settings()).openapi()["paths"]
+    listed = {
+        (route.path, method.lower())
+        for router in API_ROUTERS
+        for route in router.routes
+        if isinstance(route, APIRoute) and route.include_in_schema
+        for method in route.methods
+    }
+    assert listed and all(method in served.get(path, {}) for path, method in listed)
