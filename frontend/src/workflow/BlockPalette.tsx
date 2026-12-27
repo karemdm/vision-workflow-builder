@@ -4,12 +4,10 @@ import { Search } from "lucide-react";
 import { Badge } from "../common/ui/Badge";
 import { Tooltip } from "../common/ui/Tooltip";
 import { blockHelp, blockIcon, blockName, searchCatalog } from "./blockCatalog";
-import { REGION_ATTRIBUTE } from "./editorKeys";
+import { REGION_ATTRIBUTE } from "../graph/react/editorKeys";
+import { BLOCK_DRAG_TYPE } from "../graph/react/GraphCanvas";
 import { K } from "./nodeText";
 import type { BlockType } from "./workflowApi";
-
-/** Data type of a palette row dragged onto the canvas; the data is the block reference. */
-export const BLOCK_DRAG_TYPE = "application/x-vwb-block";
 
 /** Props of {@link BlockPalette}. */
 export interface BlockPaletteProps {
@@ -99,27 +97,27 @@ export function BlockPalette({ blocks, onAdd, after, searchRef, full }: BlockPal
     }
   };
   return (
-    <nav ref={root} className="wf-palette" aria-label={t(`${K}.regions.palette`)} {...{ [REGION_ATTRIBUTE]: "palette" }}>
+    <nav ref={root} className="wf-palette" aria-label={t("graph.palette.title")} {...{ [REGION_ATTRIBUTE]: "palette" }}>
       <div className="wf-palette__search">
         <Search aria-hidden="true" className="wf-palette__search-icon" />
         <label htmlFor={searchId} className="visually-hidden">
-          {t(`${K}.palette.search`)}
+          {t("graph.palette.search")}
         </label>
         <input
           ref={searchRef}
           id={searchId}
           type="search"
           className="wf-palette__input"
-          placeholder={t(`${K}.palette.search`)}
+          placeholder={t("graph.palette.search")}
           value={query}
           onChange={(event) => setQuery(event.target.value)}
           onKeyDown={onSearchKey}
         />
       </div>
-      {onAdd !== undefined && after !== undefined && <p className="wf-palette__after">{t(`${K}.palette.addAfter`, { block: after })}</p>}
+      {onAdd !== undefined && after !== undefined && <p className="wf-palette__after">{t("graph.palette.addAfter", { block: after })}</p>}
       {groups.length === 0 ? (
         <p className="wf-palette__empty" role="status">
-          {t(`${K}.palette.noResults`, { query: query.trim() })}
+          {t("graph.palette.noResults", { query: query.trim() })}
         </p>
       ) : (
         groups.map(({ category, blocks: inGroup }) => (

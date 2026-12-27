@@ -20,6 +20,8 @@ import {
   TextSearch,
   type LucideIcon,
 } from "lucide-react";
+import type { QuickAddGroup } from "../graph/react/QuickAdd";
+import type { PortFamily } from "../graph/types";
 import type { BlockPort, BlockType, DocumentNode } from "./workflowApi";
 
 /** Palette headings in order (02-workflow-engine §3); each is the i18n key `workflowEditor.categories.<key>`. */
@@ -30,9 +32,6 @@ export type CategoryKey = (typeof CATEGORY_KEYS)[number] | "other";
 
 /** Name of the optional boolean gate every block has; it is left out of the kind search. */
 export const GATE_PORT = "when";
-
-/** Port kind families of the canvas (screen spec §5): each has its own colour token and shape. */
-export type PortFamily = "pixels" | "regions" | "labels" | "values" | "report" | "unknown";
 
 /** Family of each known port kind. */
 const FAMILIES: Readonly<Record<string, PortFamily>> = {
@@ -207,4 +206,32 @@ export function fold(text: string): string {
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase();
+}
+
+/**
+ * The results of quick add for a search: the newest version of each matching block, grouped by palette heading. A
+ * block the workflow holds as many of as it may is disabled with the reason, and a GPU block carries its badge.
+ * @param blocks - The block catalog.
+ * @param query - The search text.
+ * @param t - The translation function.
+ * @param full - The block references at their limit, with the limit.
+ * @returns The groups; each result id is the block reference.
+ */
+export function quickAddGroups(blocks: readonly BlockType[], query: string, t: TFunction, full?: ReadonlyMap<string, number>): QuickAddGroup[] {
+  return searchCatalog(blocks, query, t).map(({ category, blocks: inGroup }) => ({
+    key: category,
+    label: t(`workflowEditor.categories.${category}`),
+    items: inGroup.map((block) => {
+      const max = full?.get(block.ref);
+      const gpu = block.device === "gpu";
+      return {
+        id: block.ref,
+        icon: blockIcon(block.icon),
+        name: blockName(block, t),
+        help: blockHelp(block, t),
+        ...(gpu && { badge: t("workflowEditor.palette.needsGpu"), badgeNote: t("workflowEditor.palette.needsGpuReason") }),
+        ...(max !== undefined && { disabled: t("workflowEditor.palette.limitReached", { max }) }),
+      };
+    }),
+  }));
 }

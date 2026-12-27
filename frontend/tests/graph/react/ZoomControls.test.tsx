@@ -1,6 +1,6 @@
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { renderCanvas } from "../helpers/flow";
+import { renderCanvas } from "../../helpers/flow";
 
 /** The floating zoom control. */
 const controls = () => within(screen.getByRole("group", { name: "Zoom" }));

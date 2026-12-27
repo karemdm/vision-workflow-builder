@@ -3,7 +3,7 @@ import { useIsMutating } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { Button } from "../common/ui/Button";
 import { Dialog } from "../common/ui/Dialog";
-import { REGION_ATTRIBUTE } from "./editorKeys";
+import { REGION_ATTRIBUTE } from "../graph/react/editorKeys";
 import { EditorBanner } from "./EditorPanels";
 import { K } from "./nodeText";
 import { openedDocument, useGraphEditor, type GraphEditor } from "./useGraphEditor";

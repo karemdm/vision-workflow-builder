@@ -2,13 +2,12 @@ import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { useReactFlow, useViewport } from "@xyflow/react";
 import { Maximize, ZoomIn, ZoomOut } from "lucide-react";
-import { IconButton } from "../common/ui/IconButton";
-import { Tooltip, type TooltipPlacement } from "../common/ui/Tooltip";
-import { COMPACT_ZOOM } from "./BlockNode";
-import { K } from "./nodeText";
-import { MAX_ZOOM, MIN_ZOOM, zoomPercent } from "../graph/viewport";
+import { IconButton } from "../../common/ui/IconButton";
+import { Tooltip, type TooltipPlacement } from "../../common/ui/Tooltip";
+import { MAX_ZOOM, MIN_ZOOM, zoomPercent } from "../viewport";
+import { COMPACT_ZOOM } from "./NodeShell";
 
-/** Fit options of the editor: a 32 px margin around the workflow, and never larger than 100 %. */
+/** Fit options of the editors: a 32 px margin around the graph, and never larger than 100 %. */
 export const FIT_OPTIONS = { padding: "32px", maxZoom: 1 } as const;
 
 /**
@@ -27,10 +26,10 @@ export function ZoomValue({ placement = "bottom-end", item }: { placement?: Tool
     return <span className="wf-zoom__value">{percent}</span>;
   }
   return (
-    <Tooltip label={t(`${K}.toolbar.zoomList`)} placement={placement}>
+    <Tooltip label={t("graph.zoom.listHint")} placement={placement}>
       {/* A value that takes focus only so its tooltip can be read from the keyboard. */}
       {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex */}
-      <span className="wf-zoom__value" role="note" aria-label={t(`${K}.toolbar.zoom`, { percent })} tabIndex={0} {...item}>
+      <span className="wf-zoom__value" role="note" aria-label={t("graph.zoom.value", { percent })} tabIndex={0} {...item}>
         {percent}
       </span>
     </Tooltip>
@@ -47,17 +46,17 @@ export function ZoomControls(): ReactNode {
   const flow = useReactFlow();
   const { zoom } = useViewport();
   return (
-    <div className="wf-zoom" role="group" aria-label={t(`${K}.canvas.zoomControls`)}>
+    <div className="wf-zoom" role="group" aria-label={t("graph.zoom.controls")}>
       <IconButton
-        label={t(`${K}.toolbar.zoomOut`)}
+        label={t("graph.zoom.out")}
         icon={ZoomOut}
         tooltipPlacement="top"
         disabled={zoom <= MIN_ZOOM}
         onClick={() => void flow.zoomOut()}
       />
       <ZoomValue placement="top-start" />
-      <IconButton label={t(`${K}.toolbar.zoomIn`)} icon={ZoomIn} tooltipPlacement="top" disabled={zoom >= MAX_ZOOM} onClick={() => void flow.zoomIn()} />
-      <IconButton label={t(`${K}.toolbar.fit`)} icon={Maximize} tooltipPlacement="top" onClick={() => void flow.fitView(FIT_OPTIONS)} />
+      <IconButton label={t("graph.zoom.in")} icon={ZoomIn} tooltipPlacement="top" disabled={zoom >= MAX_ZOOM} onClick={() => void flow.zoomIn()} />
+      <IconButton label={t("graph.zoom.fit")} icon={Maximize} tooltipPlacement="top" onClick={() => void flow.fitView(FIT_OPTIONS)} />
     </div>
   );
 }

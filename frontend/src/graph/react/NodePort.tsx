@@ -1,20 +1,23 @@
 import { createContext, useContext, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Handle, Position, useConnection } from "@xyflow/react";
-import { Tooltip } from "../common/ui/Tooltip";
-import { portFamily, type PortFamily } from "./blockCatalog";
+import { Tooltip } from "../../common/ui/Tooltip";
+import type { GraphEndpoint, PortFamily, PortSide } from "../types";
 import { PORT_ATTRIBUTE } from "./editorKeys";
-import type { ConnectCheck } from "./graphEdit";
-import type { PortView } from "./graphModel";
-import { K, connectReason, portLabel, portTooltip, type PortSide } from "./nodeText";
-import type { Endpoint } from "./workflowApi";
 
-/** What the ports of an editable workflow can do; absent (null) on a read-only canvas. */
+/** Whether a connection may be made, and why not when it may not. */
+export interface PortCheck {
+  ok: boolean;
+  /** Why the connection is refused, for the tooltip of a faded port. */
+  reason?: string;
+}
+
+/** What the ports of an editable graph can do; absent (null) on a read-only canvas. */
 export interface PortActions {
   /** Checks an edge from an output to an input. */
-  check: (source: Endpoint, target: Endpoint) => ConnectCheck;
+  check: (source: GraphEndpoint, target: GraphEndpoint) => PortCheck;
   /** Opens the connect list of a port (screen spec §4.2). */
-  openConnect: (endpoint: Endpoint, side: PortSide) => void;
+  openConnect: (endpoint: GraphEndpoint, side: PortSide) => void;
 }
 
 /** The port actions of the editor. */
@@ -43,7 +46,7 @@ function useDragKey(): string {
  * @param own - This port.
  * @returns The check, or undefined when nothing is dragged or the drag starts on the same side.
  */
-function dragCheck(actions: PortActions | null, drag: string, own: DragStart): ConnectCheck | undefined {
+function dragCheck(actions: PortActions | null, drag: string, own: DragStart): PortCheck | undefined {
   const [node = "", port = "", side = ""] = drag.split("\u0000");
   if (actions === null || drag === "" || side === own.side) {
     return undefined;
@@ -65,18 +68,17 @@ const SHAPES: Readonly<Record<PortFamily, ReactNode>> = {
 
 /** Props of {@link PortGlyph}. */
 export interface PortGlyphProps {
-  kind: string;
+  family: PortFamily;
   /** Filled when connected, an outline otherwise. */
   connected: boolean;
 }
 
 /**
- * The 12 px glyph of a port: the shape and colour of its kind family.
- * @param props - Kind and whether the port is connected.
+ * The glyph of a port (`--port-size`): the shape and colour of its kind family.
+ * @param props - Family and whether the port is connected.
  * @returns The SVG, hidden from assistive technology (the port's name carries the meaning).
  */
-export function PortGlyph({ kind, connected }: PortGlyphProps): ReactNode {
-  const family = portFamily(kind);
+export function PortGlyph({ family, connected }: PortGlyphProps): ReactNode {
   return (
     <svg
       viewBox="0 0 12 12"
@@ -93,54 +95,60 @@ export function PortGlyph({ kind, connected }: PortGlyphProps): ReactNode {
 export interface NodePortProps {
   /** The node the port belongs to. */
   nodeId: string;
-  port: PortView;
+  /** The port name, written next to the glyph. */
+  name: string;
   side: PortSide;
-  /** Titles of the nodes, to name the far end of each connection. */
-  titles: Record<string, string>;
+  family: PortFamily;
+  connected: boolean;
+  /** Whether "(optional)" follows the name of an input. */
+  optional: boolean;
+  /** The accessible name: name, side, kind and where it is connected. */
+  label: string;
+  /** The tooltip: the kind and its description. */
+  tooltip: string;
 }
 
 /**
  * One port of a node: the React Flow handle on the node's edge (the glyph) and the port's name next to it. The name
  * is a button reached with the arrow keys inside the node; its tooltip gives the kind and its description. In an
- * editable workflow the handle starts a connection drag, and the name opens the connect list (Enter or a tap). While a
+ * editable graph the handle starts a connection drag, and the name opens the connect list (Enter or a tap). While a
  * connection is dragged, compatible ports are highlighted and the others fade with the reason in the tooltip.
- * @param props - The node, the port, its side and the node titles.
+ * @param props - The node, the port, its side and its texts.
  * @returns The port.
  */
-export function NodePort({ nodeId, port, side, titles }: NodePortProps): ReactNode {
-  const { t, i18n } = useTranslation();
+export function NodePort({ nodeId, name, side, family, connected, optional, label, tooltip }: NodePortProps): ReactNode {
+  const { t } = useTranslation();
   const actions = useContext(PortActionsContext);
   const drag = useDragKey();
-  const connected = port.links.length > 0;
-  const check = dragCheck(actions, drag, { node: nodeId, port: port.name, side });
+  const check = dragCheck(actions, drag, { node: nodeId, port: name, side });
   const state = check === undefined ? "" : check.ok ? " wf-port--compatible" : " wf-port--incompatible";
-  const reason = check === undefined || check.ok ? "" : connectReason(check, t);
+  const reason = check === undefined || check.ok ? "" : (check.reason ?? "");
   return (
     <div className={`wf-port wf-port--${side}${state}`}>
       <Handle
         type={side === "input" ? "target" : "source"}
         position={side === "input" ? Position.Left : Position.Right}
-        id={port.name}
+        id={name}
         isConnectable={actions !== null}
         className="wf-port__handle"
         aria-hidden="true"
       >
-        <PortGlyph kind={port.kind} connected={connected} />
+        <PortGlyph family={family} connected={connected} />
       </Handle>
       {/* The tooltip grows away from the canvas edge nearest to the port (inputs to the right, outputs to the left), */}
       {/* and flips when the canvas would cut it off (a block near its right or bottom edge). */}
-      <Tooltip label={reason === "" ? portTooltip(port, side, t) : reason} placement={side === "input" ? "bottom-start" : "bottom-end"} flip>
+      <Tooltip label={reason === "" ? tooltip : reason} placement={side === "input" ? "bottom-start" : "bottom-end"} flip>
         <button
           type="button"
           tabIndex={-1}
           className="wf-port__name nodrag nopan"
-          aria-label={portLabel(port, side, titles, t, i18n.language)}
+          aria-label={label}
           aria-haspopup={actions === null ? undefined : "dialog"}
-          onClick={actions === null ? undefined : () => actions.openConnect({ node: nodeId, port: port.name }, side)}
+          onClick={actions === null ? undefined : () => actions.openConnect({ node: nodeId, port: name }, side)}
           {...{ [PORT_ATTRIBUTE]: "" }}
         >
-          {port.name}
-          {side === "input" && port.required === false && <span className="wf-port__optional"> ({t(`${K}.node.optional`)})</span>}
+          {name}
+          {side === "input" && optional && <span className="wf-port__optional"> ({t("graph.port.optional")})</span>}
         </button>
       </Tooltip>
     </div>

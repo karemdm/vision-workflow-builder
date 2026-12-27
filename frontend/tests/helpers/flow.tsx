@@ -1,9 +1,10 @@
 import { useEffect, type ReactNode } from "react";
+import { useTranslation } from "react-i18next";
 import { ReactFlowProvider } from "@xyflow/react";
 import { vi } from "vitest";
-import { PortActionsContext } from "../../src/workflow/NodePort";
+import { PortActionsContext } from "../../src/graph/react/NodePort";
 import { useGraphEditor, type GraphEditor } from "../../src/workflow/useGraphEditor";
-import { WorkflowCanvas, type WorkflowCanvasProps } from "../../src/workflow/WorkflowCanvas";
+import { WorkflowCanvas, workflowPortActions, type WorkflowCanvasProps } from "../../src/workflow/WorkflowCanvas";
 import type { BlockType, WorkflowDocument } from "../../src/workflow/workflowApi";
 import { renderInRouter, type RenderOptions } from "./render";
 import { CATALOG, CHAIN, stubFlowDom } from "./workflow";
@@ -27,11 +28,12 @@ export interface CanvasOptions extends RenderOptions {
 
 /** A canvas with its own editor state, as the editor page builds it. */
 function CanvasWithEditor({ document, options }: { document: WorkflowDocument; options: CanvasOptions }): ReactNode {
+  const { t } = useTranslation();
   const editor = useGraphEditor(document, options.catalog ?? CATALOG, options.editable !== true, options.lock);
   useEffect(() => {
     lastEditor.current = editor;
   });
-  const actions = options.editable === true ? { check: editor.check, openConnect: options.openConnect ?? vi.fn() } : null;
+  const actions = options.editable === true ? workflowPortActions(editor, options.openConnect ?? vi.fn(), t) : null;
   return (
     <PortActionsContext.Provider value={actions}>
       <WorkflowCanvas editor={editor} onQuickAdd={options.onQuickAdd ?? vi.fn()} onDropBlock={options.onDropBlock ?? vi.fn()} onNodeClick={options.onNodeClick} />

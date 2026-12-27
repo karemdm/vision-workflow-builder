@@ -1,8 +1,21 @@
 import { fireEvent, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import { QuickAdd, keepInList } from "../../src/workflow/QuickAdd";
-import { renderWithProviders } from "../helpers/render";
-import { CATALOG, block } from "../helpers/workflow";
+import { QuickAdd, keepInList, type QuickAddProps } from "../../../src/graph/react/QuickAdd";
+import { createI18n } from "../../../src/i18n/i18n";
+import { quickAddGroups } from "../../../src/workflow/blockCatalog";
+import type { BlockType } from "../../../src/workflow/workflowApi";
+import { renderWithProviders } from "../../helpers/render";
+import { CATALOG, block } from "../../helpers/workflow";
+
+const en = createI18n("en").t;
+
+/** Renders quick add over a block catalog, as the workflow editor builds its results. */
+function renderQuickAdd(props: Partial<QuickAddProps> & { blocks?: BlockType[]; full?: ReadonlyMap<string, number> } = {}) {
+  const { blocks = CATALOG, full, ...rest } = props;
+  const onAdd = vi.fn();
+  renderWithProviders(<QuickAdd search={(query) => quickAddGroups(blocks, query, en, full)} onAdd={onAdd} {...rest} />);
+  return onAdd;
+}
 
 /** The search combobox. */
 const search = () => screen.getByRole("combobox", { name: "Search blocks" });
@@ -15,8 +28,7 @@ const activeName = () => {
 
 describe("QuickAdd", () => {
   it("is a combobox whose arrows move through the results, grouped by category, and Enter adds the active one", () => {
-    const onAdd = vi.fn();
-    renderWithProviders(<QuickAdd blocks={CATALOG} onAdd={onAdd} />);
+    const onAdd = renderQuickAdd();
     search().focus();
     expect(search()).toHaveAttribute("aria-controls", screen.getByRole("listbox", { name: "Blocks" }).id);
     expect(screen.getByRole("group", { name: "Logic" })).toBeInTheDocument();
@@ -29,13 +41,12 @@ describe("QuickAdd", () => {
     expect(activeName()).toBe("Class filter");
     fireEvent.keyDown(search(), { key: "ArrowUp" });
     fireEvent.keyDown(search(), { key: "Enter" });
-    expect(onAdd).toHaveBeenCalledWith(CATALOG[2]);
+    expect(onAdd).toHaveBeenCalledWith(CATALOG[2]?.ref);
     expect(search()).toHaveFocus();
   });
 
   it("filters as you type, starting again from the first match, and says when nothing matches", () => {
-    const onAdd = vi.fn();
-    renderWithProviders(<QuickAdd blocks={CATALOG} onAdd={onAdd} after="NMS" />);
+    const onAdd = renderQuickAdd({ after: "NMS" });
     expect(screen.getByText("Add after NMS")).toBeInTheDocument();
     fireEvent.keyDown(search(), { key: "ArrowDown" });
     fireEvent.change(search(), { target: { value: "duplicate" } });
@@ -50,18 +61,16 @@ describe("QuickAdd", () => {
   });
 
   it("adds a clicked result, and a pointer over a result makes it the active one", () => {
-    const onAdd = vi.fn();
-    renderWithProviders(<QuickAdd blocks={CATALOG} onAdd={onAdd} />);
+    const onAdd = renderQuickAdd();
     const nms = screen.getByRole("option", { name: "NMS" });
     fireEvent.pointerMove(nms);
     expect(nms).toHaveAttribute("aria-selected", "true");
     fireEvent.click(nms);
-    expect(onAdd).toHaveBeenCalledWith(CATALOG[1]);
+    expect(onAdd).toHaveBeenCalledWith(CATALOG[1]?.ref);
   });
 
   it("disables a block the workflow holds as many of as it may, says why, and starts on the first one it can take", () => {
-    const onAdd = vi.fn();
-    renderWithProviders(<QuickAdd blocks={CATALOG} onAdd={onAdd} full={new Map([["class_filter@1", 1]])} />);
+    const onAdd = renderQuickAdd({ full: new Map([["class_filter@1", 1]]) });
     const option = screen.getByRole("option", { name: "Class filter" });
     expect(option).toHaveAttribute("aria-disabled", "true");
     expect(option).toHaveAccessibleDescription("Keeps or drops the detections of the classes you choose. A workflow can have only one block of this type.");
@@ -71,11 +80,11 @@ describe("QuickAdd", () => {
     // Enter on the disabled result hands it to the editor, which refuses it and announces why.
     fireEvent.pointerMove(option);
     fireEvent.keyDown(search(), { key: "Enter" });
-    expect(onAdd).toHaveBeenCalledWith(CATALOG.find((entry) => entry.ref === "class_filter@1"));
+    expect(onAdd).toHaveBeenCalledWith("class_filter@1");
   });
 
   it("shows the whole purpose in the result, with no tooltip, and the GPU reason in its description", () => {
-    renderWithProviders(<QuickAdd blocks={[block({ device: "gpu" })]} onAdd={vi.fn()} />);
+    renderQuickAdd({ blocks: [block({ device: "gpu" })] });
     expect(screen.queryByRole("tooltip", { hidden: true })).toBeNull();
     const option = screen.getByRole("option", { name: "NMS" });
     expect(option).toHaveAccessibleDescription(

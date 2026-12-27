@@ -2,7 +2,7 @@ import { useCallback, useState, type KeyboardEvent, type ReactNode } from "react
 import { useTranslation } from "react-i18next";
 import { Dialog } from "../../common/ui/Dialog";
 import { focusWorkArea } from "../EditorDraft";
-import { REGION_ATTRIBUTE, focusBlock } from "../editorKeys";
+import { REGION_ATTRIBUTE, focusBlock } from "../../graph/react/editorKeys";
 import type { GraphEditor } from "../useGraphEditor";
 import type { BlockType, WorkflowVersion } from "../workflowApi";
 import { Inspector, InspectorContent, inspectorLabel } from "./Inspector";

@@ -1,0 +1,1 @@
+The graph canvas, its ports, node shell, zoom controls, quick add, connect list and list view are now shared pieces, so the project canvas can reuse what the workflow editor draws with; the workflow editor looks and works as before.

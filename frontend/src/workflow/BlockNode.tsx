@@ -1,38 +1,16 @@
-import { createElement, type ReactNode } from "react";
+import { useMemo, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { useViewportStore, type Node, type NodeProps, type ViewportStore } from "@xyflow/react";
+import type { TFunction } from "i18next";
 import { Badge } from "../common/ui/Badge";
 import { Tooltip } from "../common/ui/Tooltip";
-import { blockIcon } from "./blockCatalog";
-import type { NodeView } from "./graphModel";
-import { moveInNode } from "./editorKeys";
-import { NodePort } from "./NodePort";
-import { K, joinList, nodeMeta, nodeTitle } from "./nodeText";
+import type { NodePresenter } from "../graph/react/NodeShell";
+import type { GraphNode, GraphPort, PortSide } from "../graph/types";
+import { blockIcon, portFamily } from "./blockCatalog";
+import { NODE_WIDTH, nodeHeight, type GraphView, type NodeView, type PortView } from "./graphModel";
+import { K, blockTypeName, joinList, nodeMeta, portLabel, portTooltip, titlesOf } from "./nodeText";
 
 /** Classes named on a model slot before the rest is counted ("+3"). */
 const SHOWN_CLASSES = 2;
-
-/** Below this zoom a node shows only its title and port glyphs (screen spec §8.4). */
-export const COMPACT_ZOOM = 0.6;
-
-/**
- * Tells whether the canvas is zoomed out far enough for compact nodes.
- * @param state - The viewport state.
- * @returns True below 60 % zoom.
- */
-function isCompact(state: ViewportStore): boolean {
-  return state.transform[2] < COMPACT_ZOOM;
-}
-
-/** Data of a block node on the canvas. */
-export interface BlockNodeData extends Record<string, unknown> {
-  view: NodeView;
-  /** Titles of every node, to name the far end of a connection. */
-  titles: Record<string, string>;
-}
-
-/** A React Flow node that draws a block. */
-export type BlockFlowNode = Node<BlockNodeData, "block">;
 
 /**
  * The classes line of a model slot: the first classes and how many more.
@@ -73,49 +51,112 @@ function VersionBadge({ view }: { view: NodeView }): ReactNode {
 }
 
 /**
- * A block on the canvas (screen spec §5, §8.4): icon, title, version badge, block type and category, the classes of a
- * model slot, and one row per port pair (inputs left, outputs right) with the port names always written. A block
- * that is not installed is drawn with a dashed border and says so. Below 60 % zoom only the title and the port glyphs stay.
- * @param props - React Flow node props with the node view and the titles.
- * @returns The node content.
+ * The body of a block on the canvas (screen spec §5), in the node shell's body slot: block type and category, and the
+ * classes of a model slot. A block that is not installed says so.
+ * @param props - The node view.
+ * @returns The body.
  */
-export function BlockNode({ id, data, selected }: NodeProps<BlockFlowNode>): ReactNode {
+export function BlockNodeBody({ view }: { view: NodeView }): ReactNode {
   const { t } = useTranslation();
-  const { view, titles } = data;
-  const title = nodeTitle(view, t);
-  const rows = Array.from({ length: Math.max(view.inputs.length, view.outputs.length) }, (_, index) => index);
-  const compact = useViewportStore(isCompact);
-  const classes = [
-    "wf-node",
-    view.block === undefined && "wf-node--missing",
-    selected && "wf-node--selected",
-    compact && "wf-node--compact",
-  ];
   return (
-    <div className={classes.filter(Boolean).join(" ")}>
-      <div className="wf-node__head">
-        {createElement(blockIcon(view.block?.icon ?? ""), { "aria-hidden": true, className: "wf-node__icon" })}
-        <Tooltip label={title}>
-          <span className="wf-node__title">{title}</span>
-        </Tooltip>
-        <VersionBadge view={view} />
-      </div>
+    <>
       <p className="wf-node__meta">{nodeMeta(view, t)}</p>
       <ClassesLine classSet={view.classSet} />
-      {/* The ports handle their arrow keys and Esc first, so React Flow does not move or unselect the block meanwhile. */}
-      {/* eslint-disable-next-line jsx-a11y/no-static-element-interactions */}
-      <div className="wf-node__ports" onKeyDown={(event) => moveInNode(event) && event.stopPropagation()}>
-        {rows.map((row) => {
-          const input = view.inputs[row];
-          const output = view.outputs[row];
-          return (
-            <div key={row} className="wf-node__row">
-              {input === undefined ? <span /> : <NodePort nodeId={id} port={input} side="input" titles={titles} />}
-              {output === undefined ? <span /> : <NodePort nodeId={id} port={output} side="output" titles={titles} />}
-            </div>
-          );
-        })}
-      </div>
-    </div>
+    </>
   );
+}
+
+/**
+ * Shows a parameter value as text.
+ * @param value - The saved value.
+ * @returns The text: strings as they are, anything else as JSON.
+ */
+export function paramText(value: unknown): string {
+  return typeof value === "string" ? value : JSON.stringify(value);
+}
+
+/**
+ * The parameters of a block in the list view (screen spec §8.3), behind a disclosure.
+ * @param props - The node view.
+ * @returns The disclosure.
+ */
+export function BlockListBody({ view }: { view: NodeView }): ReactNode {
+  const { t } = useTranslation();
+  const params = Object.entries(view.params);
+  return (
+    <details className="wf-list__params">
+      <summary>{t(`${K}.list.params`)}</summary>
+      {params.length === 0 ? (
+        <p className="wf-list__muted">{t(`${K}.list.defaults`)}</p>
+      ) : (
+        <dl>
+          {params.map(([name, value]) => (
+            <div key={name} className="wf-list__param">
+              <dt>{name}</dt>
+              <dd>{paramText(value)}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
+    </details>
+  );
+}
+
+/**
+ * Finds the drawn port of a graph port.
+ * @param view - The node view.
+ * @param port - The graph port.
+ * @param side - Its side.
+ * @returns The port view with its links, or a free port of an unknown kind when the view has none.
+ */
+function portView(view: NodeView | undefined, port: GraphPort, side: PortSide): PortView {
+  const ports = side === "input" ? view?.inputs : view?.outputs;
+  return ports?.find((entry) => entry.name === port.name) ?? { name: port.name, kind: port.kind, required: null, links: [] };
+}
+
+/**
+ * Makes the node presenter of a workflow graph: titles and types from the catalogue, the block icon and version
+ * badge, a dashed `missing` node for a block that is not installed, and the port texts with their connections.
+ * @param graph - The workflow graph the shared graph model was built from.
+ * @param t - The translation function.
+ * @param language - The interface language.
+ * @returns The presenter.
+ */
+export function workflowPresenter(graph: GraphView, t: TFunction, language: string): NodePresenter {
+  const views = new Map(graph.nodes.map((view) => [view.id, view] as const));
+  const titles = titlesOf(graph.nodes, t);
+  const view = (node: GraphNode): NodeView | undefined => views.get(node.id);
+  return {
+    title: (node) => titles[node.id] ?? node.id,
+    typeName: (node) => {
+      const found = view(node);
+      return found === undefined ? node.type : blockTypeName(found, t);
+    },
+    icon: (node) => blockIcon(view(node)?.block?.icon ?? ""),
+    badge: (node) => {
+      const found = view(node);
+      return found === undefined ? null : <VersionBadge view={found} />;
+    },
+    modifier: (node) => (view(node)?.block === undefined ? "missing" : undefined),
+    box: (node) => {
+      const found = view(node);
+      return { width: NODE_WIDTH, height: found === undefined ? 0 : nodeHeight(found) };
+    },
+    port: {
+      family: (port) => portFamily(port.kind),
+      optional: (node, port) => portView(view(node), port, "input").required === false,
+      label: (node, port, side) => portLabel(portView(view(node), port, side), side, titles, t, language),
+      tooltip: (node, port, side) => portTooltip(portView(view(node), port, side), side, t),
+    },
+  };
+}
+
+/**
+ * The node presenter of a workflow graph for the current language, kept while the graph and language stay.
+ * @param graph - The workflow graph.
+ * @returns The presenter.
+ */
+export function useWorkflowPresenter(graph: GraphView): NodePresenter {
+  const { t, i18n } = useTranslation();
+  return useMemo(() => workflowPresenter(graph, t, i18n.language), [graph, t, i18n.language]);
 }

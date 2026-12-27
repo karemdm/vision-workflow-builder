@@ -268,7 +268,7 @@
 @media (pointer: coarse) {
   .wf-port__handle.react-flow__handle::after {
     position: absolute;
-    inset: calc((var(--touch) - 12px) / -2);
+    inset: calc((var(--touch) - var(--port-size)) / -2);
     content: "";
   }
 }

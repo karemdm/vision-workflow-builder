@@ -6,7 +6,8 @@ import { Dialog } from "../common/ui/Dialog";
 import { IconButton } from "../common/ui/IconButton";
 import { pageHref } from "../navigation/pages";
 import { BlockPalette, type BlockPaletteProps } from "./BlockPalette";
-import { QuickAdd } from "./QuickAdd";
+import { QuickAdd } from "../graph/react/QuickAdd";
+import { quickAddGroups } from "./blockCatalog";
 import { K } from "./nodeText";
 import { PARAMS, withoutView } from "../graph/viewport";
 
@@ -114,7 +115,7 @@ export function PalettePanel({ palette }: { palette: ReactNode }): ReactNode {
       <div className="wf-side__panel">
         <div className="wf-side__head">
           <span className="wf-side__title" aria-hidden="true">
-            {t(`${K}.regions.palette`)}
+            {t("graph.palette.title")}
           </span>
           {toggle}
         </div>
@@ -152,11 +153,23 @@ export function PaletteDialogs(props: PaletteDialogsProps): ReactNode {
   const { onAdd } = paletteProps;
   return (
     <>
-      <Dialog open={drawer} onClose={onClose} title={t(`${K}.regions.palette`)} variant="drawer-start" initialFocusRef={search}>
+      <Dialog open={drawer} onClose={onClose} title={t("graph.palette.title")} variant="drawer-start" initialFocusRef={search}>
         <BlockPalette {...paletteProps} searchRef={search} />
       </Dialog>
       <Dialog open={quickAdd && onAdd !== undefined} onClose={onClose} title={t(`${K}.quickAdd.title`)} initialFocusRef={search} className="wf-quick-dialog">
-        {onAdd !== undefined && <QuickAdd blocks={paletteProps.blocks} onAdd={onAdd} after={paletteProps.after} full={paletteProps.full} searchRef={search} />}
+        {onAdd !== undefined && (
+          <QuickAdd
+            search={(query) => quickAddGroups(paletteProps.blocks, query, t, paletteProps.full)}
+            onAdd={(ref) => {
+              const block = paletteProps.blocks.find((entry) => entry.ref === ref);
+              if (block !== undefined) {
+                onAdd(block);
+              }
+            }}
+            after={paletteProps.after}
+            searchRef={search}
+          />
+        )}
       </Dialog>
     </>
   );

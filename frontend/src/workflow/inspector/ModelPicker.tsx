@@ -6,7 +6,7 @@ import { formatBytes } from "../../common/format/formatters";
 import { pageHref } from "../../navigation/pages";
 import { useProjectId } from "../../navigation/useProjectId";
 import { K } from "../nodeText";
-import { keepInList } from "../QuickAdd";
+import { keepInList } from "../../graph/react/QuickAdd";
 import { useDebounced } from "../useDebounced";
 import { useFieldControls } from "./fieldContext";
 import type { ModelSummary } from "./inspectorApi";

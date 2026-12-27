@@ -58,6 +58,11 @@
   stroke: var(--accent);
 }
 
+/* A model link bound to the current version of a block (project canvas). */
+.wf-edge--dashed .react-flow__edge-path {
+  stroke-dasharray: 6 4;
+}
+
 /* ---------- nodes ---------- */
 .wf-canvas .react-flow__node {
   border-radius: var(--radius-md);
@@ -125,9 +130,8 @@
   text-overflow: ellipsis;
 }
 
-/* Below 60 % zoom the node keeps the title and the port glyphs (screen spec §8.4). */
-.wf-node--compact .wf-node__meta,
-.wf-node--compact .wf-node__classes,
+/* Below 60 % zoom the node keeps the title and the port glyphs (screen spec §8.4): the body slot is hidden. */
+.wf-node--compact .wf-node__body,
 .wf-node--compact .wf-port__name {
   display: none;
 }
@@ -170,8 +174,8 @@
 
 .wf-port__handle.react-flow__handle {
   display: flex;
-  width: 12px;
-  height: 12px;
+  width: var(--port-size);
+  height: var(--port-size);
   min-width: 0;
   min-height: 0;
   background: transparent;
@@ -203,8 +207,8 @@
 }
 
 .wf-glyph {
-  width: 12px;
-  height: 12px;
+  width: var(--port-size);
+  height: var(--port-size);
   overflow: visible;
   fill: var(--bg-surface);
   stroke: currentColor;
