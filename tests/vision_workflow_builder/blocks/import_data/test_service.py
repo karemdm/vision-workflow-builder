@@ -8,23 +8,43 @@ import pytest
 from tests.vision_workflow_builder.media.conftest import write_image
 
 from vision_workflow_builder.activities.kinds import DATA_IMPORT_KIND
+from vision_workflow_builder.activities.models import ActivityStatus
 from vision_workflow_builder.activities.runner import ActivityRunner
 from vision_workflow_builder.blocks.import_data.service import (
     IMPORT_NO_SOURCE,
     IMPORT_RESULT_MISSING,
-    IMPORT_TARGET_UNSUPPORTED,
+    IMPORT_TASK_BUSY,
     ImportBlockService,
 )
 from vision_workflow_builder.core.errors import AppError
 from vision_workflow_builder.pipeline.launch import BLOCK_RUN_PARAM, BlockOutcome, LaunchRequest
+from vision_workflow_builder.tasks.import_apply import TARGET_TASK_PARAM
 
 
 class FakeRunner:
     """Records submissions and answers with an activity named ``a1``."""
 
-    def __init__(self) -> None:
-        """Start with no submissions."""
+    def __init__(self, unfinished: list[SimpleNamespace] | None = None) -> None:
+        """Start with no submissions.
+
+        Args:
+            unfinished: The activities that have not finished (what the scheduler lists).
+        """
         self.calls: list[tuple[str, dict[str, Any], str | None]] = []
+        self.unfinished = unfinished or []
+        self.scheduler = SimpleNamespace(list_activities=self.list_activities)
+
+    def list_activities(self, *, statuses: Any) -> list[SimpleNamespace]:
+        """Answer the unfinished activities, after checking only unfinished states were asked for.
+
+        Args:
+            statuses: The states asked for.
+
+        Returns:
+            The unfinished activities.
+        """
+        assert ActivityStatus.DONE not in statuses and ActivityStatus.WAITING in statuses
+        return self.unfinished
 
     def submit(
         self, kind: str, params: dict[str, Any], *, project_id: str, priority: object
@@ -97,6 +117,7 @@ def test_launch_imports_a_folder_into_a_task_named_after_it(folder: Path) -> Non
         50,
     )
     assert (params["target_fps"], params["every_nth"], params["frame_format"]) == (1.0, None, "jpg")
+    assert TARGET_TASK_PARAM not in params  # a new task names no target
 
 
 @pytest.mark.parametrize(
@@ -136,7 +157,7 @@ def test_launch_maps_the_params_of_a_video(
         ),
         (
             {"params": {"source_path": "{folder}", "target": {"mode": "existing", "task_id": "t1"}}},
-            IMPORT_TARGET_UNSUPPORTED,
+            IMPORT_TASK_BUSY,
             "target",
         ),
         ({"params": {"source_path": "{folder}/missing"}}, "validation_error", "path"),
@@ -146,7 +167,7 @@ def test_launch_maps_the_params_of_a_video(
 def test_launch_refusals_submit_nothing(
     folder: Path, run_input: dict[str, Any], code: str, field: str
 ) -> None:
-    """Bad params, a missing source, an existing task and refused paths end the run with their code."""
+    """Bad params, a missing source and refused paths end the run with their code."""
     params = dict(run_input.get("params", {}))
     if "source_path" in params:
         params["source_path"] = params["source_path"].replace("{folder}", str(folder))
@@ -154,6 +175,41 @@ def test_launch_refusals_submit_nothing(
     with pytest.raises(AppError) as raised:
         service(runner).launch(request({**run_input, "params": params} if run_input else {}))
     assert (raised.value.code, raised.value.params["field"]) == (code, field)
+    assert runner.calls == []
+
+
+def test_launch_into_an_existing_task_names_it_in_the_activity(folder: Path) -> None:
+    """The target reaches the activity params; an import into another task does not block."""
+    other = SimpleNamespace(kind=DATA_IMPORT_KIND, params={TARGET_TASK_PARAM: "t2", BLOCK_RUN_PARAM: "b9"})
+    runner = FakeRunner([other])
+    params = {"source_path": str(folder), "target": {"mode": "existing", "task_id": "t1"}}
+    service(runner).launch(request({"params": params}))
+    sent = runner.calls[0][1]
+    assert (sent[TARGET_TASK_PARAM], sent["name"]) == ("t1", "Holiday Photos")
+
+
+@pytest.mark.parametrize(
+    ("busy", "refused"),
+    [
+        ({"kind": DATA_IMPORT_KIND, "params": {TARGET_TASK_PARAM: "t1", BLOCK_RUN_PARAM: "b9"}}, True),
+        ({"kind": DATA_IMPORT_KIND, "params": {TARGET_TASK_PARAM: "t1", BLOCK_RUN_PARAM: "b1"}}, False),
+        ({"kind": DATA_IMPORT_KIND, "params": {BLOCK_RUN_PARAM: "b9"}}, False),
+        ({"kind": "workflow.run", "params": {TARGET_TASK_PARAM: "t1"}}, False),
+    ],
+)
+def test_launch_into_a_task_is_refused_while_another_import_writes_it(
+    folder: Path, busy: dict[str, Any], refused: bool
+) -> None:
+    """Another unfinished import into the same task refuses the run; own activity and other kinds do not."""
+    runner = FakeRunner([SimpleNamespace(**busy)])
+    params = {"source_path": str(folder), "target": {"mode": "existing", "task_id": "t1"}}
+    if not refused:
+        service(runner).launch(request({"params": params}))
+        assert len(runner.calls) == 1
+        return
+    with pytest.raises(AppError) as raised:
+        service(runner).launch(request({"params": params}))
+    assert (raised.value.code, raised.value.params) == (IMPORT_TASK_BUSY, {"task_id": "t1"})
     assert runner.calls == []
 
 

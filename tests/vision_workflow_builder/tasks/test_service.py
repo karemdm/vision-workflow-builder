@@ -7,8 +7,8 @@ from tests.vision_workflow_builder.conftest import FakeClock
 
 from vision_workflow_builder.projects.errors import ProjectError
 from vision_workflow_builder.projects.service import ProjectService
-from vision_workflow_builder.storage.project_tables import Video
-from vision_workflow_builder.tasks.errors import TaskError
+from vision_workflow_builder.storage.project_tables import Item, Job, Video
+from vision_workflow_builder.tasks.errors import TaskError, TaskErrorCode
 from vision_workflow_builder.tasks.jobs import JobService
 from vision_workflow_builder.tasks.models import (
     ItemKind,
@@ -165,3 +165,48 @@ def test_job_service_is_independent_of_task_creation(session: Session, clock: Fa
     service, project = setup(session, clock)
     created = service.create_task(session, project, "T", SourceKind.FOLDER, images(60))
     assert JobService(clock).get_job(session, created.jobs[1].id) == created.jobs[1]
+
+
+def test_append_items_continues_positions_and_jobs_and_keeps_job_lengths(
+    session: Session, clock: FakeClock
+) -> None:
+    """New items follow the last position, new jobs follow the last job; the old jobs do not change."""
+    service, project = setup(session, clock)
+    created = service.create_task(session, project, "Batch", SourceKind.FOLDER, images(120), job_size=40)
+    before = [(job.id, job.sequence, job.start_position, job.item_count) for job in created.jobs]
+    added = service.append_items(session, created.task.id, images(70))
+    assert [job.item_count for job in added.jobs] == [40, 30]  # the task's own job size
+    assert [job.sequence for job in added.jobs] == [3, 4]
+    assert [job.start_position for job in added.jobs] == [120, 160]
+    assert added.task.item_count == 190 and added.task.id == created.task.id
+    rows = session.scalars(select(Job).where(Job.task_id == created.task.id).order_by(Job.sequence)).all()
+    assert [(job.id, job.sequence, job.start_position, job.item_count) for job in rows[:3]] == before
+    positions = session.scalars(select(Item.position).where(Item.task_id == created.task.id)).all()
+    assert sorted(positions) == list(range(190))
+
+
+def test_append_frames_after_images_in_jobs_of_their_own(session: Session, clock: FakeClock) -> None:
+    """Frames added to a task of images get their video and ordered frames; no job mixes them with images."""
+    service, project = setup(session, clock)
+    created = service.create_task(session, project, "Batch", SourceKind.FOLDER, images(10))
+    added = service.append_items(
+        session, created.task.id, frames("a", 60), [VideoSpec("a", HASH, 5, "a.mp4", 60.0)]
+    )
+    assert [(job.start_position, job.item_count) for job in added.jobs] == [(10, 50), (60, 10)]
+    listed = service.list_items(session, created.task.id, job_id=added.jobs[0].id)
+    assert [item.frame_index for item in listed.items[:3]] == [0, 1, 2]
+    assert len({item.video_id for item in listed.items}) == 1 and None not in {
+        item.video_id for item in listed.items
+    }
+
+
+def test_append_to_a_missing_task_or_with_no_items_is_refused(session: Session, clock: FakeClock) -> None:
+    """The task must exist and the items must be valid."""
+    service, project = setup(session, clock)
+    with pytest.raises(TaskError) as missing:
+        service.append_items(session, "nope", images(1))
+    assert missing.value.code == TaskErrorCode.TASK_NOT_FOUND
+    created = service.create_task(session, project, "Batch", SourceKind.FOLDER, images(1))
+    with pytest.raises(TaskError) as empty:
+        service.append_items(session, created.task.id, [])
+    assert empty.value.code == TaskErrorCode.VALIDATION

@@ -1728,7 +1728,7 @@
       "block_not_runnable": "Este bloco não pode rodar nesta versão do aplicativo. Atualize o aplicativo para rodá-lo.",
       "import_no_source": "Escolha uma pasta de origem na aba Importar e rode o bloco de novo.",
       "import_result_missing": "A importação terminou sem tarefa. Rode o bloco de novo.",
-      "import_target_unsupported": "Adicionar a uma tarefa existente ainda não está disponível. Escolha uma tarefa nova e rode o bloco de novo.",
+      "import_task_busy": "Outra importação está adicionando itens a esta tarefa. Espere ela terminar e rode o bloco de novo.",
       "input_not_ready": "Não rodou: o bloco {block} antes dele não tem resultado. Rode esse bloco primeiro.",
       "interrupted": "O servidor parou enquanto este bloco rodava. Rode o bloco de novo.",
       "orphaned": "Esta execução perdeu sua atividade quando o servidor parou e não pôde começar de novo. Rode o bloco de novo.",
@@ -1738,6 +1738,7 @@
       "predict_no_model": "Escolha um modelo primeiro.",
       "predict_too_many_items": "{count, number} itens chegam a este bloco; uma execução aceita no máximo {limit, number}.",
       "prediction_no_output": "Os passos da predição não têm um passo de saída.",
+      "task_not_found": "A tarefa escolhida na aba Importar não existe mais. Escolha outra tarefa ou uma nova e rode o bloco de novo.",
       "upstream_cancelled": "Não rodou: o bloco {block} antes dele foi parado.",
       "upstream_failed": "Não rodou: o bloco {block} antes dele falhou. Corrija esse bloco e rode de novo.",
       "validation_error": "Alguns parâmetros deste bloco não são válidos. Confira e rode o bloco de novo."

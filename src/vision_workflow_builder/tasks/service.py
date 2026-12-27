@@ -3,7 +3,7 @@
 from collections.abc import Sequence
 from datetime import datetime
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from vision_workflow_builder.projects.models import Clock
@@ -48,6 +48,24 @@ def load_task(session: Session, task_id: str) -> Task:
     if task is None:
         raise TaskError(TaskErrorCode.TASK_NOT_FOUND, f"task {task_id} does not exist", {"task_id": task_id})
     return task
+
+
+def end_of_task(session: Session, task_id: str) -> tuple[int, int]:
+    """Find where new items and jobs go at the end of a task.
+
+    Args:
+        session: Database session.
+        task_id: Task identifier.
+
+    Returns:
+        The position after the last item and the sequence after the last job (0 and 0 for an empty task).
+    """
+    last_position = session.scalar(select(func.max(Item.position)).where(Item.task_id == task_id))
+    last_sequence = session.scalar(select(func.max(Job.sequence)).where(Job.task_id == task_id))
+    return (
+        0 if last_position is None else last_position + 1,
+        0 if last_sequence is None else last_sequence + 1,
+    )
 
 
 class TaskService:
@@ -112,13 +130,80 @@ class TaskService:
         session.flush()
         video_ids = self._add_videos(session, task.id, videos, now)
         session.flush()
+        jobs = self._add_items_and_jobs(session, task, items, video_ids, now)
+        return NewTask(task_view(task), tuple(job_view(job) for job in jobs))
+
+    def append_items(
+        self,
+        session: Session,
+        task_id: str,
+        items: Sequence[ItemSpec],
+        videos: Sequence[VideoSpec] = (),
+    ) -> NewTask:
+        """Add items at the end of an existing task, in new jobs after its last one.
+
+        The items already there keep their positions, and so do the jobs: new positions continue after the
+        last one, new jobs continue the sequence and have at most the task's ``job_size`` items (a job
+        never mixes images with frames or frames of two videos, as in ``create_task``).
+
+        Args:
+            session: Write session.
+            task_id: Task to add to; its project must be active.
+            items: Images and frames to add.
+            videos: Source videos referenced by the frames.
+
+        Returns:
+            The task, as updated, and only the jobs created now.
+
+        Raises:
+            ProjectError: If the project is missing or archived.
+            TaskError: With ``TASK_NOT_FOUND`` when the task does not exist, ``VALIDATION`` when the items
+                are not valid.
+        """
+        task = load_task(session, task_id)
+        load_active_project(session, task.project_id)
+        check_new_task(items, videos, task.job_size)
+        now = self._clock()
+        video_ids = self._add_videos(session, task.id, videos, now)
+        session.flush()
+        first_position, first_sequence = end_of_task(session, task.id)
+        jobs = self._add_items_and_jobs(session, task, items, video_ids, now, first_position, first_sequence)
+        task.item_count += len(items)
+        task.updated_at = now
+        session.flush()
+        return NewTask(task_view(task), tuple(job_view(job) for job in jobs))
+
+    @staticmethod
+    def _add_items_and_jobs(
+        session: Session,
+        task: Task,
+        items: Sequence[ItemSpec],
+        video_ids: dict[str, str],
+        now: datetime,
+        first_position: int = 0,
+        first_sequence: int = 0,
+    ) -> list[Job]:
+        """Insert items from ``first_position`` and the jobs that cover them from ``first_sequence``.
+
+        Args:
+            session: Write session.
+            task: The task row.
+            items: Items to add, in input order (frames are ordered by frame index).
+            video_ids: The identifier of each video by its request key.
+            now: Creation time.
+            first_position: Position of the first new item.
+            first_sequence: Sequence of the first new job.
+
+        Returns:
+            The new job rows, in order.
+        """
         ordered = order_items(items)
         session.add_all(
             Item(
                 id=new_id(),
                 task_id=task.id,
                 kind=spec.kind.value,
-                position=position,
+                position=first_position + offset,
                 blob_hash=spec.blob_hash,
                 size_bytes=spec.size_bytes,
                 source_path=spec.source_path,
@@ -129,16 +214,16 @@ class TaskService:
                 created_at=now,
                 updated_at=now,
             )
-            for position, spec in enumerate(ordered)
+            for offset, spec in enumerate(ordered)
         )
-        ranges = split_into_jobs([segment_key(spec) for spec in ordered], job_size)
+        ranges = split_into_jobs([segment_key(spec) for spec in ordered], task.job_size)
         stage, state = INITIAL_STATUS
         jobs = [
             Job(
                 id=new_id(),
                 task_id=task.id,
-                sequence=sequence,
-                start_position=job_range.start,
+                sequence=first_sequence + offset,
+                start_position=first_position + job_range.start,
                 item_count=job_range.count,
                 stage=stage.value,
                 state=state.value,
@@ -147,11 +232,11 @@ class TaskService:
                 created_at=now,
                 updated_at=now,
             )
-            for sequence, job_range in enumerate(ranges)
+            for offset, job_range in enumerate(ranges)
         ]
         session.add_all(jobs)
         session.flush()
-        return NewTask(task_view(task), tuple(job_view(job) for job in jobs))
+        return jobs
 
     def get_task(self, session: Session, task_id: str) -> TaskView:
         """Read a task.
