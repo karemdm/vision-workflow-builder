@@ -44,6 +44,18 @@ export interface PipelineAnswers {
   list?: Paged<PipelineVersionSummary> | Response;
   /** The answer of `POST …/pipeline/validate` (no issues by default). */
   check?: PipelineCheck | Response;
+  /** The answer of `POST …/pipeline/versions`; by default the sent document is saved (201) after its base. */
+  save?: (request: FakeRequest) => Response;
+}
+
+/**
+ * Saves the sent canvas as the version after its base, as the server does when the base is the latest.
+ * @param request - The save request.
+ * @returns A 201 answer with the new version.
+ */
+export function savedAfterBase(request: FakeRequest): Response {
+  const body = request.body as { document: PipelineDocument; base_number: number | null };
+  return Response.json(pipelineVersion((body.base_number ?? 0) + 1, body.document), { status: 201 });
 }
 
 /** Installs a fake API that answers the pipeline routes: catalogue, version list, versions, state and validate. */
@@ -58,6 +70,9 @@ export function installPipelineApi(answers: PipelineAnswers = {}): void {
     }
     if (path.endsWith("/state")) {
       return PIPELINE_STATE;
+    }
+    if (path.endsWith("/versions") && request.method === "POST") {
+      return (answers.save ?? savedAfterBase)(request);
     }
     if (path.endsWith("/versions")) {
       return answers.list ?? pipelineVersionPage(1);

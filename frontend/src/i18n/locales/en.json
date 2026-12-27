@@ -1963,6 +1963,42 @@
       "inputUnlinked": "{block}: “{port}” is not linked. Link it before running this block.",
       "paramMissing": "{block}: “{param}” is empty. Fill it in before running this block.",
       "nodeBadge": "{count, plural, one {# issue} other {# issues}}"
+    },
+    "save": {
+      "button": "Save",
+      "keys": "Save the canvas (Ctrl/⌘+S)",
+      "noChanges": "No changes to save",
+      "title": "Save canvas v{number}",
+      "body": "A saved canvas never changes. Every run points to the canvas it ran on.",
+      "note": "Note (optional)",
+      "noteCount": "{count}/{max}",
+      "saving": "Saving…",
+      "done": "Saved as canvas v{number}.",
+      "unchanged": "No changes since canvas v{number}. Nothing was saved.",
+      "fixFirst": "{count, plural, one {Fix # issue before saving.} other {Fix # issues before saving.}}",
+      "failed": "The canvas could not be saved. Your changes are still here.",
+      "archived": "This project is archived. Unarchive it to edit the canvas.",
+      "network": "The server could not be reached."
+    },
+    "conflict": {
+      "title": "A newer canvas v{latest} was saved while you were editing",
+      "body": "Your changes are still here. Saving now makes canvas v{next} from your draft, and canvas v{latest} stays in the history.",
+      "openLatest": "Open canvas v{latest} in a new tab",
+      "saveAnyway": "Save as canvas v{next}"
+    },
+    "history": {
+      "label": "Canvas history",
+      "version": "canvas v{number}",
+      "latest": "canvas v{number} (latest)",
+      "older": "You are looking at canvas v{number}, which is read-only. The latest is canvas v{latest}.",
+      "openLatest": "Open the latest",
+      "openSettings": "Open project settings",
+      "missing": "This project has no canvas v{number}."
+    },
+    "leave": {
+      "title": "Leave the canvas?",
+      "body": "Your changes are kept on this device and you can restore them later.",
+      "confirm": "Leave"
     }
   },
   "blocks": {

@@ -5,10 +5,10 @@ import { CircleAlert } from "lucide-react";
 import { ApiError } from "../api/client";
 import { Button } from "../common/ui/Button";
 import { EmptyState } from "../common/ui/EmptyState";
-import { PARAMS } from "../graph/viewport";
+import { PARAMS, parseVersion } from "../graph/viewport";
 import { useProjectId } from "../navigation/useProjectId";
 import { PageHeader } from "../pages/PageHeader";
-import { usePipelineBlocks, usePipelineVersion } from "../pipeline/usePipeline";
+import { usePipelineBlocks, usePipelineVersion, usePipelineVersions } from "../pipeline/usePipeline";
 import { usePipelineEvents } from "../pipeline/usePipelineEvents";
 import { EMPTY_DOCUMENT } from "./canvasEdit";
 import { CanvasShell } from "./CanvasShell";
@@ -63,30 +63,49 @@ function Loading(): ReactNode {
 }
 
 /**
- * The state of the canvas region: loading, failed, or the shell with the saved canvas (or an empty one).
- * @param props - The project and the view switch.
+ * The state of the canvas region: loading, failed, or the shell with the saved canvas asked for (`v=<n>`, read-only
+ * when older), the latest one, or an empty one for a project without a saved canvas.
+ * @param props - The project.
  * @returns The region content.
  */
 function CanvasRegion({ projectId }: { projectId: string }): ReactNode {
   const { t } = useTranslation();
+  const [params] = useSearchParams();
   const [listRequested, onToggleList] = useListParam();
-  const version = usePipelineVersion(projectId, null);
+  const requested = parseVersion(params.get(PARAMS.version));
+  const version = usePipelineVersion(projectId, requested);
+  const versions = usePipelineVersions(projectId);
   const catalogue = usePipelineBlocks();
-  const noCanvas = version.error instanceof ApiError && version.error.code === NO_CANVAS;
+  const missing = version.error instanceof ApiError && version.error.code === NO_CANVAS;
+  const noCanvas = missing && requested === null;
   if (catalogue.isPending || (version.isPending && !noCanvas)) {
     return <Loading />;
   }
   if (catalogue.isError || (version.isError && !noCanvas)) {
     const retry = (): void => void (catalogue.isError ? catalogue.refetch() : version.refetch());
-    return <EmptyState icon={CircleAlert} message={t("canvas.loadError")} action={<Button onClick={retry}>{t("canvas.retry")}</Button>} />;
+    const message = missing && !catalogue.isError ? t("canvas.history.missing", { number: requested }) : t("canvas.loadError");
+    const latest = requested === null ? undefined : { label: t("canvas.history.openLatest"), to: "?" };
+    return <EmptyState icon={CircleAlert} message={message} action={<Button onClick={retry}>{t("canvas.retry")}</Button>} link={latest} />;
   }
   const opened = noCanvas || version.data === undefined ? { document: EMPTY_DOCUMENT, base: null } : { document: version.data.document, base: version.data.number };
-  return <CanvasShell key={opened.base ?? "new"} projectId={projectId} document={opened.document} base={opened.base} blocks={catalogue.data} listRequested={listRequested} onToggleList={onToggleList} />;
+  // Keyed by version: another canvas starts with its own view, history, selection and local draft.
+  return (
+    <CanvasShell
+      key={opened.base ?? "new"}
+      {...{ projectId, listRequested, onToggleList }}
+      document={opened.document}
+      base={opened.base}
+      blocks={catalogue.data}
+      versions={versions.data?.items ?? []}
+      versionsReady={!versions.isPending}
+    />
+  );
 }
 
 /**
  * The project canvas page (route `/p/:pid/canvas`, screen spec docs/design/screens/project-canvas.md): the latest
- * saved canvas to edit, with the registered blocks beside it and the state of every block, or the empty guidance.
+ * saved canvas to edit and save, or an older one to read (`v=<n>`), with the registered blocks beside it and the
+ * state of every block, or the empty guidance.
  * @returns The screen.
  */
 export function CanvasPage(): ReactNode {

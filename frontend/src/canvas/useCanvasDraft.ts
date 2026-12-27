@@ -1,7 +1,7 @@
 /**
  * The canvas editor with its local draft (screen spec §7.1): unsaved edits are kept in the browser under
  * `vwb.pipelineDraft.<pid>` by the shared draft hooks of `graph/state` and the canvas versions adapter, and a draft
- * of an earlier visit is offered back. Saving a version is F8c. Adapted from `workflow/EditorDraft.tsx`
+ * of an earlier visit is offered back; a save clears it (`canvas/save/useCanvasSave.ts`). Adapted from `workflow/EditorDraft.tsx`
  * (`useDraftedEditor`).
  */
 import { useTranslation } from "react-i18next";
@@ -17,8 +17,14 @@ export interface CanvasDraft {
   offer: VersionedDraft<PipelineDocument> | null;
   restore: () => void;
   discard: () => void;
+  /** Removes the draft after a successful save. */
+  clear: () => void;
+  /** The version the edits started from: the open version, or the base of a restored draft. */
+  startedFrom: () => number | null;
   /** Whether the canvas has edits that no saved version holds. */
   dirty: boolean;
+  /** Whether those edits could be lost: the last write of the draft failed. */
+  atRisk: boolean;
 }
 
 /** What {@link useCanvasDraft} needs. */
@@ -45,5 +51,6 @@ export function useCanvasDraft({ projectId, base, opened, catalogue, readOnly, o
   const offer = useDraftOffer({ adapter: pipelineVersions, projectId, base, opened, editable: !readOnly });
   const editing = useCanvasEditor({ opened, catalogue, readOnly, lock: offer.draft === null ? undefined : t("canvas.draft.locked"), onRemoved });
   const local = useVersionedDraft({ adapter: pipelineVersions, projectId, base, opened, document: editing.document, editable: !readOnly, offer, onRestore: editing.restore });
-  return { editing, draft: { offer: offer.draft, restore: local.restore, discard: local.discard, dirty: local.dirty } };
+  const { restore, discard, clear, startedFrom, dirty, atRisk } = local;
+  return { editing, draft: { offer: offer.draft, restore, discard, clear, startedFrom, dirty, atRisk } };
 }

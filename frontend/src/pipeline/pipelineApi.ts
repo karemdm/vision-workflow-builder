@@ -2,7 +2,7 @@
  * Calls of the project pipeline (canvas) of docs/design/13-slice1-contracts.md §7.1: the block catalogue, the saved
  * canvas versions and the validation of a draft. Version calls follow the shape of `workflow/workflowApi.ts`.
  */
-import { ApiError, apiAnswer, apiRequest } from "../api/client";
+import { apiAnswer, apiRequest } from "../api/client";
 import type { Paged } from "../common/query/paging";
 
 /** Most canvas versions the version menu lists (the server pages by 500 at most). */
@@ -178,22 +178,4 @@ export async function savePipelineVersion(projectId: string, body: SavePipelineB
  */
 export function validatePipeline(projectId: string, document: PipelineDocument): Promise<PipelineCheck> {
   return apiRequest<PipelineCheck>(`${pipelinePath(projectId)}/validate`, { method: "POST" }, { document });
-}
-
-/** A save refused because another save came first: the number now latest (null when no version is left). */
-export interface PipelineConflict {
-  latestNumber: number | null;
-}
-
-/**
- * Tells whether a save was refused with 409 `pipeline_version_conflict`, and which number is now the latest.
- * @param error - The error of the save.
- * @returns The conflict, or null for any other error.
- */
-export function pipelineConflict(error: unknown): PipelineConflict | null {
-  if (!(error instanceof ApiError) || error.code !== PIPELINE_VERSION_CONFLICT) {
-    return null;
-  }
-  const latest = error.params.latest_number;
-  return { latestNumber: typeof latest === "number" ? latest : null };
 }

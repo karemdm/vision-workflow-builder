@@ -574,18 +574,28 @@ export interface GraphAdapter<TDoc> {
 }
 // graph/react: <GraphCanvas adapter=… renderNodeBody={(node) => ReactNode} />  (body slot stays in React)
 
+// graph/state/versions.ts — pure, no React
+export interface SavedVersion<TDoc> { version: Version<TDoc>; created: boolean }  // 201 → true, 200 (same hash) → false
+
 export interface VersionsAdapter<TDoc> {
   draftKey(projectId: string): string;                     // "vwb.pipelineDraft.<pid>", "vwb.workflowDraft.<pid>"
   latest(projectId: string): Promise<Version<TDoc> | null>;
   get(projectId: string, number: number): Promise<Version<TDoc>>;
-  save(projectId: string, body: { document: TDoc; baseNumber: number | null; note?: string }): Promise<Version<TDoc>>;
+  save(projectId: string, body: { document: TDoc; baseNumber: number | null; note?: string | null }): Promise<SavedVersion<TDoc>>;
   validate(projectId: string, document: TDoc): Promise<ValidationResult>;
   conflictCode: "workflow_version_conflict" | "pipeline_version_conflict";
+  invalidCode: "workflow_invalid" | "pipeline_invalid";      // save refused because the graph has issues
+  isDocument(value: unknown): value is TDoc;               // shape check of a stored draft (untrusted)
+  saveKey(projectId: string): readonly unknown[];          // mutation key, so a screen can tell a save is in flight
+  cacheSaved(client: QueryClient, projectId: string, version: Version<TDoc>): void;  // caches it as the latest
 }
 ```
 
-The workflow editor gets a `workflowAdapter` and the canvas a `pipelineAdapter`; `useVersionedDraft` and
-`useSaveVersion` take a `VersionsAdapter`, so both editors share one tested implementation.
+The workflow editor gets `workflowVersions` and the canvas `pipelineVersions` (both built with `versionsAdapter`
+from their version calls); `useVersionedDraft`, `useEditorLeaveGuard` and `useSaveVersion` of `graph/state` take a
+`VersionsAdapter`, so both editors share one tested implementation. `save` returns whether a version was created,
+so the save says "No changes since canvas v3." for a 200 and keeps the number. The canvas saves only through this
+path (F8c removed the older `useSavePipeline` hook); saving checks the graph only, and run warnings never stop it.
 
 ## 9. Shared code and rule tests
 

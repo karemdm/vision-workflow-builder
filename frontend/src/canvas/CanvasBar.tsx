@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { LayoutGrid, List, PanelLeftClose, PanelLeftOpen, Redo2, Trash2, Undo2, Workflow } from "lucide-react";
 import { Button } from "../common/ui/Button";
 import { IconButton } from "../common/ui/IconButton";
+import { CanvasHistory, CanvasSaveButton, type CanvasHistoryProps, type CanvasSaveButtonProps } from "./save/CanvasHistory";
 import { actionText, type CanvasEditing } from "./useCanvasEditor";
 
 /** Where the block palette is: beside the canvas, in a drawer, or not at all. */
@@ -23,6 +24,10 @@ export interface CanvasBarProps {
   dirty: boolean;
   /** Removes the selection. */
   onRemove: () => void;
+  /** The canvas history menu, or undefined while the project has no saved canvas. */
+  history?: CanvasHistoryProps;
+  /** The Save button, or undefined while the canvas cannot be edited. */
+  save?: CanvasSaveButtonProps;
 }
 
 /**
@@ -53,12 +58,13 @@ function EditGroup({ editing, onRemove }: { editing: CanvasEditing; onRemove: ()
 }
 
 /**
- * The bar above the canvas (screen spec §4.1): the palette toggle, the view switch, the edit group and the unsaved
- * cue. Saving and the run controls join it with F8c and the run phase.
- * @param props - The palette mode and state, the view switch, the editor and the unsaved state.
+ * The bar above the canvas (screen spec §4.1): the palette toggle, the view switch, the canvas history menu, the
+ * unsaved cue, the edit group and Save. The run controls join it with the run phase.
+ * @param props - The palette mode and state, the view switch, the editor, the unsaved state, the history and Save.
  * @returns The bar, or nothing on phones.
  */
-export function CanvasBar({ mode, paletteOpen, onTogglePalette, onOpenDrawer, listView, onToggleList, editing, dirty, onRemove }: CanvasBarProps): ReactNode {
+export function CanvasBar(props: CanvasBarProps): ReactNode {
+  const { mode, paletteOpen, onTogglePalette, onOpenDrawer, listView, onToggleList, editing, dirty, onRemove, history, save } = props;
   const { t } = useTranslation();
   if (mode === "none") {
     return null;
@@ -76,12 +82,18 @@ export function CanvasBar({ mode, paletteOpen, onTogglePalette, onOpenDrawer, li
       <Button icon={List} aria-pressed={listView} onClick={onToggleList}>
         {t(listView ? "canvas.view.canvas" : "canvas.view.list")}
       </Button>
+      {history !== undefined && <CanvasHistory {...history} />}
       {dirty && (
         <span className="canvas-bar__status" role="status">
           {t("canvas.draft.unsaved")}
         </span>
       )}
       {editing !== undefined && !listView && <EditGroup editing={editing} onRemove={onRemove} />}
+      {save !== undefined && (
+        <span className="canvas-bar__save">
+          <CanvasSaveButton {...save} />
+        </span>
+      )}
     </div>
   );
 }

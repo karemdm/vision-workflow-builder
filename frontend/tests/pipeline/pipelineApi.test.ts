@@ -1,11 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { ApiError } from "../../src/api/client";
 import {
   PIPELINE_VERSION_LIST_LIMIT,
   getPipelineVersion,
   listPipelineBlocks,
   listPipelineVersions,
-  pipelineConflict,
   savePipelineVersion,
   validatePipeline,
 } from "../../src/pipeline/pipelineApi";
@@ -53,16 +51,5 @@ describe("pipelineApi", () => {
     expect(await validatePipeline("demo", IMPORT_PREDICT)).toEqual(check);
     expect(requests[0]).toMatchObject({ method: "POST", body: { document: IMPORT_PREDICT } });
     expect(requests[0]?.url.pathname).toBe("/api/v1/projects/demo/pipeline/validate");
-  });
-});
-
-describe("pipelineConflict", () => {
-  it.each([
-    ["a conflict with its latest number", new ApiError(409, "pipeline_version_conflict", "", { latest_number: 5 }), { latestNumber: 5 }],
-    ["a conflict with no version left", new ApiError(409, "pipeline_version_conflict", "", { latest_number: null }), { latestNumber: null }],
-    ["another refusal", new ApiError(422, "pipeline_invalid", ""), null],
-    ["an error that is not from the API", new Error("boom"), null],
-  ])("reads %s", (_case, error, expected) => {
-    expect(pipelineConflict(error)).toEqual(expected);
   });
 });

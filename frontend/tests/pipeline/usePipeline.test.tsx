@@ -1,6 +1,4 @@
-import type { ReactNode } from "react";
 import { act, renderHook, waitFor } from "@testing-library/react";
-import { QueryClientProvider } from "@tanstack/react-query";
 import { describe, expect, it } from "vitest";
 import { createQueryClient } from "../../src/app/queryClient";
 import type { Paged } from "../../src/common/query/paging";
@@ -12,21 +10,13 @@ import {
   usePipelineState,
   usePipelineVersion,
   usePipelineVersions,
-  useSavePipeline,
   useValidatePipeline,
 } from "../../src/pipeline/usePipeline";
 import { installFakeApi, requests } from "../helpers/api";
-import { envelope } from "../helpers/data";
 import { Providers } from "../helpers/render";
 import { IMPORT_PREDICT, PIPELINE_BLOCKS, PIPELINE_STATE, installPipelineApi, pipelineVersion, pipelineVersionPage } from "../helpers/pipeline";
 
 type Client = ReturnType<typeof createQueryClient>;
-
-/** A hook wrapper around one query client the test can read. */
-const withClient = (client: Client) =>
-  function Wrapper({ children }: { children: ReactNode }) {
-    return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
-  };
 
 /** The numbers of the cached version list. */
 const listed = (client: Client) => client.getQueryData<Paged<PipelineVersionSummary>>(pipelineKeys.versions("demo"))?.items.map((item) => item.number);
@@ -85,28 +75,5 @@ describe("saving", () => {
     expect(listed(client)).toEqual([4, 3, 2]);
     expect(client.getQueryData<Paged<PipelineVersionSummary>>(pipelineKeys.versions("demo"))?.items[0]).not.toHaveProperty("document");
     expect(isInvalidated(client, pipelineKeys.state("demo"))).toBe(true);
-  });
-
-  it("saves through the mutation and caches the answer", async () => {
-    installFakeApi(() => Response.json(pipelineVersion(1), { status: 201 }));
-    const client = createQueryClient();
-    const { result } = renderHook(() => useSavePipeline("demo"), { wrapper: withClient(client) });
-    await act(() => result.current.mutateAsync({ document: IMPORT_PREDICT, base_number: null }));
-    expect(client.getQueryData(pipelineKeys.version("demo", null))).toEqual(pipelineVersion(1));
-  });
-
-  it.each([
-    ["a conflict refetches the latest version and the list", envelope(409, "pipeline_version_conflict", { latest_number: 5 }), true],
-    ["another refusal leaves them", envelope(422, "pipeline_invalid", { issues: [] }), false],
-  ])("%s", async (_case, answer, refetched) => {
-    installFakeApi(() => answer);
-    const client = createQueryClient();
-    client.setQueryData(pipelineKeys.version("demo", null), pipelineVersion(3));
-    client.setQueryData(pipelineKeys.versions("demo"), pipelineVersionPage(3));
-    const { result } = renderHook(() => useSavePipeline("demo"), { wrapper: withClient(client) });
-    await act(() => result.current.mutateAsync({ document: IMPORT_PREDICT, base_number: 3 }).catch(() => undefined));
-    expect(isInvalidated(client, pipelineKeys.version("demo", null))).toBe(refetched);
-    expect(isInvalidated(client, pipelineKeys.versions("demo"))).toBe(refetched);
-    expect(client.getQueryData(pipelineKeys.version("demo", null))).toEqual(pipelineVersion(3));
   });
 });

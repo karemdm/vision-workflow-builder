@@ -22,6 +22,8 @@ export interface CanvasViewProps {
   onQuickAdd: () => void;
   /** Adds the block of a dropped palette row at a canvas point. */
   onDropBlock: (ref: string, point: Point) => void;
+  /** Holds back the write of the view to the URL while the leave dialog is open. */
+  viewWritePaused?: boolean;
 }
 
 /**
@@ -46,10 +48,10 @@ function canvasCopy(t: TFunction): CanvasCopy {
  * The project canvas or its list view: the shared graph canvas with the canvas presenter, the node body and the Next
  * chips, or the shared list with each block's state (read-only for edits). The two read the same graph, so they list
  * the same blocks. It must be inside a `ReactFlowProvider`.
- * @param props - The project, the editor, which view to show, the issue counts and the add actions.
+ * @param props - The project, the editor, which view to show, the issue counts, the add actions and the view pause.
  * @returns The canvas or the list region.
  */
-export function CanvasView({ projectId, editing, listView, issues, onQuickAdd, onDropBlock }: CanvasViewProps): ReactNode {
+export function CanvasView({ projectId, editing, listView, issues, onQuickAdd, onDropBlock, viewWritePaused }: CanvasViewProps): ReactNode {
   const { t } = useTranslation();
   const { graph } = editing;
   const presenter = useCanvasPresenter(graph, issues);
@@ -76,5 +78,5 @@ export function CanvasView({ projectId, editing, listView, issues, onQuickAdd, o
   if (listView) {
     return <GraphListView graph={graph.model} presenter={presenter} renderItemBody={renderItemBody} />;
   }
-  return <GraphCanvas graph={graph.model} editor={editing} presenter={presenter} renderNodeBody={renderNodeBody} copy={copy} onQuickAdd={onQuickAdd} onDropBlock={onDropBlock} />;
+  return <GraphCanvas graph={graph.model} editor={editing} presenter={presenter} renderNodeBody={renderNodeBody} copy={copy} onQuickAdd={onQuickAdd} onDropBlock={onDropBlock} viewWritePaused={viewWritePaused} />;
 }
