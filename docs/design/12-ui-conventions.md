@@ -21,7 +21,7 @@ disagrees with this file, this file wins and the screen spec is corrected in its
 | An element of the per-item graph inside Predict | step | passo | Only inside Predict's graph tab, labelled "Prediction steps" / "Passos da predição". Code keeps `inference_graph/blocks/` (no rename) |
 | Import unit | task | task | Decision 4 and 28: stays English in pt |
 | Slice of a task | job | job | Decision 4 and 28 |
-| Stage of a job (annotation, validation, accepted) | job stage | fase do job | "estágio" reads as internship in pt-BR; "etapa" is banned by decision 28 |
+| Stage of a job (annotation, validation, accepted) | job stage | fase do job | Not shown in v1 (single-user, decision 26: jobs have Mark job done / Reopen job). "estágio" reads as internship in pt-BR; "etapa" is banned by decision 28 |
 | Images kept to measure every model | measure set | conjunto de medida | Decision 23. Never "test set" in the UI; Split shows "test part = measure set" |
 | Hidden frozen copy a Train run learns from | training snapshot | cópia de treino | Shown only on the model card ("Learned from snapshot 12") |
 | Run of a block | run | execução | Block runs and action rows share one table (§4) |
@@ -75,6 +75,10 @@ block; suggestions are **answered** in Annotate ("Suggestions to answer"), and T
 | Drop a finding | Dismiss | Dispensar | Yes | A finding of a check; also a geometry warning ("Dispensar este") |
 | Destroy a run's files | Delete output files / Delete input files | Apagar arquivos de saída / de entrada | No | Run rows; input under **Advanced** (decision 12) |
 | Read-only, hidden from the list | Archive | Arquivar | Yes | Projects |
+| Unlink a shared thing | Remove from project | Remover do projeto | Yes (add it again) | An imported model in Project settings (models are workspace-wide) |
+
+A job is never removed on its own (its images go through the image actions). A dataset version or model
+version is removed through its run's **Delete output files**.
 
 "Excluir" never appears in pt. A project's menu says **Move to trash**, never "Delete".
 
@@ -88,6 +92,7 @@ block; suggestions are **answered** in Annotate ("Suggestions to answer"), and T
 | Stop | Stop / Parar (dialog says what is kept) |
 | Human block finished | Mark done / Marcar como concluído (Review: Mark reviewed / Marcar como revisado) |
 | Human block reopened | Reopen / Reabrir |
+| A job reopened | Reopen job / Reabrir job |
 | One image finished | Mark complete / Marcar como completa |
 | A job (single-user v1) | Mark job done / Marcar job como concluído |
 
@@ -106,6 +111,9 @@ block; suggestions are **answered** in Annotate ("Suggestions to answer"), and T
 | `failed` | Failed | Falhou | |
 | `cancelled` | Stopped | Parado | Home row reads "Needs a run" |
 | `output_removed` | Output deleted | Saída apagada | Home row reads "Needs a run" |
+
+The plan preview marks an unticked block **Skipped / Pulado**: a plan word, not a state. Home's pipeline
+word collapses `stale`, `cancelled` and `output_removed` into "Needs a run" on purpose.
 
 ### 1.7 Other names that had several meanings
 
@@ -149,6 +157,7 @@ block; suggestions are **answered** in Annotate ("Suggestions to answer"), and T
 
 The Annotate tool rail is `--control-h` wide with a `--touch` hit area on coarse pointers. Colours stay the
 existing tokens; muted text uses `--text-2` until #150 lands, and every state chip gets a contrast test.
+Older specs that say `--text-muted` mean `--text-2`, and `--shadow-popover` means `--shadow-overlay`.
 
 ## 4. Shared components and layering (frontend)
 
@@ -181,7 +190,7 @@ common/  <-  graph/ , pipeline/  <-  canvas/ , stage/  <-  blocks/_registry.ts (
 - `blocks/<id>` import `common/`, `pipeline/` and `graph/inspector`; never `canvas/`, `stage/` or another
   block. The registry loads block views lazily (`React.lazy`).
 - Platform modules stay where they are: `api/`, `i18n/`, `activity/`, `preferences/`, `storage/`,
-  `navigation/paths.ts`. `components/` and the generic parts of `data/` move to `common/` once (FE1 in
+  `navigation/paths.ts`. `components/` and the generic parts of `data/` move to `common/` once (F1 in
   [11-delivery-plan.md](11-delivery-plan.md)).
 - Enforced by ESLint `no-restricted-imports` per folder and `frontend/tests/rules/layers.test.ts`, mirroring
   `tests/rules/test_layers.py`. Each shared piece is tested once; consumers test only their wiring.
@@ -204,17 +213,17 @@ server (`eta_seconds`). Mutations that change items or labels call one `invalida
 | `/p/:pid` | replace-redirect to `/p/:pid/canvas` |
 | `/p/:pid/canvas?node=&panel=parameters\|lastrun&view=list&v=` | Project canvas |
 | `/p/:pid/blocks/:bid` | redirect to the block's default tab (registry `defaultView`) |
-| `/p/:pid/blocks/:bid/:tab/*` | Block screen. Tabs are path segments; `parameters` and `files` belong to the frame. Examples: `/tasks`, `/images`, `/import`, `/results`, `/results/runs/:runId`, `/graph`, `/review`, `/jobs`, `/annotate`, `/split`, `/train`, `/versions`, `/evaluate` |
-| `/p/:pid/data` | Project-wide Data (no block header): images, tasks, **measure set** panel |
+| `/p/:pid/blocks/:bid/:tab/*` | Block screen. Tabs are path segments; `parameters` and `files` belong to the frame. Examples: `/import`, `/tasks`, `/images` (Import; its `import` tab is its parameters), `/results`, `/results/runs/:runId`, `/graph`, `/findings`, `/review`, `/select`, `/jobs`, `/annotate`, `/split`, `/train`, `/versions`, `/evaluate` |
+| `/p/:pid/data` → `/p/:pid/data/tasks` | Project-wide Data (no block header): `/data/tasks`, `/data/tasks/:taskId` (today's URL, kept), `/data/images`, `/data/measure-set` (S2) |
 | `/p/:pid/models` | Project models: imported models and every Train version (Train's Versions tab is its per-block filter) |
-| `/p/:pid/settings` | Project settings ([screens/project-settings.md](screens/project-settings.md)) |
+| `/p/:pid/settings` | Project settings, one page; sections are in-page anchors (`#general`, `#classes`, `#models`, `#storage`, `#danger`) ([screens/project-settings.md](screens/project-settings.md)) |
 
 - Filters, cursors, the selected item and the open run are query parameters; dialogs are not in the URL.
 - The selected block is `node=` everywhere (the frame's back link uses it).
 - **Redirects** (`replace`, one per moved screen, landing in the PR that moves it; a `routes.test` table
   lists every old URL): `/p/:pid/workflow*` → first Predict block's `/graph`, else canvas;
-  `/p/:pid/deploy/predict*` → first Predict block's `/results…`; `/p/:pid/data/import`, `/data/tasks/:id` →
-  the first Import block's tabs; `/label*`, `/train*`, `/results`, `/deploy/export`, `/data/quality`,
+  `/p/:pid/deploy/predict*` → first Predict block's `/results…`; `/p/:pid/data/import` → the first Import
+  block's `/import` tab, else canvas; `/label*`, `/train*`, `/results`, `/deploy/export`, `/data/quality`,
   `/data/items/*`, `/data/videos/*` → canvas.
 - Sidebar: Canvas, Data, Models, Activity, Project settings. Models appears when slice 2 ships model
   versions; until then imported models are listed in Project settings.
