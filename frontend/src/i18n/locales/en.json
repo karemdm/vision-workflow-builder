@@ -1693,6 +1693,20 @@
       "pipeline_unknown_port": "{block}: “{port}” is not a connection point of this block. Remove the link.",
       "port_kind_mismatch": "{block}: “{port}” takes another kind of data than the linked output. Link a matching output.",
       "port_single_link": "{block}: “{port}” takes only one link. Remove the extra link."
+    },
+    "states": {
+      "never_run": "Not run yet",
+      "up_to_date": "Up to date",
+      "stale": "Needs a run",
+      "queued": "Queued",
+      "waiting_deps": "Waiting for blocks before it",
+      "running": "Running",
+      "runningProgress": "Running {progress, number, percent}",
+      "waiting_user": "Waiting for you",
+      "done": "Done",
+      "failed": "Failed",
+      "cancelled": "Stopped",
+      "output_removed": "Output deleted"
     }
   }
 }
