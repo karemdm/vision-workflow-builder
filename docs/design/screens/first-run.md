@@ -1,0 +1,55 @@
+# Screen spec — First-run cards and the empty canvas
+
+Status: **draft for review** (2026-12-26, consolidation after the panel review). Prepared with AI assistance;
+every decision here needs review before it becomes binding. Decision 24 of
+[10-project-pipeline.md](../10-project-pipeline.md) §0 is binding: a new project's canvas opens empty,
+with guidance, never a template. Words follow [12-ui-conventions.md](../12-ui-conventions.md).
+
+Route: `/p/:pid/canvas` when the canvas has no blocks. Slice: S1 (cards 1 and 3), S2 (card 2 once the
+example dataset is chosen).
+
+## 1. Layout
+
+```text
+┌ Canvas · empty ───────────────────────────────────────────────────────────────┐
+│                    How do you want to start?                                   │
+│  ┌ Import images ──────┐ ┌ Try example data ───┐ ┌ Import a model to predict ┐ │
+│  │ From a folder or    │ │ 200 small images    │ │ Run a model you already    │ │
+│  │ files; video frames │ │ with labels, to see │ │ have on your images        │ │
+│  │ too.                │ │ the whole loop.     │ │ (ONNX).                    │ │
+│  │ [Import images]     │ │ [Use example data]  │ │ [Import a model]           │ │
+│  └─────────────────────┘ └─────────────────────┘ └────────────────────────────┘ │
+│          Or drag a block from the palette. Start with Import.                  │
+└────────────────────────────────────────────────────────────────────────────────┘
+```
+
+- The palette stays open; the cards sit in the middle of the empty canvas and disappear when the first block
+  is added. They come back if every block is deleted.
+- Tablet: cards in a column. Phone: the canvas is read-only, so the cards link to the same actions as plain
+  buttons.
+
+## 2. What each card does
+
+| Card | Result |
+|---|---|
+| Import images | Adds an Import block, selects it and opens its screen at the import step |
+| Try example data | Adds an Import block whose source is the bundled or downloaded example set (asks before downloading, with size and licence) |
+| Import a model to predict | Opens the model picker; on success adds Import and Predict linked, with the model chosen in Predict's Parameters |
+
+After the first block, a free output port shows **one** suggested next block (after Import: Annotate) plus
+**More…** with the valid ones (10 §3.18).
+
+## 3. Copy (en / pt)
+
+| Key | en | pt |
+|---|---|---|
+| `firstRun.title` | How do you want to start? | Como você quer começar? |
+| `firstRun.import` | Import images | Importar imagens |
+| `firstRun.example` | Try example data | Experimentar dados de exemplo |
+| `firstRun.model` | Import a model to predict | Importar um modelo para predizer |
+| `firstRun.hint` | Or drag a block from the palette. Start with Import. | Ou arraste um bloco da paleta. Comece por Importar. |
+
+## 4. Open questions
+
+- **Open question: which public example dataset** backs "Try example data" (licence, size, task coverage);
+  see 10 §12.2. Until it is chosen, the card is hidden.
