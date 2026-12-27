@@ -2,6 +2,7 @@
 
 import json
 import os
+import shutil
 import time
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass
@@ -41,10 +42,14 @@ from vision_workflow_builder.storage.project_tables import (
 )
 from vision_workflow_builder.storage.writer import WriterQueue
 from vision_workflow_builder.tasks import import_apply
-from vision_workflow_builder.tasks.errors import TaskError
+from vision_workflow_builder.tasks.errors import TaskError, TaskErrorCode
 from vision_workflow_builder.tasks.import_apply import (
+    APPEND_MARKER_KIND,
     MANIFEST_VERSION,
     STAGING_NAME,
+    TARGET_TASK_PARAM,
+    AppliedImport,
+    apply_append,
     apply_import,
     finalise_import,
     finish_import,
@@ -381,7 +386,7 @@ def test_finalise_import_builds_the_stored_result(workspace: Workspace, tmp_path
     source = make_photos(tmp_path / "photos", [0, 24, 40])
     (source / "notes.txt").write_text("x", encoding="utf-8")
     result = run_worker(workspace, source)
-    activity = SimpleNamespace(id=workspace.activity_dir.name, project_id=workspace.project_id)
+    activity = SimpleNamespace(id=workspace.activity_dir.name, project_id=workspace.project_id, params={})
     stored = finalise_import(
         workspace.writer, workspace.blobs, workspace.activity_dir.parent, activity, result
     )  # type: ignore[arg-type]
@@ -395,6 +400,112 @@ def test_finalise_import_builds_the_stored_result(workspace: Workspace, tmp_path
     orphan = SimpleNamespace(id=activity.id, project_id=None)
     with pytest.raises(TaskError):
         finalise_import(workspace.writer, workspace.blobs, tmp_path, orphan, result)  # type: ignore[arg-type]
+
+
+SECOND_ACTIVITY_ID = "b" * 32
+
+
+def import_into_existing(workspace: Workspace, tmp_path: Path) -> tuple[AppliedImport, AppliedImport]:
+    """Import 101 images into a new task, then 101 more into that task.
+
+    Args:
+        workspace: Workspace under test.
+        tmp_path: Temporary folder.
+
+    Returns:
+        The first import (new task) and the second one (added to it).
+    """
+    source = make_photos(tmp_path / "photos", [0, 1] + [8 * (n % 5) + 8 for n in range(99)])
+    result = run_worker(workspace, source)
+    args = (workspace.writer, workspace.blobs, workspace.project_id)
+    first = finish_import(*args, ACTIVITY_ID, workspace.activity_dir, result)
+    second = finish_import(
+        *args, SECOND_ACTIVITY_ID, workspace.activity_dir, result, target_task_id=first.task.task.id
+    )
+    return first, second
+
+
+def test_import_into_an_existing_task_adds_jobs_at_its_end(workspace: Workspace, tmp_path: Path) -> None:
+    """The first jobs and positions stay; new items and jobs continue after them with the task's job size."""
+    first, second = import_into_existing(workspace, tmp_path)
+    assert second.created and second.task.task.id == first.task.task.id == ACTIVITY_ID
+    assert [job.item_count for job in first.task.jobs] == [50, 50, 1]  # kept
+    assert [job.item_count for job in second.task.jobs] == [50, 50, 1]
+    assert [(job.sequence, job.start_position) for job in second.task.jobs] == [(3, 101), (4, 151), (5, 201)]
+    assert second.task.task.item_count == 202 and count(workspace, Task) == 1
+    with workspace.factory() as session:
+        assert sorted(session.scalars(select(Item.position)).all()) == list(range(202))
+        old = session.scalars(select(Job).order_by(Job.sequence).limit(3)).all()
+        assert [(job.start_position, job.item_count) for job in old] == [(0, 50), (50, 50), (100, 1)]
+        assert session.get(Project, workspace.project_id).store_revision == 2  # type: ignore[union-attr]
+        groups = session.scalars(select(ItemGroup).where(ItemGroup.kind == "near_duplicate")).all()
+        member_positions = [
+            session.scalars(
+                select(Item.position)
+                .join(ItemGroupMember, ItemGroupMember.item_id == Item.id)
+                .where(ItemGroupMember.group_id == group.id)
+            ).all()
+            for group in groups
+        ]
+        assert any(min(positions) >= 101 for positions in member_positions)  # groups of the new items
+
+
+def test_applying_an_import_into_an_existing_task_twice_adds_once(
+    workspace: Workspace, tmp_path: Path
+) -> None:
+    """A repeated result returns the jobs it added and changes nothing."""
+    _, second = import_into_existing(workspace, tmp_path)
+    before = [count(workspace, table) for table in (Item, Job, ItemGroup)]
+    result = run_worker(workspace, tmp_path / "photos")
+    again = finish_import(
+        workspace.writer,
+        workspace.blobs,
+        workspace.project_id,
+        SECOND_ACTIVITY_ID,
+        workspace.activity_dir,
+        result,
+        target_task_id=ACTIVITY_ID,
+    )
+    assert not again.created and again.task.jobs == second.task.jobs
+    assert [count(workspace, table) for table in (Item, Job, ItemGroup)] == before
+    with workspace.factory() as session:
+        assert session.get(ItemGroup, SECOND_ACTIVITY_ID).kind == APPEND_MARKER_KIND  # type: ignore[union-attr]
+
+
+def test_an_import_into_a_task_of_another_project_or_a_marker_of_another_task_is_refused(
+    session: Session, tmp_path: Path
+) -> None:
+    """A missing task, a task of another project and an activity id used for another task are refused."""
+    first = ProjectService().create(session, "A").id
+    second = ProjectService().create(session, "B").id
+    source = make_photos(tmp_path / "photos", [0, 24])
+    run_import_worker(tmp_path / "act", {"path": str(source), "name": "T"})
+    manifest = load_manifest(tmp_path / "act" / "import_manifest.json")
+    service = TaskService()
+    apply_import(session, first, ACTIVITY_ID, manifest, [0, 1], service)
+    for project, task_id in ((second, ACTIVITY_ID), (first, "missing")):
+        with pytest.raises(TaskError) as refused:
+            apply_append(session, project, SECOND_ACTIVITY_ID, task_id, manifest, [0, 1], service)
+        assert refused.value.code == TaskErrorCode.TASK_NOT_FOUND
+    apply_append(session, first, SECOND_ACTIVITY_ID, ACTIVITY_ID, manifest, [0, 1], service)
+    other, _ = apply_import(session, first, "c" * 32, manifest, [0, 1], service)
+    with pytest.raises(TaskError, match="another task"):
+        apply_append(session, first, SECOND_ACTIVITY_ID, other.task.id, manifest, [0, 1], service)
+
+
+def test_finalise_import_adds_to_the_task_the_activity_names(workspace: Workspace, tmp_path: Path) -> None:
+    """The finaliser reads the target from the activity params and reports the jobs it added."""
+    source = make_photos(tmp_path / "photos", [0, 24, 40])
+    result = run_worker(workspace, source)
+    first = SimpleNamespace(id=workspace.activity_dir.name, project_id=workspace.project_id, params={})
+    bound = (workspace.writer, workspace.blobs, workspace.activity_dir.parent)
+    finalise_import(*bound, first, result)  # type: ignore[arg-type]
+    second = SimpleNamespace(
+        id=first.id[:-1] + "b", project_id=workspace.project_id, params={TARGET_TASK_PARAM: first.id}
+    )
+    shutil.copytree(workspace.activity_dir, workspace.activity_dir.parent / second.id)
+    stored = finalise_import(*bound, second, result)  # type: ignore[arg-type]
+    assert (stored["task_id"], stored["items"], stored["jobs"]) == (first.id, 6, 1)
 
 
 @pytest.mark.usefixtures("no_subprocess_coverage")

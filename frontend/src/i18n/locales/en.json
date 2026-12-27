@@ -1728,7 +1728,7 @@
       "block_not_runnable": "This block cannot run in this version of the application. Update the application to run it.",
       "import_no_source": "Choose a source folder in the Import tab, then run the block again.",
       "import_result_missing": "The import ended without a task. Run the block again.",
-      "import_target_unsupported": "Adding to an existing task is not available yet. Choose a new task, then run the block again.",
+      "import_task_busy": "Another import is adding to this task. Wait for it to finish, then run the block again.",
       "input_not_ready": "Not run: the block {block} before it has no output. Run that block first.",
       "interrupted": "The server stopped while this block was running. Run the block again.",
       "orphaned": "This run lost its activity when the server stopped and could not be started again. Run the block again.",
@@ -1738,6 +1738,7 @@
       "predict_no_model": "Pick a model first.",
       "predict_too_many_items": "{count, number} items reach this block; a run takes at most {limit, number}.",
       "prediction_no_output": "The prediction steps have no Output step.",
+      "task_not_found": "The task chosen in the Import tab no longer exists. Choose another task or a new one, then run the block again.",
       "upstream_cancelled": "Not run: the block {block} before it was stopped.",
       "upstream_failed": "Not run: the block {block} before it failed. Fix that block, then run again.",
       "validation_error": "Some parameters of this block are not valid. Check them, then run the block again."

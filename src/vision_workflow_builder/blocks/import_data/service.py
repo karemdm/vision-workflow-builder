@@ -4,7 +4,8 @@ A run reads the node parameters from its ``input/input.json`` (``params``), turn
 ``ImportSpec`` and submits the ``data.import`` activity through ``tasks/importing.py``, so the path rules,
 limits and folder-name default stay those of the Data import (docs/design/13-slice1-contracts.md §5.1).
 The activity's finaliser creates the task; ``collect`` maps the task to the run's ``task_ids`` output.
-Importing into an existing task is B6b and is refused here with ``import_target_unsupported``.
+Importing into an existing task adds the items at its end (``tasks/import_apply.py``); a run is refused
+with ``import_task_busy`` while another import into the same task is waiting or running.
 """
 
 from collections.abc import Mapping, Sequence
@@ -15,7 +16,7 @@ from typing import Any
 from pydantic import ValidationError
 
 from vision_workflow_builder.activities.kinds import DATA_IMPORT_KIND
-from vision_workflow_builder.activities.models import ActivityPriority
+from vision_workflow_builder.activities.models import TERMINAL_STATUSES, ActivityPriority, ActivityStatus
 from vision_workflow_builder.activities.runner import ActivityRunner
 from vision_workflow_builder.blocks.import_data.params import (
     EveryNthSampling,
@@ -23,16 +24,17 @@ from vision_workflow_builder.blocks.import_data.params import (
     ImportParams,
 )
 from vision_workflow_builder.core.errors import AppError
-from vision_workflow_builder.pipeline.launch import BlockOutcome, LaunchRequest
+from vision_workflow_builder.pipeline.launch import BLOCK_RUN_PARAM, BlockOutcome, LaunchRequest
 from vision_workflow_builder.tasks.errors import TaskError, TaskErrorCode
+from vision_workflow_builder.tasks.import_apply import TARGET_TASK_PARAM
 from vision_workflow_builder.tasks.importing import ImportSpec, import_params
 
 TASK_IDS_OUTPUT = "task_ids"
 """Key of the run's ``outputs`` that lists the tasks the run created."""
 IMPORT_NO_SOURCE = "import_no_source"
 """Refusal: the block has no source folder (a draft, or a block made for data imported before the canvas)."""
-IMPORT_TARGET_UNSUPPORTED = "import_target_unsupported"
-"""Refusal: importing into an existing task is not available yet (B6b)."""
+IMPORT_TASK_BUSY = "import_task_busy"
+"""Refusal: another import into the same existing task is waiting or running."""
 IMPORT_RESULT_MISSING = "import_result_missing"
 """Failure: the done import activity names no task."""
 
@@ -65,28 +67,44 @@ def import_spec(params: ImportParams) -> ImportSpec:
         params: Checked Import parameters.
 
     Returns:
-        The request: a new task (named after the source unless a name is given), sampled by time
-        unless every N-th frame is asked for.
+        The request: a task named after the source unless a name is given (an existing task keeps its
+        name), sampled by time unless every N-th frame is asked for.
 
     Raises:
-        AppError: With ``import_no_source`` without a source path, ``import_target_unsupported`` for an
-            existing task.
+        AppError: With ``import_no_source`` without a source path.
     """
     if params.source_path is None:
         raise AppError(IMPORT_NO_SOURCE, {"field": "source_path"}, "the block has no source folder")
-    if isinstance(params.target, ExistingTaskTarget):
-        raise AppError(
-            IMPORT_TARGET_UNSUPPORTED, {"field": "target"}, "importing into an existing task is not available"
-        )
     spec = ImportSpec(
         path=params.source_path,
-        name=params.target.name,
+        name=None if isinstance(params.target, ExistingTaskTarget) else params.target.name,
         job_size=params.job_size,
         frame_format=params.frame_format,
     )
     if isinstance(params.sampling, EveryNthSampling):
         return replace(spec, every_nth=params.sampling.n)
     return replace(spec, target_fps=params.sampling.fps)
+
+
+def check_task_free(runner: ActivityRunner, request: LaunchRequest, task_id: str) -> None:
+    """Refuse an import into a task while another import into it has not finished.
+
+    Args:
+        runner: Activity runner of the server.
+        request: The run about to start; an activity of the same block run (a restart) does not count.
+        task_id: The existing task the run adds to.
+
+    Raises:
+        AppError: With ``import_task_busy`` when another unfinished ``data.import`` activity adds to the task.
+    """
+    unfinished = [status for status in ActivityStatus if status not in TERMINAL_STATUSES]
+    for activity in runner.scheduler.list_activities(statuses=unfinished):
+        if (
+            activity.kind == DATA_IMPORT_KIND
+            and activity.params.get(TARGET_TASK_PARAM) == task_id
+            and activity.params.get(BLOCK_RUN_PARAM) != request.block_run_id
+        ):
+            raise AppError(IMPORT_TASK_BUSY, {"task_id": task_id}, "another import is writing this task")
 
 
 def task_ids(activity: Mapping[str, Any]) -> list[str]:
@@ -96,7 +114,7 @@ def task_ids(activity: Mapping[str, Any]) -> list[str]:
         activity: The done activity as JSON values; its ``result`` comes from ``finalise_import``.
 
     Returns:
-        The id of the created task, as a one-element list.
+        The id of the created or extended task, as a one-element list.
 
     Raises:
         AppError: With ``import_result_missing`` when the result names no task.
@@ -132,9 +150,14 @@ class ImportBlockService:
             The id of the submitted activity.
 
         Raises:
-            AppError: When the parameters or the source path are refused (nothing is submitted).
+            AppError: When the parameters or the source path are refused, or another import is writing the
+                target task (nothing is submitted).
         """
-        params = import_params(import_spec(read_params(request)), self._allowed_roots)
+        block = read_params(request)
+        params = import_params(import_spec(block), self._allowed_roots)
+        if isinstance(block.target, ExistingTaskTarget):
+            check_task_free(self._runner, request, block.target.task_id)
+            params[TARGET_TASK_PARAM] = block.target.task_id
         activity = self._runner.submit(
             DATA_IMPORT_KIND,
             request.activity_params(params),
