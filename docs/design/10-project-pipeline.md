@@ -79,6 +79,15 @@ Restated in English; everything else in this document is a proposal.
     technical terms (split, SAM, embedding, recall, task, job) stay in English; the UI says "bloco",
     never "etapa" or "stage".
 29. **SAM also works in detection projects:** click → SAM contour → a box the user adjusts.
+30. **The user sets the measure share** per project when the set is drawn (default 20 % as CL, floor 10
+    per class); changing it later makes a new measure set version that only grows by appending.
+31. **Import has a "for prediction only" option**, off by default: those images only receive
+    predictions and stay out of the measure set and Annotate's queue.
+32. **Target size: 100,000 images per project on one machine** for tests, performance budgets, grids
+    and lists.
+33. **Example data comes from a public dataset** with a permissive licence, downloaded on request with
+    the licence and attribution shown (as CL's example project), never bundled. Which dataset is chosen
+    after its licence is checked.
 
 ## 1. Summary
 
@@ -290,7 +299,7 @@ CL's project-level reference set ("kept to measure"; `data/importing/reference_s
 kind `measure_set` (measure set v1, v2, …). Membership is a role on the item, not a split.
 
 - **Drawing.** Seeded, order-independent (rank by hash(seed, item id)), stratified when labels exist,
-  whole groups of the group map (§2.10), **whole videos**. Working proposal: default share **20 %** as CL
+  whole groups of the group map (§2.10), **whole videos**. The user sets the share (decision 30); default **20 %** as CL
   `reserve.py`, floor 10 per class (CL `MEASURE_FLOOR`).
   - Labelled import: drawn from the labelled images as CL `teach_some` (10 examples per class teach, the
     rest measure, capped by the share).
@@ -1128,16 +1137,12 @@ Panel findings settled without a new decision (working proposals, open to review
 types behind one tile, default foundation (§3.13); the measure set's home on the Data screen, read-only
 chips elsewhere, blind labelling (§2.9); a random annotation queue by default with a labelling target
 (§3.10); the first model version becomes current (§3.13); Split warns, does not refuse, when embedding
-groups are missing (§2.10); default measure share 20 % as in CL (§2.9); Run and Open save a valid draft
+groups are missing (§2.10); measure share set by the user, default 20 % as in CL (§2.9, decision 30); Run and Open save a valid draft
 first (§5.1); lazy moves instead of a rename milestone (§9.1).
 
 ### 12.2 Still open
 
-- **Open question: which public example dataset** backs "Try example data" (licence, size, task
-  coverage)? A legal check is needed before one is bundled or downloaded.
-- **Open question: should Import have a "for prediction only" option** that keeps its images out of the
-  measure set and out of Annotate's queue? Working proposal: yes, off by default.
-- **Open question: largest supported project size** for tests and performance budgets. Working proposal:
-  100,000 images on one machine.
+- **Open question: which public example dataset** backs "Try example data" (decision 33)? Its licence,
+  attribution, size and task coverage are checked before it is offered.
 - **Open question: Ultralytics legal check** (decision 20) is still pending; until then the family stays
   off.

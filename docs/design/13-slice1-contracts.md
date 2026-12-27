@@ -214,7 +214,7 @@ no `block.*` kind in slice 1. New blocks register `block.<type>` kinds from S2 (
 | `frame_format` | `jpg` \| `png` | `jpg` |
 | `output` | `all_runs` \| `last_run` (10 §2.3) | `all_runs` |
 
-- No upload, no example data (open legal question, 10 §12.2), no annotation formats (S2, with the
+- No upload, no example data (decision 33; it lands once a public dataset's licence is checked), no annotation formats (S2, with the
   annotation tables). `Task <n>` is used only when no folder name is available.
 - The Import tab **is** the block's parameters; editing it changes the canvas draft, and the Import button
   is Run block, which saves a valid draft first ("Saved as canvas v13"). No save per keystroke.

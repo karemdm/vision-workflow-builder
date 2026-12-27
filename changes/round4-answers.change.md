@@ -1,0 +1,1 @@
+- The project pipeline spec records decisions 30-33: user-set measure share, prediction-only import, 100,000-image target and public example data.
