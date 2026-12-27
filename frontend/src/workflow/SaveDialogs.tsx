@@ -5,7 +5,7 @@ import { CircleAlert } from "lucide-react";
 import { Dialog } from "../common/ui/Dialog";
 import { FormField } from "../common/ui/FormField";
 import { K } from "./nodeText";
-import { NOTE_MAX, type SaveVersion } from "./useSaveVersion";
+import { NOTE_MAX, type SaveVersion } from "../graph/state/useSaveVersion";
 import { PARAMS } from "../graph/viewport";
 
 /** Props of {@link SaveDialogs}. */

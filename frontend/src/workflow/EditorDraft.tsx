@@ -4,11 +4,11 @@ import { useTranslation } from "react-i18next";
 import { Button } from "../common/ui/Button";
 import { Dialog } from "../common/ui/Dialog";
 import { REGION_ATTRIBUTE } from "../graph/react/editorKeys";
+import { useDraftOffer, useEditorLeaveGuard, useVersionedDraft, type EditorLeaveGuard } from "../graph/state/useVersionedDraft";
 import { EditorBanner } from "./EditorPanels";
 import { K } from "./nodeText";
 import { openedDocument, useGraphEditor, type GraphEditor } from "./useGraphEditor";
-import { workflowKeys } from "./useWorkflow";
-import { useDraftOffer, useEditorLeaveGuard, useLocalDraft, type EditorLeaveGuard } from "./useWorkflowDraft";
+import { workflowVersions } from "./workflowVersions";
 import type { BlockType, WorkflowDocument } from "./workflowApi";
 import type { WorkflowDraft } from "./workflowDraft";
 
@@ -105,12 +105,12 @@ export interface DraftedEditorOptions {
  */
 export function useDraftedEditor(options: DraftedEditorOptions): { editor: GraphEditor; draft: DraftControls } {
   const { initial, blocks, readOnly, projectId, base } = options;
-  const saving = useIsMutating({ mutationKey: workflowKeys.save(projectId) }) > 0;
+  const saving = useIsMutating({ mutationKey: workflowVersions.saveKey(projectId) }) > 0;
   const { t } = useTranslation();
   const [opened] = useState(() => openedDocument(initial, blocks));
-  const offer = useDraftOffer({ projectId, base, opened, editable: !readOnly });
+  const offer = useDraftOffer({ adapter: workflowVersions, projectId, base, opened, editable: !readOnly });
   const editor = useGraphEditor(opened, blocks, readOnly, offer.draft === null ? undefined : t(`${K}.inspector.locked`));
-  const local = useLocalDraft({ projectId, base, opened, document: editor.document, editable: !readOnly, offer, onRestore: editor.restore });
+  const local = useVersionedDraft({ adapter: workflowVersions, projectId, base, opened, document: editor.document, editable: !readOnly, offer, onRestore: editor.restore });
   const guard = useEditorLeaveGuard(local.dirty, local.atRisk || saving);
   const draft = { offer: offer.draft, restore: local.restore, discard: local.discard, clear: local.clear, startedFrom: local.startedFrom, dirty: local.dirty, guard };
   return { editor, draft };

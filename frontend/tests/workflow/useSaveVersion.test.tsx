@@ -1,8 +1,5 @@
-import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { ApiError } from "../../src/api/client";
-import { createI18n } from "../../src/i18n/i18n";
-import { commitFocusedField, conflictLatest, saveErrorMessage } from "../../src/workflow/useSaveVersion";
 import { URL_WRITE_DELAY } from "../../src/graph/viewport";
 import { WorkflowEditor } from "../../src/workflow/WorkflowEditor";
 import type { WorkflowVersion } from "../../src/workflow/workflowApi";
@@ -13,9 +10,6 @@ import { inspectorRead } from "../helpers/inspector";
 import { project } from "../helpers/projects";
 import { renderInRouter } from "../helpers/render";
 import { CATALOG, CHAIN, stubFlowDom, stubScreen, versionPage, workflowDocument, workflowVersion } from "../helpers/workflow";
-
-/** An issue of the validate endpoint. */
-const ISSUE = { code: "workflow_cycle", message: "cycle", node_id: null, edge_id: null, port: null, params: {} };
 
 /** What the fake server answers to a check and to each save, in order. */
 interface Server {
@@ -69,47 +63,9 @@ function pressSave(): void {
   fireEvent.click(within(screen.getByRole("toolbar")).getByRole("button", { name: "Save version" }));
 }
 
-describe("commitFocusedField", () => {
-  it("blurs the field being typed in, so it commits, and gives it the focus back", () => {
-    const committed: string[] = [];
-    const { container } = render(<input aria-label="name" defaultValue="Crop" onBlur={(event) => committed.push(event.target.value)} />);
-    const input = screen.getByRole("textbox", { name: "name" });
-    input.focus();
-    commitFocusedField(container);
-    expect(committed).toEqual(["Crop"]);
-    expect(input).toHaveFocus();
-  });
-});
-
-describe("conflictLatest and saveErrorMessage", () => {
-  const t = createI18n("en").t;
-
-  it.each([
-    [new ApiError(409, "workflow_version_conflict", "", { latest_number: 4 }), 4],
-    [new ApiError(409, "workflow_version_conflict", "", {}), null],
-    [new ApiError(409, "project_archived", ""), null],
-    [new Error("boom"), null],
-  ])("reads the newest version of a conflict (%s)", (error, latest) => {
-    expect(conflictLatest(error)).toBe(latest);
-  });
-
-  it.each([
-    [new ApiError(422, "workflow_invalid", "", { issues: [ISSUE, ISSUE] }), "Fix 2 issues before saving."],
-    [new ApiError(422, "workflow_invalid", "", {}), "Fix 1 issue before saving."],
-    [new ApiError(409, "project_archived", ""), "This project is archived. Unarchive it to edit the workflow."],
-    [new ApiError(0, "network_error", ""), "The server could not be reached."],
-    [new ApiError(422, "validation", "note too long"), "The version could not be saved. Your changes are still here."],
-  ])("translates a refused save (%s)", (error, message) => {
-    expect(saveErrorMessage(error, t)).toBe(message);
-  });
-});
-
 describe("useSaveVersion in the editor", () => {
-  it.each([
-    [saved(workflowVersion(4, CHAIN)), "Version 4 saved."],
-    [saved(workflowVersion(3, CHAIN), 200), "No changes since version 3. Nothing was saved."],
-  ])("checks, opens the dialog in the URL, saves with the base and the note, then clears the draft (%#)", async (answer, toast) => {
-    installServer({ saves: [answer] });
+  it("saves from the toolbar through the dialog, says so in the workflow's words, and gives the canvas the focus", async () => {
+    installServer({ saves: [saved(workflowVersion(4, CHAIN))] });
     const { router } = await renderEditor();
     await edit();
     expect(within(screen.getByRole("toolbar")).getByText("Unsaved changes")).toBeInTheDocument();
@@ -120,7 +76,7 @@ describe("useSaveVersion in the editor", () => {
     expect(requests.some((request) => request.url.pathname === "/api/v1/projects/demo/workflow/validate")).toBe(true);
     fireEvent.change(within(dialog).getByRole("textbox", { name: "Note (optional)" }), { target: { value: "  Added NMS  " } });
     fireEvent.click(within(dialog).getByRole("button", { name: "Save version" }));
-    expect(await screen.findByText(toast)).toBeInTheDocument();
+    expect(await screen.findByText("Version 4 saved.")).toBeInTheDocument();
     expect(saves()[0]?.body).toMatchObject({ note: "Added NMS", base_number: 3 });
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     expect(dialogParam(router)).toBeNull();
@@ -139,28 +95,6 @@ describe("useSaveVersion in the editor", () => {
     fireEvent.keyDown(screen.getByRole("application", { name: "Workflow canvas" }), { key: "s", code: "KeyS", ctrlKey: true });
     expect(screen.getByText("Restore or discard your unsaved changes before editing.", { selector: "[aria-live='polite']" })).toBeInTheDocument();
     expect(screen.queryByRole("dialog")).toBeNull();
-  });
-
-  it("refuses to open the dialog while the graph has issues, and says how many", async () => {
-    installServer({ issues: [ISSUE, ISSUE] });
-    const { router } = await renderEditor();
-    await edit();
-    pressSave();
-    expect(await screen.findByText("Fix 2 issues before saving.", { selector: "[role='status'][aria-live='polite']" })).toBeInTheDocument();
-    expect(screen.queryByRole("dialog")).toBeNull();
-    expect(dialogParam(router)).toBeNull();
-  });
-
-  it("says there is nothing to save without changes, and Ctrl+S opens the dialog after an edit, even when the check fails", async () => {
-    installServer({ issues: envelope(500, "internal_error") });
-    await renderEditor();
-    const canvas = screen.getByRole("application", { name: "Workflow canvas" });
-    fireEvent.keyDown(canvas, { key: "s", code: "KeyS", ctrlKey: true });
-    expect(screen.getByText("No changes to save", { selector: "[aria-live='polite']" })).toBeInTheDocument();
-    expect(requests.some((request) => request.url.pathname.endsWith("/validate"))).toBe(false);
-    await edit();
-    fireEvent.keyDown(canvas, { key: "s", code: "KeyS", ctrlKey: true });
-    expect(await screen.findByRole("dialog", { name: "Save version 4" })).toBeInTheDocument();
   });
 
   it("keeps the dialog open on a refresh, and Cancel closes it", async () => {
@@ -184,19 +118,6 @@ describe("useSaveVersion in the editor", () => {
 });
 
 describe("useSaveVersion answers", () => {
-  it("offers to save on top of a version saved meanwhile, keeping the edits", async () => {
-    installServer({ saves: [envelope(409, "workflow_version_conflict", { latest_number: 4 }), saved(workflowVersion(5))] });
-    await renderEditor();
-    await edit();
-    pressSave();
-    fireEvent.click(within(await screen.findByRole("dialog", { name: "Save version 4" })).getByRole("button", { name: "Save version" }));
-    const conflict = await screen.findByRole("dialog", { name: "Version 4 was saved while you were editing" });
-    expect(document.querySelectorAll(".wf-node__title")).toHaveLength(4);
-    fireEvent.click(within(conflict).getByRole("button", { name: "Save as version 5" }));
-    expect(await screen.findByText("Version 5 saved.")).toBeInTheDocument();
-    expect(saves().map((request) => (request.body as { base_number: number }).base_number)).toEqual([3, 4]);
-  });
-
   it("keeps the dialog open while saving: Esc does nothing and the button says Saving…", async () => {
     installServer({ saves: [new Promise<Response>(() => undefined)] });
     await renderEditor();

@@ -2,11 +2,10 @@ import { useEffect } from "react";
 import { act, render, renderHook } from "@testing-library/react";
 import { RouterProvider, createMemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { BrowserStorage } from "../../src/storage/browserStorage";
-import type { WorkflowDocument } from "../../src/workflow/workflowApi";
-import { useDraftOffer, useEditorLeaveGuard, useLocalDraft, type EditorLeaveGuard } from "../../src/workflow/useWorkflowDraft";
-import { DRAFT_WRITE_DELAY_MS, WORKFLOW_DRAFT_FORMAT, draftKey } from "../../src/workflow/workflowDraft";
-import { CHAIN, workflowDocument } from "../helpers/workflow";
+import { DRAFT_FORMAT, DRAFT_WRITE_DELAY_MS } from "../../../src/graph/state/draftStorage";
+import { useDraftOffer, useEditorLeaveGuard, useVersionedDraft, type EditorLeaveGuard } from "../../../src/graph/state/useVersionedDraft";
+import type { BrowserStorage } from "../../../src/storage/browserStorage";
+import { VERSIONS_CASES, type VersionsCase } from "../../helpers/versions";
 
 /** In-memory storage. */
 function memory(initial: Record<string, string> = {}): BrowserStorage & { data: Record<string, string> } {
@@ -23,19 +22,6 @@ function memory(initial: Record<string, string> = {}): BrowserStorage & { data: 
   };
 }
 
-/** CHAIN with one edge less: an edit. */
-const EDITED: WorkflowDocument = { ...CHAIN, edges: CHAIN.edges.slice(1) };
-
-/** The key of project p1's draft. */
-const KEY = draftKey("p1");
-
-/** A stored draft record. */
-const record = (base: number | null, document: WorkflowDocument): string =>
-  JSON.stringify({ format: WORKFLOW_DRAFT_FORMAT, base, savedAt: "2026-12-25T10:42:00.000Z", document });
-
-/** The stored draft, parsed. */
-const kept = (storage: { data: Record<string, string> }): unknown => (storage.data[KEY] === undefined ? undefined : JSON.parse(storage.data[KEY]));
-
 /** Lets the quiet time before a write pass. */
 function waitForWrite(): void {
   act(() => {
@@ -48,24 +34,43 @@ interface DraftSetup {
   base: number | null;
   editable: boolean;
   storage: BrowserStorage;
-  onRestore: (document: WorkflowDocument) => void;
+  onRestore: (document: unknown) => void;
 }
 
-/** The offer and the local draft together, as the editor uses them. */
-function useDraft(setup: DraftSetup, document: WorkflowDocument) {
+/**
+ * The offer and the local draft together, as an editor uses them.
+ * @param kind - The adapter case.
+ * @param setup - The base, the editable state, the storage and the restore callback.
+ * @param document - The document being edited.
+ * @returns The local draft and the offered draft.
+ */
+function useDraft(kind: VersionsCase<unknown>, setup: DraftSetup, document: unknown) {
   const { base, editable, storage, onRestore } = setup;
-  const offer = useDraftOffer({ projectId: "p1", base, opened: CHAIN, editable, storage });
-  return { ...useLocalDraft({ projectId: "p1", base, opened: CHAIN, document, editable, offer, onRestore }), offer: offer.draft };
+  const { adapter, opened } = kind;
+  const offer = useDraftOffer({ adapter, projectId: "p1", base, opened, editable, storage });
+  return { ...useVersionedDraft({ adapter, projectId: "p1", base, opened, document, editable, offer, onRestore }), offer: offer.draft };
 }
 
-/** Renders the hooks for project p1 on version 3; `rerender` takes the next document. */
-function renderDraft(storage: BrowserStorage, overrides: Partial<DraftSetup> = {}) {
-  const setup: DraftSetup = { base: 3, editable: true, storage, onRestore: vi.fn(), ...overrides };
-  const hook = renderHook((document: WorkflowDocument) => useDraft(setup, document), { initialProps: CHAIN });
-  return { ...hook, onRestore: setup.onRestore };
+/**
+ * The documents and helpers of one adapter case: its draft key, a stored record, the kept draft and the render.
+ * @param kind - The adapter case.
+ * @returns The harness.
+ */
+function harness(kind: VersionsCase<unknown>) {
+  const KEY = kind.adapter.draftKey("p1");
+  const record = (base: number | null, document: unknown): string => JSON.stringify({ format: DRAFT_FORMAT, base, savedAt: "2026-12-25T10:42:00.000Z", document });
+  const kept = (storage: { data: Record<string, string> }): unknown => (storage.data[KEY] === undefined ? undefined : JSON.parse(storage.data[KEY]));
+  const renderDraft = (storage: BrowserStorage, overrides: Partial<DraftSetup> = {}) => {
+    const setup: DraftSetup = { base: 3, editable: true, storage, onRestore: vi.fn(), ...overrides };
+    const hook = renderHook((document: unknown) => useDraft(kind, setup, document), { initialProps: kind.opened });
+    return { ...hook, onRestore: setup.onRestore };
+  };
+  return { OPENED: kind.opened, EDITED: kind.edited, OTHER: kind.other, KEY, record, kept, renderDraft };
 }
 
-describe("useLocalDraft", () => {
+describe.each(VERSIONS_CASES)("useVersionedDraft writing with the $name adapter", (kind) => {
+  const { OPENED, EDITED, OTHER, KEY, kept, renderDraft } = harness(kind);
+
   beforeEach(() => void vi.useFakeTimers());
   afterEach(() => void vi.useRealTimers());
 
@@ -77,8 +82,8 @@ describe("useLocalDraft", () => {
     expect(result.current.dirty).toBe(true);
     expect(kept(storage)).toBeUndefined();
     waitForWrite();
-    expect(kept(storage)).toMatchObject({ format: WORKFLOW_DRAFT_FORMAT, base: 3, document: EDITED });
-    rerender({ ...CHAIN });
+    expect(kept(storage)).toMatchObject({ format: DRAFT_FORMAT, base: 3, document: EDITED });
+    rerender(structuredClone(OPENED));
     expect(result.current.dirty).toBe(false);
     expect(kept(storage)).toBeUndefined();
   });
@@ -90,17 +95,49 @@ describe("useLocalDraft", () => {
     act(() => void window.dispatchEvent(new Event("pagehide")));
     expect(kept(storage)).toMatchObject({ document: EDITED });
     Reflect.deleteProperty(storage.data, KEY);
-    rerender(workflowDocument());
+    rerender(OTHER);
     unmount();
-    expect(kept(storage)).toMatchObject({ document: workflowDocument() });
+    expect(kept(storage)).toMatchObject({ document: OTHER });
   });
+
+  it("keeps working when the storage is full, and says the edits are at risk", () => {
+    const storage = memory();
+    storage.setItem = () => {
+      throw new Error("quota");
+    };
+    const { result, rerender } = renderDraft(storage);
+    rerender(EDITED);
+    expect(result.current.atRisk).toBe(false);
+    waitForWrite();
+    expect(result.current).toMatchObject({ dirty: true, atRisk: true });
+  });
+
+  it("clears the draft after a save, and writes nothing pending, not even when the editor closes", () => {
+    const storage = memory();
+    const { result, rerender, unmount } = renderDraft(storage);
+    rerender(EDITED);
+    waitForWrite();
+    rerender(OTHER);
+    act(() => result.current.clear());
+    expect(kept(storage)).toBeUndefined();
+    waitForWrite();
+    unmount();
+    expect(kept(storage)).toBeUndefined();
+  });
+});
+
+describe.each(VERSIONS_CASES)("useVersionedDraft offer with the $name adapter", (kind) => {
+  const { OPENED, EDITED, OTHER, KEY, record, kept, renderDraft } = harness(kind);
+
+  beforeEach(() => void vi.useFakeTimers());
+  afterEach(() => void vi.useRealTimers());
 
   it("offers a stored draft and keeps it while new edits wait; Restore brings it back with its base", () => {
     const storage = memory({ [KEY]: record(2, EDITED) });
     const { result, rerender, onRestore } = renderDraft(storage);
     expect(result.current.offer).toMatchObject({ base: 2, document: EDITED });
     expect(result.current.startedFrom()).toBe(3);
-    rerender(workflowDocument());
+    rerender(OTHER);
     waitForWrite();
     expect(kept(storage)).toMatchObject({ base: 2, document: EDITED });
     act(() => result.current.restore());
@@ -120,13 +157,13 @@ describe("useLocalDraft", () => {
     act(() => result.current.discard());
     expect(result.current.offer).toBeNull();
     expect(kept(storage)).toBeUndefined();
-    rerender(workflowDocument());
+    rerender(OTHER);
     waitForWrite();
-    expect(kept(storage)).toMatchObject({ base: null, document: workflowDocument() });
+    expect(kept(storage)).toMatchObject({ base: null, document: OTHER });
   });
 
   it("removes a stored draft equal to the open version instead of offering it", () => {
-    const storage = memory({ [KEY]: record(3, { ...CHAIN }) });
+    const storage = memory({ [KEY]: record(3, structuredClone(OPENED)) });
     expect(renderDraft(storage).result.current.offer).toBeNull();
     expect(kept(storage)).toBeUndefined();
   });
@@ -134,22 +171,10 @@ describe("useLocalDraft", () => {
   it("neither offers nor keeps a draft while read-only, and leaves a stored one alone", () => {
     const storage = memory({ [KEY]: record(3, EDITED) });
     const { result, rerender } = renderDraft(storage, { editable: false });
-    rerender(workflowDocument());
+    rerender(OTHER);
     waitForWrite();
     expect(result.current).toMatchObject({ offer: null, dirty: false });
     expect(kept(storage)).toMatchObject({ document: EDITED });
-  });
-
-  it("keeps working when the storage is full, and says the edits are at risk", () => {
-    const storage = memory();
-    storage.setItem = () => {
-      throw new Error("quota");
-    };
-    const { result, rerender } = renderDraft(storage);
-    rerender(EDITED);
-    expect(result.current.atRisk).toBe(false);
-    waitForWrite();
-    expect(result.current).toMatchObject({ dirty: true, atRisk: true });
   });
 });
 
@@ -189,24 +214,6 @@ function renderGuard(dirty: boolean, atRisk = false) {
   render(<RouterProvider router={router} />);
   return { router, seen };
 }
-
-describe("useLocalDraft after a save", () => {
-  beforeEach(() => void vi.useFakeTimers());
-  afterEach(() => void vi.useRealTimers());
-
-  it("clears the draft after a save, and writes nothing pending, not even when the editor closes", () => {
-    const storage = memory();
-    const { result, rerender, unmount } = renderDraft(storage);
-    rerender(EDITED);
-    waitForWrite();
-    rerender(workflowDocument());
-    act(() => result.current.clear());
-    expect(kept(storage)).toBeUndefined();
-    waitForWrite();
-    unmount();
-    expect(kept(storage)).toBeUndefined();
-  });
-});
 
 describe("useEditorLeaveGuard", () => {
   it("lets every navigation pass without unsaved edits, and does not hold a reload", async () => {

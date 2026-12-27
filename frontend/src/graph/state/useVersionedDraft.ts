@@ -1,18 +1,22 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useBlocker } from "react-router";
-import { browserStorage, type BrowserStorage } from "../storage/browserStorage";
-import type { WorkflowDocument } from "./workflowApi";
-import { DRAFT_WRITE_DELAY_MS, readDraft, removeDraft, sameDocument, writeDraft, type WorkflowDraft } from "./workflowDraft";
+import { browserStorage, type BrowserStorage } from "../../storage/browserStorage";
+import { DRAFT_WRITE_DELAY_MS, readDraft, removeDraft, sameDocument, writeDraft, type VersionedDraft } from "./draftStorage";
+import type { VersionsAdapter } from "./versions";
 
 /**
- * The local draft and the leave guard of the workflow editor (screen spec §3.5), adapted from the wizard's
- * `projects/useWizardDraft.ts` and `projects/useLeaveGuard.ts`.
+ * The local draft and the leave guard of a graph editor (workflow screen spec §3.5), shared by the workflow editor and
+ * the pipeline canvas through their versions adapter; adapted from the wizard's `projects/useWizardDraft.ts` and
+ * `projects/useLeaveGuard.ts`.
  */
 
+/** What the draft hooks need from a versions adapter: the draft's key and the shape check of a stored document. */
+export type DraftAdapter<TDoc> = Pick<VersionsAdapter<TDoc>, "draftKey" | "isDocument">;
+
 /** A draft of an earlier visit found when the editor opened, and whether the person answered it. */
-export interface DraftOffer {
+export interface DraftOffer<TDoc> {
   /** The draft that waits for Restore or Discard; null when there is none, it was answered, or while read-only. */
-  draft: WorkflowDraft | null;
+  draft: VersionedDraft<TDoc> | null;
   /** Whether a found draft still waits for an answer (whatever the read-only state). */
   waiting: boolean;
   /** Marks the draft as answered. */
@@ -22,12 +26,13 @@ export interface DraftOffer {
 }
 
 /** What {@link useDraftOffer} needs. */
-export interface DraftOfferOptions {
+export interface DraftOfferOptions<TDoc> {
+  adapter: DraftAdapter<TDoc>;
   projectId: string;
   /** The open version, or null when the project has no version yet. */
   base: number | null;
   /** The document as it opened. */
-  opened: WorkflowDocument;
+  opened: TDoc;
   /** Whether the document can be edited; a read-only one offers no draft. */
   editable: boolean;
   /** Where drafts are kept (the browser's local storage by default). */
@@ -37,15 +42,14 @@ export interface DraftOfferOptions {
 /**
  * Finds the draft to offer when the editor opens; a draft equal to the open version is removed instead.
  * @param storage - Where drafts are kept.
- * @param projectId - The project.
- * @param base - The open version, or null.
- * @param opened - The document as it opened.
+ * @param options - The adapter, the project, the open version and the document as it opened.
  * @returns The draft, or null.
  */
-function findOffer(storage: BrowserStorage, projectId: string, base: number | null, opened: WorkflowDocument): WorkflowDraft | null {
-  const draft = readDraft(storage, projectId);
+function findOffer<TDoc>(storage: BrowserStorage, { adapter, projectId, base, opened }: DraftOfferOptions<TDoc>): VersionedDraft<TDoc> | null {
+  const key = adapter.draftKey(projectId);
+  const draft = readDraft(storage, key, adapter.isDocument);
   if (draft !== null && draft.base === base && sameDocument(draft.document, opened)) {
-    removeDraft(storage, projectId);
+    removeDraft(storage, key);
     return null;
   }
   return draft;
@@ -53,37 +57,37 @@ function findOffer(storage: BrowserStorage, projectId: string, base: number | nu
 
 /**
  * Reads the draft of an earlier visit once, when the editor opens, and keeps it until Restore or Discard.
- * @param options - The project, the open version and document, and whether it can be edited.
+ * @param options - The adapter, the project, the open version and document, and whether it can be edited.
  * @returns The offer.
  */
-export function useDraftOffer(options: DraftOfferOptions): DraftOffer {
-  const { projectId, base, opened, editable } = options;
+export function useDraftOffer<TDoc>(options: DraftOfferOptions<TDoc>): DraftOffer<TDoc> {
   const [storage] = useState(() => options.storage ?? browserStorage());
-  const [stored] = useState(() => findOffer(storage, projectId, base, opened));
+  const [stored] = useState(() => findOffer(storage, options));
   const [answered, setAnswered] = useState(false);
   const waiting = stored !== null && !answered;
   const answer = useCallback(() => setAnswered(true), []);
-  return { draft: editable && waiting ? stored : null, waiting, answer, storage };
+  return { draft: options.editable && waiting ? stored : null, waiting, answer, storage };
 }
 
-/** What {@link useLocalDraft} needs. */
-export interface LocalDraftOptions {
+/** What {@link useVersionedDraft} needs. */
+export interface VersionedDraftOptions<TDoc> {
+  adapter: DraftAdapter<TDoc>;
   projectId: string;
   /** The open version, or null when the project has no version yet. */
   base: number | null;
   /** The document as it opened. */
-  opened: WorkflowDocument;
+  opened: TDoc;
   /** The document being edited. */
-  document: WorkflowDocument;
+  document: TDoc;
   /** Whether the document can be edited; a read-only one keeps no draft. */
   editable: boolean;
   /** The draft found on open. */
-  offer: DraftOffer;
+  offer: DraftOffer<TDoc>;
   /** Puts a restored draft on the canvas. */
-  onRestore: (document: WorkflowDocument) => void;
+  onRestore: (document: TDoc) => void;
 }
 
-/** What {@link useLocalDraft} gives the editor. */
+/** What {@link useVersionedDraft} gives the editor. */
 export interface LocalDraft {
   restore: () => void;
   discard: () => void;
@@ -103,23 +107,24 @@ export interface LocalDraft {
  * when the edits are undone back to the open version. Nothing is written while the offered draft waits for an answer
  * (the editor is locked meanwhile). A full or blocked storage leaves the edits in memory only, and says so. A
  * successful save clears the draft.
- * @param options - The project, the open version, the documents and the offer.
+ * @param options - The adapter, the project, the open version, the documents and the offer.
  * @returns Restore, Discard, Clear, whether there are unsaved edits and whether they are at risk.
  */
-export function useLocalDraft(options: LocalDraftOptions): LocalDraft {
-  const { projectId, base, opened, document, editable, offer, onRestore } = options;
+export function useVersionedDraft<TDoc>(options: VersionedDraftOptions<TDoc>): LocalDraft {
+  const { adapter, projectId, base, opened, document, editable, offer, onRestore } = options;
   const { storage, waiting } = offer;
+  const key = adapter.draftKey(projectId);
   const [failed, setFailed] = useState(false);
   const draftBase = useRef(base);
-  const pending = useRef<WorkflowDraft | null>(null);
+  const pending = useRef<VersionedDraft<TDoc> | null>(null);
   const owned = useRef(false);
   const dirty = useMemo(() => !sameDocument(document, opened), [document, opened]);
   const flush = useCallback(() => {
     if (pending.current !== null) {
-      setFailed(!writeDraft(storage, projectId, { ...pending.current, savedAt: new Date().toISOString() }));
+      setFailed(!writeDraft(storage, key, { ...pending.current, savedAt: new Date().toISOString() }));
       pending.current = null;
     }
-  }, [storage, projectId]);
+  }, [storage, key]);
   useEffect(() => {
     if (!editable || waiting || (!owned.current && !dirty)) {
       return undefined;
@@ -128,13 +133,13 @@ export function useLocalDraft(options: LocalDraftOptions): LocalDraft {
     if (!dirty) {
       pending.current = null;
       draftBase.current = base;
-      removeDraft(storage, projectId);
+      removeDraft(storage, key);
       return undefined;
     }
     pending.current = { base: draftBase.current, savedAt: "", document };
     const timer = window.setTimeout(flush, DRAFT_WRITE_DELAY_MS);
     return () => window.clearTimeout(timer);
-  }, [editable, waiting, dirty, document, base, storage, projectId, flush]);
+  }, [editable, waiting, dirty, document, base, storage, key, flush]);
   useEffect(() => {
     window.addEventListener("pagehide", flush);
     return () => {
@@ -145,19 +150,19 @@ export function useLocalDraft(options: LocalDraftOptions): LocalDraft {
   const restore = (): void => {
     if (offer.draft !== null) {
       // Written again by the next edit check when the restored document differs from the open version.
-      removeDraft(storage, projectId);
+      removeDraft(storage, key);
       draftBase.current = offer.draft.base;
       offer.answer();
       onRestore(offer.draft.document);
     }
   };
   const discard = (): void => {
-    removeDraft(storage, projectId);
+    removeDraft(storage, key);
     offer.answer();
   };
   const clear = (): void => {
     pending.current = null;
-    removeDraft(storage, projectId);
+    removeDraft(storage, key);
   };
   const changed = editable && dirty;
   return { restore, discard, clear, startedFrom: () => draftBase.current, dirty: changed, atRisk: changed && failed };
