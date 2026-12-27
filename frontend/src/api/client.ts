@@ -87,6 +87,9 @@ export async function apiAnswer<T>(path: string, init: RequestInit = {}, json?: 
   if (!response.ok) {
     throw await errorOf(response);
   }
+  if (response.status === 204) {
+    return { status: 204, body: undefined as T };
+  }
   return { status: response.status, body: (await response.json()) as T };
 }
 

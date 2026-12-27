@@ -419,6 +419,92 @@
       "classInvalid": "A lista de classes não é válida. Confira os nomes das classes."
     }
   },
+  "settings": {
+    "title": "Configurações do projeto",
+    "purpose": "Nome, classes, modelos, armazenamento e zona de perigo deste projeto.",
+    "loading": "Carregando…",
+    "saved": "Salvo.",
+    "undo": "Desfazer",
+    "sections": {
+      "general": "Geral",
+      "classes": "Classes",
+      "models": "Modelos",
+      "storage": "Armazenamento",
+      "danger": "Zona de perigo"
+    },
+    "general": {
+      "description": "Descrição",
+      "descriptionHint": "Salva ao sair do campo."
+    },
+    "classes": {
+      "hint": "As mudanças são salvas na hora. Arquivar esconde a classe dos seletores e mantém os labels.",
+      "none": "Este projeto ainda não tem classes.",
+      "nameLabel": "Nome da classe {number}",
+      "colour": "Cor de {name}",
+      "moveUp": "Mover {name} para cima",
+      "moveDown": "Mover {name} para baixo",
+      "archiveLabel": "Arquivar {name}",
+      "newLabel": "Nome da nova classe",
+      "add": "Adicionar classe",
+      "archive": "Arquivar",
+      "archivedTitle": "Classes arquivadas",
+      "archivedHint": "Escondidas dos seletores; os labels continuam.",
+      "restore": "Restaurar",
+      "added": "Classe {name} adicionada.",
+      "renamed": "Classe renomeada para {name}.",
+      "recoloured": "Cor de {name} alterada.",
+      "moved": "{name} movida.",
+      "archivedToast": "{name} arquivada.",
+      "restored": "{name} restaurada."
+    },
+    "models": {
+      "hint": "Modelos ligados a este projeto. Remover só desliga: dá para adicionar o modelo de novo.",
+      "none": "Nenhum modelo está ligado a este projeto ainda.",
+      "name": "Nome",
+      "task": "Tarefa",
+      "format": "Formato",
+      "size": "Tamanho",
+      "actions": "Ações",
+      "tasks": {
+        "detection": "Detection",
+        "classification": "Classification",
+        "semantic_segmentation": "Semantic segmentation",
+        "zero_shot_detection": "Zero-shot detection"
+      },
+      "remove": "Remover do projeto",
+      "removeLabel": "Remover {name} do projeto",
+      "removed": "{name} removido do projeto.",
+      "notFound": "Este modelo não existe mais.",
+      "inUse": "Usado por {blocks}. Troque o modelo lá primeiro.",
+      "import": "Importar modelo",
+      "path": "Caminho do arquivo .onnx",
+      "pathHint": "Um arquivo neste computador, como C:\\models\\detector.onnx.",
+      "nameOptional": "Nome (opcional)",
+      "imported": "{name} importado e ligado."
+    },
+    "storage": {
+      "hint": "O que os arquivos deste projeto ocupam em disco.",
+      "items": "Itens",
+      "input": "Arquivos de entrada",
+      "output": "Arquivos de saída",
+      "tmp": "Arquivos temporários",
+      "total": "Total"
+    },
+    "danger": {
+      "hint": "Mover o projeto para a lixeira esconde o projeto e seus dados. Dá para restaurar pela lixeira até ela ser esvaziada.",
+      "trash": "Mover projeto para a lixeira",
+      "openTrash": "Abrir a lixeira",
+      "dialogTitle": "Mover {name} para a lixeira?",
+      "dialogBody": "Vai junto com o projeto:",
+      "impactTasks": "{count, plural, one {# task} other {# tasks}}",
+      "impactItems": "{count, plural, one {# item} other {# itens}}",
+      "impactRuns": "{count, plural, one {# execução} other {# execuções}}",
+      "impactBytes": "{size} em arquivos",
+      "running": "{count, plural, one {# atividade deste projeto está em execução} other {# atividades deste projeto estão em execução}}. Pare antes.",
+      "runningError": "Uma atividade deste projeto está em execução. Pare e tente de novo.",
+      "moved": "{name} movido para a lixeira."
+    }
+  },
   "newProject": {
     "title": "Novo projeto",
     "name": "Nome",

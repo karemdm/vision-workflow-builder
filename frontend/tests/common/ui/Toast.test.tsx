@@ -15,7 +15,26 @@ function Trigger({ tone }: { tone?: "success" }): ReactNode {
   );
 }
 
+/** Shows a toast with an Undo action when clicked. */
+function WithAction({ onClick }: { onClick: () => void }): ReactNode {
+  const { showToast } = useToast();
+  return (
+    <button type="button" onClick={() => showToast("Renamed", "success", { label: "Undo", onClick })}>
+      show
+    </button>
+  );
+}
+
 describe("Toast", () => {
+  it("runs the action of a toast once and closes it", () => {
+    const undo = vi.fn();
+    renderWithProviders(<WithAction onClick={undo} />);
+    fireEvent.click(screen.getByRole("button", { name: "show" }));
+    fireEvent.click(screen.getByRole("button", { name: "Undo" }));
+    expect(undo).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText("Renamed")).toBeNull();
+  });
+
   it("shows a toast in the live region and dismisses it", () => {
     renderWithProviders(<Trigger tone="success" />);
     fireEvent.click(screen.getByRole("button", { name: "show" }));

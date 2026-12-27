@@ -25,6 +25,11 @@ describe("apiRequest", () => {
     await expect(apiAnswer("/x", { method: "POST" }, {})).resolves.toEqual({ status: 201, body: { id: "v4" } });
   });
 
+  it("returns no body for an empty 204 answer", async () => {
+    installFakeApi(() => new Response(null, { status: 204 }));
+    await expect(apiAnswer("/x", { method: "DELETE" })).resolves.toEqual({ status: 204, body: undefined });
+  });
+
   it("sends a JSON body with its content type", async () => {
     const fetchSpy = vi.fn(() => Promise.resolve(Response.json({})));
     vi.stubGlobal("fetch", fetchSpy);

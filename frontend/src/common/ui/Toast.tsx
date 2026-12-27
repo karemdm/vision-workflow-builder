@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { useTranslation } from "react-i18next";
 import { X } from "lucide-react";
 import { STATUS_ICONS } from "./Badge";
+import { Button } from "./Button";
 import { IconButton } from "./IconButton";
 import { ToastContext, type ToastMessage } from "./ToastContext";
 
@@ -30,6 +31,17 @@ function ToastItem({ toast, onDismiss }: ToastItemProps): ReactNode {
     <li className={`toast toast--${toast.tone}`}>
       <Icon aria-hidden="true" className="toast__icon" />
       <span className="toast__message">{toast.message}</span>
+      {toast.action !== undefined && (
+        <Button
+          variant="ghost"
+          onClick={() => {
+            toast.action?.onClick();
+            onDismiss(toast.id);
+          }}
+        >
+          {toast.action.label}
+        </Button>
+      )}
       <IconButton label={t("common.dismiss")} icon={X} onClick={() => onDismiss(toast.id)} showTooltip={false} />
     </li>
   );
@@ -52,9 +64,9 @@ export function ToastProvider({ children }: ToastProviderProps): ReactNode {
   const dismiss = useCallback((id: number) => {
     setToasts((current) => current.filter((toast) => toast.id !== id));
   }, []);
-  const showToast = useCallback((message: string, tone: ToastMessage["tone"] = "info") => {
+  const showToast = useCallback((message: string, tone: ToastMessage["tone"] = "info", action?: ToastMessage["action"]) => {
     const id = nextId.current++;
-    setToasts((current) => [...current, { id, message, tone }]);
+    setToasts((current) => [...current, { id, message, tone, action }]);
     return id;
   }, []);
   const value = useMemo(() => ({ showToast }), [showToast]);

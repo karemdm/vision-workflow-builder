@@ -1,0 +1,1 @@
+Project settings page at `/p/:pid/settings` with the sections General, Classes (add, rename, colour, reorder, archive, restore), Models (remove from project, import), Storage and Danger zone (move to the trash with its impact), each reachable by an in-page anchor; toasts can now carry an Undo button.
