@@ -2,18 +2,20 @@
 
 A Predict run submits today's ``workflow.run`` activity (docs/design/13-slice1-contracts.md §4, §5.2).
 ``launch`` reads the node's parameters from the run's ``input/input.json``, checks that the model is
-linked to the project, resolves the item graph (the model's implicit graph, or a saved item graph
-version, the latest when no number is given), lists the items of the upstream Import runs and queues
-the activity through ``prepare_document_run`` (``tasks/workflow_runs.py``). The resolved model (id and
-SHA-256), the graph (mode, number and hash) and the dropped model classes are pinned in the activity's
-stored params, and ``collect`` copies them, with the worker's counts, into the run's ``outputs``; the
-activity's results folder is the run's output artifact (13 §3).
+linked to the project (a saved item graph may run without one: the graph names its own models), resolves
+the item graph (the model's implicit graph, or a saved item graph version, the latest when no number is
+given), lists the items of the upstream Import runs and queues the activity through
+``prepare_document_run`` (``tasks/workflow_runs.py``). The resolved model (id and SHA-256), the graph
+(mode, number and hash) and the dropped model classes are pinned in the activity's stored params, and
+``collect`` copies them, with the worker's counts, into the run's ``outputs``; the activity's results
+folder is the run's output artifact (13 §3).
 
-Refusals, in the order they are checked: ``predict_no_model`` (no model, or one the project does not
-use), ``predict_needs_graph`` (zero-shot model with the implicit graph), ``predict_no_class_match``
-(no model class names a project class), ``prediction_no_output`` (item graph without an Output block),
-``input_not_ready`` (no upstream run on ``items``) and ``predict_too_many_items`` (more than
-``MAX_ITEMS_PER_RUN`` items, with the count and the limit in its params).
+Refusals, in the order they are checked: ``predict_no_model`` (no model with the implicit graph, or a
+picked model the project does not use), ``predict_needs_graph`` (zero-shot model with the implicit
+graph), ``predict_no_class_match`` (no model class names a project class), ``prediction_no_output`` (item
+graph without an Output block), ``input_not_ready`` (no upstream run on ``items``) and
+``predict_too_many_items`` (more than ``MAX_ITEMS_PER_RUN`` items, with the count and the limit in its
+params).
 No code was copied from karemdm/activelabel or karemdm/continuous-learning.
 """
 
@@ -292,18 +294,20 @@ class PredictService:
             AppError: A refusal listed in the module docstring, or an error of ``prepare_document_run``.
         """
         params = read_params(request.run_input)
-        model = linked_model(session, request.project_id, params.model_id)
-        graph = (
-            self.implicit_graph(session, request.project_id, model)
-            if isinstance(params.graph, ImplicitGraph)
-            else self.version_graph(session, request.project_id, params.graph)
-        )
+        model: ModelRecord | None
+        if isinstance(params.graph, ImplicitGraph):
+            model = linked_model(session, request.project_id, params.model_id)
+            graph = self.implicit_graph(session, request.project_id, model)
+        else:
+            picked = params.model_id is not None
+            model = linked_model(session, request.project_id, params.model_id) if picked else None
+            graph = self.version_graph(session, request.project_id, params.graph)
         item_ids = block_item_ids(session, request.project_id, upstream_task_ids(request))
         run_input = prepare_document_run(
             session, self._blobs, request.project_id, graph.document, graph.content_hash, item_ids
         )
         summary = {
-            "model": {"id": model.id, "sha256": model.version},
+            "model": None if model is None else {"id": model.id, "sha256": model.version},
             "graph": graph.pin(),
             "dropped_classes": list(graph.dropped_classes),
             "workflow_version": graph.number,

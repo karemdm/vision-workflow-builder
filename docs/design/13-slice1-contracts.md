@@ -282,13 +282,16 @@ no `block.*` kind in slice 1. New blocks register `block.<type>` kinds from S2 (
 
 | Param | Values | Default |
 |---|---|---|
-| `model_id` | a model linked to the project | none (`predict_no_model` on run) |
+| `model_id` | a model linked to the project; optional with a saved item graph | none (`predict_no_model` on run with the implicit graph) |
 | `graph` | `{"mode": "implicit"}` or `{"mode": "version", "number": int \| null}` (null = latest at run time) | implicit when a model is picked |
 | `scope` | `all` (every item reaching the block) | `all` |
 
 - **Implicit graph** Input → Detect / Classify / Segment → Output for `detection`, `classification`,
   `semantic_segmentation`. Zero-shot models need prompts, so they run only through an item graph; with the
   implicit graph the run is refused with `predict_needs_graph`.
+- **Saved item graph without a model.** Decision: a Predict node that runs a saved item graph needs no
+  model; the graph names its own models. A model picked anyway must be linked to the project
+  (`predict_no_model` otherwise); the pinned `model` is `null` when none is picked.
 - **Classes.** Model class names map to project classes by name, case-insensitive. Unmatched model classes
   are dropped and counted in the run summary. When nothing maps, the run is refused with
   `predict_no_class_match`, and Parameters offers **Add the model's classes to the project** (one class

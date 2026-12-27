@@ -192,11 +192,19 @@ def test_a_saved_item_graph_is_pinned_and_needs_an_output_block(
     assert (refused.value.code, refused.value.params) == ("prediction_no_output", {"version_number": 1})
 
 
+def test_a_saved_item_graph_runs_without_a_model(session: Session, project: SimpleNamespace) -> None:
+    """A saved item graph names its own models, so the run needs none and pins ``model = None``."""
+    WorkflowVersionService().save(session, project.project_id, OUTPUT_ONLY)
+    runner = launch(session, project, request_for(project, session, {"graph": {"mode": "version"}}))
+    assert runner.calls[0]["params"]["model"] is None
+
+
 @pytest.mark.parametrize(
     ("model", "params", "upstream", "code"),
     [
         (None, {}, True, "predict_no_model"),
         ("unlinked", {}, True, "predict_no_model"),
+        ("unlinked", {"graph": {"mode": "version"}}, True, "predict_no_model"),
         ("zero_shot", {}, True, "predict_needs_graph"),
         ("no_match", {}, True, "predict_no_class_match"),
         ("detector", {}, False, "input_not_ready"),
