@@ -8,6 +8,7 @@ from vision_workflow_builder.projects.catalog import ClassCatalog, validate_spec
 from vision_workflow_builder.projects.errors import ProjectError
 from vision_workflow_builder.projects.models import ClassSpec
 from vision_workflow_builder.projects.service import ProjectService
+from vision_workflow_builder.storage.project_tables import Project
 
 
 def names(classes: list) -> list[str]:  # type: ignore[type-arg]
@@ -103,3 +104,14 @@ def test_archived_or_missing_project_is_refused(session: Session, clock: FakeClo
     with pytest.raises(ProjectError) as missing:
         catalog.list_classes(session, "nope")
     assert missing.value.code == "project_not_found"
+
+
+def test_each_class_write_bumps_the_store_revision_once(session: Session, clock: FakeClock) -> None:
+    """A catalogue change adds one to the store revision, however many classes it touches."""
+    catalog, project = setup(session, clock)
+    catalog.update_classes(session, project, [ClassSpec("a"), ClassSpec("b")])
+    catalog.update_classes(session, project, [ClassSpec("c")])
+    session.expire_all()
+    assert session.get(Project, project).store_revision == 2  # type: ignore[union-attr]
+    catalog.list_classes(session, project)
+    assert session.get(Project, project).store_revision == 2  # type: ignore[union-attr]

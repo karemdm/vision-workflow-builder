@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 
 from vision_workflow_builder.projects.errors import ProjectError, ProjectErrorCode
 from vision_workflow_builder.projects.models import MAX_COLOR_LENGTH, ClassSpec, ClassView, Clock
+from vision_workflow_builder.projects.revision import bump_store_revision
 from vision_workflow_builder.projects.service import load_active_project, load_project
 from vision_workflow_builder.projects.validation import clean_name
 from vision_workflow_builder.storage.base import utc_now
@@ -146,6 +147,7 @@ class ClassCatalog:
             self._apply(session, project_id, existing, spec, position, now)
             for position, spec in enumerate(wanted)
         ]
+        bump_store_revision(session, project_id)
         session.flush()
         return [to_view(row) for row in result]
 

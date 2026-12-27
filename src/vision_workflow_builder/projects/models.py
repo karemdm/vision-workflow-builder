@@ -6,6 +6,7 @@ from datetime import datetime
 from typing import Any
 
 MAX_NAME_LENGTH = 200
+MAX_DESCRIPTION_LENGTH = 2000
 MAX_COLOR_LENGTH = 16
 MAX_NOTE_LENGTH = 1000
 
@@ -18,6 +19,7 @@ class ProjectView:
 
     id: str
     name: str
+    description: str | None
     archived: bool
     created_at: datetime
     updated_at: datetime

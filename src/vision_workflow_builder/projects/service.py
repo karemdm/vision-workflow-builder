@@ -1,4 +1,4 @@
-"""Create, rename, archive and list projects."""
+"""Create, edit, archive and list projects."""
 
 from collections.abc import Callable
 from dataclasses import replace
@@ -9,11 +9,18 @@ from sqlalchemy.orm import Session
 
 from vision_workflow_builder.projects.errors import ProjectError, ProjectErrorCode
 from vision_workflow_builder.projects.models import Clock, ProjectView
-from vision_workflow_builder.projects.validation import clean_name
+from vision_workflow_builder.projects.validation import clean_description, clean_name
 from vision_workflow_builder.storage.base import utc_now
 from vision_workflow_builder.storage.ids import new_id
 from vision_workflow_builder.storage.pagination import DEFAULT_LIMIT, Page, paginate
 from vision_workflow_builder.storage.project_tables import Project
+
+
+class Unset:
+    """Type of ``UNSET``: a field the caller left out, as opposed to one set to ``None``."""
+
+
+UNSET = Unset()
 
 SORT_KEYS = {
     "name": Project.name,
@@ -47,6 +54,7 @@ def to_view(project: Project) -> ProjectView:
     return ProjectView(
         id=project.id,
         name=project.name,
+        description=project.description,
         archived=project.archived_at is not None,
         created_at=project.created_at,
         updated_at=project.updated_at,
@@ -113,12 +121,13 @@ class ProjectService:
         """
         self._clock = clock
 
-    def create(self, session: Session, name: str) -> ProjectView:
+    def create(self, session: Session, name: str, description: str | None = None) -> ProjectView:
         """Create a project.
 
         Args:
             session: Write session.
             name: Name of the project; it must be unique among active projects.
+            description: Optional description; blank means none.
 
         Returns:
             The new project.
@@ -127,31 +136,43 @@ class ProjectService:
             ProjectError: With ``VALIDATION`` or ``PROJECT_NAME_TAKEN``.
         """
         clean = clean_name(name, "project")
+        text = clean_description(description)
         self._ensure_name_free(session, clean, None)
         now = self._clock()
-        project = Project(id=new_id(), name=clean, created_at=now, updated_at=now)
+        project = Project(id=new_id(), name=clean, description=text, created_at=now, updated_at=now)
         session.add(project)
         session.flush()
         return to_view(project)
 
-    def rename(self, session: Session, project_id: str, name: str) -> ProjectView:
-        """Rename an active project.
+    def update(
+        self,
+        session: Session,
+        project_id: str,
+        name: str | None = None,
+        *,
+        description: str | Unset | None = UNSET,
+    ) -> ProjectView:
+        """Rename an active project and/or change its description; what is left out stays as it is.
 
         Args:
             session: Write session.
             project_id: Project identifier.
-            name: New name.
+            name: New name, or ``None`` to keep it.
+            description: New description (blank or ``None`` clears it), or ``UNSET`` to keep it.
 
         Returns:
             The updated project.
 
         Raises:
-            ProjectError: If the project is missing or archived, or the name is invalid or taken.
+            ProjectError: If the project is missing or archived, or a value is invalid or the name taken.
         """
         project = load_active_project(session, project_id)
-        clean = clean_name(name, "project")
-        self._ensure_name_free(session, clean, project_id)
-        project.name = clean
+        if name is not None:
+            clean = clean_name(name, "project")
+            self._ensure_name_free(session, clean, project_id)
+            project.name = clean
+        if not isinstance(description, Unset):
+            project.description = clean_description(description)
         project.updated_at = self._clock()
         session.flush()
         return to_view(project)
@@ -236,7 +257,7 @@ class ProjectService:
         Returns:
             A page of ``ProjectView`` items.
         """
-        query = select(Project)
+        query = select(Project).where(Project.deleted_at.is_(None))
         if not include_archived:
             query = query.where(Project.archived_at.is_(None))
         page = paginate(
@@ -253,7 +274,7 @@ class ProjectService:
 
     @staticmethod
     def _ensure_name_free(session: Session, name: str, own_id: str | None) -> None:
-        """Refuse a name already used by another active project, ignoring case (as class names do).
+        """Refuse a name used by another active, not trashed project, ignoring case (as class names do).
 
         Args:
             session: Database session.
@@ -263,7 +284,9 @@ class ProjectService:
         Raises:
             ProjectError: With ``PROJECT_NAME_TAKEN``.
         """
-        query: Any = select(Project.id, Project.name).where(Project.archived_at.is_(None))
+        query: Any = select(Project.id, Project.name).where(
+            Project.archived_at.is_(None), Project.deleted_at.is_(None)
+        )
         if own_id is not None:
             query = query.where(Project.id != own_id)
         wanted = name.casefold()

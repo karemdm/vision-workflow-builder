@@ -7,6 +7,7 @@ export function project(overrides: Partial<Project> = {}): Project {
   return {
     id: "p1",
     name: "Street cameras",
+    description: null,
     archived: false,
     created_at: "2026-12-01T10:00:00Z",
     updated_at: "2026-12-20T10:00:00Z",

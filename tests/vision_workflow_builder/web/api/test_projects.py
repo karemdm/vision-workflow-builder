@@ -9,17 +9,18 @@ from vision_workflow_builder.web.app import create_app
 BASE = "/api/v1/projects"
 
 
-def create(client: TestClient, name: str) -> dict[str, object]:
+def create(client: TestClient, name: str, **fields: object) -> dict[str, object]:
     """Create a project through the API.
 
     Args:
         client: Test client.
         name: Project name.
+        **fields: Further body fields, such as ``description``.
 
     Returns:
         The response body.
     """
-    response = client.post(BASE, json={"name": name})
+    response = client.post(BASE, json={"name": name, **fields})
     assert response.status_code == 201, response.text
     body: dict[str, object] = response.json()
     return body
@@ -198,3 +199,17 @@ def test_endpoints_answer_unavailable_without_runtime() -> None:
     response = client.get(BASE)
     assert response.status_code == 503 and response.json()["code"] == "service_unavailable"
     assert response.json()["params"] == {"service": "activities"}
+
+
+def test_description_is_returned_by_create_patch_and_list(client: TestClient) -> None:
+    """The description is saved on create, kept by a rename, changed or cleared by patch and listed."""
+    project = create(client, "Cars", description="  Street scenes ")
+    pid = project["id"]
+    assert project["description"] == "Street scenes" and create(client, "Plain")["description"] is None
+    assert client.patch(f"{BASE}/{pid}", json={"name": "Trucks"}).json()["description"] == "Street scenes"
+    assert client.patch(f"{BASE}/{pid}", json={"description": "Night"}).json()["description"] == "Night"
+    listed = client.get(BASE, params={"sort": "name", "order": "asc"}).json()["items"]
+    assert [(item["name"], item["description"]) for item in listed] == [("Plain", None), ("Trucks", "Night")]
+    assert client.patch(f"{BASE}/{pid}", json={"description": None}).json()["description"] is None
+    too_long = client.patch(f"{BASE}/{pid}", json={"description": "x" * 2001})
+    assert too_long.status_code == 422 and too_long.json()["code"] == "validation_error"

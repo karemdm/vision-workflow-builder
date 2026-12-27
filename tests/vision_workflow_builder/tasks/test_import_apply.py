@@ -35,6 +35,7 @@ from vision_workflow_builder.storage.project_tables import (
     ItemGroup,
     ItemGroupMember,
     Job,
+    Project,
     Task,
     Video,
 )
@@ -161,6 +162,8 @@ def test_applying_the_same_result_twice_does_not_duplicate(workspace: Workspace,
     assert (first.created, second.created) == (True, False)
     assert second.task == first.task
     assert [count(workspace, table) for table in (Task, Item, Job, ItemGroup, ItemGroupMember)] == before
+    with workspace.factory() as session:  # one bump for the import, none for the repeat
+        assert session.get(Project, workspace.project_id).store_revision == 1  # type: ignore[union-attr]
 
 
 def test_video_import_stores_the_video_frames_and_groups(

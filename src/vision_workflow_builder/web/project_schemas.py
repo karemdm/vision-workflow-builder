@@ -5,7 +5,7 @@ from typing import Annotated, Any
 
 from pydantic import Field
 
-from vision_workflow_builder.projects.models import MAX_COLOR_LENGTH, MAX_NAME_LENGTH
+from vision_workflow_builder.projects.models import MAX_COLOR_LENGTH, MAX_DESCRIPTION_LENGTH, MAX_NAME_LENGTH
 from vision_workflow_builder.storage.pagination import Page
 from vision_workflow_builder.tasks.models import (
     MAX_ASSIGNEE_LENGTH,
@@ -21,6 +21,7 @@ from vision_workflow_builder.web.schemas import StrictModel
 # Request limits are looser than the service limits so the service answers with its own coded errors;
 # they only stop absurdly large bodies early.
 NAME_CAP = MAX_NAME_LENGTH * 10
+DESCRIPTION_CAP = MAX_DESCRIPTION_LENGTH * 10
 MAX_CLASSES = 1000
 CAPPED_ID = Annotated[str, Field(max_length=100)]
 
@@ -47,6 +48,7 @@ class ProjectResponse(StrictModel):
     Attributes:
         id: Unique identifier.
         name: Name, unique among active projects.
+        description: Free-text description, if any.
         archived: Whether the project is archived.
         created_at: Creation time (UTC).
         updated_at: Time of the last change (UTC).
@@ -54,6 +56,7 @@ class ProjectResponse(StrictModel):
 
     id: str
     name: str
+    description: str | None
     archived: bool
     created_at: datetime
     updated_at: datetime
@@ -181,14 +184,28 @@ class ItemResponse(StrictModel):
     timestamp_seconds: float | None
 
 
-class NameRequest(StrictModel):
-    """Body that carries a project name.
+class CreateProjectRequest(StrictModel):
+    """Body that creates a project.
 
     Attributes:
         name: The name (the service trims it and enforces its length).
+        description: Optional description (the service trims it and enforces its length).
     """
 
     name: Annotated[str, Field(max_length=NAME_CAP)]
+    description: Annotated[str, Field(max_length=DESCRIPTION_CAP)] | None = None
+
+
+class UpdateProjectRequest(StrictModel):
+    """Body that edits a project; a field left out stays unchanged.
+
+    Attributes:
+        name: New name, if it changes.
+        description: New description, if it changes; ``null`` or blank clears it.
+    """
+
+    name: Annotated[str, Field(max_length=NAME_CAP)] | None = None
+    description: Annotated[str, Field(max_length=DESCRIPTION_CAP)] | None = None
 
 
 class ClassSpecRequest(StrictModel):

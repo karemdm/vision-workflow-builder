@@ -18,6 +18,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from vision_workflow_builder.activities.models import Activity
+from vision_workflow_builder.projects.revision import bump_store_revision
 from vision_workflow_builder.storage.blobs import BlobStore
 from vision_workflow_builder.storage.ids import new_id
 from vision_workflow_builder.storage.project_tables import Item, ItemGroup, ItemGroupMember, Job, Task, Video
@@ -249,7 +250,7 @@ def apply_import(
     kept: Sequence[int],
     service: TaskService,
 ) -> tuple[NewTask, bool]:
-    """Create the task of an import in the write session, once.
+    """Create the task of an import in the write session, once, and bump the store revision of the project.
 
     Args:
         session: Write session (the single writer's).
@@ -299,6 +300,7 @@ def apply_import(
     )
     video_id = session.scalars(select(Video.id).where(Video.task_id == task_id)).first()
     add_groups(session, project_id, task_id, manifest, positions, video_id)
+    bump_store_revision(session, project_id)
     return created, True
 
 
