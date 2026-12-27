@@ -1708,6 +1708,14 @@
       "failed": "Failed",
       "cancelled": "Stopped",
       "output_removed": "Output deleted"
+    },
+    "runErrors": {
+      "block_not_runnable": "This block cannot run in this version of the application. Update the application to run it.",
+      "input_not_ready": "Not run: the block {block} before it has no output. Run that block first.",
+      "interrupted": "The server stopped while this block was running. Run the block again.",
+      "orphaned": "This run lost its activity when the server stopped and could not be started again. Run the block again.",
+      "upstream_cancelled": "Not run: the block {block} before it was stopped.",
+      "upstream_failed": "Not run: the block {block} before it failed. Fix that block, then run again."
     }
   }
 }

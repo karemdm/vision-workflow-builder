@@ -1,8 +1,13 @@
-"""Workspace services the server runs during its lifespan: database, single writer and activity runner."""
+"""Workspace services the server runs during its lifespan: database, writer, activity runner, orchestrator.
+
+The orchestrator hears the end of each activity through ``OrchestratingEventSink`` (the runner's event
+sink, wrapped here when the caller did not wrap it) and runs reconcile once the runner has started
+(docs/design/13-slice1-contracts.md §4).
+"""
 
 import logging
 import os
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from functools import partial
 from pathlib import Path
 
@@ -21,6 +26,9 @@ from vision_workflow_builder.activities.scheduler import Scheduler
 from vision_workflow_builder.activities.sql_store import SqlActivityStore, SqlEventLog
 from vision_workflow_builder.core.config import Settings
 from vision_workflow_builder.core.devices import get_devices
+from vision_workflow_builder.orchestration.event_sink import OrchestratingEventSink
+from vision_workflow_builder.orchestration.orchestrator import Orchestrator
+from vision_workflow_builder.pipeline.launch import BlockService
 from vision_workflow_builder.storage import migrate
 from vision_workflow_builder.storage.blobs import BlobStore
 from vision_workflow_builder.storage.engine import create_session_factory, create_workspace_engine, sqlite_url
@@ -78,18 +86,24 @@ class WorkspaceRuntime:
         kinds: KindRegistry | None = None,
         gpu_indices: Sequence[int] | None = None,
         options: RunnerOptions | None = None,
+        block_services: Mapping[str, BlockService] | None = None,
     ) -> None:
         """Prepare the runtime; call ``start`` to open the database and run activities.
 
         Args:
             settings: Application settings (the workspace folder is used).
-            events: Where live events are published.
+            events: Where live events are published; wrapped in an ``OrchestratingEventSink`` unless it
+                is one already.
             kinds: Registered activity kinds; the built-in ones by default.
             gpu_indices: Available GPUs; detected when ``None``.
             options: Runner options; workers get ``PYTHONPATH`` set to the package folder by default.
+            block_services: Block services by block type, used by the orchestrator to submit block runs.
         """
         self.settings = settings
-        self._events = events
+        self._events = (
+            events if isinstance(events, OrchestratingEventSink) else OrchestratingEventSink(events)
+        )
+        self._block_services: Mapping[str, BlockService] = dict(block_services or {})
         self._kinds = kinds or KindRegistry()
         self._gpu_indices = gpu_indices
         self._options = options or RunnerOptions(worker_env=worker_environment())
@@ -100,6 +114,16 @@ class WorkspaceRuntime:
         self.store: SqlActivityStore | None = None
         self.blobs: BlobStore | None = None
         self.runner: ActivityRunner | None = None
+        self.orchestrator: Orchestrator | None = None
+
+    @property
+    def events(self) -> OrchestratingEventSink:
+        """Return the event sink the runner publishes to.
+
+        Returns:
+            The terminal-state hook around the caller's sink.
+        """
+        return self._events
 
     @property
     def database_path(self) -> Path:
@@ -120,7 +144,7 @@ class WorkspaceRuntime:
         return self.settings.workspace_dir / ACTIVITIES_DIR_NAME
 
     def start(self) -> None:
-        """Migrate and open the database, start the single writer and the activity runner."""
+        """Migrate and open the database, start the writer, orchestrator and runner, then reconcile."""
         result = migrate.upgrade(sqlite_url(self.database_path))
         if result.from_revision != result.to_revision:
             LOGGER.info("database migrated from %s to %s", result.from_revision, result.to_revision)
@@ -146,15 +170,29 @@ class WorkspaceRuntime:
         )
         for kind in (WORKFLOW_RUN_KIND, WORKFLOW_TEST_KIND):
             self.runner.register_finaliser(kind, partial(finalise_workflow_run, self.activities_dir))
+        self.orchestrator = Orchestrator(
+            self.session_factory,
+            self._writer,
+            self.settings.workspace_dir,
+            self._block_services,
+            self.runner.cancel,
+        )
+        self._events.attach(self.orchestrator.notify)
+        self.orchestrator.start()
         recovered = self.runner.start()
         if recovered:
             LOGGER.warning("%d activities were interrupted by the last shutdown", len(recovered))
+        self.orchestrator.reconcile()
 
     def stop(self) -> None:
-        """Stop the runner, flush the writer and close the database."""
+        """Stop the runner, then the orchestrator (it settles what the stop interrupted), flush the writer."""
         if self.runner is not None:
             self.runner.stop()
             self.runner = None
+        if self.orchestrator is not None:
+            self.orchestrator.stop()
+            self._events.attach(None)
+            self.orchestrator = None
         self.blobs = None
         if self._writer is not None:
             self._writer.shutdown()

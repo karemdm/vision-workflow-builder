@@ -16,6 +16,7 @@ from vision_workflow_builder.activities.errors import ActivityError
 from vision_workflow_builder.core.config import Settings, load_settings
 from vision_workflow_builder.core.errors import INTERNAL_ERROR, AppError, status_for
 from vision_workflow_builder.core.version import resolve_version
+from vision_workflow_builder.orchestration.event_sink import OrchestratingEventSink
 from vision_workflow_builder.storage.pagination import InvalidCursorError, InvalidPageRequestError
 from vision_workflow_builder.storage.writer import WriterClosedError
 from vision_workflow_builder.web import static
@@ -204,7 +205,8 @@ def create_app(
     app = FastAPI(title="Vision Workflow Builder", version=resolve_version(), lifespan=lifespan)
     app.state.settings = active
     app.state.events = EventBroker()
-    app.state.runtime = WorkspaceRuntime(active, app.state.events) if runtime is True else runtime or None
+    sink = OrchestratingEventSink(app.state.events)  # the terminal-state hook (13 §4)
+    app.state.runtime = WorkspaceRuntime(active, sink) if runtime is True else runtime or None
     app.state.blocks = builtin_registry() if blocks is None else blocks
     app.state.static_dir = static_dir or static.DEFAULT_STATIC_DIR
     app.add_middleware(
