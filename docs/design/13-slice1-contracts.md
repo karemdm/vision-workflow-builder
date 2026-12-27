@@ -389,6 +389,7 @@ cancels for the user.
 | `block_run_active` | 409 | this block already has an active run | S1 |
 | `pipeline_run_active` | 409 | the project already has an active pipeline run | S1 |
 | `pipeline_run_finished`, `block_run_finished` | 409 | cancel after the end | S1 |
+| `import_no_source`, `import_target_unsupported`, `import_result_missing` | run error | §5.1: no source folder, an existing task before B6b, a done import that names no task; Import also ends with today's `path_unsafe` and `validation_error` | S1 |
 | `predict_no_model`, `predict_no_class_match`, `predict_too_many_items`, `predict_needs_graph` | 422 | §5.2 | S1 |
 | `prediction_no_output` | 422 | existing code, kept | today |
 | `model_in_use` | 409 | Remove from project while a Predict block picks it | S1 |
