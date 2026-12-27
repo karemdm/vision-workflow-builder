@@ -172,7 +172,7 @@ failed, done, nothing found, failed item, not found), with these changes:
 
 ## 7. Keyboard and screen reader
 
-predict.md §8 applies unchanged (results grid as a roving list of buttons, ← → for Prev / Next in the
+predict.md §8 applies (results grid as a roving list of buttons, ← → for Prev / Next in the
 viewer, B / M / L toggles, region table as a real table linked to the drawing, every overlay fact in text);
 its live-region rule (at most every 10 s) is tightened to #166: start, every 25 %, stop, end. Additions: frame keys of
 stage-data §3; `g r` Results, `g g` Item graph; the item picker is a listbox with "Select this page" as a
