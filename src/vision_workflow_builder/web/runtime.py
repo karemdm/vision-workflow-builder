@@ -2,7 +2,8 @@
 
 The orchestrator hears the end of each activity through ``OrchestratingEventSink`` (the runner's event
 sink, wrapped here when the caller did not wrap it) and runs reconcile once the runner has started
-(docs/design/13-slice1-contracts.md §4).
+(docs/design/13-slice1-contracts.md §4). Run and canvas changes committed through the database, and the
+start and progress of block runs, are published as live events (``orchestration/live_events.py``, 13 §7.3).
 """
 
 import logging
@@ -28,6 +29,7 @@ from vision_workflow_builder.blocks._registry import block_services
 from vision_workflow_builder.core.config import Settings
 from vision_workflow_builder.core.devices import get_devices
 from vision_workflow_builder.orchestration.event_sink import OrchestratingEventSink
+from vision_workflow_builder.orchestration.live_events import RunEventRecorder
 from vision_workflow_builder.orchestration.orchestrator import Orchestrator
 from vision_workflow_builder.pipeline.launch import BlockService
 from vision_workflow_builder.projects.trash import TrashPlaces, finish_marked_purges
@@ -119,6 +121,9 @@ class WorkspaceRuntime:
         self.blobs: BlobStore | None = None
         self.runner: ActivityRunner | None = None
         self.orchestrator: Orchestrator | None = None
+        self.services: Mapping[str, BlockService] = {}
+        self._recorder = RunEventRecorder(self._events)
+        self._watched: sessionmaker[Session] | None = None
 
     @property
     def events(self) -> OrchestratingEventSink:
@@ -154,6 +159,8 @@ class WorkspaceRuntime:
             LOGGER.info("database migrated from %s to %s", result.from_revision, result.to_revision)
         self._engine = create_workspace_engine(self.database_path)
         self.session_factory = create_session_factory(self._engine)
+        self._recorder.install(self.session_factory)
+        self._watched = self.session_factory
         self._writer = WriterQueue(self.session_factory)
         self._writer.start()
         self.writer = self._writer
@@ -176,17 +183,20 @@ class WorkspaceRuntime:
             self.runner.register_finaliser(kind, partial(finalise_workflow_run, self.activities_dir))
         places = TrashPlaces(self.settings.workspace_dir, self.activities_dir, self.blobs)
         finish_marked_purges(WorkspaceDatabase(self.session_factory, self._writer), places)  # 13 §3
+        self.services = {
+            **block_services(self.session_factory, self.runner, self.blobs, self.activities_dir),
+            **self._block_services,
+        }
         self.orchestrator = Orchestrator(
             self.session_factory,
             self._writer,
             self.settings.workspace_dir,
-            {
-                **block_services(self.session_factory, self.runner, self.blobs, self.activities_dir),
-                **self._block_services,
-            },
+            self.services,
             self.runner.cancel,
+            self._events,
         )
         self._events.attach(self.orchestrator.notify)
+        self._events.attach_updates(self.orchestrator.notify_update)
         self.orchestrator.start()
         recovered = self.runner.start()
         if recovered:
@@ -201,12 +211,17 @@ class WorkspaceRuntime:
         if self.orchestrator is not None:
             self.orchestrator.stop()
             self._events.attach(None)
+            self._events.attach_updates(None)
             self.orchestrator = None
+        self.services = {}
         self.blobs = None
         if self._writer is not None:
             self._writer.shutdown()
             self._writer = None
             self.writer = None
+        if self._watched is not None:
+            self._recorder.uninstall(self._watched)
+            self._watched = None
         if self._engine is not None:
             self._engine.dispose()
             self._engine = None

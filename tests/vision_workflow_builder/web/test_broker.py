@@ -1,6 +1,7 @@
 """Tests for vision_workflow_builder.web.broker."""
 
-from vision_workflow_builder.web.broker import PROGRESS_EVENT_TYPE, EventBroker, format_sse
+from vision_workflow_builder.orchestration.live_events import BLOCK_RUN_UPDATED, PIPELINE_RUN_UPDATED
+from vision_workflow_builder.web.broker import PROGRESS_EVENT_TYPE, EventBroker, coalescing_key, format_sse
 from vision_workflow_builder.web.events import parse_last_event_id
 
 
@@ -56,6 +57,20 @@ def test_progress_is_coalesced_per_activity() -> None:
     assert broker.publish(PROGRESS_EVENT_TYPE, {"p": 4}, "a1") is None
     clock.now = 2.0
     assert broker.publish(PROGRESS_EVENT_TYPE, {"p": 5}, "a1") is not None
+
+
+def test_block_run_updates_are_coalesced_per_block_run() -> None:
+    """``block_run.updated`` keeps two per second per ``block_run_id``; the held one is the latest state."""
+    clock = FakeClock()
+    broker = EventBroker(clock=clock)
+    assert broker.publish(BLOCK_RUN_UPDATED, {"block_run_id": "b1", "state": "running"}) is not None
+    assert broker.publish(BLOCK_RUN_UPDATED, {"block_run_id": "b1", "state": "done"}) is None
+    assert broker.publish(BLOCK_RUN_UPDATED, {"block_run_id": "b2", "state": "running"}) is not None
+    assert broker.publish(PIPELINE_RUN_UPDATED, {"pipeline_run_id": "r1", "state": "done"}) is not None
+    clock.now = 0.5
+    assert [event.data["state"] for event in broker.flush_due()] == ["done"]
+    assert coalescing_key(BLOCK_RUN_UPDATED, {}, None) is None
+    assert coalescing_key(PROGRESS_EVENT_TYPE, {"block_run_id": "b1"}, "a1") == "a1"
 
 
 def test_terminal_event_releases_held_progress() -> None:

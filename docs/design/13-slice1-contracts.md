@@ -457,6 +457,16 @@ activity's progress, in the state payload and in every run row the reads above r
 for a value the read must look up anyway (progress lives on the activity). B8b's `block_run.updated`
 events derive it the same way.
 
+Decisions of B8b (working decisions, open to review), in `orchestration/planning.py` and
+`orchestration/run_start.py`: blocks run in topological order, independent blocks in document order; Run
+pipeline (`all`) leaves an up-to-date block out (`will_run` false, reason `up_to_date`) unless a block
+before it runs; unticked `skip_block_ids` are listed with reason `skipped`; a dry run applies every refusal,
+so the preview shows what Run would refuse; `input_not_ready` names the block and the `port`,
+`upstream_block_id` or `field` at fault; the refusal strings live under `canvas.runRefusals`; a plan in
+which nothing runs is stored as a pipeline run that is `done` at once; `flags.weights` and `flags.licence`
+are false in slice 1. Live events are published after the write commits (a session listener), so every
+writer, the canvas save included, publishes without extra calls.
+
 Human-block `done` and `reopen` endpoints and the measure-set endpoints are S2 and are written in the S2
 contract. Move to trash refuses while an activity of the project runs (the Home spec's rule); it never
 cancels for the user.

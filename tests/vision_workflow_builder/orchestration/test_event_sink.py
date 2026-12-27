@@ -8,6 +8,8 @@ from vision_workflow_builder.activities.models import ActivityStatus
 from vision_workflow_builder.activities.runner import EVENT_TYPES
 from vision_workflow_builder.orchestration.event_sink import (
     TERMINAL_EVENT_STATUSES,
+    UPDATE_EVENT_TYPES,
+    ActivityUpdate,
     OrchestratingEventSink,
     TerminalEvent,
 )
@@ -82,3 +84,16 @@ def test_a_failing_inner_sink_still_hands_the_end_on() -> None:
     with pytest.raises(RuntimeError):
         sink.publish("activity.interrupted", {}, "a")
     assert [event.status for event in handed] == [ActivityStatus.INTERRUPTED]
+
+
+def test_starts_and_progress_reach_the_update_handler() -> None:
+    """Starts and progress of an activity reach the update handler; ends and unlinked events do not."""
+    updates: list[ActivityUpdate] = []
+    sink = OrchestratingEventSink(RecordingSink(), updates=updates.append)
+    for event_type in EVENT_TYPES:
+        sink.publish(event_type, {"progress": 0.5}, "a")
+    sink.publish("activity.progress", {}, None)
+    sink.attach_updates(None)
+    sink.publish("activity.started", {}, "b")
+    assert len(updates) == len(UPDATE_EVENT_TYPES)
+    assert updates[0] == ActivityUpdate("a", {"progress": 0.5})

@@ -11,7 +11,10 @@
   go on;
 - cancelling a run that holds no activity cancels it at once; a run with an activity asks the runner to
   cancel it, and the ``activity.cancelled`` event settles the run;
-- each change recomputes the state of the pipeline runs it touched.
+- each change recomputes the state of the pipeline runs it touched; Stop stores
+  ``pipeline_runs.stop_requested_at`` in the write that cancels, so the run ends ``cancelled``;
+- the start and progress of a block run's activity are published as ``block_run.updated``
+  (``orchestration/live_events.py``); state changes are published by the recorder on commit.
 
 All work runs on one orchestrator thread fed by a queue, never on the runner thread that publishes events.
 Database writes go through the single writer; activity submits happen between two writes (row first,
@@ -33,10 +36,11 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session, sessionmaker
 
 from vision_workflow_builder.activities.models import ActivityStatus
-from vision_workflow_builder.activities.runner import WORKER_ERROR
+from vision_workflow_builder.activities.runner import WORKER_ERROR, EventSink
 from vision_workflow_builder.core.errors import INTERNAL_ERROR, AppError
-from vision_workflow_builder.orchestration.event_sink import TerminalEvent
+from vision_workflow_builder.orchestration.event_sink import ActivityUpdate, TerminalEvent
 from vision_workflow_builder.orchestration.fingerprints import seal_fingerprint
+from vision_workflow_builder.orchestration.live_events import BLOCK_RUN_UPDATED, running_update
 from vision_workflow_builder.orchestration.reconcile import (
     ENDED_STATUSES,
     ReconcileAction,
@@ -325,7 +329,9 @@ def recompute_pipeline_runs(session: Session, ids: Iterable[str]) -> None:
         if run is None or run.state != PipelineRunState.RUNNING.value:
             continue
         states = session.scalars(select(BlockRun.state).where(BlockRun.pipeline_run_id == pipeline_run_id))
-        new_state = pipeline_run_state(BlockRunState(state) for state in states)
+        new_state = pipeline_run_state(
+            (BlockRunState(state) for state in states), stopped=run.stop_requested_at is not None
+        )
         if new_state != PipelineRunState.RUNNING:
             run.state = new_state.value
             run.finished_at = utc_now()
@@ -492,6 +498,25 @@ def cancel_block_runs(session: Session, *, block_run_ids: Iterable[str]) -> list
     return activity_ids
 
 
+def stop_pipeline_run(session: Session, *, pipeline_run_id: str) -> list[str]:
+    """Store Stop on a running pipeline run and cancel its active block runs, in one write (writer task).
+
+    Args:
+        session: Write session.
+        pipeline_run_id: The pipeline run.
+
+    Returns:
+        The activities of its block runs that hold one, for the runner to cancel; empty when the run is
+        gone or already finished.
+    """
+    run = session.get(PipelineRun, pipeline_run_id)
+    if run is None or run.state != PipelineRunState.RUNNING.value:
+        return []
+    if run.stop_requested_at is None:
+        run.stop_requested_at = utc_now()
+    return cancel_block_runs(session, block_run_ids=pipeline_block_run_ids(session, pipeline_run_id))
+
+
 def pipeline_block_run_ids(session: Session, pipeline_run_id: str) -> list[str]:
     """List the block runs of a pipeline run, oldest first.
 
@@ -571,6 +596,7 @@ class Orchestrator:
         workspace: Path,
         services: Mapping[str, BlockService],
         cancel_activity: ActivityCanceller,
+        events: EventSink | None = None,
     ) -> None:
         """Prepare the orchestrator; call ``start`` to run its thread.
 
@@ -581,12 +607,14 @@ class Orchestrator:
             services: Block services by block type; a run of another type fails with
                 ``block_not_runnable``.
             cancel_activity: Asks the runner to cancel an activity.
+            events: Where the live state of running block runs is published; ``None`` publishes nothing.
         """
         self._session_factory = session_factory
         self._writer = writer
         self._workspace = workspace
         self._services = services
         self._cancel_activity = cancel_activity
+        self._events = events
         self._jobs: queue.SimpleQueue[tuple[Callable[[], Any], Future[Any]] | None] = queue.SimpleQueue()
         self._stopping = threading.Event()
         self._thread: threading.Thread | None = None
@@ -632,6 +660,17 @@ class Orchestrator:
             A future of the downstream runs it released.
         """
         return self._enqueue(partial(self._on_terminal, event.activity_id, event.status, event.payload))
+
+    def notify_update(self, update: ActivityUpdate) -> Future[bool]:
+        """Enqueue the start or progress of an activity (the update handler of ``OrchestratingEventSink``).
+
+        Args:
+            update: The start or progress.
+
+        Returns:
+            A future telling whether a ``block_run.updated`` was published.
+        """
+        return self._enqueue(partial(self._on_update, update.activity_id, update.payload))
 
     def release(self, pipeline_run_id: str) -> Future[list[str]]:
         """Enqueue the start of a pipeline run whose block runs were written ``queued`` or ``waiting_deps``.
@@ -757,6 +796,24 @@ class Orchestrator:
             self._launch(released)
         return ready
 
+    def _on_update(self, activity_id: str, payload: Mapping[str, Any]) -> bool:
+        """Publish a block run as ``running`` with the progress of its activity.
+
+        Args:
+            activity_id: The activity that started or progressed.
+            payload: The event data.
+
+        Returns:
+            ``False`` when nothing was published: no sink, not a block run's activity, or the run ended.
+        """
+        with self._session_factory() as session:
+            row = find_block_run(session, activity_id, payload)
+            data = None if row is None else running_update(row, payload)
+        if data is None or self._events is None:
+            return False
+        self._events.publish(BLOCK_RUN_UPDATED, data)
+        return True
+
     def _collect(
         self, request: LaunchRequest, payload: Mapping[str, Any]
     ) -> tuple[BlockOutcome | None, dict[str, Any] | None]:
@@ -849,7 +906,7 @@ class Orchestrator:
         return activity_ids
 
     def _cancel_pipeline_run(self, pipeline_run_id: str) -> list[str]:
-        """Cancel every active block run of a pipeline run.
+        """Stop a pipeline run: store the flag and cancel every active block run.
 
         Args:
             pipeline_run_id: The pipeline run.
@@ -857,9 +914,9 @@ class Orchestrator:
         Returns:
             The activities the runner was asked to cancel.
         """
-        with self._session_factory() as session:
-            ids = pipeline_block_run_ids(session, pipeline_run_id)
-        return self._cancel(ids)
+        activity_ids = self._write(partial(stop_pipeline_run, pipeline_run_id=pipeline_run_id))
+        self._cancel_activities(activity_ids)
+        return activity_ids
 
     def _cancel_activities(self, activity_ids: Iterable[str]) -> None:
         """Ask the runner to cancel activities; one that already ended is skipped.

@@ -15,7 +15,8 @@ picked model the project does not use), ``predict_needs_graph`` (zero-shot model
 graph), ``predict_no_class_match`` (no model class names a project class), ``prediction_no_output`` (item
 graph without an Output block), ``input_not_ready`` (no upstream run on ``items``) and
 ``predict_too_many_items`` (more than ``MAX_ITEMS_PER_RUN`` items, with the count and the limit in its
-params).
+params). ``check`` makes the same checks before the run endpoint accepts a run (B8b); the item checks need
+the upstream outputs, so they wait for the launch when an upstream block runs in the same plan.
 No code was copied from karemdm/activelabel or karemdm/continuous-learning.
 """
 
@@ -280,6 +281,44 @@ class PredictService:
             )
         return ResolvedGraph(document, version.content_hash, graph.mode, version.number)
 
+    def resolve(self, session: Session, request: LaunchRequest) -> tuple[ModelRecord | None, ResolvedGraph]:
+        """Resolve the model and the item graph of a run.
+
+        Args:
+            session: Read session.
+            request: The run.
+
+        Returns:
+            The model (``None`` for a saved item graph run without one) and the graph.
+
+        Raises:
+            AppError: ``validation_error``, ``predict_no_model``, ``predict_needs_graph``,
+                ``predict_no_class_match``, ``workflow_version_not_found`` or ``prediction_no_output``.
+        """
+        params = read_params(request.run_input)
+        if isinstance(params.graph, ImplicitGraph):
+            model = linked_model(session, request.project_id, params.model_id)
+            return model, self.implicit_graph(session, request.project_id, model)
+        picked = params.model_id is not None
+        chosen = linked_model(session, request.project_id, params.model_id) if picked else None
+        return chosen, self.version_graph(session, request.project_id, params.graph)
+
+    def check(self, request: LaunchRequest, *, upstream_ready: bool) -> None:
+        """Refuse a run before it is accepted (``CheckedBlockService``).
+
+        Args:
+            request: The run as it would be launched.
+            upstream_ready: Whether the upstream runs are done, so the items can be counted.
+
+        Raises:
+            AppError: The refusals of ``resolve``; with ``upstream_ready``, also ``input_not_ready`` and
+                ``predict_too_many_items``.
+        """
+        with self._session_factory() as session:
+            self.resolve(session, request)
+            if upstream_ready:
+                block_item_ids(session, request.project_id, upstream_task_ids(request))
+
     def prepare(self, session: Session, request: LaunchRequest) -> PreparedRun:
         """Check a run and build what its activity needs.
 
@@ -293,15 +332,7 @@ class PredictService:
         Raises:
             AppError: A refusal listed in the module docstring, or an error of ``prepare_document_run``.
         """
-        params = read_params(request.run_input)
-        model: ModelRecord | None
-        if isinstance(params.graph, ImplicitGraph):
-            model = linked_model(session, request.project_id, params.model_id)
-            graph = self.implicit_graph(session, request.project_id, model)
-        else:
-            picked = params.model_id is not None
-            model = linked_model(session, request.project_id, params.model_id) if picked else None
-            graph = self.version_graph(session, request.project_id, params.graph)
+        model, graph = self.resolve(session, request)
         item_ids = block_item_ids(session, request.project_id, upstream_task_ids(request))
         run_input = prepare_document_run(
             session, self._blobs, request.project_id, graph.document, graph.content_hash, item_ids

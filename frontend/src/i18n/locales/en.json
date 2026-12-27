@@ -1824,7 +1824,16 @@
     "loading": "Loading the canvas…",
     "loadError": "The canvas could not be loaded.",
     "retry": "Try again",
-    "loadingSlow": "This is taking longer than usual."
+    "loadingSlow": "This is taking longer than usual.",
+    "runRefusals": {
+      "block_run_active": "The block {block} is already running. Wait for it to finish or stop it first.",
+      "block_run_finished": "This block run has already ended, so there is nothing to stop.",
+      "input_not_ready": "The block {block} is not ready to run: an input is not linked, a block before it has no output, or a parameter is missing. Fix it, then run again.",
+      "pipeline_invalid": "The saved pipeline has problems and cannot run. Fix them on the canvas and save again.",
+      "pipeline_run_active": "A pipeline run is in progress. Wait for it to finish or stop it first.",
+      "pipeline_run_finished": "This pipeline run has already ended, so there is nothing to stop.",
+      "pipeline_version_conflict": "The pipeline was saved again since you opened it. Reload it, then run again."
+    }
   },
   "blocks": {
     "fallback": {

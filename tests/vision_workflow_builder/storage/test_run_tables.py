@@ -144,6 +144,33 @@ def test_migration_reverts_with_data_and_applies_again(tmp_path: Path) -> None:
     assert table_names(url) >= RUN_TABLES
 
 
+def test_stop_flag_migration_keeps_the_runs(tmp_path: Path) -> None:
+    """r0014 drops ``stop_requested_at`` on downgrade to r0013, keeping the row, and adds it back."""
+    url = sqlite_url(tmp_path / "db.sqlite")
+    upgrade(url)
+    engine = create_engine(url, poolclass=NullPool)
+    with engine.begin() as connection:
+        connection.execute(
+            text("INSERT INTO projects (id, name, created_at, updated_at) VALUES ('p', 'P', :now, :now)"),
+            {"now": NOW},
+        )
+        connection.execute(
+            text(
+                "INSERT INTO pipeline_runs (id, project_id, version_number, scope, plan, state, created_at,"
+                " stop_requested_at) VALUES ('r', 'p', 1, 'all', '[]', 'running', :now, :now)"
+            ),
+            {"now": NOW},
+        )
+    run_command(url, "downgrade", "0013")
+    columns = {column["name"] for column in inspect(engine).get_columns("pipeline_runs")}
+    assert "stop_requested_at" not in columns
+    run_command(url, "upgrade", "head")
+    with engine.connect() as connection:
+        row = connection.execute(text("SELECT id, stop_requested_at FROM pipeline_runs")).one()
+    assert tuple(row) == ("r", None)
+    engine.dispose()
+
+
 def test_indexes_of_the_runs_list_the_hook_and_reconcile(session: Session) -> None:
     """The contract's indexes exist on block_runs, plus the listing index of pipeline runs."""
     inspector = inspect(session.get_bind())

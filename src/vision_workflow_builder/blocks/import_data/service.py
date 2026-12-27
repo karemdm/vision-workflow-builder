@@ -5,7 +5,9 @@ A run reads the node parameters from its ``input/input.json`` (``params``), turn
 limits and folder-name default stay those of the Data import (docs/design/13-slice1-contracts.md §5.1).
 The activity's finaliser creates the task; ``collect`` maps the task to the run's ``task_ids`` output.
 Importing into an existing task adds the items at its end (``tasks/import_apply.py``); a run is refused
-with ``import_task_busy`` while another import into the same task is waiting or running.
+with ``import_task_busy`` while another import into the same task is waiting or running. ``check`` makes
+the same checks before the run endpoint accepts a run (B8b); a block without a source folder is refused
+there with ``input_not_ready`` and ``field = source_path`` (13 §7.2: running a block checks its parameters).
 """
 
 from collections.abc import Mapping, Sequence
@@ -37,6 +39,8 @@ IMPORT_TASK_BUSY = "import_task_busy"
 """Refusal: another import into the same existing task is waiting or running."""
 IMPORT_RESULT_MISSING = "import_result_missing"
 """Failure: the done import activity names no task."""
+INPUT_NOT_READY = "input_not_ready"
+"""Refusal of the run endpoint for a block that lacks a parameter it needs to run (13 §7.2)."""
 
 
 def read_params(request: LaunchRequest) -> ImportParams:
@@ -140,6 +144,45 @@ class ImportBlockService:
         self._runner = runner
         self._allowed_roots = tuple(allowed_roots)
 
+    def activity_params(self, request: LaunchRequest) -> dict[str, Any]:
+        """Check a run and build the parameters of its ``data.import`` activity.
+
+        Args:
+            request: The run.
+
+        Returns:
+            The activity parameters (without the block run id).
+
+        Raises:
+            AppError: When the parameters or the source path are refused, or another import is writing the
+                target task.
+        """
+        block = read_params(request)
+        params = import_params(import_spec(block), self._allowed_roots)
+        if isinstance(block.target, ExistingTaskTarget):
+            check_task_free(self._runner, request, block.target.task_id)
+            params[TARGET_TASK_PARAM] = block.target.task_id
+        return params
+
+    def check(self, request: LaunchRequest, *, upstream_ready: bool) -> None:
+        """Refuse a run before it is accepted (``CheckedBlockService``).
+
+        Args:
+            request: The run as it would be launched.
+            upstream_ready: Unused: Import has no input.
+
+        Raises:
+            AppError: ``input_not_ready`` (``block_id``, ``field``) without a source folder, else the refusals
+                of ``launch``.
+        """
+        if read_params(request).source_path is None:
+            raise AppError(
+                INPUT_NOT_READY,
+                {"block_id": request.block_id, "field": "source_path"},
+                "the block has no source folder",
+            )
+        self.activity_params(request)
+
     def launch(self, request: LaunchRequest) -> str:
         """Submit the ``data.import`` activity of a block run.
 
@@ -153,11 +196,7 @@ class ImportBlockService:
             AppError: When the parameters or the source path are refused, or another import is writing the
                 target task (nothing is submitted).
         """
-        block = read_params(request)
-        params = import_params(import_spec(block), self._allowed_roots)
-        if isinstance(block.target, ExistingTaskTarget):
-            check_task_free(self._runner, request, block.target.task_id)
-            params[TARGET_TASK_PARAM] = block.target.task_id
+        params = self.activity_params(request)
         activity = self._runner.submit(
             DATA_IMPORT_KIND,
             request.activity_params(params),
