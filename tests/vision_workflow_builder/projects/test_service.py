@@ -132,10 +132,16 @@ def test_description_is_saved_changed_kept_and_cleared(session: Session, clock: 
 
 
 def test_trashed_project_frees_its_name_and_leaves_the_list(session: Session, clock: FakeClock) -> None:
-    """A trashed project is not listed and its name can be used again."""
+    """A trashed project is not listed, cannot be changed, and its name can be used again."""
     service = make_service(clock)
     project = service.create(session, "A")
     session.get(Project, project.id).deleted_at = clock()  # type: ignore[union-attr]
     session.flush()
     again = service.create(session, "a")
     assert [item.id for item in service.list_projects(session, include_archived=True).items] == [again.id]
+    with pytest.raises(ProjectError) as caught:
+        load_active_project(session, project.id)
+    assert (caught.value.code, caught.value.params) == (
+        "project_not_found",
+        {"project_id": project.id, "in_trash": True},
+    )

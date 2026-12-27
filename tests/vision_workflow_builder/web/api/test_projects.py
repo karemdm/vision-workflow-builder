@@ -213,3 +213,22 @@ def test_description_is_returned_by_create_patch_and_list(client: TestClient) ->
     assert client.patch(f"{BASE}/{pid}", json={"description": None}).json()["description"] is None
     too_long = client.patch(f"{BASE}/{pid}", json={"description": "x" * 2001})
     assert too_long.status_code == 422 and too_long.json()["code"] == "validation_error"
+
+
+def test_trash_steps_from_impact_to_delete_for_good(client: TestClient) -> None:
+    """Impact, Move to trash, a restore clash with its suggestion, then delete for good."""
+    pid = create(client, "Street scenes")["id"]
+    impact = client.get(f"{BASE}/{pid}/delete-impact")
+    assert impact.json() == {"tasks": 0, "items": 0, "runs": 0, "bytes": 0, "active_activities": 0}
+    early = client.delete(f"{BASE}/{pid}")
+    assert (early.status_code, early.json()["code"]) == (409, "project_not_in_trash")
+    assert client.post(f"{BASE}/{pid}/trash").json()["id"] == pid
+    create(client, "Street scenes")
+    clash = client.post(f"{BASE}/{pid}/restore")
+    assert clash.status_code == 409
+    assert clash.json()["params"] == {"name": "Street scenes", "suggestion": "Street scenes (2)"}
+    restored = client.post(f"{BASE}/{pid}/restore", json={"name": "Street scenes (2)"})
+    assert restored.json()["name"] == "Street scenes (2)"
+    client.post(f"{BASE}/{pid}/trash")
+    assert client.delete(f"{BASE}/{pid}").status_code == 204
+    assert client.get(f"{BASE}/{pid}").json()["code"] == "project_not_found"

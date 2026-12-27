@@ -62,6 +62,54 @@ class ProjectResponse(StrictModel):
     updated_at: datetime
 
 
+class TrashedProjectResponse(StrictModel):
+    """A project in the trash.
+
+    Attributes:
+        id: Unique identifier.
+        name: Its name.
+        description: Its description, if any.
+        archived: Whether it was archived before it was moved to the trash.
+        deleted_at: When it was moved to the trash (UTC).
+        bytes: Bytes a delete for good frees.
+    """
+
+    id: str
+    name: str
+    description: str | None
+    archived: bool
+    deleted_at: datetime
+    bytes: int
+
+
+class DeleteImpactResponse(StrictModel):
+    """What goes with a project moved to the trash.
+
+    Attributes:
+        tasks: Number of tasks.
+        items: Number of images and frames.
+        runs: Number of block runs.
+        bytes: Bytes a delete for good frees.
+        active_activities: Activities of the project queued or running now.
+    """
+
+    tasks: int
+    items: int
+    runs: int
+    bytes: int
+    active_activities: int
+
+
+class RestoreProjectRequest(StrictModel):
+    """Body that restores a project from the trash.
+
+    Attributes:
+        name: New name, or ``None`` to keep its own (the service trims it and enforces its length).
+    """
+
+    name: Annotated[str, Field(max_length=NAME_CAP)] | None = None
+
+
 class ClassResponse(StrictModel):
     """A class of a project's catalog.
 
