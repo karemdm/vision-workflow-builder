@@ -8,6 +8,9 @@ from collections.abc import Mapping
 from pathlib import Path
 
 import pytest
+from tests.vision_workflow_builder.conftest import FakeClock
+from tests.vision_workflow_builder.storage.test_project_tables import add_project
+from tests.vision_workflow_builder.storage.test_run_tables import block_run, insert
 
 from vision_workflow_builder.activities.models import ActivityStatus
 from vision_workflow_builder.activities.queues import ActivityNeeds
@@ -15,8 +18,11 @@ from vision_workflow_builder.activities.runner import RunnerOptions
 from vision_workflow_builder.activities.scheduler import Scheduler
 from vision_workflow_builder.activities.sql_store import SqlActivityStore
 from vision_workflow_builder.core.config import Settings
+from vision_workflow_builder.orchestration.event_sink import OrchestratingEventSink
+from vision_workflow_builder.pipeline.run_states import INTERRUPTED
 from vision_workflow_builder.storage import migrate
 from vision_workflow_builder.storage.engine import create_session_factory, create_workspace_engine, sqlite_url
+from vision_workflow_builder.storage.run_tables import BlockRun
 from vision_workflow_builder.storage.writer import WriterQueue
 from vision_workflow_builder.web import runtime as runtime_module
 from vision_workflow_builder.web.broker import EventBroker
@@ -147,6 +153,7 @@ def test_start_recovers_and_stop_closes_the_workspace(
     try:
         assert runtime.store is not None and runtime.runner is not None
         assert runtime.blobs is not None and (tmp_path / "blobs").is_dir()
+        assert runtime.orchestrator is not None and runtime.events.inner is broker
         assert runtime.store.get(activity_id).status is ActivityStatus.INTERRUPTED
         events, _ = broker.events_after(0)
         assert [event.type for event in events] == ["activity.interrupted"]
@@ -154,3 +161,36 @@ def test_start_recovers_and_stop_closes_the_workspace(
         runtime.stop()
     runtime.stop()
     assert runtime.runner is None and runtime.blobs is None and runtime.store is not None
+    assert runtime.orchestrator is None
+
+
+def test_start_settles_the_block_run_of_an_interrupted_activity(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, clock: FakeClock
+) -> None:
+    """The runner's recovery reaches the orchestrator: a block run left running ends failed ``interrupted``.
+
+    Args:
+        tmp_path: Temporary folder.
+        monkeypatch: Pytest helper.
+        clock: Fake clock.
+    """
+    monkeypatch.setattr(runtime_module, "detected_gpu_indices", lambda: ())
+    activity_id = leave_running_activity(tmp_path)
+    engine = create_workspace_engine(tmp_path / DATABASE_FILE_NAME)
+    with create_session_factory(engine)() as session:
+        project_id = add_project(session, clock).id
+        insert(session, block_run(project_id, clock, state="running", activity_id=activity_id))
+        session.commit()
+    engine.dispose()
+    sink = OrchestratingEventSink(EventBroker())
+    runtime = WorkspaceRuntime(Settings(workspace_dir=tmp_path), sink, options=RunnerOptions())
+    runtime.start()
+    try:
+        assert runtime.events is sink and runtime.orchestrator is not None
+        runtime.orchestrator.flush().result(10)
+        assert runtime.session_factory is not None
+        with runtime.session_factory() as session:
+            row = session.get_one(BlockRun, "b1")
+            assert (row.state, (row.error or {}).get("code")) == ("failed", INTERRUPTED)
+    finally:
+        runtime.stop()

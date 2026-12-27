@@ -1,0 +1,1 @@
+Pipeline runs now follow the release model: a block run starts only once every block before it is done, a failed or cancelled block stops only the blocks after it, and at start the server applies the activity ends it missed while it was down and links or fails the runs that lost their activity.

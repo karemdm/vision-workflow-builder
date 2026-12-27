@@ -1708,6 +1708,14 @@
       "failed": "Falhou",
       "cancelled": "Parado",
       "output_removed": "Saída apagada"
+    },
+    "runErrors": {
+      "block_not_runnable": "Este bloco não pode rodar nesta versão do aplicativo. Atualize o aplicativo para rodá-lo.",
+      "input_not_ready": "Não rodou: o bloco {block} antes dele não tem resultado. Rode esse bloco primeiro.",
+      "interrupted": "O servidor parou enquanto este bloco rodava. Rode o bloco de novo.",
+      "orphaned": "Esta execução perdeu sua atividade quando o servidor parou e não pôde começar de novo. Rode o bloco de novo.",
+      "upstream_cancelled": "Não rodou: o bloco {block} antes dele foi parado.",
+      "upstream_failed": "Não rodou: o bloco {block} antes dele falhou. Corrija esse bloco e rode de novo."
     }
   }
 }

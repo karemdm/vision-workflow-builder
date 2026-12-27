@@ -230,6 +230,24 @@ no `block.*` kind in slice 1. New blocks register `block.<type>` kinds from S2 (
   Resuming an interrupted Predict activity from the block screen is S2.
 - **Pipeline run state** is recomputed on each block-run change: `done` when all ran, `partly_failed` when
   some failed and others finished, `failed` when nothing finished, `cancelled` after Stop.
+- **Release and stop (B5).** A waiting run whose upstream run ended `failed`, `cancelled` or `output_removed`
+  never runs: it ends `cancelled`, as does every waiting run after it, with `error.code` `upstream_failed`,
+  `upstream_cancelled` or `input_not_ready` and `params.block_id` naming the block that ended without output.
+  Runs listed in a cancel (one block run, or Stop of a pipeline run) end `cancelled` without an error. A run
+  that cannot be submitted ends `failed` with the service's refusal code, `block_not_runnable` when its block
+  has no service, or `internal_error`. The UI translates these codes under `canvas.runErrors`.
+- **Submit seam (B5).** `pipeline/launch.py` holds the pure types a block service implements, so block
+  folders never import `orchestration/`: `BlockService.launch(LaunchRequest) -> activity_id` submits one
+  activity of an existing kind with `request.activity_params(...)` (which adds `block_run_id`), and
+  `BlockService.collect(request, activity) -> BlockOutcome` gives the `outputs` and the output artifact paths
+  of a done run. `LaunchRequest` carries the run's `input/input.json` and the `outputs` of its done upstream
+  runs. `WorkspaceRuntime(block_services=...)` passes the services by block type; B6a and B7 add theirs.
+- **Thread and stop (B5).** The orchestrator runs on one thread fed by a queue; API calls (`release`,
+  `cancel_block_run`, `cancel_pipeline_run`) enqueue and return a future. Only terminal events move a run,
+  so a submitted run stays `queued` until its activity ends; `running` comes from the activity in B8a. On
+  server stop the orchestrator settles what the stop interrupted but submits nothing new: runs released then
+  stay `queued` without an activity and reconcile submits them at the next start. A `running` run without an
+  activity and without a linked one is `orphaned` (only a `queued` one is submitted again).
 
 ## 5. Block behaviour in slice 1
 
