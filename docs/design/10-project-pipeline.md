@@ -37,6 +37,20 @@ Restated in English; everything else in this document is a proposal.
 15. **Fully organised code, no duplication:** each block in its own subdirectory, shared code in a
     common directory; the architect defines the layout (§9).
 
+16. **The canvas only composes the order of the stages** (drag and link). **Each stage opens its own
+    full screen with its data**, results and actions (curation, annotation, split, training,
+    prediction, ...). The screen per stage is the main place to work; the canvas is the map.
+17. **Curation removal: both.** Manual review by default (CL), plus an optional rule that may only
+    exclude (reversible), never delete for good.
+18. **One canvas per project, with branches** for experiments.
+19. **Retraining and the per-item inference graph: the architect decides.** Adopted: retraining
+    re-runs the Train stage (no loop on the canvas); the per-item inference graph lives in the
+    Predict stage's own screen (today's editor), as recommended in §4 and §5.
+20. **Ultralytics YOLO is offered behind a licence acceptance** (AGPL-3.0), as in activelabel. The
+    licence still needs a check by HBR's legal team before release.
+21. **Deleting a project moves it to a trash first;** emptying the trash removes everything (data,
+    inputs, outputs, temporary files), as in CL.
+
 ## 1. Summary
 
 **Today.** A project has one **per-item inference graph** (Input → Detect → filters → Crop →
@@ -600,7 +614,8 @@ delete moves the project to a **trash**, the purge runs when the trash is emptie
 ### 7.2 Project canvas
 
 - **Reuses the editor** (screens/workflow-editor.md): React Flow canvas, palette, inspector,
-  toolbar, validation strip, local draft, save conflict, undo, tidy (dagre), list view.
+  toolbar, validation strip, local draft, save conflict, undo, tidy (dagre), list view. Per decision 16
+  the canvas is the map; double-clicking a block (or *Open*) goes to that stage's full screen.
 - **Palette by category:** Data (Import, Select items, Export dataset); Curation (Quality,
   Duplicates, Outliers, Label check, Class balance, Review); Labelling (Annotate); Inference
   (Predict); Datasets (Split); Models (Train, Evaluate, Export model); Learning (Active-learning
@@ -937,3 +952,15 @@ for them.
     Recommended: **behind the acceptance**.
 13. **Curation as several blocks or one?** Recommended: **several small blocks** feeding one Review
     (modular, each re-runs alone). Alternative: one Curate block with check toggles.
+
+### 12.1 Answers (2026-12-26)
+
+- Q1 curation: **both** (decision 17). Q3: **one canvas with branches** (decision 18). Q4 and Q5:
+  adopted as recommended (decision 19). Q8: **trash first** (decision 21). Q12: **behind the
+  licence acceptance** (decision 20).
+- Working proposals, open to review by the project lead (the project lead left these to the
+  architect): Q2 dataset versions from Split and from Export dataset when its input is live;
+  Q6 import into any task, default "new task"; Q7 human stages pause only their downstream;
+  Q9 accepted-only versions optional, off by default; Q10 the #142 starters only as item-graph
+  starters inside Predict; Q11 keep dhash at import, DINOv2 groups for splits once Duplicates ran;
+  Q13 several small curation blocks feeding one Review.
