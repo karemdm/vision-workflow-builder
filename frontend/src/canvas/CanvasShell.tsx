@@ -5,8 +5,10 @@ import { Dialog } from "../common/ui/Dialog";
 import type { ConnectTarget } from "../graph/react/ConnectDialog";
 import { REGION_ATTRIBUTE, editorShortcut, focusBlock, inField } from "../graph/react/editorKeys";
 import { PortActionsContext } from "../graph/react/NodePort";
-import type { PipelineBlockType, PipelineDocument } from "../pipeline/pipelineApi";
+import type { SaveVersion } from "../graph/state/useSaveVersion";
+import type { PipelineBlockType, PipelineDocument, PipelineVersionSummary } from "../pipeline/pipelineApi";
 import { PHONE_QUERY, TABLET_QUERY, useMediaQuery } from "../workflow/useMediaQuery";
+import { useArchived } from "../workflow/WorkflowEditor";
 import { CanvasBar, type PaletteMode } from "./CanvasBar";
 import { CanvasConnectDialog, canvasPortActions } from "./CanvasConnectList";
 import { nextBlocks } from "./canvasConnect";
@@ -21,6 +23,9 @@ import { CanvasQuickAdd, type QuickAddRequest } from "./CanvasQuickAdd";
 import { graphTitle } from "./canvasText";
 import { CanvasUndoNotice, type UndoNotice } from "./CanvasUndoNotice";
 import { CanvasView } from "./CanvasView";
+import { useOpenCanvas } from "./save/CanvasHistory";
+import { CanvasReadOnlyBanners, CanvasSaveDialogs } from "./save/CanvasSaveDialogs";
+import { useCanvasSave } from "./save/useCanvasSave";
 import { useCanvasAdd } from "./useCanvasAdd";
 import { useCanvasDraft } from "./useCanvasDraft";
 import type { CanvasEditing } from "./useCanvasEditor";
@@ -42,6 +47,10 @@ export interface CanvasShellProps {
   listRequested: boolean;
   /** Switches between the canvas and the list view. */
   onToggleList: () => void;
+  /** The saved canvases, newest first, for the history menu. */
+  versions?: readonly PipelineVersionSummary[];
+  /** Whether that list has loaded; until then the canvas is read-only (it may be an older one). */
+  versionsReady?: boolean;
 }
 
 /**
@@ -103,12 +112,14 @@ function useUndoNotice() {
 
 /**
  * The focus moves of the screen and its keys: Show me and Esc on a chip focus a block; Ctrl/⌘+Z undoes, Ctrl/⌘+Shift+Z
- * and Ctrl+Y redo, and `N` focuses the Next chips of the selected block. Keys in a dialog are left to it.
+ * and Ctrl+Y redo, Ctrl/⌘+S saves, and `N` focuses the Next chips of the selected block. Keys in a dialog are left to
+ * it.
  * @param editing - The canvas editor.
  * @param main - The element around the canvas.
+ * @param save - Asks to save the canvas.
  * @returns The focus moves and the keydown handler.
  */
-function useShellFocus(editing: CanvasEditing, main: RefObject<HTMLElement | null>) {
+function useShellFocus(editing: CanvasEditing, main: RefObject<HTMLElement | null>, save: () => void) {
   const focusNode = (id: string): void => {
     const canvas = canvasOf(main.current);
     if (canvas !== null) {
@@ -132,13 +143,8 @@ function useShellFocus(editing: CanvasEditing, main: RefObject<HTMLElement | nul
       }
       return;
     }
-    // Saving is F8c: Ctrl/⌘+S does nothing yet, rather than the browser's own Save.
-    editorShortcut(event, {
-      undo: editing.undo,
-      redo: editing.redo,
-      showShortcuts: NOTHING,
-      save: NOTHING,
-    });
+    // The shortcuts dialog comes with a later PR: `?` does nothing yet.
+    editorShortcut(event, { undo: editing.undo, redo: editing.redo, showShortcuts: NOTHING, save });
   };
   return { focusNode, showMe, focusCanvas, onKeyDown };
 }
@@ -191,14 +197,17 @@ interface CanvasOverlaysProps {
   onCloseQuickAdd: () => void;
   connectFrom: ConnectTarget | null;
   onCloseConnect: () => void;
+  /** The save, conflict and leave dialogs. */
+  saving: ReactNode;
 }
 
 /**
- * The dialogs of the canvas screen (the tablet palette drawer, quick add and the connect list) and its live region.
+ * The dialogs of the canvas screen (the tablet palette drawer, quick add, the connect list and the save dialogs) and
+ * its live region.
  * @param props - The editor, the dialogs' states and their handlers.
  * @returns The overlays.
  */
-function CanvasOverlays({ editing, palette, drawer, onCloseDrawer, quickAdd, onAdd, onCloseQuickAdd, connectFrom, onCloseConnect }: CanvasOverlaysProps): ReactNode {
+function CanvasOverlays({ editing, palette, drawer, onCloseDrawer, quickAdd, onAdd, onCloseQuickAdd, connectFrom, onCloseConnect, saving }: CanvasOverlaysProps): ReactNode {
   const { t } = useTranslation();
   return (
     <>
@@ -207,6 +216,7 @@ function CanvasOverlays({ editing, palette, drawer, onCloseDrawer, quickAdd, onA
       </Dialog>
       <CanvasQuickAdd request={quickAdd} afterTitle={quickAdd?.after === undefined ? undefined : graphTitle(editing.graph, quickAdd.after, t)} onAdd={onAdd} onClose={onCloseQuickAdd} />
       <CanvasConnectDialog from={connectFrom} editing={editing} onClose={onCloseConnect} />
+      {saving}
       <p className="visually-hidden" role="status" aria-live="polite">
         {editing.announcement}
       </p>
@@ -215,24 +225,48 @@ function CanvasOverlays({ editing, palette, drawer, onCloseDrawer, quickAdd, onA
 }
 
 /**
- * The state of the canvas screen: the editor with its local draft, the validation strip, the Undo notice, the open
- * dialogs, the ways to add a block and the focus moves.
+ * The state of the canvas screen: the editor with its local draft and save, the validation strip, the Undo notice,
+ * the open dialogs, the ways to add a block and the focus moves. A phone, an archived project, an older canvas or a
+ * history not loaded yet make the canvas read-only.
  * @param props - The shell props.
- * @param phone - Whether the screen is a phone (the canvas is then read-only).
+ * @param phone - Whether the screen is a phone.
  * @returns The state.
  */
-function useCanvasState({ projectId, document, base, blocks }: CanvasShellProps, phone: boolean) {
+function useCanvasState({ projectId, document, base, blocks, versions = [], versionsReady = true }: CanvasShellProps, phone: boolean) {
   const main = useRef<HTMLDivElement>(null);
+  const root = useRef<HTMLDivElement>(null);
   const [opened] = useState(() => withPositions(document, blocks));
   const undo = useUndoNotice();
-  const { editing, draft } = useCanvasDraft({ projectId, base, opened, catalogue: blocks, readOnly: phone, onRemoved: undo.onRemoved });
+  const { archived, onArchived } = useArchived(projectId);
+  const newest = Math.max(base ?? 0, versions[0]?.number ?? 0);
+  const readOnly = phone || archived || !versionsReady || (base !== null && base < newest);
+  const { editing, draft } = useCanvasDraft({ projectId, base, opened, catalogue: blocks, readOnly, onRemoved: undo.onRemoved });
+  const { save, guard } = useCanvasSave({ projectId, editor: editing, draft, onArchived, root, base });
   const found = useCanvasIssues(projectId, editing.document, blocks, editing.graph);
   const counts = useMemo(() => issuesPerNode(found.issues), [found.issues]);
   const [quickAdd, setQuickAdd] = useState<QuickAddRequest | null>(null);
   const [connectFrom, setConnectFrom] = useState<ConnectTarget | null>(null);
   const adder = useCanvasAdd(editing, blocks, main, setConnectFrom);
-  const focus = useShellFocus(editing, main);
-  return { main, undo, editing, draft, found, counts, quickAdd, setQuickAdd, connectFrom, setConnectFrom, adder, focus };
+  const focus = useShellFocus(editing, main, save.request);
+  const history = { archived, newest, save, guard };
+  return { main, root, undo, editing, draft, found, counts, quickAdd, setQuickAdd, connectFrom, setConnectFrom, adder, focus, history };
+}
+
+/**
+ * The bar's history menu and Save button: the menu once a canvas was saved, Save while the canvas can be edited.
+ * @param base - The open version, or null.
+ * @param versions - The saved canvases, newest first.
+ * @param onOpen - Opens a saved canvas.
+ * @param editable - Whether the canvas can be edited.
+ * @param dirty - Whether it has unsaved edits.
+ * @param save - The save flow.
+ * @returns The two bar props.
+ */
+function barSaving(base: number | null, versions: readonly PipelineVersionSummary[], onOpen: (number: number) => void, editable: boolean, dirty: boolean, save: SaveVersion) {
+  return {
+    history: base === null ? undefined : { number: base, versions, onOpen },
+    save: editable ? { dirty, busy: save.checking || save.saving, onSave: save.request } : undefined,
+  };
 }
 
 /**
@@ -242,12 +276,13 @@ function useCanvasState({ projectId, document, base, blocks }: CanvasShellProps,
  * @returns The screen.
  */
 function CanvasBody(props: CanvasShellProps): ReactNode {
-  const { projectId, blocks, listRequested, onToggleList } = props;
+  const { projectId, base, blocks, listRequested, onToggleList } = props;
   const { t } = useTranslation();
   const { mode, phone } = useScreen();
   const palette = usePalette(mode);
   const listView = phone || listRequested;
-  const { main, undo, editing, draft, found, counts, quickAdd, setQuickAdd, connectFrom, setConnectFrom, adder, focus } = useCanvasState(props, phone);
+  const { main, root, undo, editing, draft, found, counts, quickAdd, setQuickAdd, connectFrom, setConnectFrom, adder, focus, history } = useCanvasState(props, phone);
+  const openCanvas = useOpenCanvas(history.newest);
   const only = editing.selection.nodes.size === 1 ? [...editing.selection.nodes][0] : undefined;
   const editable = !editing.readOnly && !editing.locked;
   const add = (block: PipelineBlockType, after?: string): void => {
@@ -272,7 +307,7 @@ function CanvasBody(props: CanvasShellProps): ReactNode {
       <NextActionsContext.Provider value={nextActions(editing, blocks, add, setQuickAdd, focus.focusNode)}>
         {/* Undo, redo and `N` work over the whole canvas screen; each region keeps its own keys. */}
         {/* eslint-disable-next-line jsx-a11y/no-static-element-interactions */}
-        <div className="canvas-shell" onKeyDown={focus.onKeyDown}>
+        <div ref={root} className="canvas-shell" onKeyDown={focus.onKeyDown}>
           <CanvasBar
             mode={mode}
             paletteOpen={palette.open}
@@ -283,7 +318,9 @@ function CanvasBody(props: CanvasShellProps): ReactNode {
             editing={editing.readOnly ? undefined : editing}
             dirty={draft.dirty}
             onRemove={remove}
+            {...barSaving(base, props.versions ?? [], openCanvas, !editing.readOnly, draft.dirty, history.save)}
           />
+          <CanvasReadOnlyBanners projectId={projectId} archived={history.archived} number={base} newest={history.newest} />
           {phone && <p className="canvas-note">{t("canvas.phoneNote")}</p>}
           {draft.offer !== null && <CanvasDraftBanner draft={draft.offer} onRestore={draft.restore} onDiscard={draft.discard} />}
           <CanvasIssueStrip found={found} onShow={focus.showMe} announce={editing.announce} />
@@ -298,7 +335,7 @@ function CanvasBody(props: CanvasShellProps): ReactNode {
               {editing.document.nodes.length === 0 ? (
                 <CanvasEmpty onBrowse={palette.browse} onAddImport={editable && importBlock !== undefined ? () => add(importBlock) : undefined} />
               ) : (
-                <CanvasView projectId={projectId} editing={editing} listView={listView} issues={counts} onQuickAdd={openQuickAdd} onDropBlock={adder.drop} />
+                <CanvasView projectId={projectId} editing={editing} listView={listView} issues={counts} onQuickAdd={openQuickAdd} onDropBlock={adder.drop} viewWritePaused={history.guard.open} />
               )}
               <CanvasUndoNotice notice={undo.notice} onUndo={editing.undo} onDismiss={undo.dismiss} />
             </div>
@@ -311,6 +348,7 @@ function CanvasBody(props: CanvasShellProps): ReactNode {
             onAdd={add}
             onCloseQuickAdd={() => setQuickAdd(null)}
             onCloseConnect={() => setConnectFrom(null)}
+            saving={<CanvasSaveDialogs save={history.save} guard={history.guard} next={history.newest + 1} />}
           />
         </div>
       </NextActionsContext.Provider>
@@ -320,9 +358,9 @@ function CanvasBody(props: CanvasShellProps): ReactNode {
 
 /**
  * The screen around the canvas: the bar, the palette (beside the canvas, in a drawer on tablets), the canvas, its
- * list view or the empty guidance, and the phone note. Edits stay in the browser as a local draft until saving
- * arrives (F8c).
- * @param props - The project, the opened document and version, the blocks and the view switch.
+ * list view or the empty guidance, and the phone note. Edits stay in the browser as a local draft until they are
+ * saved as the next canvas version.
+ * @param props - The project, the opened document and version, the saved canvases, the blocks and the view switch.
  * @returns The shell.
  */
 export function CanvasShell(props: CanvasShellProps): ReactNode {

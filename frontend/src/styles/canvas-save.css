@@ -1,0 +1,19 @@
+/* Saving the project canvas (screen spec §4.1, §7.1): the history menu and the Save button of the bar. Tokens only. */
+
+.canvas-history__picker {
+  min-height: var(--touch);
+  padding: 0 var(--space-3);
+  color: var(--text);
+  background: var(--bg-surface);
+  border: var(--border-width) solid var(--border-control);
+  border-radius: var(--radius-md);
+  font: inherit;
+}
+
+.canvas-bar__save {
+  margin-inline-start: auto;
+}
+
+.canvas-bar__group + .canvas-bar__save {
+  margin-inline-start: 0;
+}

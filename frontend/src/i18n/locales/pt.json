@@ -1963,6 +1963,42 @@
       "inputUnlinked": "{block}: “{port}” não está ligada. Ligue-a antes de executar este bloco.",
       "paramMissing": "{block}: o parâmetro “{param}” está vazio. Preencha antes de executar este bloco.",
       "nodeBadge": "{count, plural, one {# problema} other {# problemas}}"
+    },
+    "save": {
+      "button": "Salvar",
+      "keys": "Salvar o canvas (Ctrl/⌘+S)",
+      "noChanges": "Nenhuma alteração para salvar",
+      "title": "Salvar canvas v{number}",
+      "body": "Um canvas salvo nunca muda. Cada execução aponta para o canvas em que executou.",
+      "note": "Nota (opcional)",
+      "noteCount": "{count}/{max}",
+      "saving": "Salvando…",
+      "done": "Salvo como canvas v{number}.",
+      "unchanged": "Nenhuma alteração desde o canvas v{number}. Nada foi salvo.",
+      "fixFirst": "{count, plural, one {Corrija # problema antes de salvar.} other {Corrija # problemas antes de salvar.}}",
+      "failed": "Não foi possível salvar o canvas. Suas alterações continuam aqui.",
+      "archived": "Este projeto está arquivado. Desarquive-o para editar o canvas.",
+      "network": "Não foi possível falar com o servidor."
+    },
+    "conflict": {
+      "title": "Um canvas v{latest} mais novo foi salvo enquanto você editava",
+      "body": "Suas alterações continuam aqui. Salvar agora cria o canvas v{next} a partir do seu rascunho, e o canvas v{latest} continua no histórico.",
+      "openLatest": "Abrir o canvas v{latest} em outra aba",
+      "saveAnyway": "Salvar como canvas v{next}"
+    },
+    "history": {
+      "label": "Histórico do canvas",
+      "version": "canvas v{number}",
+      "latest": "canvas v{number} (mais recente)",
+      "older": "Você está vendo o canvas v{number}, somente leitura. O mais recente é o canvas v{latest}.",
+      "openLatest": "Abrir o mais recente",
+      "openSettings": "Abrir configurações do projeto",
+      "missing": "Este projeto não tem canvas v{number}."
+    },
+    "leave": {
+      "title": "Sair do canvas?",
+      "body": "Suas alterações ficam guardadas neste dispositivo e você pode restaurá-las depois.",
+      "confirm": "Sair"
     }
   },
   "blocks": {

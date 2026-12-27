@@ -1,22 +1,19 @@
 /**
  * TanStack Query keys and hooks of the project pipeline: the block catalogue, the canvas versions, validation and
- * the block states (13 §7.1). Follows `workflow/useWorkflow.ts`.
+ * the block states (13 §7.1). Follows `workflow/useWorkflow.ts`. Saving goes through the shared save flow of
+ * `graph/state` with the canvas versions adapter (`pipelineVersions.ts`), which caches the answer here.
  */
-import { useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, type QueryClient } from "@tanstack/react-query";
 import { retryUnlessRefused, type Paged } from "../common/query/paging";
 import {
   getPipelineVersion,
   listPipelineBlocks,
   listPipelineVersions,
-  pipelineConflict,
-  savePipelineVersion,
   validatePipeline,
   type PipelineCheck,
   type PipelineDocument,
   type PipelineVersion,
   type PipelineVersionSummary,
-  type SavePipelineBody,
-  type SavedPipelineVersion,
 } from "./pipelineApi";
 import { getPipelineState, type BlockStateEntry, type PipelineState } from "./pipelineStateApi";
 
@@ -145,25 +142,4 @@ export function cacheSavedPipelineVersion(client: QueryClient, projectId: string
   });
   void client.invalidateQueries({ queryKey: pipelineKeys.versions(projectId) });
   void client.invalidateQueries({ queryKey: pipelineKeys.state(projectId) });
-}
-
-/**
- * Saves the canvas of a project as a new version and caches the answer. A 409 `pipeline_version_conflict` (another
- * tab saved first) refetches the latest version and the list, so the canvas can offer to reload; the draft is kept.
- * @param projectId - The project.
- * @returns The mutation; its variable is the save body.
- */
-export function useSavePipeline(projectId: string) {
-  const client = useQueryClient();
-  return useMutation<SavedPipelineVersion, Error, SavePipelineBody>({
-    mutationKey: pipelineKeys.save(projectId),
-    mutationFn: (body) => savePipelineVersion(projectId, body),
-    onSuccess: (saved) => cacheSavedPipelineVersion(client, projectId, saved.version),
-    onError: (error) => {
-      if (pipelineConflict(error) !== null) {
-        void client.invalidateQueries({ queryKey: pipelineKeys.version(projectId, null) });
-        void client.invalidateQueries({ queryKey: pipelineKeys.versions(projectId) });
-      }
-    },
-  });
 }

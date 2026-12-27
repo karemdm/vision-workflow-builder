@@ -208,7 +208,7 @@ function toolbarSave(readOnly: boolean, dirty: boolean, save: SaveVersion): Tool
  * @param projectId - The project.
  * @returns Whether the project is archived, and the callback of a save refused as archived.
  */
-function useArchived(projectId: string): { archived: boolean; onArchived: () => void } {
+export function useArchived(projectId: string): { archived: boolean; onArchived: () => void } {
   const client = useQueryClient();
   const [refused, setRefused] = useState(false);
   const archived = useProject(projectId).data?.archived === true || refused;

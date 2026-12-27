@@ -5,7 +5,7 @@ import { SLOW_AFTER_MS } from "../../src/canvas/CanvasPage";
 import { envelope } from "../helpers/data";
 import { installFakeApi, requests } from "../helpers/api";
 import { renderPage } from "../helpers/render";
-import { IMPORT_PREDICT, PIPELINE_BLOCKS, installPipelineApi, pipelineVersion } from "../helpers/pipeline";
+import { IMPORT_PREDICT, PIPELINE_BLOCKS, installPipelineApi, pipelineVersion, pipelineVersionPage } from "../helpers/pipeline";
 import { stubFlowDom, stubScreen } from "../helpers/workflow";
 
 /** Prepares jsdom for a desktop canvas. */
@@ -54,6 +54,8 @@ describe("CanvasPage", () => {
     desktop();
     installPipelineApi({ versions: { latest: pipelineVersion(3) } });
     const { router } = await renderPage("/p/demo/canvas");
+    // The fitted view is written to the URL after a delay; wait for it, so it cannot race the toggle.
+    await waitFor(() => expect(router.state.location.search).toContain("zoom="));
     await userEvent.click(await screen.findByRole("button", { name: "List view" }));
     expect(router.state.location.search).toContain("view=list");
     expect(await screen.findByRole("heading", { level: 2, name: "Blocks in run order" })).toBeInTheDocument();
@@ -91,5 +93,25 @@ describe("CanvasPage", () => {
     await userEvent.click(screen.getByRole("button", { name: "Try again" }));
     await waitFor(() => expect(requests.length).toBeGreaterThan(before));
     expect(await screen.findByRole("application")).toBeInTheDocument();
+  });
+});
+
+describe("CanvasPage history", () => {
+  it("opens an older canvas from v= read-only, with the history menu and no Save", async () => {
+    desktop();
+    installPipelineApi({ versions: { latest: pipelineVersion(3), "2": pipelineVersion(2) }, list: pipelineVersionPage(3, 2, 1) });
+    await renderPage("/p/demo/canvas?v=2");
+    expect(await screen.findByText("You are looking at canvas v2, which is read-only. The latest is canvas v3.")).toBeInTheDocument();
+    expect(screen.getByRole("combobox", { name: "Canvas history" })).toHaveDisplayValue("canvas v2");
+    expect(screen.queryByRole("button", { name: "Save" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("group", { name: "Edit" })).not.toBeInTheDocument();
+  });
+
+  it("says when the canvas asked for does not exist, with the way to the latest", async () => {
+    desktop();
+    installPipelineApi({ versions: { latest: pipelineVersion(3) } });
+    await renderPage("/p/demo/canvas?v=9");
+    expect(await screen.findByText("This project has no canvas v9.")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Open the latest" })).toHaveAttribute("href", "/p/demo/canvas");
   });
 });

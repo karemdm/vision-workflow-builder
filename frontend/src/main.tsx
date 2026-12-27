@@ -31,6 +31,7 @@ import "./styles/workflow-model-picker.css";
 import "./styles/workflow-sample.css";
 import "./styles/canvas.css";
 import "./styles/canvas-edit.css";
+import "./styles/canvas-save.css";
 
 /**
  * Starts the app in an element: loads preferences, creates the translations and the router, and renders.
