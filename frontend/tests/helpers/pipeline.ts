@@ -1,5 +1,6 @@
 import type { Paged } from "../../src/common/query/paging";
 import type { PipelineBlockType, PipelineCheck, PipelineDocument, PipelineVersion, PipelineVersionSummary } from "../../src/pipeline/pipelineApi";
+import type { PipelineRun, StartRunBody } from "../../src/pipeline/pipelineRunApi";
 import type { PipelineState } from "../../src/pipeline/pipelineStateApi";
 import pipelineBlocks from "../fixtures/pipeline-blocks.json";
 import pipelineState from "../fixtures/pipeline-state.json";
@@ -46,6 +47,22 @@ export interface PipelineAnswers {
   check?: PipelineCheck | Response;
   /** The answer of `POST …/pipeline/versions`; by default the sent document is saved (201) after its base. */
   save?: (request: FakeRequest) => Response;
+  /** The answer of `POST …/pipeline/runs`; by default {@link startedRun} with both blocks running. */
+  run?: (request: FakeRequest) => unknown;
+}
+
+/**
+ * A pipeline run started from a run request, as the server answers it (202).
+ * @param request - The run request.
+ * @param running - The blocks of the plan and whether each runs.
+ * @returns The run.
+ */
+export function startedRun(request: FakeRequest, running: Record<string, boolean> = { import_1: true, predict_1: true }): Response {
+  const body = request.body as StartRunBody;
+  const flags = { gpu: false, human: false, weights: false, licence: false };
+  const plan = Object.entries(running).map(([block_id, will_run]) => ({ block_id, will_run, reasons: ["never_run"], flags }));
+  const run: PipelineRun = { id: "r1", project_id: "demo", version_number: body.version_number, scope: body.scope, root_block_id: body.root_block_id ?? null, plan, state: "running", created_at: "2026-12-27T10:00:00Z", finished_at: null };
+  return Response.json(run, { status: 202 });
 }
 
 /**
@@ -70,6 +87,9 @@ export function installPipelineApi(answers: PipelineAnswers = {}): void {
     }
     if (path.endsWith("/state")) {
       return PIPELINE_STATE;
+    }
+    if (path.endsWith("/pipeline/runs") && request.method === "POST") {
+      return (answers.run ?? startedRun)(request);
     }
     if (path.endsWith("/versions") && request.method === "POST") {
       return (answers.save ?? savedAfterBase)(request);

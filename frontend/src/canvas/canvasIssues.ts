@@ -68,7 +68,7 @@ export function paramMissing(block: PipelineBlockType, params: Record<string, un
  * @param t - The translation function.
  * @returns The name.
  */
-function paramName(block: PipelineBlockType, name: string, t: TFunction): string {
+export function paramName(block: PipelineBlockType, name: string, t: TFunction): string {
   const properties = block.params_schema.properties as Record<string, { title?: unknown }> | undefined;
   const title = properties?.[name]?.title;
   return t(`canvas.param.${name}`, { defaultValue: typeof title === "string" ? title : name });
