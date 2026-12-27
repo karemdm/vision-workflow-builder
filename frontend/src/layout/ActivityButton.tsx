@@ -1,8 +1,8 @@
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Activity } from "lucide-react";
-import { Badge } from "../components/Badge";
-import { IconButton } from "../components/IconButton";
+import { Badge } from "../common/ui/Badge";
+import { IconButton } from "../common/ui/IconButton";
 
 /** Props of {@link ActivityButton}. */
 export interface ActivityButtonProps {

@@ -2,7 +2,7 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { X } from "lucide-react";
 import { describe, expect, it, vi } from "vitest";
-import { IconButton } from "../../src/components/IconButton";
+import { IconButton } from "../../../src/common/ui/IconButton";
 
 describe("IconButton", () => {
   it("uses the label as accessible name and tooltip", async () => {

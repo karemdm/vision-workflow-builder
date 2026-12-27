@@ -1,12 +1,13 @@
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { useLocation, useNavigate, useSearchParams } from "react-router";
-import { Badge, type BadgeTone } from "../components/Badge";
-import { Button, ButtonLink } from "../components/Button";
-import { ScrollRegion } from "./ScrollRegion";
-import { CursorPager, isStaleCursor } from "./CursorPager";
+import { Badge, type BadgeTone } from "../common/ui/Badge";
+import { Button, ButtonLink } from "../common/ui/Button";
+import { ScrollRegion } from "../common/ui/ScrollRegion";
+import { CursorPager, isStaleCursor } from "../common/ui/CursorPager";
 import { JOB_STAGES, JOB_STATES, type Job, type JobFilters, type JobState } from "./dataApi";
-import { ITEMS_CURSOR, JOBS_CURSOR, JOB_PARAM, filtersPatch, hasJobFilters, patchSearch, readJobFilters } from "./dataParams";
+import { ITEMS_CURSOR, JOBS_CURSOR, JOB_PARAM, patchSearch } from "../common/url/dataParams";
+import { filtersPatch, hasJobFilters, readJobFilters } from "./jobFilters";
 import { useJobsPage } from "./useData";
 
 /** Badge tone of each job state; the badge text says the state, so colour is never the only cue. */

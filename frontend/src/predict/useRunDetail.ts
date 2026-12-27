@@ -3,8 +3,8 @@ import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-quer
 import { onActivitySignal } from "../activity/activityEventBus";
 import { isFinalStatus, type Activity } from "../activity/activityApi";
 import { useActivityAction, type ActivityAction } from "../activity/useActivities";
-import type { Paged } from "../data/dataApi";
-import { retryUnlessRefused } from "../data/useData";
+import type { Paged } from "../common/query/paging";
+import { retryUnlessRefused } from "../common/query/paging";
 import { getRun, getRunSummary, listResults, type ResultFilters, type ResultRow, type RunSummary } from "./runResultsApi";
 import { predictKeys } from "./usePredict";
 

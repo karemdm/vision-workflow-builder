@@ -4,7 +4,7 @@ import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import { useLocation, useNavigate, useSearchParams } from "react-router";
 import { ApiError } from "../api/client";
-import { useToast } from "../components/ToastContext";
+import { useToast } from "../common/ui/ToastContext";
 import { focusWorkArea, type DraftControls } from "./EditorDraft";
 import { K } from "./nodeText";
 import type { GraphEditor } from "./useGraphEditor";

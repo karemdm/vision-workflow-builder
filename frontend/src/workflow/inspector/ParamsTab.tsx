@@ -1,7 +1,7 @@
 import { useId, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Info, RotateCcw } from "lucide-react";
-import { Button } from "../../components/Button";
+import { Button } from "../../common/ui/Button";
 import { blockHelp } from "../blockCatalog";
 import { EditorMoreMenu } from "../EditorMoreMenu";
 import { K } from "../nodeText";

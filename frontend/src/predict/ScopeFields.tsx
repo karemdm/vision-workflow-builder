@@ -2,7 +2,7 @@ import { useId, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import type { Job, Task } from "../data/dataApi";
-import { Button } from "../components/Button";
+import { Button } from "../common/ui/Button";
 import type { FormScopeKind, ScopeChoice } from "./predictForm";
 
 /** The part of an infinite query a paged select reads. */

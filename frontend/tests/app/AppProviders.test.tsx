@@ -3,7 +3,7 @@ import { screen } from "@testing-library/react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { describe, expect, it } from "vitest";
-import { useToast } from "../../src/components/ToastContext";
+import { useToast } from "../../src/common/ui/ToastContext";
 import { usePreferences } from "../../src/preferences/PreferencesContext";
 import { renderWithProviders } from "../helpers/render";
 

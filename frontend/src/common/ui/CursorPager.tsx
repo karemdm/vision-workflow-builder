@@ -1,10 +1,10 @@
 import { useEffect, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { useLocation, useNavigate, useSearchParams } from "react-router";
-import { ApiError } from "../api/client";
-import { ButtonLink } from "../components/Button";
-import type { Paged } from "./dataApi";
-import { offsetParamOf, patchSearch, readOffset } from "./dataParams";
+import { ApiError } from "../../api/client";
+import { ButtonLink } from "./Button";
+import type { Paged } from "../query/paging";
+import { offsetParamOf, patchSearch, readOffset } from "../url/dataParams";
 
 /** The part of a query the pager reads. */
 export interface PagerQuery {

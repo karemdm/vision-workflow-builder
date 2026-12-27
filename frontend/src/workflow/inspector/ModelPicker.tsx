@@ -2,7 +2,7 @@ import { useEffect, useId, useRef, useState, type FocusEvent, type KeyboardEvent
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { ChevronDown, Search } from "lucide-react";
-import { formatBytes } from "../../data/formatters";
+import { formatBytes } from "../../common/format/formatters";
 import { pageHref } from "../../navigation/pages";
 import { useProjectId } from "../../navigation/useProjectId";
 import { K } from "../nodeText";

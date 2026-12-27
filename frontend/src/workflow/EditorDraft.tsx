@@ -1,8 +1,8 @@
 import { useState, type ReactNode } from "react";
 import { useIsMutating } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import { Button } from "../components/Button";
-import { Dialog } from "../components/Dialog";
+import { Button } from "../common/ui/Button";
+import { Dialog } from "../common/ui/Dialog";
 import { REGION_ATTRIBUTE } from "./editorKeys";
 import { EditorBanner } from "./EditorPanels";
 import { K } from "./nodeText";

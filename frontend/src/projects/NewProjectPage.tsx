@@ -1,8 +1,8 @@
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { useLocation } from "react-router";
-import { Tabs, type TabItem } from "../components/Tabs";
-import { Button, ButtonLink } from "../components/Button";
+import { Tabs, type TabItem } from "../common/ui/Tabs";
+import { Button, ButtonLink } from "../common/ui/Button";
 import { PageHeader } from "../pages/PageHeader";
 import { withSearchParam } from "../navigation/paths";
 import { BasicsStep } from "./BasicsStep";

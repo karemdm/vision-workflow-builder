@@ -2,9 +2,9 @@ import type { ReactNode } from "react";
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import { ApiError } from "../api/client";
-import { Button, ButtonLink } from "../components/Button";
+import { Button, ButtonLink } from "../common/ui/Button";
 import type { ImportPreview, ImportRequest } from "./dataApi";
-import { formatBytes, formatDuration } from "./formatters";
+import { formatBytes, formatDuration } from "../common/format/formatters";
 import { fieldOfError, stepOf } from "./importForm";
 import { useImportPreview } from "./useData";
 

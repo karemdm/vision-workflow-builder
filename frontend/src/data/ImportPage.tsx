@@ -1,13 +1,13 @@
 import { useCallback, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { useLocation, useNavigate, useSearchParams } from "react-router";
-import { ButtonLink } from "../components/Button";
-import { Tabs } from "../components/Tabs";
+import { ButtonLink } from "../common/ui/Button";
+import { Tabs } from "../common/ui/Tabs";
 import { buildPageTabs } from "../navigation/pageTabs";
 import { pickTab } from "../navigation/paths";
 import { useProjectId } from "../navigation/useProjectId";
 import { PageHeader } from "../pages/PageHeader";
-import { patchSearch } from "./dataParams";
+import { patchSearch } from "../common/url/dataParams";
 import { useFocusFirstInvalid, useStepFocus } from "./importFocus";
 import { ImportConfirmStep } from "./ImportConfirmStep";
 import { ImportProgress } from "./ImportProgress";

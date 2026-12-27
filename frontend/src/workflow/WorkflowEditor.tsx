@@ -4,7 +4,7 @@ import { useSearchParams } from "react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { ReactFlowProvider, useReactFlow, type ReactFlowInstance } from "@xyflow/react";
 import { Blocks } from "lucide-react";
-import { Button } from "../components/Button";
+import { Button } from "../common/ui/Button";
 import { useProjectId } from "../navigation/useProjectId";
 import { projectKeys, useProject } from "../projects/useProjects";
 import { BlockPalette, type BlockPaletteProps } from "./BlockPalette";

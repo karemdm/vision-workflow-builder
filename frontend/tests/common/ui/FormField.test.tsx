@@ -2,8 +2,8 @@ import { useState, type ReactNode } from "react";
 import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
-import { FormField } from "../../src/data/FormField";
-import { renderWithProviders } from "../helpers/render";
+import { FormField } from "../../../src/common/ui/FormField";
+import { renderWithProviders } from "../../helpers/render";
 
 /** A field that keeps its own value. */
 function Harness({ error, hint }: { error?: string; hint?: string }): ReactNode {

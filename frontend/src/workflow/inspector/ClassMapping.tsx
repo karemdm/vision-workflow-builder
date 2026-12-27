@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { CircleAlert } from "lucide-react";
-import { Button } from "../../components/Button";
+import { Button } from "../../common/ui/Button";
 import { K } from "../nodeText";
 import { fillEmpty, handRows, mappingCounts, matchByName, trimSet, type ClassSet } from "./classSetEdits";
 import { messageText, useFieldControls } from "./fieldContext";

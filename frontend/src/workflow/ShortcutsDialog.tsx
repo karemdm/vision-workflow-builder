@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { Dialog } from "../components/Dialog";
+import { Dialog } from "../common/ui/Dialog";
 import { K } from "./nodeText";
 
 /** The shortcuts listed, in the order of screen spec §8.2; each is `workflowEditor.shortcuts.rows.<id>.keys|action|where`. */

@@ -1,9 +1,9 @@
 import type { ReactNode } from "react";
 import { act, fireEvent, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import { TOAST_DURATION_MS } from "../../src/components/Toast";
-import { useToast } from "../../src/components/ToastContext";
-import { renderWithProviders } from "../helpers/render";
+import { TOAST_DURATION_MS } from "../../../src/common/ui/Toast";
+import { useToast } from "../../../src/common/ui/ToastContext";
+import { renderWithProviders } from "../../helpers/render";
 
 /** Shows a toast when clicked. */
 function Trigger({ tone }: { tone?: "success" }): ReactNode {

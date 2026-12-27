@@ -1,7 +1,7 @@
 import { useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { Dialog } from "../components/Dialog";
-import { useToast } from "../components/ToastContext";
+import { Dialog } from "../common/ui/Dialog";
+import { useToast } from "../common/ui/ToastContext";
 import { describeError } from "./apiErrors";
 import { Field } from "./Field";
 import type { Project } from "./projectsApi";

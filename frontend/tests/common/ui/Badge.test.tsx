@@ -1,6 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { Badge, isStatusTone } from "../../src/components/Badge";
+import { Badge, isStatusTone } from "../../../src/common/ui/Badge";
 
 describe("Badge", () => {
   it("draws an icon next to the word for a status", () => {

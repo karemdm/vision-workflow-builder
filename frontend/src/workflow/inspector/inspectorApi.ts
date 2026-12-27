@@ -1,5 +1,6 @@
 import { apiRequest } from "../../api/client";
-import { queryOf, type Paged } from "../../data/dataApi";
+import { queryOf } from "../../data/dataApi";
+import type { Paged } from "../../common/query/paging";
 import type { ProjectClass } from "../../projects/projectsApi";
 /** The issue and validate types and the validate call are shared with the save flow (one definition, in workflowApi). */
 export { validateWorkflow, type WorkflowCheck as ValidationResult, type WorkflowIssue } from "../workflowApi";

@@ -1,7 +1,7 @@
 import { useEffect, useId, useMemo, useRef, useState, type ClipboardEvent, type KeyboardEvent, type ReactNode, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 import { X } from "lucide-react";
-import { IconButton } from "../../components/IconButton";
+import { IconButton } from "../../common/ui/IconButton";
 import { blockHelp } from "../blockCatalog";
 import { REGION_ATTRIBUTE, focusBlock } from "../editorKeys";
 import type { NodeView } from "../graphModel";

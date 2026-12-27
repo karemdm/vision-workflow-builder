@@ -2,10 +2,10 @@ import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { useLocation, useSearchParams } from "react-router";
 import { X } from "lucide-react";
-import { Button, ButtonLink } from "../components/Button";
-import { CursorPager, isStaleCursor } from "./CursorPager";
+import { Button, ButtonLink } from "../common/ui/Button";
+import { CursorPager, isStaleCursor } from "../common/ui/CursorPager";
 import { itemThumbnailUrl, type Item } from "./dataApi";
-import { ITEMS_CURSOR, JOB_PARAM, patchSearch } from "./dataParams";
+import { ITEMS_CURSOR, JOB_PARAM, patchSearch } from "../common/url/dataParams";
 import { useItemsPage } from "./useData";
 
 /** Props of {@link ItemTile}. */

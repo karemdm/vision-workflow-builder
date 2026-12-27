@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { NavLink } from "react-router";
-import { Tooltip } from "../components/Tooltip";
+import { Tooltip } from "../common/ui/Tooltip";
 import { STAGES, stagePath } from "../navigation/stages";
 
 /** Props of {@link StageNav}. */

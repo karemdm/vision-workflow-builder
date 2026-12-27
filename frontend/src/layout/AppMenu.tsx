@@ -2,8 +2,8 @@ import { useCallback, useEffect, useId, useRef, useState, type FocusEvent, type 
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { CircleHelp, HeartPulse, Menu, Settings } from "lucide-react";
-import { IconButton } from "../components/IconButton";
-import { useToast } from "../components/ToastContext";
+import { IconButton } from "../common/ui/IconButton";
+import { useToast } from "../common/ui/ToastContext";
 import { SUPPORTED_LANGUAGES, isLanguage } from "../i18n/i18n";
 import { THEME_PREFERENCES } from "../preferences/preferences";
 import { usePreferences } from "../preferences/PreferencesContext";

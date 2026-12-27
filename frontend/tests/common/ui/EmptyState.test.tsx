@@ -1,8 +1,8 @@
 import { screen } from "@testing-library/react";
 import { Inbox } from "lucide-react";
 import { describe, expect, it } from "vitest";
-import { EmptyState } from "../../src/components/EmptyState";
-import { renderInRouter } from "../helpers/render";
+import { EmptyState } from "../../../src/common/ui/EmptyState";
+import { renderInRouter } from "../../helpers/render";
 
 describe("EmptyState", () => {
   it("shows icon, sentence, one action and one link", () => {

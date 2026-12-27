@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { getFocusable, trapTab } from "../../src/components/focus";
+import { getFocusable, trapTab } from "../../../src/common/ui/focus";
 
 /** Builds a container with three buttons (one disabled, one hidden) and a link. */
 function setup(): { container: HTMLElement; first: HTMLElement; last: HTMLElement } {

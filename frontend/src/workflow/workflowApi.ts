@@ -1,5 +1,5 @@
 import { apiAnswer, apiRequest } from "../api/client";
-import type { Paged } from "../data/dataApi";
+import type { Paged } from "../common/query/paging";
 
 /** Most versions the version picker lists (the server pages by 500 at most). */
 export const VERSION_LIST_LIMIT = 100;

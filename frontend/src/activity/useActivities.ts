@@ -1,6 +1,6 @@
 import { useInfiniteQuery, useMutation, useQueryClient, type InfiniteData } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import { useToast } from "../components/ToastContext";
+import { useToast } from "../common/ui/ToastContext";
 import type { ActivityCounts, ActivitySectionId } from "./activity";
 import {
   cancelActivity,

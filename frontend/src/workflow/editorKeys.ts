@@ -1,5 +1,5 @@
 import type { KeyboardEvent } from "react";
-import { getFocusable } from "../components/focus";
+import { getFocusable } from "../common/ui/focus";
 import { PAN_STEP } from "./viewport";
 
 /** Attribute that marks the regions F6 moves between (screen spec §8.1). */

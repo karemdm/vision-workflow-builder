@@ -2,7 +2,7 @@ import { useId, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { CircleAlert, Play } from "lucide-react";
-import { Button } from "../components/Button";
+import { Button } from "../common/ui/Button";
 import { dataPaths } from "../data/dataPaths";
 import { describeStartError, type BlockReason, type ErrorLink } from "./predictForm";
 import { predictPaths } from "./predictPaths";

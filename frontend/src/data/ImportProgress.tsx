@@ -1,8 +1,8 @@
 import { useEffect, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { ApiError } from "../api/client";
-import { ActivityStatusBadge } from "./ActivityStatusBadge";
-import { Button, ButtonLink } from "../components/Button";
+import { ActivityStatusBadge } from "../common/ui/ActivityStatusBadge";
+import { Button, ButtonLink } from "../common/ui/Button";
 import type { ImportResult } from "./dataApi";
 import { dataPaths } from "./dataPaths";
 import { useImportActivity } from "./useData";

@@ -1,6 +1,7 @@
 import { activity } from "./api";
 import type { Activity } from "../../src/activity/activityApi";
-import type { ImportPreview, Item, Job, Paged, Task } from "../../src/data/dataApi";
+import type { ImportPreview, Item, Job, Task } from "../../src/data/dataApi";
+import type { Paged } from "../../src/common/query/paging";
 
 /** A task with defaults; override what the test is about. */
 export function task(overrides: Partial<Task> = {}): Task {

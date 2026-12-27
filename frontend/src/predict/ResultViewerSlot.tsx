@@ -2,7 +2,7 @@ import { useId, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { useSearchParams } from "react-router";
 import { ScanSearch } from "lucide-react";
-import { EmptyState } from "../components/EmptyState";
+import { EmptyState } from "../common/ui/EmptyState";
 import { RESULT_PARAMS } from "./ResultsGrid";
 
 /**

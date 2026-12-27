@@ -1,8 +1,8 @@
 import type { ReactNode } from "react";
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
-import { ButtonLink, Button } from "../components/Button";
-import { FormField } from "./FormField";
+import { ButtonLink, Button } from "../common/ui/Button";
+import { FormField } from "../common/ui/FormField";
 import { ADVANCED_FIELDS, LIMITS, type FieldErrors, type ImportField, type ImportForm } from "./importForm";
 
 /** Props shared by the form steps. */

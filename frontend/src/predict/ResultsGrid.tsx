@@ -1,9 +1,9 @@
 import { useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { useLocation, useNavigate, useSearchParams } from "react-router";
-import { Button } from "../components/Button";
-import { CursorPager, isStaleCursor } from "../data/CursorPager";
-import { offsetParamOf, patchSearch, type SearchPatch } from "../data/dataParams";
+import { Button } from "../common/ui/Button";
+import { CursorPager, isStaleCursor } from "../common/ui/CursorPager";
+import { offsetParamOf, patchSearch, type SearchPatch } from "../common/url/dataParams";
 import type { ProjectClass } from "../projects/projectsApi";
 import { ResultTile } from "./ResultTile";
 import { STATUS_FILTERS, type ResultFilters, type StatusFilter } from "./runResultsApi";

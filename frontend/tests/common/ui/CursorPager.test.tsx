@@ -1,10 +1,10 @@
 import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
-import { ApiError } from "../../src/api/client";
-import { CursorPager, isStaleCursor, type PagerQuery } from "../../src/data/CursorPager";
-import { paged } from "../helpers/data";
-import { renderInRouter } from "../helpers/render";
+import { ApiError } from "../../../src/api/client";
+import { CursorPager, isStaleCursor, type PagerQuery } from "../../../src/common/ui/CursorPager";
+import { paged } from "../../helpers/data";
+import { renderInRouter } from "../../helpers/render";
 
 /** A query with rows (12 of 30 by default). */
 function query(overrides: Partial<PagerQuery> = {}): PagerQuery {

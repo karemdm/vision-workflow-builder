@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import type { Activity } from "../activity/activityApi";
 import { STATUS_TONES } from "../activity/ActivityItem";
-import { Badge } from "../components/Badge";
+import { Badge } from "../common/ui/Badge";
 import { RunActions } from "./RunActions";
 import { queueName, runStatusText } from "./RunsList";
 import { runFacts } from "./predictApi";

@@ -1,6 +1,7 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { isFinalStatus, type Activity } from "../activity/activityApi";
 import { ApiError } from "../api/client";
+import { retryUnlessRefused, type Paged } from "../common/query/paging";
 import {
   getActivity,
   getTask,
@@ -14,7 +15,6 @@ import {
   type Item,
   type Job,
   type JobFilters,
-  type Paged,
   type Task,
 } from "./dataApi";
 
@@ -49,18 +49,6 @@ export const dataKeys = {
    */
   activity: (activityId: string) => ["data", "activity", activityId] as const,
 };
-
-/**
- * Retry policy of the data queries: one retry, except for answers the server will not change (4xx, such as a stale
- * cursor or a missing task).
- * @param count - Retries so far.
- * @param error - The error of the last attempt.
- * @returns True to try again.
- */
-export function retryUnlessRefused(count: number, error: unknown): boolean {
-  const refused = error instanceof ApiError && error.status >= 400 && error.status < 500;
-  return !refused && count < 1;
-}
 
 /**
  * Loads the page of the tasks of a project at a cursor; the previous page stays while the next one loads.

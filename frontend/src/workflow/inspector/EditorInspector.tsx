@@ -1,6 +1,6 @@
 import { useCallback, useState, type KeyboardEvent, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { Dialog } from "../../components/Dialog";
+import { Dialog } from "../../common/ui/Dialog";
 import { focusWorkArea } from "../EditorDraft";
 import { REGION_ATTRIBUTE, focusBlock } from "../editorKeys";
 import type { GraphEditor } from "../useGraphEditor";

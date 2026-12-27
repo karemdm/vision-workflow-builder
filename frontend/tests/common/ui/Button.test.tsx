@@ -2,8 +2,8 @@ import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Plus } from "lucide-react";
 import { describe, expect, it, vi } from "vitest";
-import { Button, ButtonLink, buttonClassName } from "../../src/components/Button";
-import { renderInRouter } from "../helpers/render";
+import { Button, ButtonLink, buttonClassName } from "../../../src/common/ui/Button";
+import { renderInRouter } from "../../helpers/render";
 
 describe("Button", () => {
   it("builds class names", () => {

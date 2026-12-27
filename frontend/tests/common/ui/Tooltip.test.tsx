@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import { Tooltip, flipPlacement, type TooltipPlacement } from "../../src/components/Tooltip";
+import { Tooltip, flipPlacement, type TooltipPlacement } from "../../../src/common/ui/Tooltip";
 
 describe("Tooltip", () => {
   it("describes its trigger and shows on focus and hover", () => {

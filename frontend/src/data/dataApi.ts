@@ -1,5 +1,6 @@
-import { API_PREFIX, apiRequest } from "../api/client";
 import type { Activity } from "../activity/activityApi";
+import { API_PREFIX, apiRequest } from "../api/client";
+import type { Paged } from "../common/query/paging";
 
 /** Where the data of a task came from (server `SourceKind`). */
 export type SourceKind = "folder" | "upload" | "video";
@@ -18,14 +19,6 @@ export const JOB_STATES = ["new", "in_progress", "completed", "rejected"] as con
 
 /** State of a job inside its stage. */
 export type JobState = (typeof JOB_STATES)[number];
-
-/** One page of any list endpoint (cursor pagination). */
-export interface Paged<T> {
-  items: T[];
-  next_cursor: string | null;
-  total: number;
-  total_is_estimate: boolean;
-}
 
 /** A task: one batch of data brought in by one import. */
 export interface Task {

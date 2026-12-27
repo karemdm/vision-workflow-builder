@@ -2,8 +2,8 @@ import { useMemo, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { Archive, ArchiveRestore, Pencil } from "lucide-react";
-import { Badge } from "../components/Badge";
-import { Button } from "../components/Button";
+import { Badge } from "../common/ui/Badge";
+import { Button } from "../common/ui/Button";
 import { readProjectDescription } from "./projectMeta";
 import type { Project } from "./projectsApi";
 
