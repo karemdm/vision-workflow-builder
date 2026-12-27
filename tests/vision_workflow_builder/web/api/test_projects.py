@@ -1,7 +1,9 @@
 """Tests for vision_workflow_builder.web.api.projects."""
 
 import pytest
+from fastapi import FastAPI
 from fastapi.testclient import TestClient
+from tests.vision_workflow_builder.web.api.conftest import seed_task
 
 from vision_workflow_builder.core.config import Settings
 from vision_workflow_builder.web.app import create_app
@@ -114,10 +116,33 @@ def test_list_pagination_filters_and_sort(client: TestClient) -> None:
     assert everything["total_is_estimate"] is False
 
 
+def test_list_summary_search_state_and_counts(client: TestClient, app: FastAPI) -> None:
+    """Each row carries counts, the pipeline word and bytes; q and state narrow the list."""
+    cars = create(client, "Street cars", description="night")["id"]
+    old = create(client, "Old")["id"]
+    client.post(f"{BASE}/{old}/archive")
+    seed_task(app, cars, items=5)
+    row = client.get(BASE, params={"q": "NIGHT"}).json()["items"][0]
+    assert row["id"] == cars and row["counts"] == {"tasks": 1, "items": 5, "classes": 0}
+    assert (row["pipeline_state"], row["running_blocks"], row["bytes"], row["labeled_share"]) == (
+        "empty",
+        0,
+        0,
+        None,
+    )
+    archived = client.get(BASE, params={"state": "archived"}).json()
+    assert [item["id"] for item in archived["items"]] == [old] and archived["total"] == 1
+    assert client.get(BASE, params={"state": "all"}).json()["total"] == 2
+    assert client.get(BASE, params={"state": "failed"}).json()["items"] == []
+    assert client.get(BASE, params={"q": "zzz"}).json()["items"] == []
+
+
 @pytest.mark.parametrize(
     ("params", "status", "code"),
     [
         ({"cursor": "%%%"}, 400, "invalid_cursor"),
+        ({"state": "sleeping"}, 422, "validation_error"),
+        ({"q": "x" * 201}, 422, "validation_error"),
         ({"limit": 0}, 422, "validation_error"),
         ({"limit": 100000}, 422, "validation_error"),
         ({"sort": "id"}, 422, "validation_error"),

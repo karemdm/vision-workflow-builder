@@ -1,4 +1,4 @@
-"""Create, edit, archive and list projects."""
+"""Create, edit, archive and read projects (the Home list is in ``projects.listing``)."""
 
 from collections.abc import Callable
 from dataclasses import replace
@@ -12,7 +12,7 @@ from vision_workflow_builder.projects.models import Clock, ProjectView
 from vision_workflow_builder.projects.validation import clean_description, clean_name
 from vision_workflow_builder.storage.base import utc_now
 from vision_workflow_builder.storage.ids import new_id
-from vision_workflow_builder.storage.pagination import DEFAULT_LIMIT, Page, paginate
+from vision_workflow_builder.storage.pagination import Page
 from vision_workflow_builder.storage.project_tables import Project
 
 
@@ -21,12 +21,6 @@ class Unset:
 
 
 UNSET = Unset()
-
-SORT_KEYS = {
-    "name": Project.name,
-    "created_at": Project.created_at,
-    "updated_at": Project.updated_at,
-}
 
 
 def map_page[S, T](page: Page, convert: Callable[[S], T]) -> Page:
@@ -256,44 +250,6 @@ class ProjectService:
             ProjectError: With ``PROJECT_NOT_FOUND`` when it does not exist.
         """
         return to_view(load_project(session, project_id))
-
-    def list_projects(
-        self,
-        session: Session,
-        *,
-        include_archived: bool = False,
-        sort: str = "created_at",
-        descending: bool = False,
-        limit: int = DEFAULT_LIMIT,
-        cursor: str | None = None,
-    ) -> Page:
-        """List projects with cursor pagination.
-
-        Args:
-            session: Read session.
-            include_archived: Whether archived projects are listed too.
-            sort: One of ``name``, ``created_at`` and ``updated_at``.
-            descending: Whether to sort in descending order.
-            limit: Page size.
-            cursor: Cursor of the previous page.
-
-        Returns:
-            A page of ``ProjectView`` items.
-        """
-        query = select(Project).where(Project.deleted_at.is_(None))
-        if not include_archived:
-            query = query.where(Project.archived_at.is_(None))
-        page = paginate(
-            session,
-            query,
-            id_column=Project.id,
-            sortable=SORT_KEYS,
-            sort=sort,
-            descending=descending,
-            limit=limit,
-            cursor=cursor,
-        )
-        return map_page(page, to_view)
 
     @staticmethod
     def _ensure_name_free(session: Session, name: str, own_id: str | None) -> None:

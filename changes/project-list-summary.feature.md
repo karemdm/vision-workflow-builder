@@ -1,0 +1,1 @@
+The project list answers Home: `GET /projects` searches by name, description or id (`q`), filters by `state` (active, archived, all, or a pipeline word) and pages with a stable keyset cursor. Each row carries tasks, items and classes, the pipeline state word and the cached run-file bytes.

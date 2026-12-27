@@ -5,6 +5,7 @@ from typing import Annotated, Any
 
 from pydantic import Field
 
+from vision_workflow_builder.projects.listing import PipelineWord
 from vision_workflow_builder.projects.models import MAX_COLOR_LENGTH, MAX_DESCRIPTION_LENGTH, MAX_NAME_LENGTH
 from vision_workflow_builder.storage.pagination import Page
 from vision_workflow_builder.tasks.models import (
@@ -60,6 +61,39 @@ class ProjectResponse(StrictModel):
     archived: bool
     created_at: datetime
     updated_at: datetime
+
+
+class ProjectCountsResponse(StrictModel):
+    """What a project holds.
+
+    Attributes:
+        tasks: Number of tasks.
+        items: Number of images and video frames.
+        classes: Number of active classes.
+    """
+
+    tasks: int
+    items: int
+    classes: int
+
+
+class ProjectSummaryResponse(ProjectResponse):
+    """A project as the Home list shows it.
+
+    Attributes:
+        counts: Tasks, items and classes.
+        labeled_share: Share of items with a human label from 0 to 1; ``None`` before annotation exists.
+        pipeline_state: ``failed``, ``running``, ``waiting_for_you``, ``needs_run``, ``up_to_date``,
+            ``not_run`` or ``empty``.
+        running_blocks: Blocks queued, waiting for their inputs or running.
+        bytes: Cached bytes of the run files (inputs, outputs and temporary files).
+    """
+
+    counts: ProjectCountsResponse
+    labeled_share: float | None
+    pipeline_state: PipelineWord
+    running_blocks: int
+    bytes: int
 
 
 class TrashedProjectResponse(StrictModel):
