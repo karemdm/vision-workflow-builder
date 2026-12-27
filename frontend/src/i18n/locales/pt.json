@@ -1693,6 +1693,20 @@
       "pipeline_unknown_port": "{block}: “{port}” não é um ponto de conexão deste bloco. Remova a ligação.",
       "port_kind_mismatch": "{block}: “{port}” recebe outro tipo de dado que o da saída ligada. Ligue uma saída compatível.",
       "port_single_link": "{block}: “{port}” aceita só uma ligação. Remova a ligação a mais."
+    },
+    "states": {
+      "never_run": "Ainda não executado",
+      "up_to_date": "Atualizado",
+      "stale": "Precisa executar",
+      "queued": "Na fila",
+      "waiting_deps": "Aguardando blocos anteriores",
+      "running": "Executando",
+      "runningProgress": "Executando {progress, number, percent}",
+      "waiting_user": "Aguardando você",
+      "done": "Concluído",
+      "failed": "Falhou",
+      "cancelled": "Parado",
+      "output_removed": "Saída apagada"
     }
   }
 }

@@ -1,0 +1,25 @@
+{
+  "version_number": 3,
+  "store_revision": 12,
+  "blocks": {
+    "import_1": {
+      "state": "up_to_date",
+      "stale_reasons": [],
+      "progress": null,
+      "eta_seconds": null,
+      "last_run": { "id": "br_1", "state": "done", "finished_at": "2026-12-27T10:00:00Z" },
+      "active_run_id": null,
+      "key_count": 240
+    },
+    "predict_1": {
+      "state": "running",
+      "stale_reasons": [],
+      "progress": 0.42,
+      "eta_seconds": 30,
+      "last_run": null,
+      "active_run_id": "br_2",
+      "key_count": null
+    }
+  },
+  "active_pipeline_run": { "id": "pr_1", "state": "running" }
+}

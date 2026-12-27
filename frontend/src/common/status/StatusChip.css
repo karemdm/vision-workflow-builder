@@ -1,0 +1,43 @@
+/* State chip (12 section 1.6): icon + word on the colours of a state token (--state-<token>-fg on
+   --state-<token>-bg, styles/tokens.css). */
+.status-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-full);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
+  line-height: var(--leading-normal);
+  white-space: nowrap;
+}
+
+.status-chip__icon {
+  flex-shrink: 0;
+  width: var(--icon-sm);
+  height: var(--icon-sm);
+}
+
+.status-chip--never-run { color: var(--state-never-run-fg); background: var(--state-never-run-bg); }
+.status-chip--up-to-date { color: var(--state-up-to-date-fg); background: var(--state-up-to-date-bg); }
+.status-chip--stale { color: var(--state-stale-fg); background: var(--state-stale-bg); }
+.status-chip--queued { color: var(--state-queued-fg); background: var(--state-queued-bg); }
+.status-chip--waiting-deps { color: var(--state-waiting-deps-fg); background: var(--state-waiting-deps-bg); }
+.status-chip--running { color: var(--state-running-fg); background: var(--state-running-bg); }
+.status-chip--waiting-user { color: var(--state-waiting-user-fg); background: var(--state-waiting-user-bg); }
+.status-chip--done { color: var(--state-done-fg); background: var(--state-done-bg); }
+.status-chip--failed { color: var(--state-failed-fg); background: var(--state-failed-bg); }
+.status-chip--cancelled { color: var(--state-cancelled-fg); background: var(--state-cancelled-bg); }
+.status-chip--output-removed { color: var(--state-output-removed-fg); background: var(--state-output-removed-bg); }
+
+@media (prefers-reduced-motion: no-preference) {
+  .status-chip__icon--spin {
+    animation: status-chip-spin 1s linear infinite;
+  }
+}
+
+@keyframes status-chip-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}

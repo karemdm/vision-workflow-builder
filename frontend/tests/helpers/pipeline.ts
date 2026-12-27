@@ -1,0 +1,63 @@
+import type { Paged } from "../../src/common/query/paging";
+import type { PipelineBlockType, PipelineDocument, PipelineVersion, PipelineVersionSummary } from "../../src/pipeline/pipelineApi";
+import type { PipelineState } from "../../src/pipeline/pipelineStateApi";
+import pipelineBlocks from "../fixtures/pipeline-blocks.json";
+import pipelineState from "../fixtures/pipeline-state.json";
+import { installFakeApi, type FakeRequest } from "./api";
+import { envelope } from "./data";
+
+/** The server's canvas block catalogue (a backend test keeps the fixture in date). */
+export const PIPELINE_BLOCKS = pipelineBlocks as PipelineBlockType[];
+
+/** A block state answer written from the contract (13 §7.1) until the server route exists. */
+export const PIPELINE_STATE = pipelineState as PipelineState;
+
+/** An Import block linked to a Predict block (13 §8.1). */
+export const IMPORT_PREDICT: PipelineDocument = {
+  schema_version: 1,
+  nodes: [
+    { id: "import_1", block: "import_data@1", title: null, params: { source_path: "D:/clips" }, ui: { position: { x: 0, y: 0 } } },
+    { id: "predict_1", block: "predict@1", title: null, params: {}, ui: { position: { x: 320, y: 0 } } },
+  ],
+  edges: [{ id: "e1", source: { node: "import_1", port: "items" }, target: { node: "predict_1", port: "items" }, binding: null }],
+};
+
+/** A canvas version summary of project "demo". */
+export function pipelineSummary(number: number): PipelineVersionSummary {
+  return { id: `pv${number}`, project_id: "demo", number, content_hash: `h${number}`, note: null, created_at: "2026-12-27T10:00:00Z" };
+}
+
+/** A canvas version of project "demo" with its document. */
+export function pipelineVersion(number: number, document: PipelineDocument = IMPORT_PREDICT): PipelineVersion {
+  return { ...pipelineSummary(number), document };
+}
+
+/** A page of canvas version summaries, newest first. */
+export function pipelineVersionPage(...numbers: number[]): Paged<PipelineVersionSummary> {
+  return { items: numbers.map(pipelineSummary), next_cursor: null, total: numbers.length, total_is_estimate: false };
+}
+
+/** What the fake pipeline API answers; a Response stands for a failure. */
+export interface PipelineAnswers {
+  /** The version of each number, and of "latest". */
+  versions?: Record<string, PipelineVersion | Response>;
+  list?: Paged<PipelineVersionSummary> | Response;
+}
+
+/** Installs a fake API that answers the pipeline GET routes: catalogue, version list, versions and state. */
+export function installPipelineApi(answers: PipelineAnswers = {}): void {
+  installFakeApi((request: FakeRequest) => {
+    const path = request.url.pathname;
+    if (path.endsWith("/blocks/pipeline")) {
+      return PIPELINE_BLOCKS;
+    }
+    if (path.endsWith("/state")) {
+      return PIPELINE_STATE;
+    }
+    if (path.endsWith("/versions")) {
+      return answers.list ?? pipelineVersionPage(1);
+    }
+    const which = path.split("/").pop() ?? "";
+    return answers.versions?.[which] ?? envelope(404, "pipeline_version_not_found");
+  });
+}
