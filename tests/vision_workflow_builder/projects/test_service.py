@@ -5,8 +5,9 @@ from sqlalchemy.orm import Session
 from tests.vision_workflow_builder.conftest import FakeClock
 
 from vision_workflow_builder.projects.errors import ProjectError
-from vision_workflow_builder.projects.service import ProjectService, load_active_project
+from vision_workflow_builder.projects.service import UNSET, ProjectService, load_active_project
 from vision_workflow_builder.storage.pagination import InvalidPageRequestError
+from vision_workflow_builder.storage.project_tables import Project
 
 
 def make_service(clock: FakeClock) -> ProjectService:
@@ -44,12 +45,12 @@ def test_rename_updates_timestamp_and_checks_name(session: Session, clock: FakeC
     service = make_service(clock)
     first = service.create(session, "A")
     service.create(session, "B")
-    renamed = service.rename(session, first.id, "C")
+    renamed = service.update(session, first.id, "C")
     assert renamed.name == "C"
     assert renamed.updated_at > first.updated_at
-    assert service.rename(session, first.id, "C").name == "C"
+    assert service.update(session, first.id, "C").name == "C"
     with pytest.raises(ProjectError) as caught:
-        service.rename(session, first.id, "B")
+        service.update(session, first.id, "B")
     assert caught.value.code == "project_name_taken"
 
 
@@ -62,7 +63,7 @@ def test_archive_frees_the_name_and_blocks_edits(session: Session, clock: FakeCl
     assert archived.archived and again == archived
     assert service.create(session, "A").id != project.id
     with pytest.raises(ProjectError) as caught:
-        service.rename(session, project.id, "Z")
+        service.update(session, project.id, "Z")
     assert caught.value.code == "project_archived"
     with pytest.raises(ProjectError) as clash:
         service.unarchive(session, project.id)
@@ -113,3 +114,28 @@ def test_names_differ_only_by_case_are_refused(session: Session, clock: FakeCloc
     with pytest.raises(ProjectError) as caught:
         service.create(session, "PARTS")
     assert caught.value.code == "project_name_taken"
+
+
+def test_description_is_saved_changed_kept_and_cleared(session: Session, clock: FakeClock) -> None:
+    """Create trims the description; update changes it, keeps it when left out and clears it with blank."""
+    service = make_service(clock)
+    created = service.create(session, "A", " Street scenes ")
+    assert created.description == "Street scenes"
+    assert service.update(session, created.id, "B").description == "Street scenes"
+    assert service.update(session, created.id, description=UNSET).name == "B"
+    assert service.update(session, created.id, description="New").description == "New"
+    assert service.update(session, created.id, description=None).description is None
+    assert service.create(session, "C").description is None
+    with pytest.raises(ProjectError) as caught:
+        service.update(session, created.id, description="x" * 2001)
+    assert caught.value.code == "validation_error"
+
+
+def test_trashed_project_frees_its_name_and_leaves_the_list(session: Session, clock: FakeClock) -> None:
+    """A trashed project is not listed and its name can be used again."""
+    service = make_service(clock)
+    project = service.create(session, "A")
+    session.get(Project, project.id).deleted_at = clock()  # type: ignore[union-attr]
+    session.flush()
+    again = service.create(session, "a")
+    assert [item.id for item in service.list_projects(session, include_archived=True).items] == [again.id]

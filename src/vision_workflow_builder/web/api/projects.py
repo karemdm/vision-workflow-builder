@@ -1,4 +1,4 @@
-"""Project endpoints: list, create, read, rename, archive, unarchive and the class catalog.
+"""Project endpoints: list, create, read, edit, archive, unarchive and the class catalog.
 
 Handlers are plain functions so FastAPI runs them in worker threads: they wait for database commits.
 Domain errors become the ``{code, detail, params}`` envelope through the app's exception handlers.
@@ -10,16 +10,17 @@ from fastapi import APIRouter, Depends, Query
 
 from vision_workflow_builder.projects.catalog import ClassCatalog
 from vision_workflow_builder.projects.models import ClassSpec
-from vision_workflow_builder.projects.service import ProjectService
+from vision_workflow_builder.projects.service import UNSET, ProjectService
 from vision_workflow_builder.storage.pagination import DEFAULT_LIMIT, MAX_LIMIT
 from vision_workflow_builder.web.database import WorkspaceDatabase
 from vision_workflow_builder.web.dependencies import get_database
 from vision_workflow_builder.web.project_schemas import (
     ClassesRequest,
     ClassResponse,
-    NameRequest,
+    CreateProjectRequest,
     Paged,
     ProjectResponse,
+    UpdateProjectRequest,
     page_of,
 )
 
@@ -68,17 +69,17 @@ def list_projects(
 
 
 @router.post("", status_code=201)
-def create_project(body: NameRequest, database: Database) -> ProjectResponse:
+def create_project(body: CreateProjectRequest, database: Database) -> ProjectResponse:
     """Create a project.
 
     Args:
-        body: Name of the project.
+        body: Name and optional description of the project.
         database: Workspace database.
 
     Returns:
         The new project.
     """
-    view = database.write(lambda session: PROJECTS.create(session, body.name))
+    view = database.write(lambda session: PROJECTS.create(session, body.name, body.description))
     return ProjectResponse.model_validate(view, from_attributes=True)
 
 
@@ -98,18 +99,21 @@ def get_project(project_id: str, database: Database) -> ProjectResponse:
 
 
 @router.patch("/{project_id}")
-def rename_project(project_id: str, body: NameRequest, database: Database) -> ProjectResponse:
-    """Rename an active project.
+def update_project(project_id: str, body: UpdateProjectRequest, database: Database) -> ProjectResponse:
+    """Rename an active project and/or change its description; fields left out stay unchanged.
 
     Args:
         project_id: Identifier of the project.
-        body: New name.
+        body: New name and/or description.
         database: Workspace database.
 
     Returns:
         The updated project.
     """
-    view = database.write(lambda session: PROJECTS.rename(session, project_id, body.name))
+    description = body.description if "description" in body.model_fields_set else UNSET
+    view = database.write(
+        lambda session: PROJECTS.update(session, project_id, body.name, description=description)
+    )
     return ProjectResponse.model_validate(view, from_attributes=True)
 
 

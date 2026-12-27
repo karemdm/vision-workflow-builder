@@ -144,6 +144,57 @@ def test_active_name_is_unique_but_archived_names_are_free(session: Session, clo
         session.flush()
 
 
+def test_trashed_project_frees_its_name(session: Session, clock: FakeClock) -> None:
+    """The name index ignores trashed projects, but a trashed name still blocks two active projects."""
+    first = add_project(session, clock, "A")
+    first.deleted_at = clock()
+    session.flush()
+    session.add(Project(id="second", name="A", created_at=clock(), updated_at=clock()))
+    session.flush()
+    session.add(Project(id="third", name="A", created_at=clock(), updated_at=clock()))
+    with pytest.raises(IntegrityError):
+        session.flush()
+
+
+def test_project_columns_default_to_empty(session: Session, clock: FakeClock) -> None:
+    """A new project has no description, no annotation types, revision 0 and is not trashed."""
+    project = add_project(session, clock)
+    session.refresh(project)
+    assert (project.description, project.annotation_types, project.store_revision, project.deleted_at) == (
+        None,
+        [],
+        0,
+        None,
+    )
+
+
+def test_r0010_keeps_existing_projects_and_reverts(tmp_path: Path) -> None:
+    """Projects created before r0010 get the defaults; the downgrade drops trashed ones and the columns."""
+    url = sqlite_url(tmp_path / "db.sqlite")
+    upgrade(url)
+    run_command(url, "downgrade", "0008")
+    engine = create_engine(url, poolclass=NullPool)
+    with engine.begin() as connection:
+        connection.execute(
+            text("INSERT INTO projects (id, name, created_at, updated_at) VALUES ('a', 'A', 0, 0)")
+        )
+    run_command(url, "upgrade", "head")
+    with engine.begin() as connection:
+        row = connection.execute(
+            text("SELECT description, annotation_types, store_revision, deleted_at FROM projects")
+        ).one()
+        assert tuple(row) == (None, "[]", 0, None)
+        connection.execute(text("UPDATE projects SET deleted_at = 1"))
+        connection.execute(
+            text("INSERT INTO projects (id, name, created_at, updated_at) VALUES ('b', 'A', 0, 0)")
+        )
+    run_command(url, "downgrade", "0008")
+    with engine.begin() as connection:
+        assert connection.execute(text("SELECT id FROM projects")).scalars().all() == ["b"]
+        assert "deleted_at" not in {column["name"] for column in inspect(connection).get_columns("projects")}
+    engine.dispose()
+
+
 def test_deleting_a_project_cascades(session: Session, clock: FakeClock) -> None:
     """Deleting a project removes classes, tasks, videos, jobs, items, groups and memberships."""
     project = add_project(session, clock)

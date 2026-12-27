@@ -32,7 +32,7 @@ def one_of(column: str, values: tuple[str, ...]) -> str:
 
 
 class Project(TimestampMixin, Base):
-    """A project; archived projects are hidden but keep all their data."""
+    """A project; archived projects are hidden and trashed ones await purge, both keep their data."""
 
     __tablename__ = "projects"
     __table_args__ = (
@@ -43,13 +43,17 @@ class Project(TimestampMixin, Base):
             "uq_projects_active_name",
             "name",
             unique=True,
-            sqlite_where=text("archived_at IS NULL"),
+            sqlite_where=text("archived_at IS NULL AND deleted_at IS NULL"),
         ),
     )
 
     id: Mapped[str] = mapped_column(String(64), primary_key=True)
     name: Mapped[str] = mapped_column(String(200), nullable=False)
+    description: Mapped[str | None] = mapped_column(Text, nullable=True)
+    annotation_types: Mapped[list[str]] = mapped_column(JSON, nullable=False, default=list)
+    store_revision: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     archived_at: Mapped[datetime | None] = mapped_column(UtcDateTime(), nullable=True)
+    deleted_at: Mapped[datetime | None] = mapped_column(UtcDateTime(), nullable=True)
 
 
 class ProjectClass(TimestampMixin, Base):
