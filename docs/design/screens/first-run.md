@@ -52,7 +52,7 @@ is suggested from S2, when it is registered).
 
 ## 4. Delivery
 
-Slice S1 builds cards 1 and 3 (F9, after the canvas F8; the new-project page that opens this canvas is F16).
+Slice S1 builds cards 1 and 3 (F9, after the canvas F8a–F8c and the block frame F12; card 3 also needs B13; the new-project page that opens this canvas is F16).
 Card 2 waits for S2 and for the example dataset. See [11-delivery-plan.md](../11-delivery-plan.md) §3.
 
 ## 5. Open questions

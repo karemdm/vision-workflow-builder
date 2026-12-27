@@ -403,9 +403,9 @@ Muted text uses `--text-2` (waiting on #150 for contrast); bar and row heights u
 Slices and PR ids are those of [11-delivery-plan.md](../11-delivery-plan.md); endpoints and error codes are in
 [13-slice1-contracts.md](../13-slice1-contracts.md) §7 and are not listed here.
 
-- **S1:** block frame and routes F12 (with `RunsTable` F11 for Runs and files); Import block UI F13 (`data/`
-  moves into `blocks/import_data/`; tabs Import, Tasks, Images; the project-wide Data page; video frame plan;
-  redirects); Import services B6a (new: folder source, images and videos, new task, frame sampling by time)
+- **S1:** block frame and routes F12 (with `RunsTable` F11 for Runs and files); Import block screen F13a (`data/`
+  import pieces move into `blocks/import_data/`; tabs Import, Tasks, Images; video frame plan; redirect)
+  and the project-wide Data page F13b; Import services B6a (new: folder source, images and videos, new task, frame sampling by time)
   and B6b (existing task). Rename task is the only task action in S1.
 - **S2:** item states (`item_states`), so Move to trash, Restore and Delete for good for images and tasks,
   with `ImpactDialog` (12 §4) and the delete impact; job Mark done / Reopen job.
