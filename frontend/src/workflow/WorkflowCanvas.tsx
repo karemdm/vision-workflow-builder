@@ -16,11 +16,12 @@ import { BLOCK_DRAG_TYPE } from "./BlockPalette";
 import { REGION_ATTRIBUTE, canvasShortcut, editShortcut, focusBlock, moveInCanvas, moveInNode } from "./editorKeys";
 import { mergeNodes, toFlowEdges, toFlowNodes } from "./flowElements";
 import { NODE_WIDTH, nodeHeight } from "./graphModel";
-import { GRID, boundingBox, type Point } from "./placement";
+import { GRID, boundingBox } from "../graph/placement";
+import type { Point } from "../graph/types";
 import { K } from "./nodeText";
 import { NO_SELECTION, type GraphEditor } from "./useGraphEditor";
 import { useViewInUrl } from "./useViewInUrl";
-import { MAX_ZOOM, MIN_ZOOM, revealRect } from "./viewport";
+import { MAX_ZOOM, MIN_ZOOM, revealRect } from "../graph/viewport";
 import { FIT_OPTIONS, ZoomControls } from "./ZoomControls";
 
 /** Node types of the canvas. */

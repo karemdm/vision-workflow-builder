@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { HISTORY_LIMIT, amend, record, redo, startHistory, undo } from "../../src/workflow/editHistory";
+import { HISTORY_LIMIT, amend, record, redo, startHistory, undo } from "../../src/graph/editHistory";
 
 describe("editHistory", () => {
   it("records, undoes and redoes with the action of each step", () => {

@@ -9,9 +9,12 @@ import {
   duplicateNodes,
   kindsConnect,
   moveNodes,
+  needsLayout,
   portKind,
   removeElements,
+  tidyLayout,
 } from "../../src/workflow/graphEdit";
+import { savedPosition } from "../../src/workflow/graphModel";
 import { CATALOG, CHAIN, block, edge, node, workflowDocument } from "../helpers/workflow";
 
 /** An input block that makes an image, and a segmenter that makes instances. */
@@ -164,5 +167,36 @@ describe("addAfter", () => {
   it("leaves the block unconnected without exactly one pair", () => {
     expect(addAfter(DOC, BLOCKS, IMAGE, "n").connected).toBe(false);
     expect(addAfter(DOC, BLOCKS, IMAGE, "ghost").document.nodes.at(-1)?.ui.position).toEqual({ x: 320, y: 144 });
+  });
+});
+
+/** The position of each node. */
+const positions = (document: typeof CHAIN) => Object.fromEntries(document.nodes.map((entry) => [entry.id, savedPosition(entry.ui)]));
+
+describe("tidyLayout", () => {
+  it("lays everything out from the origin", () => {
+    const tidy = positions(tidyLayout(CHAIN, CATALOG));
+    expect([tidy.f, tidy.s?.x, tidy.n?.x]).toEqual([{ x: 0, y: 0 }, 320, 640]);
+  });
+
+  it("lays out a selection only, keeping its top-left corner", () => {
+    const placed = workflowDocument(
+      [node("a", "nms@1", { ui: { position: { x: 400, y: 800 } } }), node("b", "nms@1", { ui: { position: { x: 0, y: 0 } } }), node("c", "nms@1", { ui: { x: 5, y: 5 } })],
+      [edge("a", "b")],
+    );
+    const tidy = positions(tidyLayout(placed, CATALOG, new Set(["a", "b"])));
+    expect([tidy.a, tidy.b, tidy.c]).toEqual([{ x: 0, y: 0 }, { x: 320, y: 0 }, { x: 5, y: 5 }]);
+  });
+
+  it("changes nothing for an empty document", () => {
+    const empty = workflowDocument();
+    expect(tidyLayout(empty, CATALOG)).toBe(empty);
+  });
+});
+
+describe("needsLayout", () => {
+  it("is true when a node has no position", () => {
+    expect(needsLayout(CHAIN)).toBe(true);
+    expect(needsLayout(tidyLayout(CHAIN, CATALOG))).toBe(false);
   });
 });

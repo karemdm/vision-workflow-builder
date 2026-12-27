@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { ApiError } from "../../src/api/client";
 import { createI18n } from "../../src/i18n/i18n";
 import { commitFocusedField, conflictLatest, saveErrorMessage } from "../../src/workflow/useSaveVersion";
-import { URL_WRITE_DELAY } from "../../src/workflow/viewport";
+import { URL_WRITE_DELAY } from "../../src/graph/viewport";
 import { WorkflowEditor } from "../../src/workflow/WorkflowEditor";
 import type { WorkflowVersion } from "../../src/workflow/workflowApi";
 import { WORKFLOW_DRAFT_FORMAT, draftKey } from "../../src/workflow/workflowDraft";

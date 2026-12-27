@@ -3,24 +3,23 @@ import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import { ToastContext } from "../common/ui/ToastContext";
 import { indexByRef } from "./blockCatalog";
-import { amend, record, redo, startHistory, undo, type History } from "./editHistory";
+import { amend, record, redo, startHistory, undo, type History } from "../graph/editHistory";
+import type { GraphAdapter, Point } from "../graph/types";
 import {
   addAfter,
   addNode,
   checkConnection,
-  connect,
   connectOptions,
   duplicateNodes,
-  moveNodes,
-  removeElements,
+  needsLayout,
+  tidyLayout,
   type ConnectCheck,
   type ConnectOption,
 } from "./graphEdit";
-import type { Point } from "./placement";
 import { buildGraph, savedPosition, type GraphView } from "./graphModel";
 import { K, copyLabels, linkText, titlesOf } from "./nodeText";
-import { needsLayout, tidyLayout } from "./tidyLayout";
 import type { BlockType, Endpoint, WorkflowDocument } from "./workflowApi";
+import { workflowAdapter } from "./workflowAdapter";
 
 /** The selected blocks and connections. */
 export interface Selection {
@@ -219,6 +218,8 @@ interface EditContext {
   document: WorkflowDocument;
   graph: GraphView;
   blocks: readonly BlockType[];
+  /** The shared edits (connect, remove, move) of the document. */
+  adapter: GraphAdapter<WorkflowDocument>;
   selection: Selection;
   setSelection: Dispatch<SetStateAction<Selection>>;
   edit: EditCore["edit"];
@@ -232,7 +233,7 @@ interface EditContext {
  * @param context - The document, the catalog, the selection and the guarded edit.
  * @returns The edit functions.
  */
-function elementEdits({ document, graph, blocks, setSelection, edit, t }: EditContext): Pick<GraphEditor, "add" | "connect" | "disconnect" | "move"> {
+function elementEdits({ document, graph, blocks, adapter, setSelection, edit, t }: EditContext): Pick<GraphEditor, "add" | "connect" | "disconnect" | "move"> {
   const titles = titlesOf(graph.nodes, t);
   const name = (endpoint: Endpoint): string => linkText(endpoint, titles, t);
   return {
@@ -248,18 +249,19 @@ function elementEdits({ document, graph, blocks, setSelection, edit, t }: EditCo
     },
     connect: (source, target) => {
       const values = { source: name(source), target: name(target) };
-      edit((current) => connect(current, source, target), { kind: "connect", values }, t(`${K}.connect.done`, values));
+      edit((current) => adapter.applyEdit(current, { op: "connect", source, target }), { kind: "connect", values }, t(`${K}.connect.done`, values));
     },
     disconnect: (edgeId) => {
       const edge = document.edges.find((candidate) => candidate.id === edgeId);
       if (edge !== undefined) {
         const values = { source: name(edge.source), target: name(edge.target) };
-        edit((current) => removeElements(current, new Set(), new Set([edgeId])), { kind: "disconnect", values }, t(`${K}.announce.disconnected`, values));
+        const remove = { op: "remove", nodes: new Set<string>(), edges: new Set([edgeId]) } as const;
+        edit((current) => adapter.applyEdit(current, remove), { kind: "disconnect", values }, t(`${K}.announce.disconnected`, values));
       }
     },
     move: (positions) => {
       const count = positions.size;
-      return edit((current) => moveNodes(current, positions), { kind: "move", values: { count } }, t(`${K}.announce.moved`, { count }));
+      return edit((current) => adapter.applyEdit(current, { op: "move", positions }), { kind: "move", values: { count } }, t(`${K}.announce.moved`, { count }));
     },
   };
 }
@@ -270,7 +272,7 @@ function elementEdits({ document, graph, blocks, setSelection, edit, t }: EditCo
  * @returns The edit functions.
  */
 function selectionEdits(context: EditContext): Pick<GraphEditor, "deleteSelection" | "duplicateSelection" | "tidy" | "selectAll"> {
-  const { document, graph, blocks, selection, setSelection, edit, countTidy, t } = context;
+  const { document, graph, blocks, adapter, selection, setSelection, edit, countTidy, t } = context;
   return {
     deleteSelection: () => {
       const blocks = selection.nodes.size;
@@ -281,7 +283,8 @@ function selectionEdits(context: EditContext): Pick<GraphEditor, "deleteSelectio
       const message = blocks > 0 ? t(`${K}.deleted`, { count: blocks }) : t(`${K}.announce.deletedEdges`, { count: edges });
       // Undo names what went by blocks and connections, as the delete message does ("delete 1 block").
       const parts = edges === 0 ? "blocks" : blocks === 0 ? "edges" : "both";
-      if (edit((current) => removeElements(current, selection.nodes, selection.edges), { kind: "delete", values: { parts, blocks, edges } }, message)) {
+      const remove = { op: "remove", nodes: selection.nodes, edges: selection.edges } as const;
+      if (edit((current) => adapter.applyEdit(current, remove), { kind: "delete", values: { parts, blocks, edges } }, message)) {
         setSelection(NO_SELECTION);
       }
     },
@@ -326,7 +329,8 @@ export function useGraphEditor(initial: WorkflowDocument, blocks: readonly Block
   const document = history.present;
   const graph = useMemo(() => buildGraph(document, blocks), [document, blocks]);
   const byRef = useMemo(() => indexByRef(blocks), [blocks]);
-  const context: EditContext = { document, graph, blocks, selection, setSelection, edit, countTidy: () => setTidyRuns((count) => count + 1), t };
+  const adapter = useMemo(() => workflowAdapter(blocks), [blocks]);
+  const context: EditContext = { document, graph, blocks, adapter, selection, setSelection, edit, countTidy: () => setTidyRuns((count) => count + 1), t };
   // Undoing an inspector edit selects its block again, so the inspector shows the field (screen spec §6.1.4).
   const step = (direction: "undo" | "redo"): void => {
     const target = (direction === "undo" ? history.past : history.future).at(-1)?.action.target;

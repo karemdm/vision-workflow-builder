@@ -34,6 +34,14 @@ export const layerConfigs = [
     ...forbid([...CANVAS_STAGE, "blocks", "app"], "graph/ and pipeline/ never import canvas/, stage/, blocks/ or app/."),
   },
   {
+    // Later in the list, so it replaces the block above for graph/: pure graph code knows no domain module either.
+    files: ["src/graph/**/*.{ts,tsx}"],
+    ...forbid(
+      [...DOMAIN, "pipeline", ...CANVAS_STAGE, "blocks", "app"],
+      "graph/ imports only common/ and the platform modules, never a domain, pipeline/ or a higher layer.",
+    ),
+  },
+  {
     files: ["src/{canvas,stage}/**/*.{ts,tsx}"],
     ...forbid(["app"], "canvas/ and stage/ never import app/.", ["**/blocks/**", "!**/blocks/_registry"]),
   },

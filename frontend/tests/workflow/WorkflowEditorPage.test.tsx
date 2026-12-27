@@ -2,7 +2,7 @@ import { act, fireEvent, screen, waitFor, within } from "@testing-library/react"
 import { describe, expect, it, vi } from "vitest";
 import { ApiError } from "../../src/api/client";
 import { createI18n } from "../../src/i18n/i18n";
-import { URL_WRITE_DELAY } from "../../src/workflow/viewport";
+import { URL_WRITE_DELAY } from "../../src/graph/viewport";
 import { loadErrorMessage } from "../../src/workflow/WorkflowEditorPage";
 import { installFakeApi, requests, type FakeRequest } from "../helpers/api";
 import { envelope } from "../helpers/data";

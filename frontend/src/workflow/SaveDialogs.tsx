@@ -6,7 +6,7 @@ import { Dialog } from "../common/ui/Dialog";
 import { FormField } from "../common/ui/FormField";
 import { K } from "./nodeText";
 import { NOTE_MAX, type SaveVersion } from "./useSaveVersion";
-import { PARAMS } from "./viewport";
+import { PARAMS } from "../graph/viewport";
 
 /** Props of {@link SaveDialogs}. */
 export interface SaveDialogsProps {
