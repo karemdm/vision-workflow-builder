@@ -1,0 +1,237 @@
+/* Editing the project canvas (screen spec §7.1, §7.2): the edit group of the bar, the restore banner, the
+   validation strip, the palette add rows, the Next chips, the node issue badge and the Undo notice. Tokens only. */
+
+.canvas-bar__group {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin-inline-start: auto;
+}
+
+.canvas-bar__status {
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+.canvas-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  color: var(--text);
+  background: var(--info-soft);
+  border: var(--border-width) solid var(--info);
+  border-radius: var(--radius-md);
+}
+
+.canvas-banner__text {
+  flex: 1 1 20rem;
+  font-size: var(--text-sm);
+}
+
+.canvas-banner__actions {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.canvas-issues {
+  padding: var(--space-1) var(--space-3);
+  color: var(--text);
+  background: var(--warning-soft);
+  border: var(--border-width) solid var(--warning);
+  border-radius: var(--radius-md);
+}
+
+.canvas-issues[data-tone="danger"] {
+  background: var(--danger-soft);
+  border-color: var(--danger);
+}
+
+.canvas-issues__head,
+.canvas-issues__item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.canvas-issues__summary {
+  flex: 1;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+}
+
+.canvas-issues__icon {
+  flex: none;
+  width: var(--icon-sm);
+  height: var(--icon-sm);
+}
+
+.canvas-issues__item[data-severity="error"] .canvas-issues__icon,
+.canvas-issues[data-tone="danger"] > .canvas-issues__head .canvas-issues__icon {
+  color: var(--danger);
+}
+
+.canvas-issues__item[data-severity="warning"] .canvas-issues__icon,
+.canvas-issues[data-tone="warning"] > .canvas-issues__head .canvas-issues__icon {
+  color: var(--warning);
+}
+
+.canvas-issues__body {
+  padding-block: var(--space-2);
+}
+
+.canvas-issues__hint {
+  margin-block-end: var(--space-2);
+  color: var(--text-2);
+  font-size: var(--text-sm);
+}
+
+.canvas-issues__list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  max-height: 12rem;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.canvas-issues__text {
+  flex: 1;
+  font-size: var(--text-sm);
+}
+
+.canvas-palette__row--add {
+  width: 100%;
+  min-height: var(--touch);
+  color: inherit;
+  text-align: start;
+  background: none;
+  border: 0;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.canvas-palette__row--add:hover {
+  background: var(--bg-hover);
+}
+
+.canvas-palette__row--add:focus-visible {
+  outline: var(--focus-width) solid var(--focus-ring);
+  outline-offset: calc(var(--focus-offset) * -1);
+}
+
+.canvas-palette__after {
+  padding: 0 var(--space-2);
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+}
+
+.canvas-empty__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-2);
+}
+
+.canvas-next__row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-1);
+  background: var(--bg-surface);
+  border: var(--border-width) solid var(--border);
+  border-radius: var(--radius-full);
+  box-shadow: var(--shadow-raised);
+}
+
+.canvas-next__label {
+  padding-inline: var(--space-2) var(--space-1);
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+}
+
+.canvas-next__chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: var(--control-h-sm);
+  padding: 0 var(--space-3);
+  color: var(--text);
+  font-size: var(--text-sm);
+  background: var(--accent-soft);
+  border: var(--border-width) solid var(--accent);
+  border-radius: var(--radius-full);
+  cursor: pointer;
+}
+
+.canvas-next__chip--more {
+  background: none;
+  border-color: var(--border-control);
+}
+
+.canvas-next__chip:hover {
+  background: var(--bg-hover);
+}
+
+.canvas-next__chip:focus-visible {
+  outline: var(--focus-width) solid var(--focus-ring);
+  outline-offset: var(--focus-offset);
+}
+
+.canvas-next__icon {
+  width: var(--icon-sm);
+  height: var(--icon-sm);
+}
+
+.canvas-node__badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-0);
+  margin-inline-start: auto;
+  padding: 0 var(--space-1);
+  color: var(--text);
+  font-size: var(--text-xs);
+  background: var(--warning-soft);
+  border: var(--border-width) solid var(--warning);
+  border-radius: var(--radius-full);
+}
+
+.canvas-node__badge-icon {
+  width: var(--icon-sm);
+  height: var(--icon-sm);
+  color: var(--warning);
+}
+
+.canvas-main {
+  position: relative;
+}
+
+.canvas-undo {
+  position: absolute;
+  inset-block-end: var(--space-4);
+  inset-inline-start: 50%;
+  z-index: var(--z-toast);
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  max-width: calc(100% - var(--space-8));
+  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-3);
+  color: var(--text);
+  background: var(--bg-surface);
+  border: var(--border-width) solid var(--border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-overlay);
+  transform: translateX(-50%);
+}
+
+.canvas-undo__text {
+  font-size: var(--text-sm);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .canvas-next__row,
+  .canvas-undo {
+    transition: opacity var(--dur-fast) var(--ease-out);
+  }
+}

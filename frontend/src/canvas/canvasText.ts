@@ -7,7 +7,7 @@ import { CircleHelp, Boxes, Database, Rocket, ScanSearch, SquareStack, Tag, type
 import type { PortFamily } from "../graph/types";
 import type { PipelineBlockType } from "../pipeline/pipelineApi";
 import type { BlockStateEntry, StaleReason } from "../pipeline/pipelineStateApi";
-import type { CanvasNode } from "./canvasGraph";
+import type { CanvasGraph, CanvasNode } from "./canvasGraph";
 
 /** The palette categories in display order (screen spec §0); a category without a registered block is not shown. */
 export const CATEGORIES = ["data", "curation", "labeling", "inference", "datasets", "models"] as const;
@@ -107,6 +107,18 @@ export function nodeTitle(entry: CanvasNode, ordinal: number, t: TFunction): str
   }
   const name = entry.block === undefined ? entry.node.block : blockName(entry.block, t);
   return ordinal > 1 ? t("canvas.node.titleNumbered", { name, number: ordinal }) : name;
+}
+
+/**
+ * The title of a node of a canvas graph by id.
+ * @param graph - The canvas graph.
+ * @param id - The node id.
+ * @param t - The translation function.
+ * @returns The title, or the id for a node the graph does not hold.
+ */
+export function graphTitle(graph: CanvasGraph, id: string, t: TFunction): string {
+  const entry = graph.nodes.get(id);
+  return entry === undefined ? id : nodeTitle(entry, graph.ordinals.get(id) ?? 1, t);
 }
 
 /**

@@ -14,10 +14,15 @@ describe("CanvasEmpty", () => {
     expect(screen.getByText(/Comece pelo Importar/)).toBeInTheDocument();
   });
 
-  it("offers to browse the blocks", async () => {
+  it("offers to browse the blocks, and Add Import only when it can add", async () => {
     const onBrowse = vi.fn();
-    renderWithProviders(<CanvasEmpty onBrowse={onBrowse} />);
+    const onAddImport = vi.fn();
+    const { rerender } = renderWithProviders(<CanvasEmpty onBrowse={onBrowse} />);
+    expect(screen.queryByRole("button", { name: "Add Import" })).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Browse all blocks" }));
     expect(onBrowse).toHaveBeenCalledOnce();
+    rerender(<CanvasEmpty onBrowse={onBrowse} onAddImport={onAddImport} />);
+    await userEvent.click(screen.getByRole("button", { name: "Add Import" }));
+    expect(onAddImport).toHaveBeenCalledOnce();
   });
 });

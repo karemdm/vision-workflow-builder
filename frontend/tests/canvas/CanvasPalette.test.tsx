@@ -1,7 +1,8 @@
-import { screen, within } from "@testing-library/react";
+import { fireEvent, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { CanvasPalette, groupBlocks } from "../../src/canvas/CanvasPalette";
+import { BLOCK_DRAG_TYPE } from "../../src/graph/react/GraphCanvas";
 import { createI18n } from "../../src/i18n/i18n";
 import { renderWithProviders } from "../helpers/render";
 import { PIPELINE_BLOCKS, pipelineBlock } from "../helpers/pipeline";
@@ -46,6 +47,24 @@ describe("CanvasPalette", () => {
     expect(screen.queryByText("Import")).not.toBeInTheDocument();
     await userEvent.type(screen.getByRole("searchbox"), "zzz");
     expect(screen.getByText(/No block matches/)).toHaveTextContent("No block matches “predictzzz”.");
+  });
+
+  it("only informs while the canvas cannot be edited", () => {
+    renderWithProviders(<CanvasPalette blocks={PIPELINE_BLOCKS} />);
+    expect(screen.queryByRole("button", { name: /Import/ })).not.toBeInTheDocument();
+  });
+
+  it("adds a block on click, drags it by its reference and says which block it goes after", async () => {
+    const onAdd = vi.fn();
+    renderWithProviders(<CanvasPalette blocks={PIPELINE_BLOCKS} onAdd={onAdd} after="Import" />);
+    expect(screen.getByText("Add after Import")).toBeInTheDocument();
+    const row = screen.getByRole("button", { name: "Predict" });
+    expect(row).toHaveAccessibleDescription("Runs a model on the items that reach it and keeps its predictions.");
+    await userEvent.click(row);
+    expect(onAdd).toHaveBeenCalledWith(pipelineBlock("predict"));
+    const setData = vi.fn();
+    fireEvent.dragStart(row, { dataTransfer: { setData, effectAllowed: "" } });
+    expect(setData).toHaveBeenCalledWith(BLOCK_DRAG_TYPE, "predict@1");
   });
 
   it("writes the categories and blocks in Portuguese", () => {

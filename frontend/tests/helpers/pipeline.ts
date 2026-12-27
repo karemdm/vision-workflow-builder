@@ -1,5 +1,5 @@
 import type { Paged } from "../../src/common/query/paging";
-import type { PipelineBlockType, PipelineDocument, PipelineVersion, PipelineVersionSummary } from "../../src/pipeline/pipelineApi";
+import type { PipelineBlockType, PipelineCheck, PipelineDocument, PipelineVersion, PipelineVersionSummary } from "../../src/pipeline/pipelineApi";
 import type { PipelineState } from "../../src/pipeline/pipelineStateApi";
 import pipelineBlocks from "../fixtures/pipeline-blocks.json";
 import pipelineState from "../fixtures/pipeline-state.json";
@@ -42,14 +42,19 @@ export interface PipelineAnswers {
   /** The version of each number, and of "latest". */
   versions?: Record<string, PipelineVersion | Response>;
   list?: Paged<PipelineVersionSummary> | Response;
+  /** The answer of `POST …/pipeline/validate` (no issues by default). */
+  check?: PipelineCheck | Response;
 }
 
-/** Installs a fake API that answers the pipeline GET routes: catalogue, version list, versions and state. */
+/** Installs a fake API that answers the pipeline routes: catalogue, version list, versions, state and validate. */
 export function installPipelineApi(answers: PipelineAnswers = {}): void {
   installFakeApi((request: FakeRequest) => {
     const path = request.url.pathname;
     if (path.endsWith("/blocks/pipeline")) {
       return PIPELINE_BLOCKS;
+    }
+    if (path.endsWith("/validate")) {
+      return answers.check ?? { valid: true, issues: [] };
     }
     if (path.endsWith("/state")) {
       return PIPELINE_STATE;

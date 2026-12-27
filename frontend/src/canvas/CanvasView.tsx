@@ -3,21 +3,26 @@ import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import { GraphCanvas, type CanvasCopy } from "../graph/react/GraphCanvas";
 import { GraphListView } from "../graph/react/GraphListView";
-import type { GraphNode } from "../graph/types";
-import type { CanvasGraph } from "./canvasGraph";
+import type { GraphNode, Point } from "../graph/types";
+import { CanvasNext } from "./CanvasNext";
 import { CanvasNodeBody, NodeState, useCanvasPresenter } from "./canvasPresenter";
-import { useReadOnlyEditor } from "./useReadOnlyEditor";
+import { graphTitle } from "./canvasText";
+import type { CanvasEditing } from "./useCanvasEditor";
 
 /** Props of {@link CanvasView}. */
 export interface CanvasViewProps {
   projectId: string;
-  graph: CanvasGraph;
+  /** The canvas editor: its graph, selection and edits. */
+  editing: CanvasEditing;
   /** Shows the list view instead of the canvas (phones, `view=list`). */
   listView: boolean;
+  /** The count of strip entries per block, for the node badges. */
+  issues?: ReadonlyMap<string, number>;
+  /** Opens quick add (`/` or `A`). */
+  onQuickAdd: () => void;
+  /** Adds the block of a dropped palette row at a canvas point. */
+  onDropBlock: (ref: string, point: Point) => void;
 }
-
-/** An action of the editing canvas that the read-only canvas never calls. */
-const NOTHING = (): void => undefined;
 
 /**
  * The texts of the project canvas.
@@ -28,33 +33,38 @@ function canvasCopy(t: TFunction): CanvasCopy {
   return {
     roleDescription: t("canvas.roleDescription"),
     label: t("canvas.region"),
-    help: t("canvas.help.canvas"),
+    help: t("canvas.help.canvasEdit"),
     helpReadOnly: t("canvas.help.canvas"),
-    nodeHelp: t("canvas.help.nodeHelp"),
+    nodeHelp: t("canvas.help.nodeEdit"),
     nodeHelpReadOnly: t("canvas.help.nodeHelp"),
-    edgeHelp: t("canvas.help.edgeHelp"),
+    edgeHelp: t("canvas.help.edgeEdit"),
     edgeHelpReadOnly: t("canvas.help.edgeHelp"),
   };
 }
 
 /**
- * The project canvas or its list view, read-only: the shared graph canvas with the canvas presenter and node body, or
- * the shared list with each block's state. The two read the same graph, so they list the same blocks. It must be
- * inside a `ReactFlowProvider`.
- * @param props - The project, the graph and which view to show.
+ * The project canvas or its list view: the shared graph canvas with the canvas presenter, the node body and the Next
+ * chips, or the shared list with each block's state (read-only for edits). The two read the same graph, so they list
+ * the same blocks. It must be inside a `ReactFlowProvider`.
+ * @param props - The project, the editor, which view to show, the issue counts and the add actions.
  * @returns The canvas or the list region.
  */
-export function CanvasView({ projectId, graph, listView }: CanvasViewProps): ReactNode {
+export function CanvasView({ projectId, editing, listView, issues, onQuickAdd, onDropBlock }: CanvasViewProps): ReactNode {
   const { t } = useTranslation();
-  const editor = useReadOnlyEditor(graph.model);
-  const presenter = useCanvasPresenter(graph);
+  const { graph } = editing;
+  const presenter = useCanvasPresenter(graph, issues);
   const copy = useMemo(() => canvasCopy(t), [t]);
   const renderNodeBody = useCallback(
     (node: GraphNode): ReactNode => {
       const entry = graph.nodes.get(node.id);
-      return entry === undefined ? null : <CanvasNodeBody projectId={projectId} entry={entry} />;
+      return entry === undefined ? null : (
+        <>
+          <CanvasNodeBody projectId={projectId} entry={entry} />
+          <CanvasNext nodeId={node.id} title={graphTitle(graph, node.id, t)} />
+        </>
+      );
     },
-    [graph, projectId],
+    [graph, projectId, t],
   );
   const renderItemBody = useCallback(
     (node: GraphNode): ReactNode => {
@@ -66,5 +76,5 @@ export function CanvasView({ projectId, graph, listView }: CanvasViewProps): Rea
   if (listView) {
     return <GraphListView graph={graph.model} presenter={presenter} renderItemBody={renderItemBody} />;
   }
-  return <GraphCanvas graph={graph.model} editor={editor} presenter={presenter} renderNodeBody={renderNodeBody} copy={copy} onQuickAdd={NOTHING} onDropBlock={NOTHING} />;
+  return <GraphCanvas graph={graph.model} editor={editing} presenter={presenter} renderNodeBody={renderNodeBody} copy={copy} onQuickAdd={onQuickAdd} onDropBlock={onDropBlock} />;
 }

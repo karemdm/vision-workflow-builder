@@ -5,12 +5,17 @@
 import { useMemo, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
+import { CircleAlert } from "lucide-react";
+import { Tooltip } from "../common/ui/Tooltip";
 import { BlockStateChip } from "../pipeline/BlockStateChip";
 import { useBlockState } from "../pipeline/usePipeline";
 import type { NodePresenter } from "../graph/react/NodeShell";
 import type { GraphNode, GraphPort, PortSide } from "../graph/types";
 import { NODE_WIDTH, nodeHeight, type CanvasGraph, type CanvasNode } from "./canvasGraph";
 import { blockIcon, keyLine, portFamily, portName, staleText, summaryLine, typeName, nodeTitle } from "./canvasText";
+
+/** No strip entries on any node. */
+const NO_ISSUES: ReadonlyMap<string, number> = new Map();
 
 /**
  * The accessible name of a port: name, side and kind.
@@ -35,14 +40,37 @@ function portTooltip(port: GraphPort, side: PortSide, t: TFunction): string {
 }
 
 /**
+ * The issue badge of a node: a warning icon and the count of its strip entries.
+ * @param count - The count.
+ * @param t - The translation function.
+ * @returns The badge, or nothing without entries.
+ */
+function issueBadge(count: number, t: TFunction): ReactNode {
+  if (count === 0) {
+    return null;
+  }
+  const label = t("canvas.check.nodeBadge", { count });
+  return (
+    <Tooltip label={label}>
+      <span className="canvas-node__badge">
+        <CircleAlert aria-hidden="true" className="canvas-node__badge-icon" />
+        {count}
+      </span>
+    </Tooltip>
+  );
+}
+
+/**
  * Makes the node presenter of a project canvas.
  * @param graph - The canvas graph.
  * @param t - The translation function.
+ * @param issues - The count of strip entries per node, for the badge.
  * @returns The presenter.
  */
-export function canvasPresenter(graph: CanvasGraph, t: TFunction): NodePresenter {
+export function canvasPresenter(graph: CanvasGraph, t: TFunction, issues: ReadonlyMap<string, number> = NO_ISSUES): NodePresenter {
   const entry = (node: GraphNode): CanvasNode | undefined => graph.nodes.get(node.id);
   return {
+    badge: (node) => issueBadge(issues.get(node.id) ?? 0, t),
     title: (node) => {
       const found = entry(node);
       return found === undefined ? node.id : nodeTitle(found, graph.ordinals.get(node.id) ?? 1, t);
@@ -64,13 +92,15 @@ export function canvasPresenter(graph: CanvasGraph, t: TFunction): NodePresenter
 }
 
 /**
- * The node presenter of a canvas graph for the current language, kept while the graph and language stay.
+ * The node presenter of a canvas graph for the current language, kept while the graph, the issues and the language
+ * stay.
  * @param graph - The canvas graph.
+ * @param issues - The count of strip entries per node.
  * @returns The presenter.
  */
-export function useCanvasPresenter(graph: CanvasGraph): NodePresenter {
+export function useCanvasPresenter(graph: CanvasGraph, issues: ReadonlyMap<string, number> = NO_ISSUES): NodePresenter {
   const { t } = useTranslation();
-  return useMemo(() => canvasPresenter(graph, t), [graph, t]);
+  return useMemo(() => canvasPresenter(graph, t, issues), [graph, t, issues]);
 }
 
 /** Props of {@link NodeState}. */

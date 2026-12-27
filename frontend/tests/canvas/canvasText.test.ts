@@ -6,6 +6,7 @@ import {
   blockHelp,
   blockIcon,
   blockName,
+  graphTitle,
   isCategory,
   keyLine,
   nodeTitle,
@@ -15,10 +16,10 @@ import {
   summaryLine,
   typeName,
 } from "../../src/canvas/canvasText";
-import type { CanvasNode } from "../../src/canvas/canvasGraph";
+import { buildCanvasGraph, type CanvasNode } from "../../src/canvas/canvasGraph";
 import { createI18n } from "../../src/i18n/i18n";
 import type { BlockStateEntry } from "../../src/pipeline/pipelineStateApi";
-import { pipelineBlock } from "../helpers/pipeline";
+import { IMPORT_PREDICT, PIPELINE_BLOCKS, pipelineBlock } from "../helpers/pipeline";
 
 const t = createI18n("en").t;
 const pt = createI18n("pt").t;
@@ -80,6 +81,14 @@ describe("node titles", () => {
     expect(nodeTitle(gone, 1, t)).toBe("gone@3");
     expect(typeName(gone, t)).toBe("Unknown block: gone@3");
     expect(typeName(gone, pt)).toBe("Bloco desconhecido: gone@3");
+  });
+});
+
+describe("graphTitle", () => {
+  it("names a block of a graph by its title and ordinal, and an unknown id by the id", () => {
+    const graph = buildCanvasGraph(IMPORT_PREDICT, PIPELINE_BLOCKS);
+    expect(graphTitle(graph, "predict_1", t)).toBe("Predict");
+    expect(graphTitle(graph, "gone", t)).toBe("gone");
   });
 });
 

@@ -1750,7 +1750,7 @@
       "run_output_not_deletable": "The output of this block is the project's data, so it cannot be deleted here. Delete the task on the Data page instead."
     },
     "title": "Canvas",
-    "purpose": "The map of the project: its blocks and how they link. This view is read-only for now.",
+    "purpose": "The map of the project: its blocks and how they link. Add blocks, link them and remove them; edits stay in this browser until saving arrives.",
     "region": "Project canvas",
     "roleDescription": "pipeline canvas",
     "cat": {
@@ -1772,7 +1772,8 @@
     "empty": {
       "title": "This canvas is empty.",
       "body": "Start with Import: it brings images or videos into tasks and jobs. Then link the blocks you need, in the order you choose.",
-      "browse": "Browse all blocks"
+      "browse": "Browse all blocks",
+      "addImport": "Add Import"
     },
     "view": {
       "list": "List view",
@@ -1782,7 +1783,10 @@
     "help": {
       "canvas": "Tab visits the blocks in run order, then the links. Arrow keys pan the view.",
       "nodeHelp": "Blocks cannot be changed in this view.",
-      "edgeHelp": "Links cannot be changed in this view."
+      "edgeHelp": "Links cannot be changed in this view.",
+      "canvasEdit": "Tab moves through the blocks in run order, then the links. Enter or Space selects; arrows then move the selected blocks. Left and right arrows move between the ports of a block, and Enter on a port lists where it can link. Delete removes the selection, slash adds a block, N goes to the Next suggestion of the selected block. On the empty canvas, arrows pan.",
+      "nodeEdit": "Enter or Space selects this block; arrows then move it. Left and right arrows move between its ports. N goes to its Next suggestion.",
+      "edgeEdit": "Enter or Space selects this link; Delete then removes it."
     },
     "node": {
       "unknownBlock": "Unknown block: {ref}",
@@ -1823,6 +1827,85 @@
       "pipeline_run_active": "A pipeline run is in progress. Wait for it to finish or stop it first.",
       "pipeline_run_finished": "This pipeline run has already ended, so there is nothing to stop.",
       "pipeline_version_conflict": "The pipeline was saved again since you opened it. Reload it, then run again."
+    },
+    "next": "Next:",
+    "nextMore": "More…",
+    "nextList": "Next block after {block}",
+    "nextAdd": "Add {block} next",
+    "quickAdd": {
+      "title": "Add a block"
+    },
+    "param": {
+      "source_path": "source folder",
+      "model_id": "model"
+    },
+    "link": {
+      "kind": "Needs {input}; this is {output}.",
+      "loop": "This would make a loop.",
+      "self": "A block cannot link to itself.",
+      "duplicate": "These ports are already linked.",
+      "unknown": "The block catalogue does not know this port.",
+      "replaces": "replaces {source}"
+    },
+    "edit": {
+      "group": "Edit",
+      "undo": "Undo",
+      "undoAction": "Undo: {action}",
+      "redoAction": "Redo: {action}",
+      "undoNothing": "Nothing to undo",
+      "redoNothing": "Nothing to redo",
+      "tidy": "Tidy up",
+      "removeBlock": "Remove",
+      "dismiss": "Dismiss",
+      "history": {
+        "add": "add {block}",
+        "link": "link {source} to {target}",
+        "unlink": "unlink {source} from {target}",
+        "remove": "remove {blocks, plural, =0 {{links, plural, one {# link} other {# links}}} one {# block} other {# blocks}}",
+        "move": "move {count, plural, one {# block} other {# blocks}}",
+        "duplicate": "duplicate {count, plural, one {# block} other {# blocks}}",
+        "tidy": "tidy up",
+        "restore": "restore the unsaved changes"
+      },
+      "announce": {
+        "added": "Added {block}.",
+        "linked": "Linked {source} to {target}.",
+        "unlinked": "Unlinked {source} from {target}.",
+        "moved": "{count, plural, one {Moved # block.} other {Moved # blocks.}}",
+        "removed": "{count, plural, one {Removed # block.} other {Removed # blocks.}}",
+        "removedLinks": "{count, plural, one {Removed # link.} other {Removed # links.}}",
+        "duplicated": "{count, plural, one {Duplicated # block.} other {Duplicated # blocks.}}",
+        "tidied": "Tidied up.",
+        "readOnly": "The canvas cannot be changed on this screen.",
+        "undone": "Undone: {action}.",
+        "redone": "Redone: {action}."
+      }
+    },
+    "draft": {
+      "region": "Unsaved changes",
+      "prompt": "You have unsaved changes to this canvas from {time}.",
+      "promptDay": "You have unsaved changes to this canvas from {time}.",
+      "restore": "Restore",
+      "discard": "Discard",
+      "restored": "Restored the unsaved changes.",
+      "locked": "Restore or discard the unsaved changes first.",
+      "unsaved": "Unsaved changes"
+    },
+    "check": {
+      "region": "Canvas check",
+      "issues": "{count, plural, one {# issue} other {# issues}}",
+      "warnings": "{count, plural, one {# warning} other {# warnings}}",
+      "clear": "No issues left.",
+      "show": "Show",
+      "hide": "Hide",
+      "hintErrors": "Fix the issues to save the canvas. Warnings only stop a block from running.",
+      "hintWarnings": "Warnings only stop a block from running; the canvas can still be saved.",
+      "error": "Issue:",
+      "warning": "Warning:",
+      "showMe": "Show me",
+      "inputUnlinked": "{block}: “{port}” is not linked. Link it before running this block.",
+      "paramMissing": "{block}: “{param}” is empty. Fill it in before running this block.",
+      "nodeBadge": "{count, plural, one {# issue} other {# issues}}"
     }
   },
   "blocks": {

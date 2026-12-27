@@ -622,5 +622,6 @@ minimap and level-of-detail nodes come in S3.
 - **Q6** **Translate** block names, with the type id in the tooltip (decision 28).
 - **Q7** **Keep every run row**; files can be deleted; "Clear temporary files of older runs" per block.
 - **Q8** A **minimap from 12 blocks**, with level-of-detail nodes below 50 % zoom, in slice 3.
+- Decision: the control that removes a block from the canvas says 'Remover' in pt.
 
 No question specific to this screen stays open.

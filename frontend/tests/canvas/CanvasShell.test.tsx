@@ -1,26 +1,32 @@
-import { screen } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
-import { buildCanvasGraph } from "../../src/canvas/canvasGraph";
+import { EMPTY_DOCUMENT } from "../../src/canvas/canvasEdit";
 import { CanvasShell } from "../../src/canvas/CanvasShell";
+import { DRAFT_FORMAT } from "../../src/graph/state/draftStorage";
+import type { PipelineDocument } from "../../src/pipeline/pipelineApi";
+import { requests } from "../helpers/api";
 import { renderInRouter } from "../helpers/render";
-import { IMPORT_PREDICT, PIPELINE_BLOCKS, installPipelineApi } from "../helpers/pipeline";
+import { IMPORT_PREDICT, PIPELINE_BLOCKS, installPipelineApi, present, type PipelineAnswers } from "../helpers/pipeline";
 import { stubFlowDom, stubScreen } from "../helpers/workflow";
 
-const GRAPH = buildCanvasGraph(IMPORT_PREDICT, PIPELINE_BLOCKS);
-
 /** Renders the shell on a screen size, over the fake pipeline API. */
-function renderShell(size: "phone" | "tablet" | "desktop", graph: typeof GRAPH | null, onToggleList = vi.fn()) {
+function renderShell(size: "phone" | "tablet" | "desktop", document: PipelineDocument, answers: PipelineAnswers = {}, onToggleList = vi.fn()) {
   stubFlowDom();
   stubScreen(size);
-  installPipelineApi();
-  renderInRouter(<CanvasShell projectId="demo" graph={graph} blocks={PIPELINE_BLOCKS} listRequested={false} onToggleList={onToggleList} />);
+  installPipelineApi(answers);
+  renderInRouter(<CanvasShell projectId="demo" document={document} base={document.nodes.length === 0 ? null : 3} blocks={PIPELINE_BLOCKS} listRequested={false} onToggleList={onToggleList} />);
   return onToggleList;
+}
+
+/** The node element of a block title. */
+async function nodeOf(title: string): Promise<HTMLElement> {
+  return (await screen.findByText(title, { selector: ".wf-node__title" })).closest(".react-flow__node") as HTMLElement;
 }
 
 describe("CanvasShell on a desktop", () => {
   it("shows the palette beside the canvas, which hides and shows again", async () => {
-    renderShell("desktop", GRAPH);
+    renderShell("desktop", IMPORT_PREDICT);
     expect(await screen.findByRole("heading", { level: 2, name: "Blocks" })).toBeInTheDocument();
     expect(screen.getByRole("application", { name: "Project canvas" })).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Hide the blocks" }));
@@ -30,22 +36,70 @@ describe("CanvasShell on a desktop", () => {
   });
 
   it("switches to the list view with the bar button", async () => {
-    const onToggleList = renderShell("desktop", GRAPH);
+    const onToggleList = renderShell("desktop", IMPORT_PREDICT);
     await userEvent.click(await screen.findByRole("button", { name: "List view" }));
     expect(onToggleList).toHaveBeenCalledOnce();
   });
 
   it("opens the hidden palette at its search from the empty canvas", async () => {
-    renderShell("desktop", null);
+    renderShell("desktop", EMPTY_DOCUMENT);
     await userEvent.click(screen.getByRole("button", { name: "Hide the blocks" }));
     await userEvent.click(screen.getByRole("button", { name: "Browse all blocks" }));
     expect(screen.getByRole("searchbox", { name: "Search blocks" })).toHaveFocus();
+  });
+
+  it("adds Import from the empty canvas, then Predict from its Next chip, linked, as undoable steps", async () => {
+    renderShell("desktop", EMPTY_DOCUMENT);
+    await userEvent.click(screen.getByRole("button", { name: "Add Import" }));
+    expect(await screen.findByText("Added Import.")).toBeInTheDocument();
+    fireEvent.click(await nodeOf("Import"));
+    await userEvent.click(await screen.findByRole("button", { name: "Add Predict next" }));
+    expect(await screen.findByText("Predict", { selector: ".wf-node__title" })).toBeInTheDocument();
+    expect(screen.getByText("Unsaved changes")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Undo: add Predict" }));
+    await waitFor(() => expect(screen.queryByText("Predict", { selector: ".wf-node__title" })).not.toBeInTheDocument());
+  });
+
+  it("removes the selected block with the Remove button and brings it back with Undo", async () => {
+    renderShell("desktop", IMPORT_PREDICT);
+    fireEvent.click(await nodeOf("Predict"));
+    await userEvent.click(screen.getByRole("button", { name: "Remove" }));
+    await waitFor(() => expect(screen.queryByText("Predict", { selector: ".wf-node__title" })).not.toBeInTheDocument());
+    const notice = screen.getByText("Removed 1 block.", { selector: ".canvas-undo__text" }).parentElement as HTMLElement;
+    await userEvent.click(within(notice).getByRole("button", { name: "Undo" }));
+    expect(await screen.findByText("Predict", { selector: ".wf-node__title" })).toBeInTheDocument();
+    expect(screen.queryByText("Removed 1 block.", { selector: ".canvas-undo__text" })).not.toBeInTheDocument();
+  });
+
+  it("validates the canvas and lists graph issues and run warnings with Show me", async () => {
+    const issue = { code: "pipeline_cycle", message: "loop", node_id: "import_1", edge_id: null, port: null, field: null };
+    renderShell("desktop", IMPORT_PREDICT, { check: { valid: false, issues: [issue] } });
+    expect(await screen.findByText("1 issue · 1 warning", {}, { timeout: 3000 })).toBeInTheDocument();
+    expect(requests.some((request) => request.method === "POST" && request.url.pathname.endsWith("/pipeline/validate"))).toBe(true);
+    await userEvent.click(screen.getByRole("button", { name: "Show" }));
+    expect(screen.getByText("Fix the issues to save the canvas. Warnings only stop a block from running.")).toBeInTheDocument();
+    expect(screen.getByText(/These blocks form a loop/)).toBeInTheDocument();
+    expect(screen.getByText("Predict: “model” is empty. Fill it in before running this block.")).toBeInTheDocument();
+    await userEvent.click(screen.getAllByRole("button", { name: "Show me" })[0] as HTMLElement);
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByText("Import", { selector: ".wf-node__title" }).closest(".react-flow__node")));
+  });
+
+  it("offers the unsaved edits of an earlier visit back, and puts them on the canvas on Restore", async () => {
+    const draft = { format: DRAFT_FORMAT, document: { ...IMPORT_PREDICT, nodes: [present(IMPORT_PREDICT.nodes[0])], edges: [] }, base: 3, savedAt: new Date().toISOString() };
+    window.localStorage.setItem("vwb.pipelineDraft.demo", JSON.stringify(draft));
+    renderShell("desktop", IMPORT_PREDICT);
+    const banner = await screen.findByRole("region", { name: "Unsaved changes" });
+    expect(within(banner).getByText(/You have unsaved changes to this canvas from/)).toBeInTheDocument();
+    await userEvent.click(within(banner).getByRole("button", { name: "Restore" }));
+    await waitFor(() => expect(screen.queryByText("Predict", { selector: ".wf-node__title" })).not.toBeInTheDocument());
+    expect(screen.queryByRole("region", { name: "Unsaved changes" })).not.toBeInTheDocument();
+    window.localStorage.clear();
   });
 });
 
 describe("CanvasShell on a tablet", () => {
   it("keeps the palette in a drawer that the Blocks button opens", async () => {
-    renderShell("tablet", null);
+    renderShell("tablet", EMPTY_DOCUMENT);
     expect(screen.queryByRole("navigation", { name: "Blocks" })).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Blocks" }));
     expect(screen.getByRole("dialog", { name: "Blocks" })).toBeInTheDocument();
@@ -55,15 +109,16 @@ describe("CanvasShell on a tablet", () => {
 
 describe("CanvasShell on a phone", () => {
   it("shows only the list, with the note that blocks change on a larger screen", async () => {
-    renderShell("phone", GRAPH);
+    renderShell("phone", IMPORT_PREDICT);
     expect(await screen.findByRole("heading", { level: 2, name: "Blocks in run order" })).toBeInTheDocument();
     expect(screen.getByText("Open on a larger screen to change the blocks.")).toBeInTheDocument();
     expect(screen.queryByRole("application")).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "List view" })).not.toBeInTheDocument();
   });
 
-  it("still lets the empty canvas open the palette", async () => {
-    renderShell("phone", null);
+  it("lets the empty canvas open the palette, but not add Import", async () => {
+    renderShell("phone", EMPTY_DOCUMENT);
+    expect(screen.queryByRole("button", { name: "Add Import" })).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Browse all blocks" }));
     expect(screen.getByRole("dialog", { name: "Blocks" })).toBeInTheDocument();
   });

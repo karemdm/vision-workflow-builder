@@ -1750,7 +1750,7 @@
       "run_output_not_deletable": "O resultado deste bloco são os dados do projeto, então não dá para apagar aqui. Apague a tarefa na página Data."
     },
     "title": "Canvas",
-    "purpose": "O mapa do projeto: seus blocos e como se ligam. Por enquanto esta visão é somente leitura.",
+    "purpose": "O mapa do projeto: seus blocos e como se ligam. Adicione blocos, ligue-os e remova-os; as alterações ficam neste navegador até o salvamento chegar.",
     "region": "Canvas do projeto",
     "roleDescription": "canvas do pipeline",
     "cat": {
@@ -1772,7 +1772,8 @@
     "empty": {
       "title": "Este canvas está vazio.",
       "body": "Comece pelo Importar: ele traz imagens ou vídeos para tasks e jobs. Depois ligue os blocos de que precisar, na ordem que escolher.",
-      "browse": "Ver todos os blocos"
+      "browse": "Ver todos os blocos",
+      "addImport": "Adicionar Importar"
     },
     "view": {
       "list": "Visão em lista",
@@ -1782,7 +1783,10 @@
     "help": {
       "canvas": "Tab visita os blocos na ordem de execução e depois as ligações. As setas movem a visão.",
       "nodeHelp": "Os blocos não podem ser alterados nesta visão.",
-      "edgeHelp": "As ligações não podem ser alteradas nesta visão."
+      "edgeHelp": "As ligações não podem ser alteradas nesta visão.",
+      "canvasEdit": "Tab passa pelos blocos na ordem de execução e depois pelas ligações. Enter ou Espaço seleciona; as setas então movem os blocos selecionados. As setas para a esquerda e a direita passam pelas portas de um bloco, e Enter em uma porta lista onde ela pode se ligar. Delete remove a seleção, barra adiciona um bloco, N vai para a sugestão Próximo do bloco selecionado. No canvas vazio, as setas movem a vista.",
+      "nodeEdit": "Enter ou Espaço seleciona este bloco; as setas então o movem. As setas para a esquerda e a direita passam pelas portas dele. N vai para a sugestão Próximo dele.",
+      "edgeEdit": "Enter ou Espaço seleciona esta ligação; Delete então a remove."
     },
     "node": {
       "unknownBlock": "Bloco desconhecido: {ref}",
@@ -1823,6 +1827,85 @@
       "pipeline_run_active": "Uma execução do pipeline está em andamento. Espere terminar ou pare antes.",
       "pipeline_run_finished": "Esta execução do pipeline já terminou, então não há o que parar.",
       "pipeline_version_conflict": "O pipeline foi salvo de novo depois que você o abriu. Recarregue e rode de novo."
+    },
+    "next": "Próximo:",
+    "nextMore": "Mais…",
+    "nextList": "Próximo bloco depois de {block}",
+    "nextAdd": "Adicionar {block} em seguida",
+    "quickAdd": {
+      "title": "Adicionar um bloco"
+    },
+    "param": {
+      "source_path": "pasta de origem",
+      "model_id": "modelo"
+    },
+    "link": {
+      "kind": "Precisa de {input}; esta é {output}.",
+      "loop": "Isso criaria um ciclo.",
+      "self": "Um bloco não pode se ligar a si mesmo.",
+      "duplicate": "Estas portas já estão ligadas.",
+      "unknown": "O catálogo de blocos não conhece esta porta.",
+      "replaces": "substitui {source}"
+    },
+    "edit": {
+      "group": "Edição",
+      "undo": "Desfazer",
+      "undoAction": "Desfazer: {action}",
+      "redoAction": "Refazer: {action}",
+      "undoNothing": "Nada para desfazer",
+      "redoNothing": "Nada para refazer",
+      "tidy": "Organizar",
+      "removeBlock": "Remover",
+      "dismiss": "Dispensar",
+      "history": {
+        "add": "adicionar {block}",
+        "link": "ligar {source} a {target}",
+        "unlink": "desligar {source} de {target}",
+        "remove": "remover {blocks, plural, =0 {{links, plural, one {# ligação} other {# ligações}}} one {# bloco} other {# blocos}}",
+        "move": "mover {count, plural, one {# bloco} other {# blocos}}",
+        "duplicate": "duplicar {count, plural, one {# bloco} other {# blocos}}",
+        "tidy": "organizar",
+        "restore": "restaurar as alterações não salvas"
+      },
+      "announce": {
+        "added": "{block} adicionado.",
+        "linked": "{source} ligada a {target}.",
+        "unlinked": "{source} desligada de {target}.",
+        "moved": "{count, plural, one {# bloco movido.} other {# blocos movidos.}}",
+        "removed": "{count, plural, one {# bloco removido.} other {# blocos removidos.}}",
+        "removedLinks": "{count, plural, one {# ligação removida.} other {# ligações removidas.}}",
+        "duplicated": "{count, plural, one {# bloco duplicado.} other {# blocos duplicados.}}",
+        "tidied": "Blocos organizados.",
+        "readOnly": "O canvas não pode ser alterado nesta tela.",
+        "undone": "Desfeito: {action}.",
+        "redone": "Refeito: {action}."
+      }
+    },
+    "draft": {
+      "region": "Alterações não salvas",
+      "prompt": "Há alterações não salvas neste canvas, guardadas às {time}.",
+      "promptDay": "Há alterações não salvas neste canvas, guardadas em {time}.",
+      "restore": "Restaurar",
+      "discard": "Descartar",
+      "restored": "Alterações não salvas restauradas.",
+      "locked": "Restaure ou descarte as alterações não salvas primeiro.",
+      "unsaved": "Alterações não salvas"
+    },
+    "check": {
+      "region": "Verificação do canvas",
+      "issues": "{count, plural, one {# problema} other {# problemas}}",
+      "warnings": "{count, plural, one {# aviso} other {# avisos}}",
+      "clear": "Nenhum problema restante.",
+      "show": "Mostrar",
+      "hide": "Ocultar",
+      "hintErrors": "Corrija os problemas para salvar o canvas. Avisos só impedem um bloco de executar.",
+      "hintWarnings": "Avisos só impedem um bloco de executar; o canvas ainda pode ser salvo.",
+      "error": "Problema:",
+      "warning": "Aviso:",
+      "showMe": "Mostrar no canvas",
+      "inputUnlinked": "{block}: “{port}” não está ligada. Ligue-a antes de executar este bloco.",
+      "paramMissing": "{block}: o parâmetro “{param}” está vazio. Preencha antes de executar este bloco.",
+      "nodeBadge": "{count, plural, one {# problema} other {# problemas}}"
     }
   },
   "blocks": {
