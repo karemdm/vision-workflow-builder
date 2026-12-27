@@ -16,6 +16,7 @@ import "./styles/dialog.css";
 import "./styles/layout.css";
 import "./styles/projects.css";
 import "./styles/settings.css";
+import "./styles/projects-list.css";
 import "./styles/data.css";
 import "./styles/predict.css";
 import "./styles/predict-detail.css";

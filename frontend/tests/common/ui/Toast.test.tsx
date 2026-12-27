@@ -56,3 +56,37 @@ describe("Toast", () => {
     vi.useRealTimers();
   });
 });
+
+/** Shows a toast with an Undo action that lasts 10 s. */
+function WithUndo({ onUndo }: { onUndo: () => void }): ReactNode {
+  const { showToast } = useToast();
+  return (
+    <button type="button" onClick={() => showToast("Moved", "success", { label: "Undo", onClick: onUndo, durationMs: 10_000 })}>
+      show
+    </button>
+  );
+}
+
+describe("Toast with an action", () => {
+  it("stays for its own duration and waits while the pointer is on it", () => {
+    vi.useFakeTimers();
+    renderWithProviders(<WithUndo onUndo={() => undefined} />);
+    fireEvent.click(screen.getByRole("button", { name: "show" }));
+    const toast = screen.getByText("Moved").closest("li") as HTMLElement;
+    act(() => {
+      vi.advanceTimersByTime(TOAST_DURATION_MS);
+    });
+    expect(screen.getByText("Moved")).toBeInTheDocument();
+    fireEvent.mouseEnter(toast);
+    act(() => {
+      vi.advanceTimersByTime(60_000);
+    });
+    expect(screen.getByText("Moved")).toBeInTheDocument();
+    fireEvent.mouseLeave(toast);
+    act(() => {
+      vi.advanceTimersByTime(10_000);
+    });
+    expect(screen.queryByText("Moved")).toBeNull();
+    vi.useRealTimers();
+  });
+});

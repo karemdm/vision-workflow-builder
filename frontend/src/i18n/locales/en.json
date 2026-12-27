@@ -8,7 +8,9 @@
     "close": "Close",
     "dismiss": "Dismiss",
     "later": "This arrives in a later phase.",
+    "loading": "Loading…",
     "notifications": "Notifications",
+    "retry": "Try again",
     "sections": "Sections",
     "views": "Views"
   },
@@ -355,37 +357,9 @@
     }
   },
   "projects": {
-    "toolbar": "Sort and filter projects",
-    "sortBy": "Sort by",
-    "order": "Order",
-    "showArchived": "Show archived",
-    "sorts": {
-      "name": "Name",
-      "created_at": "Created",
-      "updated_at": "Last changed"
-    },
-    "orders": {
-      "asc": "Ascending",
-      "desc": "Descending"
-    },
-    "listHeading": "Project list",
-    "loading": "Loading projects…",
-    "retry": "Try again",
-    "total": "{count, plural, one {# project} other {# projects}}",
-    "totalMore": "More than {count, plural, one {# project} other {# projects}}",
-    "pages": "Project pages",
-    "firstPage": "Back to the first page",
-    "nextPage": "Next page",
-    "emptyArchived": "There are no projects, archived or active. Start a new one.",
-    "archivedBadge": "Archived",
-    "updatedOn": "Changed {date}",
-    "createdOn": "created {date}",
     "rename": "Rename",
     "archive": "Archive",
     "unarchive": "Unarchive",
-    "renameNamed": "Rename {name}",
-    "archiveNamed": "Archive {name}",
-    "unarchiveNamed": "Unarchive {name}",
     "renameTitle": "Rename project",
     "nameLabel": "Project name",
     "renamed": "Renamed to {name}.",
@@ -395,7 +369,6 @@
     "unarchiveBody": "The project comes back to the list and can be opened again.",
     "archived": "{name} archived.",
     "unarchived": "{name} is back in the list.",
-    "cursorReset": "That page is no longer available, so the list went back to the first page.",
     "errors": {
       "generic": "Something went wrong. Try again in a moment.",
       "network": "The server cannot be reached. Check that the app is running and try again.",
@@ -418,6 +391,96 @@
       "classTooLong": "A class name can have at most {max} characters.",
       "classInvalid": "The class list is not valid. Check the class names."
     }
+  },
+  "home": {
+    "new": "New project",
+    "toolbar": "Search and filter projects",
+    "search": "Search projects…",
+    "searchLabel": "Search projects",
+    "filter": "Show",
+    "sortBy": "Sort by",
+    "states": {
+      "active": "Active projects",
+      "archived": "Archived projects",
+      "all": "All projects"
+    },
+    "sorts": {
+      "updated_at": {
+        "desc": "Last changed, newest first",
+        "asc": "Last changed, oldest first"
+      },
+      "name": {
+        "asc": "Name, A to Z",
+        "desc": "Name, Z to A"
+      },
+      "created_at": {
+        "desc": "Created, newest first",
+        "asc": "Created, oldest first"
+      }
+    },
+    "listHeading": "Project list",
+    "caption": "Projects, sorted by {column}, {direction}",
+    "ascending": "ascending",
+    "descending": "descending",
+    "col": {
+      "name": "Name",
+      "updated_at": "Updated",
+      "created_at": "Created",
+      "classes": "Classes",
+      "items": "Items",
+      "tasks": "Tasks",
+      "labeled": "Labeled",
+      "pipeline": "Pipeline",
+      "disk": "Disk",
+      "actions": "Actions"
+    },
+    "summary": "{items, plural, one {# item} other {# items}} · {tasks, plural, one {# task} other {# tasks}}",
+    "labeledNone": "—",
+    "archivedBadge": "Archived",
+    "actions": "Actions for {name}",
+    "menu": {
+      "open": "Open",
+      "rename": "Rename",
+      "archive": "Archive",
+      "unarchive": "Unarchive",
+      "trash": "Move to trash"
+    },
+    "pipeline": {
+      "running": "Running {count}",
+      "empty": "Empty canvas"
+    },
+    "pages": "Project pages",
+    "count": "{count, plural, one {# project} other {# projects}}",
+    "countFound": "{shown} of {count, plural, one {# project} other {# projects}}",
+    "countMore": "More than {count, plural, one {# project} other {# projects}}",
+    "noMatch": "No project matches “{query}”.",
+    "clearSearch": "Clear the search",
+    "noMatchFilter": "No project is in this state.",
+    "clearFilter": "Show active projects",
+    "allArchived": "All projects are archived.",
+    "showArchived": "Show archived projects",
+    "onboarding": {
+      "title": "Get started in 3 steps",
+      "one": "Create a project. Name it and describe it in a line.",
+      "two": "Add an Import block. Bring images or videos into tasks and jobs.",
+      "three": "Link the next blocks. Curate, annotate, train: you choose the order.",
+      "create": "Create my first project"
+    },
+    "delete": {
+      "title": "Move project “{name}” to the trash?",
+      "body": "It moves to the Trash with {items} ({size}).",
+      "bodyEmpty": "It moves to the Trash ({size}).",
+      "recover": "You can restore it from the Trash until the Trash is emptied.",
+      "busy": "{count, plural, one {An activity of this project is running.} other {# activities of this project are running.}} Cancel {count, plural, one {it} other {them}} in Activity first.",
+      "openActivity": "Open Activity",
+      "confirm": "Move to trash",
+      "images": "{count, plural, one {# image} other {# images}}",
+      "tasks": "{count, plural, one {# task} other {# tasks}}",
+      "runs": "{count, plural, one {# block run} other {# block runs}}"
+    },
+    "deleted": "Project “{name}” moved to the Trash.",
+    "undo": "Undo",
+    "restored": "Project “{name}” restored."
   },
   "settings": {
     "title": "Project settings",
@@ -494,13 +557,6 @@
       "hint": "Moving the project to the trash hides it and its data. You can restore it from the trash until the trash is emptied.",
       "trash": "Move project to the trash",
       "openTrash": "Open the trash",
-      "dialogTitle": "Move {name} to the trash?",
-      "dialogBody": "It goes with the project:",
-      "impactTasks": "{count, plural, one {# task} other {# tasks}}",
-      "impactItems": "{count, plural, one {# item} other {# items}}",
-      "impactRuns": "{count, plural, one {# run} other {# runs}}",
-      "impactBytes": "{size} of files",
-      "running": "{count, plural, one {# activity of this project is running} other {# activities of this project are running}}. Stop it first.",
       "runningError": "An activity of this project is running. Stop it, then try again.",
       "moved": "{name} moved to the trash."
     }

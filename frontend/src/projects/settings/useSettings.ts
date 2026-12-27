@@ -2,13 +2,11 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { saveClasses, type ClassSpec, type Project, type ProjectClass } from "../projectsApi";
 import { projectKeys } from "../useProjects";
 import {
-  getDeleteImpact,
   getStorage,
   importModel,
   linkModel,
   listClasses,
   listProjectModels,
-  moveToTrash,
   unlinkModel,
   updateProject,
   type ProjectFields,
@@ -18,10 +16,10 @@ import {
 /**
  * Builds the query key of one settings section; every key sits below its project.
  * @param projectId - Project id.
- * @param part - The section data: classes, linked models, sizes or the trash impact.
+ * @param part - The section data: classes, linked models, or sizes.
  * @returns The key.
  */
-export function settingsKey(projectId: string, part: "classes" | "models" | "storage" | "impact") {
+export function settingsKey(projectId: string, part: "classes" | "models" | "storage") {
   return ["projects", "settings", projectId, part] as const;
 }
 
@@ -115,27 +113,4 @@ export function useImportModel(projectId: string) {
  */
 export function useStorage(projectId: string) {
   return useQuery({ queryKey: settingsKey(projectId, "storage"), queryFn: () => getStorage(projectId) });
-}
-
-/**
- * Loads what a move to the trash takes, fresh each time the dialog opens.
- * @param projectId - Project id.
- * @param enabled - Whether the dialog is open.
- * @returns The query.
- */
-export function useDeleteImpact(projectId: string, enabled: boolean) {
-  return useQuery({ queryKey: settingsKey(projectId, "impact"), queryFn: () => getDeleteImpact(projectId), enabled, gcTime: 0 });
-}
-
-/**
- * Moves the project to the trash and refreshes the project lists.
- * @param projectId - Project id.
- * @returns The mutation.
- */
-export function useMoveToTrash(projectId: string) {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: (): Promise<Project> => moveToTrash(projectId),
-    onSettled: () => queryClient.invalidateQueries({ queryKey: projectKeys.all }),
-  });
 }

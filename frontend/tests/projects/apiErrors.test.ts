@@ -12,6 +12,7 @@ describe("describeError", () => {
     [apiError(409, "class_name_taken", { name: "car" }), "classes", 'projects.errors.classTaken{"name":"car"}'],
     [apiError(409, "project_archived"), null, "projects.errors.archived"],
     [apiError(404, "project_not_found"), null, "projects.errors.notFound"],
+    [apiError(409, "activity_running"), null, "projects.errors.activityRunning"],
     [apiError(0, "network_error"), null, "projects.errors.network"],
     [apiError(400, "validation_error", { field: "name" }), "name", "projects.errors.nameInvalid"],
     [apiError(400, "validation_error", { field: "name", max: 200 }), "name", 'projects.errors.nameTooLong{"max":200}'],

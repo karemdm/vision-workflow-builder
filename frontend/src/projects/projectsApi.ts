@@ -27,34 +27,6 @@ export interface ClassSpec {
   id?: string;
 }
 
-/** One page of projects (cursor pagination). */
-export interface ProjectPage {
-  items: Project[];
-  next_cursor: string | null;
-  total: number;
-  total_is_estimate: boolean;
-}
-
-/** Sort keys the list endpoint accepts. */
-export const PROJECT_SORTS = ["name", "created_at", "updated_at"] as const;
-
-/** One sort key. */
-export type ProjectSort = (typeof PROJECT_SORTS)[number];
-
-/** Sort direction. */
-export type SortOrder = "asc" | "desc";
-
-/** What the Projects list asks for; the page cursor belongs to it because it lives in the URL too. */
-export interface ProjectQuery {
-  sort: ProjectSort;
-  order: SortOrder;
-  archived: boolean;
-  cursor: string | null;
-}
-
-/** Projects per page. */
-export const PROJECT_PAGE_SIZE = 12;
-
 /** Longest project or class name the server accepts. */
 export const MAX_NAME_LENGTH = 200;
 
@@ -67,25 +39,6 @@ export const MAX_NAME_LENGTH = 200;
 function projectPath(id: string, action?: string): string {
   const base = `/projects/${encodeURIComponent(id)}`;
   return action === undefined ? base : `${base}/${action}`;
-}
-
-/**
- * Lists one page of projects.
- * @param query - Sort, order, archived flag and cursor.
- * @param limit - Page size.
- * @returns The page.
- */
-export function listProjects(query: ProjectQuery, limit: number = PROJECT_PAGE_SIZE): Promise<ProjectPage> {
-  const search = new URLSearchParams({
-    sort: query.sort,
-    order: query.order,
-    include_archived: String(query.archived),
-    limit: String(limit),
-  });
-  if (query.cursor !== null) {
-    search.set("cursor", query.cursor);
-  }
-  return apiRequest<ProjectPage>(`/projects?${search.toString()}`);
 }
 
 /**

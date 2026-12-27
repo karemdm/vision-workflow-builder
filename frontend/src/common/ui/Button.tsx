@@ -1,4 +1,4 @@
-import type { ButtonHTMLAttributes, ReactNode } from "react";
+import type { ButtonHTMLAttributes, ReactNode, Ref } from "react";
 import { Link, type LinkProps } from "react-router";
 import type { LucideIcon } from "lucide-react";
 
@@ -13,7 +13,11 @@ interface ButtonLookProps {
 }
 
 /** Props of {@link Button}. */
-export type ButtonProps = ButtonLookProps & Omit<ButtonHTMLAttributes<HTMLButtonElement>, "children">;
+export type ButtonProps = ButtonLookProps &
+  Omit<ButtonHTMLAttributes<HTMLButtonElement>, "children"> & {
+    /** Ref of the button element, for a dialog that focuses it on open. */
+    ref?: Ref<HTMLButtonElement>;
+  };
 
 /** Props of {@link ButtonLink}. */
 export type ButtonLinkProps = ButtonLookProps & Omit<LinkProps, "children">;

@@ -48,6 +48,8 @@ export function describeError(error: unknown, t: TFunction, context: ErrorContex
       return { field: null, message: t("projects.errors.archived") };
     case "project_not_found":
       return { field: null, message: t("projects.errors.notFound") };
+    case "activity_running":
+      return { field: null, message: t("projects.errors.activityRunning") };
     case "network_error":
       return { field: null, message: t("projects.errors.network") };
     case "validation_error":

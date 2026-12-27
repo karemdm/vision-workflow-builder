@@ -3,10 +3,8 @@ import { describe, expect, it } from "vitest";
 import {
   settingsKey,
   useClasses,
-  useDeleteImpact,
   useImportModel,
   useLinkModel,
-  useMoveToTrash,
   useProjectModels,
   useSaveClasses,
   useStorage,
@@ -16,7 +14,7 @@ import {
 import { installFakeApi, requests } from "../../helpers/api";
 import { Providers } from "../../helpers/render";
 import { project, projectClass } from "../../helpers/projects";
-import { STORAGE, impact, projectModel } from "../../helpers/settings";
+import { STORAGE, projectModel } from "../../helpers/settings";
 
 /** Paths of the GET requests so far. */
 function reads(): string[] {
@@ -40,14 +38,6 @@ describe("useSettings", () => {
     expect(result.current.m.data?.[0]?.name).toBe("Detector");
   });
 
-  it("loads the impact only when asked", async () => {
-    installFakeApi(() => impact());
-    const { result, rerender } = renderHook(({ on }) => useDeleteImpact("p1", on), { wrapper: Providers, initialProps: { on: false } });
-    expect(result.current.fetchStatus).toBe("idle");
-    rerender({ on: true });
-    await waitFor(() => expect(result.current.data?.tasks).toBe(2));
-  });
-
   it("reloads the classes after a save, even a failed one", async () => {
     installFakeApi((request) => (request.method === "PUT" ? Response.json({ code: "x", detail: "x", params: {} }, { status: 409 }) : []));
     const { result } = renderHook(() => ({ list: useClasses("p1"), save: useSaveClasses("p1") }), { wrapper: Providers });
@@ -69,12 +59,11 @@ describe("useSettings", () => {
     expect(requests.some((request) => request.method === method)).toBe(true);
   });
 
-  it("updates the project and moves it to the trash", async () => {
+  it("updates the project", async () => {
     installFakeApi(() => project());
-    const { result } = renderHook(() => ({ update: useUpdateProject("p1"), trash: useMoveToTrash("p1") }), { wrapper: Providers });
+    const { result } = renderHook(() => ({ update: useUpdateProject("p1") }), { wrapper: Providers });
     result.current.update.mutate({ name: "Dock" });
-    result.current.trash.mutate();
-    await waitFor(() => expect(requests.map((request) => request.url.pathname)).toEqual(["/api/v1/projects/p1", "/api/v1/projects/p1/trash"]));
+    await waitFor(() => expect(requests.map((request) => request.url.pathname)).toEqual(["/api/v1/projects/p1"]));
     expect(requests[0]?.body).toEqual({ name: "Dock" });
   });
 });

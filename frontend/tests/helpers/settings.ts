@@ -1,4 +1,5 @@
-import type { DeleteImpact, ProjectModel, ProjectStorage } from "../../src/projects/settings/settingsApi";
+import type { ProjectModel, ProjectStorage } from "../../src/projects/settings/settingsApi";
+import type { DeleteImpact } from "../../src/projects/trashApi";
 
 /** A linked model with defaults; override what the test is about. */
 export function projectModel(overrides: Partial<ProjectModel> = {}): ProjectModel {

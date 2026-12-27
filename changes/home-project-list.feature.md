@@ -1,0 +1,1 @@
+The Home project list is a table with search, a state filter, sort, the pipeline state word, counts, disk use and keyset paging in the URL, and Move to trash opens an impact dialog that shows what goes with the project.

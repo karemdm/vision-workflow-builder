@@ -14,6 +14,8 @@ export interface ToastMessage {
 export interface ToastAction {
   label: string;
   onClick: () => void;
+  /** How long the toast stays, in milliseconds; the default when absent (Undo toasts stay longer). */
+  durationMs?: number;
 }
 
 /** What the toast context offers. */
