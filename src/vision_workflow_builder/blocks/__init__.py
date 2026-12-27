@@ -1,1 +1,1 @@
-"""Pipeline blocks, one folder per block type, discovered through the block registry."""
+"""Pipeline blocks, one folder per block type, listed in blocks/_registry.py."""

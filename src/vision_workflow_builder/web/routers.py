@@ -14,6 +14,7 @@ from vision_workflow_builder.web.api import (
     imports,
     items,
     models,
+    pipeline_blocks,
     prediction_results,
     predictions,
     projects,
@@ -37,6 +38,7 @@ API_ROUTERS: tuple[APIRouter, ...] = (
     predictions.router,
     prediction_results.router,
     blocks.router,
+    pipeline_blocks.router,
     workflow_templates.router,
     models.router,
 )

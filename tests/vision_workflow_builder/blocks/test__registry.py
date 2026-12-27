@@ -1,0 +1,30 @@
+"""Tests for vision_workflow_builder.blocks._registry."""
+
+import json
+from pathlib import Path
+
+from vision_workflow_builder.blocks._registry import PIPELINE_BLOCKS
+from vision_workflow_builder.pipeline.document import parse_document
+from vision_workflow_builder.pipeline.validation import validate_pipeline
+
+GOLDEN = Path(__file__).parents[2] / "fixtures" / "pipeline_document.json"
+
+
+def test_registry_lists_the_slice_one_blocks_in_palette_order() -> None:
+    """Slice 1 registers Import, then Predict."""
+    assert [manifest.ref for manifest in PIPELINE_BLOCKS] == ["import_data@1", "predict@1"]
+
+
+def test_golden_document_is_valid_with_the_registered_blocks() -> None:
+    """The document fixture shared with the frontend validates against the real block ports."""
+    document = parse_document(json.loads(GOLDEN.read_text(encoding="utf-8")))
+    assert validate_pipeline(document, PIPELINE_BLOCKS.port_catalog()) == []
+
+
+def test_saved_params_of_the_golden_document_are_valid() -> None:
+    """Each node's saved parameters are accepted by its block's parameter model."""
+    document = parse_document(json.loads(GOLDEN.read_text(encoding="utf-8")))
+    for node in document.nodes:
+        manifest = PIPELINE_BLOCKS.get(node.block)
+        assert manifest is not None
+        manifest.params_model.model_validate(node.params)

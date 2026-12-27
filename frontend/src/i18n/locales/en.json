@@ -1671,6 +1671,16 @@
     }
   },
   "canvas": {
+    "blocks": {
+      "import_data": {
+        "name": "Import",
+        "description": "Brings images and videos from a folder into a task of the project."
+      },
+      "predict": {
+        "name": "Predict",
+        "description": "Runs a model on the items that reach it and keeps its predictions."
+      }
+    },
     "issues": {
       "pipeline_cycle": "These blocks form a loop; the canvas must flow one way. Remove one of the links.",
       "pipeline_duplicate_edge_id": "Two links share the same id. Remove one of them.",

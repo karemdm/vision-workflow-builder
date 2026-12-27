@@ -209,7 +209,7 @@ no `block.*` kind in slice 1. New blocks register `block.<type>` kinds from S2 (
 |---|---|---|
 | `source_path` | a folder on the server machine (today's path rules) | required |
 | `target` | `{"mode": "new", "name": str \| null}` or `{"mode": "existing", "task_id": str}` (B6b) | new, name = folder name (today) |
-| `job_size` | 1–10,000 | 50 |
+| `job_size` | 1–1,000 (today's `MAX_JOB_SIZE`) | 50 |
 | `sampling` | `{"by": "time", "fps": 1.0}` or `{"by": "every_nth", "n": int}` | by time, 1 frame per second |
 | `frame_format` | `jpg` \| `png` | `jpg` |
 | `output` | `all_runs` \| `last_run` (10 §2.3) | `all_runs` |
@@ -335,6 +335,7 @@ cancels for the user.
 | `pipeline_invalid` | 422 | save or run of an invalid document | S1 |
 | `pipeline_version_not_found`, `pipeline_run_not_found`, `block_run_not_found`, `action_not_found` | 404 | | S1 |
 | `pipeline_cycle`, `port_kind_mismatch`, `port_single_link` | issue codes | validation issues (10 §3.18) | S1 |
+| `pipeline_invalid_document`, `pipeline_schema_too_new`, `pipeline_duplicate_node_id`, `pipeline_duplicate_edge_id`, `pipeline_unknown_block`, `pipeline_unknown_node`, `pipeline_unknown_port`, `pipeline_duplicate_link` | issue codes | document shape, newer schema, repeated ids, unknown blocks, nodes and ports, the same output linked twice to one input (B1) | S1 |
 | `input_not_ready` | 409 | an upstream block never ran (also Evaluate with no measure set: `evaluate_no_measure_set`, S2) | S1 |
 | `block_run_active` | 409 | this block already has an active run | S1 |
 | `pipeline_run_active` | 409 | the project already has an active pipeline run | S1 |
@@ -347,6 +348,13 @@ cancels for the user.
 | `project_name_taken` | 409 | with `suggestion` on restore | today + S1 |
 | `project_not_in_trash` | 409 | delete for good outside the trash | S1 |
 | `split_no_measure_set`, `split_no_labels`, `split_groups_incomplete`, `measure_set_mismatch`, `evaluate_no_measure_set`, `label_check_in_sample`, `licence_required`, `weights_consent_required`, `label_conflict`, `dataset_part_empty` | | defined in doc 10 §3.18 and the S2–S4 specs | S2–S4 |
+
+Decision (2026-12-27, working decision, open to review): **an unlinked required input does not block saving
+a canvas version.** A draft canvas is built step by step, so validation on save reports only the issue codes
+above. The missing link blocks running that block, refused with `input_not_ready` `{block_id}`, and the canvas
+shows it as a warning on the block. Block parameters follow the same rule in slice 1: saving checks the graph,
+and running a block checks its parameters, so a saved node may still lack Import `source_path` or Predict
+`model_id`.
 
 Retired, never used: `train_needs_split`, `foundation_no_split`, `label_check_geometry_only`, `run_active`,
 `predict_no_output`.

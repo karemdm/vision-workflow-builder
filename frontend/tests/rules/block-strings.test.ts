@@ -3,12 +3,19 @@ import { describe, expect, it } from "vitest";
 import en from "../../src/i18n/locales/en.json";
 import pt from "../../src/i18n/locales/pt.json";
 import builtins from "../fixtures/builtin-blocks.json";
+import pipelineBlocks from "../fixtures/pipeline-blocks.json";
 
 /** A built-in block of the server catalog and the i18n keys of its name and one-line purpose. */
 interface BuiltinBlock {
   ref: string;
   name_key: string;
   help_key: string;
+}
+
+/** A canvas block of the server catalogue and the i18n keys of its name, purpose and optional run label. */
+interface PipelineBlock {
+  type: string;
+  i18n: { name: string; description: string; run_label?: string };
 }
 
 /**
@@ -33,6 +40,24 @@ describe("built-in block strings", () => {
   });
 
   it.each(blocks)("%s has %s in en and pt", (_ref, key) => {
+    for (const locale of [en, pt]) {
+      const text = message(locale, key);
+      expect(typeof text === "string" && text.trim() !== "", key).toBe(true);
+    }
+  });
+});
+
+// The fixture is the server's canvas block catalogue; a backend test fails when it falls out of date.
+const canvasBlocks = (pipelineBlocks as PipelineBlock[]).flatMap((block) =>
+  Object.values(block.i18n).map((key) => [block.type, key]),
+);
+
+describe("canvas block strings", () => {
+  it("knows the slice 1 blocks", () => {
+    expect(pipelineBlocks.map((block) => block.type)).toEqual(["import_data", "predict"]);
+  });
+
+  it.each(canvasBlocks)("%s has %s in en and pt", (_type, key) => {
     for (const locale of [en, pt]) {
       const text = message(locale, key);
       expect(typeof text === "string" && text.trim() !== "", key).toBe(true);
