@@ -1717,5 +1717,20 @@
       "upstream_cancelled": "Not run: the block {block} before it was stopped.",
       "upstream_failed": "Not run: the block {block} before it failed. Fix that block, then run again."
     }
+  },
+  "blocks": {
+    "fallback": {
+      "formLabel": "Block parameters",
+      "noParams": "This block has no parameters.",
+      "noResults": "This block has no results view yet.",
+      "none": "None",
+      "unsupported": "This parameter cannot be edited here yet.",
+      "errors": {
+        "required": "Enter a value.",
+        "number": "Enter a number.",
+        "integer": "Enter a whole number.",
+        "range": "Enter a value within the allowed range ({bounds})."
+      }
+    }
   }
 }
