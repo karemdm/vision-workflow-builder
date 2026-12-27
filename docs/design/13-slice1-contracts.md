@@ -230,6 +230,12 @@ no `block.*` kind in slice 1. New blocks register `block.<type>` kinds from S2 (
   Resuming an interrupted Predict activity from the block screen is S2.
 - **Pipeline run state** is recomputed on each block-run change: `done` when all ran, `partly_failed` when
   some failed and others finished, `failed` when nothing finished, `cancelled` after Stop.
+  Decision (B8a, working decision, open to review): Stop needs a **stored flag**. Runs cancelled by Stop end
+  without an error, exactly as a cancel of one block run inside a pipeline run, so the block runs alone
+  cannot tell Stop apart, and a Stop after an earlier failure would end `partly_failed`. B8b adds
+  `pipeline_runs.stop_requested_at` (datetime null, next free migration), set in the write that cancels,
+  and `recompute_pipeline_runs` passes `stopped = stop_requested_at is not None` to `pipeline_run_state`
+  (which already takes `stopped`).
 - **Release and stop (B5).** A waiting run whose upstream run ended `failed`, `cancelled` or `output_removed`
   never runs: it ends `cancelled`, as does every waiting run after it, with `error.code` `upstream_failed`,
   `upstream_cancelled` or `input_not_ready` and `params.block_id` naming the block that ended without output.
@@ -244,7 +250,7 @@ no `block.*` kind in slice 1. New blocks register `block.<type>` kinds from S2 (
   runs. `WorkspaceRuntime(block_services=...)` passes the services by block type; B6a and B7 add theirs.
 - **Thread and stop (B5).** The orchestrator runs on one thread fed by a queue; API calls (`release`,
   `cancel_block_run`, `cancel_pipeline_run`) enqueue and return a future. Only terminal events move a run,
-  so a submitted run stays `queued` until its activity ends; `running` comes from the activity in B8a. On
+  so a submitted run stays `queued` until its activity ends; `running` comes from the activity in B8a (§7.1). On
   server stop the orchestrator settles what the stop interrupted but submits nothing new: runs released then
   stay `queued` without an activity and reconcile submits them at the next start. A `running` run without an
   activity and without a linked one is `orphaned` (only a `queued` one is submitted again).
@@ -306,6 +312,34 @@ A block is **up to date** when its current fingerprint equals its last `done` ru
 `store_changed`, `model_changed`, `graph_changed`, `block_version_changed`, `adopted_run`. The moving of a
 node changes the canvas hash but not any fingerprint.
 
+Decisions of B8a (working decisions, open to review), in `pipeline/staleness.py` (pure),
+`orchestration/fingerprints.py` (database facts, sealing) and `orchestration/state.py` (state read):
+
+- `fingerprint_parts` is exactly `{type, version, params_hash, inputs, extra}` and `fingerprint` its
+  `hash_json`. `params_hash` hashes the node's `params` as saved; `inputs` drops ports without a run.
+  Import `source` is normalised without touching the disk (separators and `.`/`..` folded; a path with a
+  drive or a backslash is compared case-insensitively). A Predict model is `[id, version]` (the model's
+  `version` is the SHA-256 of its file); a missing model or item graph version is `null` in its part.
+- **Reasons** compare the parts: `version` or `type` → `block_version_changed`, `params_hash` →
+  `params_changed`, `inputs` → `upstream_ran`, `extra.model` / `extra.graph` / `extra.store_revision` →
+  `model_changed` / `graph_changed` / `store_changed`, any other `extra` key (Import's source, target,
+  sampling) → `params_changed`. Reasons are not exclusive (picking another model gives `params_changed`
+  and `model_changed`) and are listed in the order above. An adopted run without a fingerprint gives only
+  `adopted_run`.
+- The **current inputs** of a block are, per linked input port, the last `done` run of each upstream
+  block; an upstream block without one adds nothing, so an upstream whose output was deleted
+  (`output_removed`) makes its consumers stale with `upstream_ran`.
+- **Sealing.** A block run's `fingerprint`, `fingerprint_parts` and the `upstream_fingerprint` of its
+  `block_run_inputs` are written **when the run becomes `queued`**, in that same write: by the orchestrator
+  when it releases a `waiting_deps` run (`seal_fingerprint`, B8a), and by the run endpoint for runs it
+  writes `queued` at once (B8b calls the same function). Only then are the upstream runs done with their
+  fingerprints and is `store_revision` the one the upstream Import left; sealing at plan time would leave
+  Predict stale right after Run pipeline. The state read never writes.
+- **Block state order:** an active run gives its state; else a last finished run that `failed`, was
+  `cancelled` or is `output_removed` gives that state; else no `done` run gives `never_run`; else the
+  fingerprint gives `up_to_date` or `stale`. The state read never returns `done`; `stale_reasons` is empty
+  unless the state is `stale`.
+
 ### 5.4 Annotation types and classes in slice 1
 
 Decision (2026-12-26): the S1 new-project form asks only **name and description**. `annotation_types` is
@@ -348,12 +382,12 @@ every new code gets a row in the status table of `core/errors.py`.
 | GET `/projects/{pid}/pipeline/versions/{number}` | — | version | 404 `pipeline_version_not_found` | B3 |
 | POST `/projects/{pid}/pipeline/validate` | `{document}` | `{valid, issues}` (drafts may be invalid) | — | B3 |
 | POST `/projects/{pid}/pipeline/convert` | — | `{converted, version_number}` | — | B11 |
-| GET `/projects/{pid}/pipeline/state` | — | `{version_number, store_revision, blocks: {<bid>: {state, stale_reasons, progress, eta_seconds, last_run, active_run_id, key_count}}, active_pipeline_run}` | — | B8a |
+| GET `/projects/{pid}/pipeline/state` | — | `{version_number, store_revision, blocks: {<bid>: {state, stale_reasons, progress, eta_seconds, last_run, active_run_id, key_count}}, active_pipeline_run}` (shapes below the table) | 404 `project_not_found` | B8a |
 | POST `/projects/{pid}/pipeline/runs` | `{version_number, scope, root_block_id?, block_ids?, skip_block_ids?, dry_run}` | `dry_run`: 200 plan `{blocks: [{block_id, will_run, reasons, flags: {gpu, human, weights, licence}}]}`; else 202 pipeline run | 409 `pipeline_version_conflict` (not the latest), 422 `pipeline_invalid`, 409 `input_not_ready` `{block_id}`, 409 `block_run_active`, 409 `pipeline_run_active`, 422 `predict_no_model`, 422 `predict_no_class_match`, 422 `predict_too_many_items`, 422 `prediction_no_output` | B8b |
-| GET `/projects/{pid}/pipeline/runs` and `/runs/{run_id}` | `cursor` | page / run | 404 `pipeline_run_not_found` | B8a |
+| GET `/projects/{pid}/pipeline/runs` and `/runs/{run_id}` | `cursor`, `limit` | page of pipeline runs, newest first / run with `block_runs` (run rows, oldest first) | 404 `pipeline_run_not_found` | B8a |
 | POST `/projects/{pid}/pipeline/runs/{run_id}/cancel` | — | run | 409 `pipeline_run_finished` | B8b |
-| GET `/projects/{pid}/block-runs` | `block_id`, `kind`, `cursor` | page of run rows (block runs and action rows) | — | B8a |
-| GET `/projects/{pid}/block-runs/{id}` | — | run with artifacts and sizes | 404 `block_run_not_found` | B8a |
+| GET `/projects/{pid}/block-runs` | `block_id`, `kind`, `cursor`, `limit` | page of run rows (block runs and action rows, newest first) | 422 for an unknown `kind` | B8a |
+| GET `/projects/{pid}/block-runs/{id}` | — | run row with `artifacts: [{id, role, location, path, bytes, created_at}]` and `inputs: [{port, upstream_block_run_id, upstream_fingerprint}]` | 404 `block_run_not_found` | B8a |
 | POST `/projects/{pid}/block-runs/{id}/cancel` | — | run | 409 `block_run_finished` | B8b |
 | GET `/projects/{pid}/block-runs/{id}/dependents` | — | `[{block_run_id, block_id, kind}]` | — | B9 |
 | POST `/projects/{pid}/block-runs/{id}/files/clear-tmp` · `/delete-output` · `/delete-input` | — | run | 409 `block_run_active`, 409 `model_is_current` (S2) | B9 |
@@ -371,6 +405,22 @@ every new code gets a row in the status table of `core/errors.py`.
 | PUT `/projects/{pid}/models/{model_id}` | — | 201 link (200 if present) | 404 `model_not_found` | B13 |
 | DELETE `/projects/{pid}/models/{model_id}` | — | 204 | 409 `model_in_use` `{blocks}` | B13 |
 | POST `/models/import` | `project_id` query (optional) | model; links it when given | existing | B13 |
+
+**State payload (B8a, settled).** `version_number` is the latest canvas version (null before the first
+save, then `blocks` is `{}`). Each block: `state` (a block state of 12 §1.6, order in §5.3), `stale_reasons`
+(§5.3 codes), `progress` (0–1 while `running`, else null), `eta_seconds` (null in slice 1: activities
+record no start time), `last_run: {id, state, finished_at, error: {code, message, params} | null} | null`
+(newest finished run; its error code is translated under `canvas.runErrors`), `active_run_id` (newest
+unfinished run), `key_count` (Import: items of the tasks in the last done run's `outputs.task_ids` that
+still exist; Predict: the items predicted without error, `outputs.summary.done` from the worker's counts; else null). `active_pipeline_run: {id,
+state: "running", scope, root_block_id, version_number, created_at} | null` (the newest running one).
+
+Decision (B8a, working decision, open to review): **`running` is derived at read time**, not stored. A
+`queued` (or `running`) block run whose linked activity is `running` is reported `running` with the
+activity's progress, in the state payload and in every run row the reads above return; the stored row stays
+`queued` until the terminal event. Extending the sink to `activity.started` would add one write per start
+for a value the read must look up anyway (progress lives on the activity). B8b's `block_run.updated`
+events derive it the same way.
 
 Human-block `done` and `reopen` endpoints and the measure-set endpoints are S2 and are written in the S2
 contract. Move to trash refuses while an activity of the project runs (the Home spec's rule); it never

@@ -1,7 +1,7 @@
 /**
  * The pipeline state call of docs/design/13-slice1-contracts.md §7.1 (`GET /projects/{pid}/pipeline/state`, B8a).
- * The server route is not built yet: this module follows the contract, and tests answer it from a contract fixture.
- * The shapes of `last_run` and `active_pipeline_run` are a working proposal, open to review with B8a.
+ * Tests answer it from a contract fixture. `running` and `progress` are derived on the server from the run's activity;
+ * `eta_seconds` is null in slice 1.
  */
 import { apiRequest } from "../api/client";
 import type { BlockState } from "./blockStates";
@@ -20,8 +20,11 @@ export type StaleReason =
 /** The run a block last finished. */
 export interface LastBlockRun {
   id: string;
+  /** `done`, `failed`, `cancelled` or `output_removed`. */
   state: BlockState;
   finished_at: string | null;
+  /** Why a run that did not succeed ended; its `code` is translated under `canvas.runErrors`. */
+  error: { code: string; message: string; params: Record<string, unknown> } | null;
 }
 
 /** The state of one block of the canvas. */
@@ -42,6 +45,12 @@ export interface BlockStateEntry {
 export interface ActivePipelineRun {
   id: string;
   state: "running";
+  scope: "block" | "from" | "all" | "selected";
+  /** The block a `block` or `from` run started at. */
+  root_block_id: string | null;
+  /** The canvas version the run planned from. */
+  version_number: number;
+  created_at: string;
 }
 
 /** What `GET …/pipeline/state` answers. */

@@ -1741,6 +1741,10 @@
       "upstream_cancelled": "Not run: the block {block} before it was stopped.",
       "upstream_failed": "Not run: the block {block} before it failed. Fix that block, then run again.",
       "validation_error": "Some parameters of this block are not valid. Check them, then run the block again."
+    },
+    "loadErrors": {
+      "block_run_not_found": "This block run no longer exists. Open the block's runs again.",
+      "pipeline_run_not_found": "This pipeline run no longer exists. Open the list of runs again."
     }
   },
   "blocks": {

@@ -1741,6 +1741,10 @@
       "upstream_cancelled": "Não rodou: o bloco {block} antes dele foi parado.",
       "upstream_failed": "Não rodou: o bloco {block} antes dele falhou. Corrija esse bloco e rode de novo.",
       "validation_error": "Alguns parâmetros deste bloco não são válidos. Confira e rode o bloco de novo."
+    },
+    "loadErrors": {
+      "block_run_not_found": "Esta execução do bloco não existe mais. Abra as execuções do bloco de novo.",
+      "pipeline_run_not_found": "Esta execução do pipeline não existe mais. Abra a lista de execuções de novo."
     }
   },
   "blocks": {
