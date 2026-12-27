@@ -7,12 +7,12 @@ import { CheckboxField, RadioField, ReadOnlyValue, SelectField, TextField } from
 import { OwnClassesField, UpstreamClassesField } from "./ClassFields";
 import { ModelSlot } from "./ModelSlot";
 import { messageText, useFieldControls, type FieldControls } from "./fieldContext";
-import { FieldFrame, FieldLabel, describedBy, fieldIds } from "./FieldFrame";
+import { FieldFrame, FieldLabel, describedBy, fieldIds } from "../../graph/inspector/FieldFrame";
 import { isEndToEnd } from "./modelFacts";
 import { NumberField } from "./NumberField";
 import { nodeParamValue, paramHelp, paramLabel, type FieldEntry, type FormEntry, type PairEntry, type Translator } from "./paramForm";
-import type { ParamSchema } from "./paramSchema";
-import { boundMessage, formatNumber, formatPercent, isChanged, paramValue, type FieldMessage } from "./paramValues";
+import type { ParamSchema } from "../../graph/inspector/paramSchema";
+import { boundMessage, formatNumber, formatPercent, isChanged, paramValue, type FieldMessage } from "../../graph/inspector/paramValues";
 
 /** Most enum values shown as radios; more use a select. */
 const MAX_RADIOS = 5;

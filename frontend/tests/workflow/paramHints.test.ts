@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createI18n } from "../../src/i18n/i18n";
-import { readParams } from "../../src/workflow/inspector/paramSchema";
+import { readParams } from "../../src/graph/inspector/paramSchema";
 import { BLOCK_HINTS, blockHints, optionKey, paramHint, paramKey } from "../../src/workflow/paramHints";
 import { BUILTINS } from "../helpers/inspector";
 

@@ -6,8 +6,8 @@ import { K } from "../nodeText";
 import type { GraphEditor } from "../useGraphEditor";
 import type { ProjectClass } from "./inspectorApi";
 import { resetParams, setParam } from "./paramEdits";
-import type { ParamSchema } from "./paramSchema";
-import type { FieldMessage } from "./paramValues";
+import type { ParamSchema } from "../../graph/inspector/paramSchema";
+import type { FieldMessage } from "../../graph/inspector/paramValues";
 import type { ModelState } from "./useInspectorData";
 
 /** What every field of the open block needs: its values, how to commit, and the messages placed on it. */

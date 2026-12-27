@@ -2,8 +2,8 @@ import { useState, type KeyboardEvent, type MouseEvent, type ReactNode } from "r
 import { useTranslation } from "react-i18next";
 import { K } from "../nodeText";
 import { useFieldControls } from "./fieldContext";
-import type { FieldIds } from "./FieldFrame";
-import { FieldLabel } from "./FieldFrame";
+import type { FieldIds } from "../../graph/inspector/FieldFrame";
+import { FieldLabel } from "../../graph/inspector/FieldFrame";
 
 /**
  * The widgets of the Params tab that are not numbers (screen spec §6.1.1): checkbox, radio group, select, text and

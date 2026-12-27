@@ -5,10 +5,10 @@ import { Button } from "../../common/ui/Button";
 import { K } from "../nodeText";
 import { fillEmpty, handRows, mappingCounts, matchByName, trimSet, type ClassSet } from "./classSetEdits";
 import { messageText, useFieldControls } from "./fieldContext";
-import { FieldFrame, fieldIds } from "./FieldFrame";
+import { FieldFrame, fieldIds } from "../../graph/inspector/FieldFrame";
 import { CLASS_SET_FIELD } from "./issueFields";
 import { MappingTable } from "./MappingTable";
-import { sameValue } from "./paramValues";
+import { sameValue } from "../../graph/inspector/paramValues";
 import { classNamer } from "./upstreamClasses";
 
 /**

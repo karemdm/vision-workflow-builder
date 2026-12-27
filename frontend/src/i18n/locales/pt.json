@@ -731,6 +731,10 @@
     }
   },
   "graph": {
+    "inspector": {
+      "changed": "alterado",
+      "resetDefault": "Voltar ao padrão"
+    },
     "zoom": {
       "controls": "Zoom",
       "in": "Aumentar o zoom",
@@ -783,12 +787,10 @@
       "region": "Configurações do bloco: {block}",
       "regionPlain": "Configurações do bloco",
       "noParams": "Este bloco não tem configurações.",
-      "changed": "alterado",
       "advancedCount": "{count, plural, one {Avançado (#)} other {Avançado (#)}}",
       "advancedChanged": "Avançado ({count} · {changed} alterados)",
       "more": "Mais ações do bloco",
       "resetAll": "Voltar tudo ao padrão",
-      "resetDefault": "Voltar ao padrão",
       "increase": "Aumentar {label}",
       "decrease": "Diminuir {label}",
       "noLimit": "Sem limite",

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { readParam, readParams } from "../../../src/workflow/inspector/paramSchema";
+import { readParam, readParams } from "../../../src/graph/inspector/paramSchema";
 import { builtin } from "../../helpers/inspector";
 
 describe("paramSchema", () => {
@@ -37,5 +37,14 @@ describe("paramSchema", () => {
     expect(readParam("odd", { $ref: "#/$defs/Missing", default: 1 }, {})).toMatchObject({ title: "odd", kind: "unknown", default: 1 });
     expect(readParams({})).toEqual([]);
     expect(readParams(builtin("input").params_schema)).toEqual([]);
+  });
+
+  it("reads an enum with a value that is not a string as an unknown kind, and a nullable string with its max length", () => {
+    expect(readParam("mode", { enum: ["a", 1] }, {})).toMatchObject({ kind: "unknown", options: [] });
+    expect(readParam("path", { anyOf: [{ type: "string", maxLength: 4 }, { type: "null" }], title: "Path" }, {})).toMatchObject({
+      kind: "string",
+      nullable: true,
+      maxLength: 4,
+    });
   });
 });

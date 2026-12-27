@@ -4,8 +4,8 @@ import { ChevronDown, ChevronUp } from "lucide-react";
 import { K } from "../nodeText";
 import type { ParamHint } from "../paramHints";
 import { messageText, useFieldControls } from "./fieldContext";
-import type { ParamSchema } from "./paramSchema";
-import { SHIFT_STEPS, formatNumber, parseNumber, stepNumber, type FieldMessage } from "./paramValues";
+import type { ParamSchema } from "../../graph/inspector/paramSchema";
+import { SHIFT_STEPS, formatNumber, parseNumber, stepNumber, type FieldMessage } from "../../graph/inspector/paramValues";
 
 /** Props of {@link NumberField}. */
 export interface NumberFieldProps {

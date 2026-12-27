@@ -1,7 +1,7 @@
 import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
-import { describedBy, FieldFrame, FieldLabel, fieldIds } from "../../../src/workflow/inspector/FieldFrame";
+import { describedBy, FieldFrame, FieldLabel, fieldIds } from "../../../src/graph/inspector/FieldFrame";
 import { renderWithProviders } from "../../helpers/render";
 
 const ids = fieldIds("f1");

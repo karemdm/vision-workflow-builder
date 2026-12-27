@@ -5,7 +5,7 @@ import { fitsModel, mappedIds, matchByName, type ClassSet } from "./classSetEdit
 import type { ModelSummary, ProjectClass } from "./inspectorApi";
 import { CLASS_SET_FIELD } from "./issueFields";
 import { setClassSet, setParam } from "./paramEdits";
-import type { ParamSchema } from "./paramSchema";
+import type { ParamSchema } from "../../graph/inspector/paramSchema";
 
 /**
  * The class set edits of a Detect block (model-picker spec §5.2–§5.4): each one is one undo step on the editor's

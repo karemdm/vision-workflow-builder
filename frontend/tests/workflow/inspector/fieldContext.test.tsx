@@ -2,7 +2,7 @@ import { act, renderHook } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { createI18n } from "../../../src/i18n/i18n";
 import { editingControls, messageText, useFieldControls } from "../../../src/workflow/inspector/fieldContext";
-import type { ParamSchema } from "../../../src/workflow/inspector/paramSchema";
+import type { ParamSchema } from "../../../src/graph/inspector/paramSchema";
 import { useGraphEditor, type GraphEditor } from "../../../src/workflow/useGraphEditor";
 import { Providers } from "../../helpers/render";
 import { BUILTINS } from "../../helpers/inspector";

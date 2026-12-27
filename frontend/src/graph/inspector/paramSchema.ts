@@ -1,7 +1,8 @@
 /**
  * Reads the params JSON Schema of a block (pydantic's, from `GET /api/v1/blocks`) into one plain description per
  * parameter (screen spec §6.1.1): type, bounds, default, nullability and enum values. The schema stays the source of
- * truth; the form never hard-codes a bound.
+ * truth; no form hard-codes a bound. The one reader of the workflow inspector and of the fallback block form; an enum
+ * with a value that is not a string is read as `unknown`.
  */
 
 /** The shape of a parameter, which picks its widget. */
@@ -63,7 +64,7 @@ function resolve(node: SchemaNode, root: SchemaNode): SchemaNode {
  * @returns Its kind.
  */
 function kindOf(node: SchemaNode): ParamKind {
-  if (Array.isArray(node.enum)) {
+  if (Array.isArray(node.enum) && node.enum.every((option) => typeof option === "string")) {
     return "enum";
   }
   const kinds: readonly ParamKind[] = ["boolean", "integer", "number", "string", "array", "object"];
@@ -93,7 +94,7 @@ export function readParam(name: string, raw: SchemaNode, root: SchemaNode): Para
   const variants = Array.isArray(own.anyOf) ? own.anyOf.filter(isObject).map((variant) => resolve(variant, root)) : [];
   const nullable = variants.some((variant) => variant.type === "null");
   const value = variants.find((variant) => variant.type !== "null") ?? own;
-  const options = Array.isArray(value.enum) ? value.enum.filter((option): option is string => typeof option === "string") : [];
+  const options = kindOf(value) === "enum" ? (value.enum as string[]) : [];
   return {
     name,
     title: typeof own.title === "string" ? own.title : name,
