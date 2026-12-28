@@ -102,21 +102,32 @@ export function useCanvasRun({ actions, editing, draft, base }: Omit<CanvasRunPr
   };
 }
 
+/** How an Open differs from the plain one: no "Saved as canvas vN" toast, and a tab other than the default. */
+export interface CanvasOpenOptions {
+  /** Leaves out the toast of the save that comes first. */
+  silent?: boolean;
+  /** The tab to land on, such as `parameters`; none lands on the block's default tab. */
+  tab?: string;
+}
+
+/** Opens a block's screen from the canvas, by node id. */
+export type CanvasOpen = (blockId: string, options?: CanvasOpenOptions) => void;
+
 /**
  * Opens a block's screen from the canvas (screen spec §7.3): refused under the draft lock, as a run is; else unsaved
  * changes are saved first by the run actions, then the block screen opens. Without run actions (an older canvas, an
  * archived project) there is nothing to save and the block screen opens at once. After a save the navigation waits a
  * task: the leave guard of the editor that saved still holds its unsaved state until the new version renders.
  * @param props - The project, the run actions (or undefined), the editor, its draft and the open version.
- * @returns The open action, by node id.
+ * @returns The open action, by node id, with its options.
  */
-export function useCanvasOpen({ projectId, actions, editing, draft, base }: Omit<CanvasRunProps, "onShow" | "actions"> & { actions: RunActions | undefined }): (blockId: string) => void {
+export function useCanvasOpen({ projectId, actions, editing, draft, base }: Omit<CanvasRunProps, "onShow" | "actions"> & { actions: RunActions | undefined }): CanvasOpen {
   const { t } = useTranslation();
   const { showToast } = useToast();
   const navigate = useNavigate();
-  const go = (blockId: string): void => void navigate(blockHref(projectId, blockId));
-  const goLater = (blockId: string): void => void window.setTimeout(() => go(blockId), 0);
-  return (blockId) => {
+  return (blockId, options = {}) => {
+    const go = (id: string): void => void navigate(blockHref(projectId, id, options.tab));
+    const goLater = (id: string): void => void window.setTimeout(() => go(id), 0);
     if (actions === undefined) {
       go(blockId);
       return;
@@ -124,7 +135,7 @@ export function useCanvasOpen({ projectId, actions, editing, draft, base }: Omit
     if (refusedByLock(editing, t("canvas.draft.locked"), showToast)) {
       return;
     }
-    actions.open(blockId, { document: editing.document, dirty: draft.dirty, base, startedFrom: draft.startedFrom, clear: draft.clear }, goLater);
+    actions.open(blockId, { document: editing.document, dirty: draft.dirty, base, startedFrom: draft.startedFrom, clear: draft.clear }, goLater, options.silent);
   };
 }
 

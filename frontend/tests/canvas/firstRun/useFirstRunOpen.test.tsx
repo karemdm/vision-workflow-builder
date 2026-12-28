@@ -1,14 +1,15 @@
 import { act, renderHook } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { EMPTY_DOCUMENT } from "../../../src/canvas/canvasEdit";
-import { importStart } from "../../../src/canvas/firstRun/firstRunStart";
+import { importStart, modelStart } from "../../../src/canvas/firstRun/firstRunStart";
 import { useFirstRunOpen } from "../../../src/canvas/firstRun/useFirstRunOpen";
+import type { CanvasOpen } from "../../../src/canvas/CanvasRun";
 import { useCanvasEditor } from "../../../src/canvas/useCanvasEditor";
 import { Providers } from "../../helpers/render";
 import { PIPELINE_BLOCKS, pipelineBlock } from "../../helpers/pipeline";
 
 /** Renders a canvas editor with the first-run start on top of it. */
-function renderStart(readOnly: boolean, open: (blockId: string) => void) {
+function renderStart(readOnly: boolean, open: CanvasOpen) {
   return renderHook(
     () => {
       const editing = useCanvasEditor({ opened: EMPTY_DOCUMENT, catalogue: PIPELINE_BLOCKS, readOnly });
@@ -26,9 +27,16 @@ describe("useFirstRunOpen", () => {
     const { result, rerender } = renderStart(false, open);
     act(() => result.current.start(START));
     expect(result.current.editing.document).toBe(START.document);
-    expect(open).toHaveBeenCalledExactlyOnceWith("import_data_1");
+    expect(open).toHaveBeenCalledExactlyOnceWith("import_data_1", { silent: true, tab: undefined });
     rerender();
     expect(open).toHaveBeenCalledOnce();
+  });
+
+  it("opens a card's own tab, without the save toast", () => {
+    const open = vi.fn();
+    const { result } = renderStart(false, open);
+    act(() => result.current.start(modelStart(EMPTY_DOCUMENT, PIPELINE_BLOCKS, { importBlock: pipelineBlock("import_data"), predictBlock: pipelineBlock("predict") }, "m1")));
+    expect(open).toHaveBeenCalledExactlyOnceWith("predict_1", { silent: true, tab: "parameters" });
   });
 
   it("opens nothing when the editor refuses the edit", () => {

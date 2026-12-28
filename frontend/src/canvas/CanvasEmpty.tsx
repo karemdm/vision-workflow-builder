@@ -13,8 +13,7 @@ export interface CanvasEmptyProps {
 }
 
 /**
- * The empty canvas (10-project-pipeline §0 decision 24, screen spec first-run §1): it says it is empty and, while it
- * can be edited, offers the first-run cards; never a template. A canvas that cannot be edited says where to start.
+ * The empty canvas (10-project-pipeline §0 decision 24, screen spec first-run §1): while it can be edited it shows the first-run cards under their own title and no "empty" heading; never a template. A canvas that cannot be edited says where to start.
  * @param props - The browse callback and the cards.
  * @returns The guidance.
  */
@@ -23,8 +22,14 @@ export function CanvasEmpty({ onBrowse, firstRun }: CanvasEmptyProps): ReactNode
   return (
     <div className="canvas-empty">
       <Workflow aria-hidden="true" className="canvas-empty__icon" />
-      <h2 className="canvas-empty__title">{t("canvas.empty.title")}</h2>
-      {firstRun === undefined ? <p className="canvas-empty__body">{t("canvas.empty.body")}</p> : <FirstRunCards {...firstRun} />}
+      {firstRun === undefined ? (
+        <>
+          <h2 className="canvas-empty__title">{t("canvas.empty.title")}</h2>
+          <p className="canvas-empty__body">{t("canvas.empty.body")}</p>
+        </>
+      ) : (
+        <FirstRunCards {...firstRun} />
+      )}
       <div className="canvas-empty__actions">
         <Button variant="secondary" onClick={onBrowse}>
           {t("canvas.empty.browse")}

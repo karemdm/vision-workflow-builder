@@ -57,7 +57,7 @@ export interface RunPreview {
  */
 export type RunRequest =
   | { kind: "run"; canvas: RunCanvas; target: RunTarget }
-  | { kind: "open"; canvas: RunCanvas; blockId: string; go: (blockId: string) => void }
+  | { kind: "open"; canvas: RunCanvas; blockId: string; go: (blockId: string) => void; silent: boolean }
   | { kind: "start"; preview: RunPreview; skip: string[] };
 
 /** What a request gave: the started pipeline run, or the plan to preview. */
@@ -76,8 +76,8 @@ export interface RunActions {
   confirm: (skip: string[]) => void;
   /** Closes the plan preview without running. */
   cancel: () => void;
-  /** Saves unsaved changes, then opens a block's screen with `go`. */
-  open: (blockId: string, canvas: RunCanvas, go: (blockId: string) => void) => void;
+  /** Saves unsaved changes, then opens a block's screen with `go`; `silent` leaves out the "Saved as canvas vN" toast. */
+  open: (blockId: string, canvas: RunCanvas, go: (blockId: string) => void, silent?: boolean) => void;
   /** Whether a save or a run is being started. */
   busy: boolean;
   /** Why the last request did not start (a {@link RunStepError}), or null. */
@@ -194,6 +194,9 @@ export function useRunActions(projectId: string): RunActions {
   // Set at once, so a second Run in the same frame (before `isPending` renders) does not save or run twice.
   const starting = useRef(false);
   const onSaved = (request: RunRequest, number: number): void => {
+    if (request.kind === "open" && request.silent) {
+      return;
+    }
     showToast(t(request.kind === "open" ? "canvas.run.autoSavedOpen" : "canvas.run.autoSaved", { number }), "success");
   };
   const mutation = useMutation<RunResult, Error, RunRequest>({
@@ -237,7 +240,7 @@ export function useRunActions(projectId: string): RunActions {
       }
     },
     cancel: () => setPreview(null),
-    open: (blockId, canvas, go) => send({ kind: "open", blockId, canvas, go }),
+    open: (blockId, canvas, go, silent = false) => send({ kind: "open", blockId, canvas, go, silent }),
     busy: isPending,
     failure: error,
     dismiss: reset,

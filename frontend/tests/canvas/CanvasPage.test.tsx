@@ -38,7 +38,7 @@ describe("CanvasPage", () => {
     desktop();
     installPipelineApi();
     await renderPage("/p/demo/canvas");
-    expect(await screen.findByRole("heading", { name: "This canvas is empty." })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "How do you want to start?" })).toBeInTheDocument();
     expect(screen.queryByRole("application")).not.toBeInTheDocument();
     expect(screen.getByText("Runs a model on the items that reach it and keeps its predictions.")).toBeInTheDocument();
   });
@@ -47,7 +47,7 @@ describe("CanvasPage", () => {
     desktop();
     installPipelineApi({ versions: { latest: pipelineVersion(1, { schema_version: 1, nodes: [], edges: [] }) } });
     await renderPage("/p/demo/canvas");
-    expect(await screen.findByRole("heading", { name: "This canvas is empty." })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "How do you want to start?" })).toBeInTheDocument();
   });
 
   it("keeps the view and the list toggle in the URL", async () => {
@@ -108,6 +108,7 @@ describe("CanvasPage first run", () => {
     expect(saves).toHaveLength(1);
     expect(saves[0]?.body).toMatchObject({ base_number: null, document: { nodes: [{ id: "import_data_1" }] } });
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(screen.queryByText(/Saved as canvas v1/)).not.toBeInTheDocument();
   });
 });
 
