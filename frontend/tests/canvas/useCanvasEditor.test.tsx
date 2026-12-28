@@ -107,3 +107,13 @@ describe("useCanvasEditor", () => {
     expect(locked.current.announcement).toBe("Restored the unsaved changes.");
   });
 });
+
+describe("useCanvasEditor removeBlock", () => {
+  it("removes one block by id, with its links, without selecting it first", () => {
+    const { result } = renderEditor();
+    act(() => result.current.removeBlock("import_1"));
+    expect(result.current.document.nodes.map((node) => node.id)).toEqual(["predict_1"]);
+    expect(result.current.document.edges).toEqual([]);
+    expect(result.current.undoAction).toEqual({ kind: "remove", values: { blocks: 1, links: 0 } });
+  });
+});

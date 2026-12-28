@@ -8,7 +8,7 @@ import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import type { CanvasEditor } from "../graph/react/GraphCanvas";
 import { useGraphHistory, type GraphHistory, type HistoryAction } from "../graph/state/useGraphHistory";
-import { NO_SELECTION, type GraphAdapter, type GraphEndpoint, type Point, type PortSide } from "../graph/types";
+import { NO_SELECTION, type GraphAdapter, type Selection, type GraphEndpoint, type Point, type PortSide } from "../graph/types";
 import type { PipelineBlockType, PipelineDocument } from "../pipeline/pipelineApi";
 import { canvasAdapter } from "./canvasAdapter";
 import { checkLink, linkOptions, type LinkCheck, type LinkOption } from "./canvasConnect";
@@ -43,6 +43,8 @@ export interface CanvasEditing extends CanvasEditor {
    */
   place: (document: PipelineDocument, select: string, block: PipelineBlockType) => boolean;
   unlink: (edgeId: string) => void;
+  /** Removes one block and its links, as Remove does for the selection (the list view's Remove). */
+  removeBlock: (id: string) => void;
   /** Puts a restored local draft on the canvas, as one step that can be undone, even while locked. */
   restore: (document: PipelineDocument) => void;
   undo: () => void;
@@ -150,22 +152,24 @@ function elementEdits({ history, graph, catalogue, adapter, t }: EditContext): P
  * @param context - The history, the catalogue, the adapter and the callbacks.
  * @returns The edit functions.
  */
-function selectionEdits({ history, catalogue, adapter, onRemoved, countTidy, t }: EditContext): Pick<CanvasEditing, "deleteSelection" | "duplicateSelection" | "tidy" | "selectAll"> {
+function selectionEdits({ history, catalogue, adapter, onRemoved, countTidy, t }: EditContext): Pick<CanvasEditing, "deleteSelection" | "removeBlock" | "duplicateSelection" | "tidy" | "selectAll"> {
   const { document, selection, setSelection, edit } = history;
+  const removeAll = (target: Selection): void => {
+    const blocks = target.nodes.size;
+    const links = target.edges.size;
+    if (blocks + links === 0) {
+      return;
+    }
+    const message = blocks > 0 ? t("canvas.edit.announce.removed", { count: blocks }) : t("canvas.edit.announce.removedLinks", { count: links });
+    const remove = { op: "remove", nodes: target.nodes, edges: target.edges } as const;
+    if (edit((current) => adapter.applyEdit(current, remove), { kind: "remove", values: { blocks, links } }, message)) {
+      setSelection(NO_SELECTION);
+      onRemoved?.(message);
+    }
+  };
   return {
-    deleteSelection: () => {
-      const blocks = selection.nodes.size;
-      const links = selection.edges.size;
-      if (blocks + links === 0) {
-        return;
-      }
-      const message = blocks > 0 ? t("canvas.edit.announce.removed", { count: blocks }) : t("canvas.edit.announce.removedLinks", { count: links });
-      const remove = { op: "remove", nodes: selection.nodes, edges: selection.edges } as const;
-      if (edit((current) => adapter.applyEdit(current, remove), { kind: "remove", values: { blocks, links } }, message)) {
-        setSelection(NO_SELECTION);
-        onRemoved?.(message);
-      }
-    },
+    deleteSelection: () => removeAll(selection),
+    removeBlock: (id) => removeAll({ nodes: new Set([id]), edges: new Set() }),
     duplicateSelection: () => {
       const result = duplicateNodes(document, catalogue, selection.nodes);
       const count = result.ids.length;

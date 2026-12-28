@@ -57,7 +57,7 @@ describe("CanvasView", () => {
     expect(onOpen.mock.calls).toEqual([["predict_1"], ["predict_1"]]);
     view.unmount();
     renderView(true, onOpen);
-    await userEvent.click(await screen.findByRole("button", { name: "Open Import" }));
+    await userEvent.click(within(await screen.findByRole("group", { name: "Actions for Import" })).getByRole("button", { name: "Open" }));
     expect(onOpen).toHaveBeenLastCalledWith("import_1");
   });
 });
