@@ -31,6 +31,6 @@ describe("modelStart", () => {
       ["predict_1", { model_id: "m1" }],
     ]);
     expect(start.document.edges).toMatchObject([{ source: { node: "import_data_1", port: "items" }, target: { node: "predict_1", port: "items" } }]);
-    expect(start).toMatchObject({ open: "predict_1", block: predictBlock });
+    expect(start).toMatchObject({ open: "predict_1", tab: "parameters", block: predictBlock });
   });
 });

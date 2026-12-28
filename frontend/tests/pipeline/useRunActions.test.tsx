@@ -110,16 +110,17 @@ describe("useRunActions", () => {
   });
 
   it.each([
-    [false, 0],
-    [true, 1],
-  ])("opens a block after saving unsaved changes (unsaved: %s)", async (dirty, saves) => {
+    [false, 0, false],
+    [true, 1, false],
+    [true, 1, true],
+  ])("opens a block after saving unsaved changes (unsaved: %s, silent: %s)", async (dirty, saves, silent) => {
     const { result } = renderActions();
     const go = vi.fn();
-    act(() => result.current.actions.open("predict_1", canvasAt(dirty), go));
+    act(() => result.current.actions.open("predict_1", canvasAt(dirty), go, silent));
     await waitFor(() => expect(go).toHaveBeenCalledWith("predict_1"));
     expect(sent("/pipeline/versions")).toHaveLength(saves);
     expect(sent("/pipeline/runs")).toHaveLength(0);
-    expect(screen.queryByText("Saved as canvas v4 before opening the block.") !== null).toBe(dirty);
+    expect(screen.queryByText("Saved as canvas v4 before opening the block.") !== null).toBe(dirty && !silent);
   });
 });
 

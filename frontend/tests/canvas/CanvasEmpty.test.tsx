@@ -25,6 +25,7 @@ describe("CanvasEmpty", () => {
     unmount();
     renderWithProviders(<CanvasEmpty onBrowse={onBrowse} firstRun={{ projectId: "demo", catalogue: PIPELINE_BLOCKS, document: EMPTY_DOCUMENT, onStart: vi.fn() }} />);
     expect(screen.getByRole("heading", { name: "How do you want to start?" })).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "This canvas is empty." })).not.toBeInTheDocument();
     expect(screen.queryByText(/Start with Import:/)).not.toBeInTheDocument();
   });
 });

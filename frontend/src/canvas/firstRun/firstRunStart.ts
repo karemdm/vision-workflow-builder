@@ -5,6 +5,7 @@
  */
 import type { Point } from "../../graph/types";
 import type { PipelineBlockType, PipelineDocument } from "../../pipeline/pipelineApi";
+import { FRAME_TABS } from "../../stage/blockPaths";
 import { addAfter, addNode } from "../canvasEdit";
 
 /** Block type of Import, which every card adds first. */
@@ -16,6 +17,9 @@ export const PREDICT_TYPE = "predict";
 /** The Predict parameter that holds the model linked to the project. */
 export const MODEL_PARAM = "model_id";
 
+/** The tab of Predict where the chosen model shows. */
+const PARAMETERS_TAB = FRAME_TABS[0];
+
 /** Where the first block of a card goes. */
 const ORIGIN: Point = { x: 0, y: 0 };
 
@@ -24,6 +28,8 @@ export interface FirstRunStart {
   document: PipelineDocument;
   /** The node whose block screen opens once the canvas is saved. */
   open: string;
+  /** The tab of that screen; none lands on the default tab. */
+  tab?: string;
   block: PipelineBlockType;
 }
 
@@ -50,7 +56,7 @@ export function importStart(document: PipelineDocument, catalogue: readonly Pipe
 }
 
 /**
- * The Import a model to predict card: Import, then Predict linked after it with the model picked, whose screen opens.
+ * The Import a model to predict card: Import, then Predict linked after it with the model picked, whose screen opens on its Parameters tab.
  * @param document - The canvas document.
  * @param catalogue - The block catalogue.
  * @param blocks - The Import and Predict blocks.
@@ -66,5 +72,5 @@ export function modelStart(
   const first = addNode(document, catalogue, blocks.importBlock, ORIGIN);
   const second = addAfter(first.document, catalogue, blocks.predictBlock, first.id);
   const nodes = second.document.nodes.map((node) => (node.id === second.id ? { ...node, params: { ...node.params, [MODEL_PARAM]: modelId } } : node));
-  return { document: { ...second.document, nodes }, open: second.id, block: blocks.predictBlock };
+  return { document: { ...second.document, nodes }, open: second.id, tab: PARAMETERS_TAB, block: blocks.predictBlock };
 }
