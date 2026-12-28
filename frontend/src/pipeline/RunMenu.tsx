@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { ChevronsRight, Play, X } from "lucide-react";
+import { ChevronsRight, Play, Square, X } from "lucide-react";
 import { Button } from "../common/ui/Button";
 import type { RunFix, RunNotice } from "./runRefusals";
 import type { RunTarget } from "./useRunActions";
@@ -24,6 +24,8 @@ export interface RunMenuProps {
   /** Applies the fix of the notice. */
   onFix: (fix: RunFix) => void;
   onDismiss: () => void;
+  /** Opens the Stop dialog; given only while a pipeline run is active. */
+  onStop?: () => void;
 }
 
 /**
@@ -53,12 +55,12 @@ function RunRefusal({ notice, onFix, onDismiss }: { notice: RunNotice; onFix: (f
 
 /**
  * The run controls (screen spec project-canvas §4.1 and §7.4): Run block and Run from here for the selected block,
- * Run pipeline (the primary action), a polite "Starting the run…" while a save or a run starts, and the reason when a
- * run was refused. A control stays focusable with `aria-disabled` while a run starts, so its name can be read.
- * @param props - The selected block, the busy state, the run handler and the refusal with its handlers.
+ * Stop… while a pipeline run is active, Run pipeline (the primary action), a polite "Starting the run…" while a save or
+ * a run starts, and the reason when a run was refused. A control stays focusable with `aria-disabled` while a run starts, so its name can be read.
+ * @param props - The selected block, the busy state, the run handler, the refusal with its handlers and Stop.
  * @returns The controls.
  */
-export function RunMenu({ selected, busy, onRun, notice, onFix, onDismiss }: RunMenuProps): ReactNode {
+export function RunMenu({ selected, busy, onRun, notice, onFix, onDismiss, onStop }: RunMenuProps): ReactNode {
   const { t } = useTranslation();
   const ask = (target: RunTarget): void => {
     if (!busy) {
@@ -82,6 +84,11 @@ export function RunMenu({ selected, busy, onRun, notice, onFix, onDismiss }: Run
               {t("canvas.run.fromHere")}
             </Button>
           </div>
+        )}
+        {onStop !== undefined && (
+          <Button icon={Square} aria-haspopup="dialog" onClick={onStop}>
+            {t("canvas.stop.trigger")}
+          </Button>
         )}
         <Button variant="primary" icon={Play} aria-disabled={busy} aria-keyshortcuts={RUN_KEYS.all} onClick={() => ask({ scope: "all" })}>
           {t("canvas.run.pipeline")}

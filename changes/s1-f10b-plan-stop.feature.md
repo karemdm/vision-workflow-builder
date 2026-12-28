@@ -1,0 +1,1 @@
+Run pipeline and Run from here now show the plan preview first: every block that will run, ticked, with why and what it needs; unticking a block skips it and the blocks after it. Stop… opens a dialog that says what the stop keeps (finished outputs) and what it stops before Stop run.

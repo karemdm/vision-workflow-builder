@@ -1,23 +1,30 @@
 /**
  * The canvas's run controls (screen spec §4.1, §7.4 and §8.2): the shared `pipeline/RunMenu` fed with the canvas
  * editor, its local draft and the selected block; the run shortcuts; and the refusals in the canvas's words (block
- * titles, port and parameter names). Run saves unsaved changes first (`pipeline/useRunActions.ts`).
+ * titles, port and parameter names). Run saves unsaved changes first (`pipeline/useRunActions.ts`); Run pipeline and
+ * Run from here then show the plan preview (`pipeline/PlanPreviewDialog`). Stop… opens the Stop dialog of the active
+ * pipeline run (`CanvasStop.tsx`).
  */
-import type { KeyboardEvent, ReactNode } from "react";
+import { useState, type KeyboardEvent, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import { useToast } from "../common/ui/ToastContext";
+import { PlanPreviewDialog } from "../pipeline/PlanPreviewDialog";
 import { RunMenu } from "../pipeline/RunMenu";
 import { runNotice, type RunFix, type RunNames } from "../pipeline/runRefusals";
-import type { RunActions, RunCanvas, RunTarget } from "../pipeline/useRunActions";
+import { usePipelineState } from "../pipeline/usePipeline";
+import type { RunActions, RunCanvas, RunPreview, RunTarget } from "../pipeline/useRunActions";
+import { useStopRun } from "../pipeline/useStopRun";
 import type { CanvasGraph } from "./canvasGraph";
 import { paramName } from "./canvasIssues";
+import { CanvasStopDialog } from "./CanvasStop";
 import { graphTitle, portName } from "./canvasText";
 import type { CanvasDraft } from "./useCanvasDraft";
 import type { CanvasEditing } from "./useCanvasEditor";
 
 /** Props of {@link CanvasRun}. */
 export interface CanvasRunProps {
+  projectId: string;
   /** The run actions, kept above the canvas so a run outlives the editor a save opens. */
   actions: RunActions;
   editing: CanvasEditing;
@@ -62,7 +69,7 @@ export function selectedBlock(editing: CanvasEditing): string | undefined {
  *   version.
  * @returns The run.
  */
-export function useCanvasRun({ actions, editing, draft, base }: Omit<CanvasRunProps, "onShow" | "actions"> & { actions: RunActions | undefined }): (target: RunTarget) => void {
+export function useCanvasRun({ actions, editing, draft, base }: Omit<CanvasRunProps, "onShow" | "actions" | "projectId"> & { actions: RunActions | undefined }): (target: RunTarget) => void {
   const { t } = useTranslation();
   const { showToast } = useToast();
   return (target) => {
@@ -106,16 +113,34 @@ export function runShortcut(event: KeyboardEvent<HTMLElement>, run: (target: Run
 }
 
 /**
- * The run controls of the canvas with the reason of the last refused run and its fix: Run from the block before it,
- * or Show me on the block that is not ready.
- * @param props - The run actions, the editor, its draft, the open version and Show me.
- * @returns The controls.
+ * The title of the plan preview: "Run the pipeline?" or "Run from Import?".
+ * @param preview - The previewed run.
+ * @param name - The shown title of a block, by node id.
+ * @param t - The translation function.
+ * @returns The title.
  */
-export function CanvasRun({ actions, editing, draft, base, onShow }: CanvasRunProps): ReactNode {
+export function planTitle(preview: RunPreview, name: (id: string) => string, t: TFunction): string {
+  const { blockId } = preview.target;
+  return preview.target.scope === "from" && blockId !== undefined ? t("canvas.plan.titleFrom", { block: name(blockId) }) : t("canvas.plan.titleAll");
+}
+
+/**
+ * The run controls of the canvas with the reason of the last refused run and its fix (Run from the block before it,
+ * or Show me on the block that is not ready), the plan preview of a pipeline or from-here run, and Stop… with its
+ * dialog while a pipeline run is active.
+ * @param props - The project, the run actions, the editor, its draft, the open version and Show me.
+ * @returns The controls and their dialogs.
+ */
+export function CanvasRun({ projectId, actions, editing, draft, base, onShow }: CanvasRunProps): ReactNode {
   const { t } = useTranslation();
   const run = useCanvasRun({ actions, editing, draft, base });
+  const state = usePipelineState(projectId).data;
+  const stopper = useStopRun(projectId);
+  const [stopping, setStopping] = useState(false);
+  const active = state?.active_pipeline_run ?? null;
   const id = selectedBlock(editing);
-  const notice = actions.failure === null ? null : runNotice(actions.failure, canvasRunNames(editing.graph, t), t);
+  const names = canvasRunNames(editing.graph, t);
+  const notice = actions.failure === null ? null : runNotice(actions.failure, names, t);
   const onFix = (fix: RunFix): void => {
     actions.dismiss();
     if (fix.kind === "runFrom") {
@@ -124,14 +149,30 @@ export function CanvasRun({ actions, editing, draft, base, onShow }: CanvasRunPr
       onShow(fix.blockId);
     }
   };
+  const { preview } = actions;
   return (
-    <RunMenu
-      selected={id === undefined ? undefined : { id, title: graphTitle(editing.graph, id, t) }}
-      busy={actions.busy}
-      onRun={run}
-      notice={notice}
-      onFix={onFix}
-      onDismiss={actions.dismiss}
-    />
+    <>
+      <RunMenu
+        selected={id === undefined ? undefined : { id, title: names.block(id) }}
+        busy={actions.busy}
+        onRun={run}
+        notice={notice}
+        onFix={onFix}
+        onDismiss={actions.dismiss}
+        onStop={active === null ? undefined : () => setStopping(true)}
+      />
+      {preview !== null && (
+        <PlanPreviewDialog
+          title={planTitle(preview, names.block, t)}
+          plan={preview.plan}
+          links={preview.links}
+          name={names.block}
+          busy={actions.busy}
+          onRun={actions.confirm}
+          onClose={actions.cancel}
+        />
+      )}
+      {stopping && active !== null && <CanvasStopDialog run={active} state={state} names={names} stopper={stopper} onClose={() => setStopping(false)} />}
+    </>
   );
 }

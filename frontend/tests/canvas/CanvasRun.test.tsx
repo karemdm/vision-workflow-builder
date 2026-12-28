@@ -2,12 +2,12 @@ import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it } from "vitest";
 import { buildCanvasGraph } from "../../src/canvas/canvasGraph";
-import { canvasRunNames } from "../../src/canvas/CanvasRun";
+import { canvasRunNames, planTitle } from "../../src/canvas/CanvasRun";
 import { DRAFT_FORMAT } from "../../src/graph/state/draftStorage";
 import { createI18n } from "../../src/i18n/i18n";
 import { requests } from "../helpers/api";
 import { envelope } from "../helpers/data";
-import { IMPORT_PREDICT, PIPELINE_BLOCKS, installPipelineApi, pipelineVersion, pipelineVersionPage, type PipelineAnswers } from "../helpers/pipeline";
+import { IMPORT_PREDICT, PIPELINE_BLOCKS, installPipelineApi, pipelineVersion, pipelineVersionPage, startedRun, type PipelineAnswers } from "../helpers/pipeline";
 import { renderPage } from "../helpers/render";
 import { stubFlowDom, stubScreen } from "../helpers/workflow";
 
@@ -36,21 +36,28 @@ const press = (keys: { shiftKey?: boolean; altKey?: boolean }) => fireEvent.keyD
 afterEach(() => window.localStorage.clear());
 
 describe("CanvasRun", () => {
-  it("saves the unsaved changes as canvas v4, then runs that version", async () => {
+  it("saves the unsaved changes as canvas v4, previews the plan of that version by block title, then runs it", async () => {
     await openCanvas();
     fireEvent.click(await nodeOf("Import"));
     await userEvent.click(screen.getByRole("button", { name: "Remove" }));
     await userEvent.click(screen.getByRole("button", { name: "Run pipeline" }));
     expect(await screen.findByText("Saved as canvas v4 before running.")).toBeInTheDocument();
+    const preview = await screen.findByRole("dialog", { name: "Run the pipeline?" });
+    expect(within(preview).getByRole("checkbox", { name: "Predict" })).toBeChecked();
+    await userEvent.click(within(preview).getByRole("button", { name: "Run 2 blocks" }));
     expect(await screen.findByText("Pipeline run started: 2 blocks.")).toBeInTheDocument();
-    expect(runs()).toEqual([{ version_number: 4, scope: "all", dry_run: false }]);
+    expect(runs()).toEqual([
+      { version_number: 4, scope: "all", dry_run: true },
+      { version_number: 4, scope: "all", dry_run: false },
+    ]);
+    expect(screen.queryByRole("dialog", { name: "Run the pipeline?" })).not.toBeInTheDocument();
     await waitFor(() => expect(screen.getByRole("combobox", { name: "Canvas history" })).toHaveDisplayValue("canvas v4 (latest)"));
   });
 
   it("says which block has not run yet and runs from it", async () => {
     let first = true;
-    const run = (): Response => {
-      const answer = first ? envelope(409, "input_not_ready", { block_id: "predict_1", port: "items", upstream_block_id: "import_1" }) : Response.json({ plan: [] }, { status: 202 });
+    const run = (request: Parameters<typeof startedRun>[0]): Response => {
+      const answer = first ? envelope(409, "input_not_ready", { block_id: "predict_1", port: "items", upstream_block_id: "import_1" }) : startedRun(request, { import_1: false, predict_1: false });
       first = false;
       return answer;
     };
@@ -63,7 +70,7 @@ describe("CanvasRun", () => {
     await screen.findByText("Every block is up to date: nothing had to run.");
     expect(runs()).toEqual([
       { version_number: 3, scope: "block", root_block_id: "predict_1", dry_run: false },
-      { version_number: 3, scope: "from", root_block_id: "import_1", dry_run: false },
+      { version_number: 3, scope: "from", root_block_id: "import_1", dry_run: true },
     ]);
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
@@ -105,6 +112,19 @@ describe("CanvasRun", () => {
   });
 });
 
+describe("CanvasRun stop", () => {
+  it("stops the active pipeline run after saying what is kept and what stops", async () => {
+    await openCanvas();
+    await userEvent.click(await screen.findByRole("button", { name: "Stop…" }));
+    const dialog = screen.getByRole("dialog", { name: /^Stop the pipeline run started at/ });
+    expect(dialog).toHaveTextContent("Finished blocks keep their outputs.This block stops: Predict.");
+    await userEvent.click(within(dialog).getByRole("button", { name: "Stop run" }));
+    expect(await screen.findByText("Stopping the run. Finished blocks keep their outputs.")).toBeInTheDocument();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(requests.some((request) => request.url.pathname.endsWith("/pipeline/runs/pr_1/cancel"))).toBe(true);
+  });
+});
+
 describe("canvasRunNames", () => {
   it("names blocks by title, ports and parameters in words, and a parameter of a missing block by its key", () => {
     const t = createI18n("en").t;
@@ -117,5 +137,14 @@ describe("canvasRunNames", () => {
       "model",
       "other",
     ]);
+  });
+});
+
+describe("planTitle", () => {
+  it.each([
+    [{ scope: "all" } as const, "Run the pipeline?"],
+    [{ scope: "from", blockId: "import_1" } as const, "Run from Import?"],
+  ])("names what the preview runs: %j", (target, title) => {
+    expect(planTitle({ target, version: 3, plan: [], links: [] }, () => "Import", createI18n("en").t)).toBe(title);
   });
 });

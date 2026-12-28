@@ -333,7 +333,7 @@ function CanvasBody(props: CanvasShellProps): ReactNode {
             onRemove={focus.removeSelection}
             {...barSaving(base, props.versions ?? [], openCanvas, !editing.readOnly, draft.dirty, history.save)}
           />
-          {history.runs !== undefined && <CanvasRun actions={history.runs} editing={editing} draft={draft} base={base} onShow={focus.showMe} />}
+          {history.runs !== undefined && <CanvasRun projectId={projectId} actions={history.runs} editing={editing} draft={draft} base={base} onShow={focus.showMe} />}
           <CanvasReadOnlyBanners projectId={projectId} archived={history.archived} number={base} newest={history.newest} />
           {phone && <p className="canvas-note">{t("canvas.phoneNote")}</p>}
           {draft.offer !== null && <CanvasDraftBanner draft={draft.offer} onRestore={draft.restore} onDiscard={draft.discard} />}

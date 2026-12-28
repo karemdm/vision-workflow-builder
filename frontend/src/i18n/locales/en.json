@@ -2023,6 +2023,35 @@
       "title": "Leave the canvas?",
       "body": "Your changes are kept on this device and you can restore them later.",
       "confirm": "Leave"
+    },
+    "plan": {
+      "titleAll": "Run the pipeline?",
+      "titleFrom": "Run from {block}?",
+      "intro": "These blocks will run, in this order. Untick a block to skip it: the blocks after it are skipped too.",
+      "list": "Blocks that will run",
+      "skipped": "Skipped",
+      "upstreamWillRun": "a block before it runs",
+      "flags": {
+        "gpu": "Uses the GPU",
+        "human": "Waits for you",
+        "weights": "Downloads weights",
+        "licence": "Asks to accept a licence"
+      },
+      "reused": "{count, plural, one {Up to date, its output is reused: {blocks}.} other {Up to date, their outputs are reused: {blocks}.}}",
+      "noneTicked": "Tick at least one block to run.",
+      "confirm": "{count, plural, one {Run # block} other {Run # blocks}}",
+      "unticked": "{count, plural, =0 {{block} skipped.} one {{block} and # block after it skipped.} other {{block} and # blocks after it skipped.}}",
+      "ticked": "{count, plural, =0 {{block} ticked.} one {{block} and # block before it ticked.} other {{block} and # blocks before it ticked.}}"
+    },
+    "stop": {
+      "trigger": "Stop…",
+      "title": "Stop the pipeline run started at {time}?",
+      "kept": "Finished blocks keep their outputs.",
+      "running": "{count, plural, one {This block stops: {blocks}.} other {These blocks stop: {blocks}.}}",
+      "waiting": "{count, plural, one {This block, waiting for the blocks before it, will not run: {blocks}.} other {These blocks, waiting for the blocks before them, will not run: {blocks}.}}",
+      "keep": "Keep running",
+      "confirm": "Stop run",
+      "stopping": "Stopping the run. Finished blocks keep their outputs."
     }
   },
   "blocks": {

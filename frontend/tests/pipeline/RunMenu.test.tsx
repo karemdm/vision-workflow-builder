@@ -57,4 +57,15 @@ describe("RunMenu", () => {
     renderMenu({ notice: { message: "The run could not start. Try again." } });
     expect(within(screen.getByRole("alert")).getAllByRole("button").map((button) => button.textContent)).toEqual(["Dismiss"]);
   });
+
+  it("offers Stop… before Run pipeline only while a pipeline run is active", async () => {
+    renderMenu();
+    expect(screen.queryByRole("button", { name: "Stop…" })).not.toBeInTheDocument();
+    const onStop = vi.fn();
+    renderMenu({ onStop });
+    const stop = screen.getByRole("button", { name: "Stop…" });
+    expect(stop).toHaveAttribute("aria-haspopup", "dialog");
+    await userEvent.click(stop);
+    expect(onStop).toHaveBeenCalledOnce();
+  });
 });
