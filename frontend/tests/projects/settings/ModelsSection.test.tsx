@@ -25,7 +25,7 @@ describe("ModelsSection", () => {
   it("removes a model from the project, and Undo links it again", async () => {
     serve();
     renderWithProviders(<ModelsSection projectId="p1" />);
-    await userEvent.click(await screen.findByRole("button", { name: "Remove Detector from the project" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Remove from project Detector" }));
     expect(await screen.findByText("Detector removed from the project.")).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Undo" }));
     await waitFor(() => expect(requests.some((request) => request.method === "PUT" && request.url.pathname.endsWith("/models/m1"))).toBe(true));
@@ -35,7 +35,7 @@ describe("ModelsSection", () => {
   it("names the blocks that still use the model when the removal is refused", async () => {
     serve(() => envelope(409, "model_in_use", { blocks: [{ block_id: "predict-1", kind: "predict" }] }));
     renderWithProviders(<ModelsSection projectId="p1" />);
-    await userEvent.click(await screen.findByRole("button", { name: "Remove Detector from the project" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Remove from project Detector" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("Used by predict-1. Change the model there first.");
   });
 

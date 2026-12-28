@@ -10,7 +10,7 @@ export interface ProjectNavProps {
   projectId: string;
   /** Icons only; each label moves to a tooltip (and stays the accessible name). */
   collapsed: boolean;
-  /** Called after an entry is followed (the "More" sheet closes itself). */
+  /** Called after an entry is followed. */
   onNavigate?: () => void;
 }
 
@@ -20,7 +20,7 @@ export interface EntryClasses {
   icon: string;
 }
 
-/** The classes of an entry in the sidebar and the "More" sheet. */
+/** The classes of an entry in the sidebar. */
 const LIST_CLASSES: EntryClasses = { entry: "project-nav__link", icon: "project-nav__icon" };
 
 /** Props of {@link ProjectNavEntry}; the tooltip of a collapsed entry adds its trigger props. */
@@ -69,8 +69,7 @@ export function ProjectNavEntry(props: ProjectNavEntryProps): ReactNode {
 }
 
 /**
- * The entries of a project (Canvas, Data, Activity, Project settings), used by the sidebar and by the phone "More"
- * sheet. An entry is current on its own routes and their child routes: a block screen highlights Canvas.
+ * The entries of a project (Canvas, Data, Activity, Project settings), used by the sidebar. An entry is current on its own routes and their child routes: a block screen highlights Canvas.
  * @param props - Project id, collapsed state and an optional navigate handler.
  * @returns The list of entries.
  */

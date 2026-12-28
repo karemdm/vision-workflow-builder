@@ -1,0 +1,1 @@
+On a phone, the Models table in Project settings keeps Remove from project in view with a visible label, the new-class field has a visible label, and the bottom bar shows Canvas, Data, Activity and Project settings without a More menu.

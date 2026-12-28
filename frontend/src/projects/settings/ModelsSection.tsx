@@ -2,7 +2,7 @@ import { useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Unlink } from "lucide-react";
 import { formatBytes } from "../../common/format/formatters";
-import { IconButton } from "../../common/ui/IconButton";
+import { Button } from "../../common/ui/Button";
 import { useToast } from "../../common/ui/ToastContext";
 import { ImportModelForm } from "./ImportModelForm";
 import type { ProjectModel } from "./settingsApi";
@@ -71,12 +71,22 @@ export function ModelsSection({ projectId }: ModelsSectionProps): ReactNode {
             <tbody>
               {models.data.map((model) => (
                 <tr key={model.id}>
-                  <th scope="row">{model.name}</th>
+                  <th scope="row" id={`model-name-${model.id}`}>
+                    {model.name}
+                  </th>
                   <td>{i18n.exists(`settings.models.tasks.${model.task}`) ? t(`settings.models.tasks.${model.task}`) : model.task}</td>
                   <td>{model.format}</td>
                   <td>{formatBytes(model.size_bytes, i18n.language)}</td>
-                  <td>
-                    <IconButton label={t("settings.models.removeLabel", { name: model.name })} icon={Unlink} onClick={() => remove(model)} />
+                  <td className="settings-table__actions">
+                    <Button
+                      variant="ghost"
+                      icon={Unlink}
+                      id={`model-remove-${model.id}`}
+                      aria-labelledby={`model-remove-${model.id} model-name-${model.id}`}
+                      onClick={() => remove(model)}
+                    >
+                      {t("settings.models.remove")}
+                    </Button>
                   </td>
                 </tr>
               ))}
