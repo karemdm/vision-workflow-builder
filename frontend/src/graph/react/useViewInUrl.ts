@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
-import { useSearchParams } from "react-router";
+import { useCallback, useContext, useEffect, useRef, useState, type RefObject } from "react";
+import { UNSAFE_DataRouterContext, useLocation, useSearchParams } from "react-router";
 import { URL_WRITE_DELAY, parseView, viewOf, withView, type Transform, type ViewState } from "../viewport";
 
 /** What {@link useViewInUrl} gives the canvas. */
@@ -16,12 +16,14 @@ export interface ViewInUrl {
  * @param pending - The last move still to write; cleared when written.
  * @param paused - Whether writing must wait.
  * @param setParams - The latest `setSearchParams`.
+ * @param currentSearch - Reads the query of the URL right now, not of the last render.
  */
 function flushView(
   canvas: RefObject<HTMLElement | null>,
   pending: RefObject<Transform | null>,
   paused: RefObject<boolean>,
   setParams: RefObject<ReturnType<typeof useSearchParams>[1]>,
+  currentSearch: () => string,
 ): void {
   const element = canvas.current;
   const transform = pending.current;
@@ -30,7 +32,9 @@ function flushView(
   }
   pending.current = null;
   if (element !== null && element.clientWidth > 0) {
-    setParams.current((current) => withView(current, viewOf(transform, element.clientWidth, element.clientHeight)), { replace: true });
+    // The update function ignores the query it is given (that of the last render, possibly before a navigation that
+    // has happened since) and merges the view into the query of the URL at this moment, touching only its own keys.
+    setParams.current(() => withView(new URLSearchParams(currentSearch()), viewOf(transform, element.clientWidth, element.clientHeight)), { replace: true });
   }
 }
 
@@ -49,21 +53,25 @@ export function useViewInUrl(canvas: RefObject<HTMLElement | null>, paused = fal
   const [params, setParams] = useSearchParams();
   const [initial] = useState(() => parseView(params));
   const timer = useRef<number | undefined>(undefined);
-  // The functional update of `setSearchParams` starts from the query of the render it came from, so the delayed write
-  // uses the latest one: a stale one would drop what changed in the meantime, such as `dialog=save`.
+  const { search } = useLocation();
+  // Without a data router the query of the last render is the best there is.
+  const router = useContext(UNSAFE_DataRouterContext)?.router;
+  const searchRef = useRef(search);
+  const currentSearch = useCallback(() => router?.state.location.search ?? searchRef.current, [router]);
   const latest = useRef(setParams);
   const isPaused = useRef(paused);
   // The last move whose write is still to come (waiting for the delay, or for the pause to end).
   const pending = useRef<Transform | null>(null);
   useEffect(() => {
     latest.current = setParams;
-  }, [setParams]);
+    searchRef.current = search;
+  }, [setParams, search]);
   useEffect(() => {
     isPaused.current = paused;
     if (!paused && pending.current !== null && timer.current === undefined) {
-      flushView(canvas, pending, isPaused, latest);
+      flushView(canvas, pending, isPaused, latest, currentSearch);
     }
-  }, [paused, canvas]);
+  }, [paused, canvas, currentSearch]);
   useEffect(() => () => window.clearTimeout(timer.current), []);
   const onMove = useCallback(
     (_event: unknown, transform: Transform) => {
@@ -71,10 +79,10 @@ export function useViewInUrl(canvas: RefObject<HTMLElement | null>, paused = fal
       pending.current = transform;
       timer.current = window.setTimeout(() => {
         timer.current = undefined;
-        flushView(canvas, pending, isPaused, latest);
+        flushView(canvas, pending, isPaused, latest, currentSearch);
       }, URL_WRITE_DELAY);
     },
-    [canvas],
+    [canvas, currentSearch],
   );
   return { initial, onMove };
 }

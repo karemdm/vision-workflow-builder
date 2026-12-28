@@ -54,8 +54,6 @@ describe("CanvasPage", () => {
     desktop();
     installPipelineApi({ versions: { latest: pipelineVersion(3) } });
     const { router } = await renderPage("/p/demo/canvas");
-    // The fitted view is written to the URL after a delay; wait for it, so it cannot race the toggle.
-    await waitFor(() => expect(router.state.location.search).toContain("zoom="));
     await userEvent.click(await screen.findByRole("button", { name: "List view" }));
     expect(router.state.location.search).toContain("view=list");
     expect(await screen.findByRole("heading", { level: 2, name: "Blocks in run order" })).toBeInTheDocument();
