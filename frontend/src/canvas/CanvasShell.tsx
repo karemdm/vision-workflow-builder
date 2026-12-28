@@ -20,6 +20,7 @@ import { issuesPerNode } from "./canvasIssues";
 import { CanvasIssueStrip } from "./CanvasIssueStrip";
 import { NEXT_ATTRIBUTE, NextActionsContext, type NextActions } from "./CanvasNext";
 import { CanvasPalette, type CanvasPaletteProps } from "./CanvasPalette";
+import { CanvasPanel } from "./CanvasPanel";
 import { CanvasQuickAdd, type QuickAddRequest } from "./CanvasQuickAdd";
 import { CanvasRun, runShortcut, selectedBlock, useCanvasRun } from "./CanvasRun";
 import { graphTitle } from "./canvasText";
@@ -353,6 +354,9 @@ function CanvasBody(props: CanvasShellProps): ReactNode {
               )}
               <CanvasUndoNotice notice={undo.notice} onUndo={editing.undo} onDismiss={undo.dismiss} />
             </div>
+            {mode === "side" && editing.document.nodes.length > 0 && (
+              <CanvasPanel projectId={projectId} blockId={only} blockTitle={(id) => graphTitle(editing.graph, id, t)} onClose={() => editing.setSelection({ nodes: new Set(), edges: new Set() })} />
+            )}
           </div>
           <CanvasOverlays
             {...{ editing, quickAdd, connectFrom }}
