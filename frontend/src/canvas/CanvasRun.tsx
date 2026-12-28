@@ -7,6 +7,7 @@
  */
 import { useState, type KeyboardEvent, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
+import { useNavigate } from "react-router";
 import type { TFunction } from "i18next";
 import { useToast } from "../common/ui/ToastContext";
 import { PlanPreviewDialog } from "../pipeline/PlanPreviewDialog";
@@ -15,6 +16,7 @@ import { runNotice, type RunFix, type RunNames } from "../pipeline/runRefusals";
 import { usePipelineState } from "../pipeline/usePipeline";
 import type { RunActions, RunCanvas, RunPreview, RunTarget } from "../pipeline/useRunActions";
 import { useStopRun } from "../pipeline/useStopRun";
+import { blockHref } from "../stage/blockPaths";
 import type { CanvasGraph } from "./canvasGraph";
 import { paramName } from "./canvasIssues";
 import { CanvasStopDialog } from "./CanvasStop";
@@ -63,6 +65,22 @@ export function selectedBlock(editing: CanvasEditing): string | undefined {
 }
 
 /**
+ * Refuses a run or an open under the draft lock (the restore banner waits for an answer), as a save is, and says so.
+ * @param editing - The canvas editor.
+ * @param message - The translated refusal.
+ * @param showToast - Shows a toast.
+ * @returns True when the request is refused.
+ */
+function refusedByLock(editing: CanvasEditing, message: string, showToast: (message: string, tone: "warning") => void): boolean {
+  if (!editing.locked || editing.readOnly) {
+    return false;
+  }
+  editing.announce(message);
+  showToast(message, "warning");
+  return true;
+}
+
+/**
  * Runs from the canvas: refused under the draft lock (the restore banner waits for an answer), as a save is; else
  * the canvas with its unsaved changes goes to the run actions. Without run actions it does nothing.
  * @param props - The run actions (or undefined while the canvas cannot run), the editor, its draft and the open
@@ -76,14 +94,37 @@ export function useCanvasRun({ actions, editing, draft, base }: Omit<CanvasRunPr
     if (actions === undefined) {
       return;
     }
-    if (editing.locked && !editing.readOnly) {
-      const message = t("canvas.draft.locked");
-      editing.announce(message);
-      showToast(message, "warning");
+    if (refusedByLock(editing, t("canvas.draft.locked"), showToast)) {
       return;
     }
     const canvas: RunCanvas = { document: editing.document, dirty: draft.dirty, base, startedFrom: draft.startedFrom, clear: draft.clear };
     actions.run(target, canvas);
+  };
+}
+
+/**
+ * Opens a block's screen from the canvas (screen spec §7.3): refused under the draft lock, as a run is; else unsaved
+ * changes are saved first by the run actions, then the block screen opens. Without run actions (an older canvas, an
+ * archived project) there is nothing to save and the block screen opens at once. After a save the navigation waits a
+ * task: the leave guard of the editor that saved still holds its unsaved state until the new version renders.
+ * @param props - The project, the run actions (or undefined), the editor, its draft and the open version.
+ * @returns The open action, by node id.
+ */
+export function useCanvasOpen({ projectId, actions, editing, draft, base }: Omit<CanvasRunProps, "onShow" | "actions"> & { actions: RunActions | undefined }): (blockId: string) => void {
+  const { t } = useTranslation();
+  const { showToast } = useToast();
+  const navigate = useNavigate();
+  const go = (blockId: string): void => void navigate(blockHref(projectId, blockId));
+  const goLater = (blockId: string): void => void window.setTimeout(() => go(blockId), 0);
+  return (blockId) => {
+    if (actions === undefined) {
+      go(blockId);
+      return;
+    }
+    if (refusedByLock(editing, t("canvas.draft.locked"), showToast)) {
+      return;
+    }
+    actions.open(blockId, { document: editing.document, dirty: draft.dirty, base, startedFrom: draft.startedFrom, clear: draft.clear }, goLater);
   };
 }
 
@@ -124,22 +165,35 @@ export function planTitle(preview: RunPreview, name: (id: string) => string, t: 
   return preview.target.scope === "from" && blockId !== undefined ? t("canvas.plan.titleFrom", { block: name(blockId) }) : t("canvas.plan.titleAll");
 }
 
+/** Props of {@link RunControls}. */
+export interface RunControlsProps {
+  projectId: string;
+  actions: RunActions;
+  /** Runs a target (saving first on the canvas). */
+  run: (target: RunTarget) => void;
+  /** How refusals and the plan name blocks, ports and parameters. */
+  names: RunNames;
+  /** The block Run block and Run from here act on, or undefined. */
+  selected: string | undefined;
+  /** Shows a block that is not ready (Show me). */
+  onShow: (id: string) => void;
+  /** Whether Run pipeline is offered; the block screen leaves it to the canvas. */
+  pipeline?: boolean;
+}
+
 /**
- * The run controls of the canvas with the reason of the last refused run and its fix (Run from the block before it,
- * or Show me on the block that is not ready), the plan preview of a pipeline or from-here run, and Stop… with its
- * dialog while a pipeline run is active.
- * @param props - The project, the run actions, the editor, its draft, the open version and Show me.
+ * The run controls shared by the canvas and the block screen frame: the reason of the last refused run and its fix
+ * (Run from the block before it, or Show me on the block that is not ready), the plan preview of a pipeline or
+ * from-here run, and Stop… with its dialog while a pipeline run is active.
+ * @param props - The project, the run actions and run, the names, the selected block, Show me and Run pipeline.
  * @returns The controls and their dialogs.
  */
-export function CanvasRun({ projectId, actions, editing, draft, base, onShow }: CanvasRunProps): ReactNode {
+export function RunControls({ projectId, actions, run, names, selected, onShow, pipeline = true }: RunControlsProps): ReactNode {
   const { t } = useTranslation();
-  const run = useCanvasRun({ actions, editing, draft, base });
   const state = usePipelineState(projectId).data;
   const stopper = useStopRun(projectId);
   const [stopping, setStopping] = useState(false);
   const active = state?.active_pipeline_run ?? null;
-  const id = selectedBlock(editing);
-  const names = canvasRunNames(editing.graph, t);
   const notice = actions.failure === null ? null : runNotice(actions.failure, names, t);
   const onFix = (fix: RunFix): void => {
     actions.dismiss();
@@ -153,13 +207,14 @@ export function CanvasRun({ projectId, actions, editing, draft, base, onShow }: 
   return (
     <>
       <RunMenu
-        selected={id === undefined ? undefined : { id, title: names.block(id) }}
+        selected={selected === undefined ? undefined : { id: selected, title: names.block(selected) }}
         busy={actions.busy}
         onRun={run}
         notice={notice}
         onFix={onFix}
         onDismiss={actions.dismiss}
         onStop={active === null ? undefined : () => setStopping(true)}
+        pipeline={pipeline}
       />
       {preview !== null && (
         <PlanPreviewDialog
@@ -175,4 +230,16 @@ export function CanvasRun({ projectId, actions, editing, draft, base, onShow }: 
       {stopping && active !== null && <CanvasStopDialog run={active} state={state} names={names} stopper={stopper} onClose={() => setStopping(false)} />}
     </>
   );
+}
+
+/**
+ * The run controls of the canvas ({@link RunControls}) for its selected block, saving the canvas's unsaved changes
+ * before a run.
+ * @param props - The project, the run actions, the editor, its draft, the open version and Show me.
+ * @returns The controls and their dialogs.
+ */
+export function CanvasRun({ projectId, actions, editing, draft, base, onShow }: CanvasRunProps): ReactNode {
+  const { t } = useTranslation();
+  const run = useCanvasRun({ actions, editing, draft, base });
+  return <RunControls projectId={projectId} actions={actions} run={run} names={canvasRunNames(editing.graph, t)} selected={selectedBlock(editing)} onShow={onShow} />;
 }

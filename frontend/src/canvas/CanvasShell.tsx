@@ -22,7 +22,7 @@ import { NEXT_ATTRIBUTE, NextActionsContext, type NextActions } from "./CanvasNe
 import { CanvasPalette, type CanvasPaletteProps } from "./CanvasPalette";
 import { CanvasPanel } from "./CanvasPanel";
 import { CanvasQuickAdd, type QuickAddRequest } from "./CanvasQuickAdd";
-import { CanvasRun, runShortcut, selectedBlock, useCanvasRun } from "./CanvasRun";
+import { CanvasRun, runShortcut, selectedBlock, useCanvasOpen, useCanvasRun } from "./CanvasRun";
 import { graphTitle } from "./canvasText";
 import { CanvasUndoNotice, type UndoNotice } from "./CanvasUndoNotice";
 import { CanvasView } from "./CanvasView";
@@ -33,6 +33,7 @@ import { useCanvasAdd } from "./useCanvasAdd";
 import { useCanvasDraft } from "./useCanvasDraft";
 import type { CanvasEditing } from "./useCanvasEditor";
 import { useCanvasIssues } from "./useCanvasIssues";
+import { useNodeParam } from "./useNodeParam";
 
 /** Block type the empty canvas offers to add first. */
 export const IMPORT_TYPE = "import_data";
@@ -265,8 +266,10 @@ function useCanvasState({ projectId, document, base, blocks, versions = [], vers
   // Runs need the latest canvas of a project that is not archived, with at least one block.
   const runs = runActions !== undefined && !archived && (base === null || base >= newest) && editing.document.nodes.length > 0 ? runActions : undefined;
   const run = useCanvasRun({ actions: runs, editing, draft, base });
+  const open = useCanvasOpen({ projectId, actions: runs, editing, draft, base });
+  useNodeParam(editing);
   const focus = useShellFocus(editing, main, save.request, runs === undefined ? undefined : run);
-  const history = { archived, newest, save, guard, runs };
+  const history = { archived, newest, save, guard, runs, open };
   return { main, root, undo, editing, draft, found, counts, quickAdd, setQuickAdd, connectFrom, setConnectFrom, adder, focus, history };
 }
 
@@ -350,12 +353,12 @@ function CanvasBody(props: CanvasShellProps): ReactNode {
               {editing.document.nodes.length === 0 ? (
                 <CanvasEmpty onBrowse={palette.browse} onAddImport={editable && importBlock !== undefined ? () => add(importBlock) : undefined} />
               ) : (
-                <CanvasView projectId={projectId} editing={editing} listView={listView} issues={counts} onQuickAdd={openQuickAdd} onDropBlock={adder.drop} viewWritePaused={history.guard.open} />
+                <CanvasView projectId={projectId} editing={editing} listView={listView} issues={counts} onQuickAdd={openQuickAdd} onDropBlock={adder.drop} onOpen={history.open} viewWritePaused={history.guard.open} />
               )}
               <CanvasUndoNotice notice={undo.notice} onUndo={editing.undo} onDismiss={undo.dismiss} />
             </div>
             {mode === "side" && editing.document.nodes.length > 0 && (
-              <CanvasPanel projectId={projectId} blockId={only} blockTitle={(id) => graphTitle(editing.graph, id, t)} onClose={() => editing.setSelection({ nodes: new Set(), edges: new Set() })} />
+              <CanvasPanel projectId={projectId} blockId={only} blockTitle={(id) => graphTitle(editing.graph, id, t)} onOpen={history.open} onClose={() => editing.setSelection({ nodes: new Set(), edges: new Set() })} />
             )}
           </div>
           <CanvasOverlays

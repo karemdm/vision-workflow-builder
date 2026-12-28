@@ -1,6 +1,7 @@
 import { useId, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { X } from "lucide-react";
+import { SquareArrowOutUpRight, X } from "lucide-react";
+import { Button } from "../common/ui/Button";
 import { IconButton } from "../common/ui/IconButton";
 import { CanvasLastRun } from "./CanvasLastRun";
 import { CanvasProjectFiles } from "./CanvasProjectFiles";
@@ -13,6 +14,8 @@ export interface CanvasPanelProps {
   blockId?: string;
   /** Names a block of the canvas by id. */
   blockTitle: (id: string) => string;
+  /** Opens a block's screen (saving unsaved changes first). */
+  onOpen: (id: string) => void;
   /** Clears the selection, which closes the block's panel. */
   onClose: () => void;
 }
@@ -20,11 +23,12 @@ export interface CanvasPanelProps {
 /**
  * The right panel of the canvas (screen spec project-canvas §4.1, §4.5 and §6.2): the Last run of the selected block,
  * or the project summary with its disk use when nothing is selected. From 1024 to 1439 px it lies over the canvas
- * while a block is selected and the summary stays hidden (§4.2); the × closes it.
- * @param props - The project, the selected block and the close handler.
+ * while a block is selected and the summary stays hidden (§4.2); Open ↗ opens the block's screen (§7.3) and the ×
+ * closes the panel.
+ * @param props - The project, the selected block, the open and the close handlers.
  * @returns The panel.
  */
-export function CanvasPanel({ projectId, blockId, blockTitle, onClose }: CanvasPanelProps): ReactNode {
+export function CanvasPanel({ projectId, blockId, blockTitle, onOpen, onClose }: CanvasPanelProps): ReactNode {
   const { t } = useTranslation();
   const titleId = useId();
   if (blockId === undefined) {
@@ -47,7 +51,12 @@ export function CanvasPanel({ projectId, blockId, blockTitle, onClose }: CanvasP
           </h2>
           <p className="canvas-panel__block">{title}</p>
         </div>
-        <IconButton icon={X} label={t("canvas.lastRun.close")} onClick={onClose} />
+        <div className="canvas-panel__actions">
+          <Button icon={SquareArrowOutUpRight} onClick={() => onOpen(blockId)}>
+            {t("canvas.open")}
+          </Button>
+          <IconButton icon={X} label={t("canvas.lastRun.close")} onClick={onClose} />
+        </div>
       </header>
       <CanvasLastRun key={blockId} projectId={projectId} blockId={blockId} title={title} blockTitle={blockTitle} />
     </aside>

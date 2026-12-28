@@ -24,7 +24,6 @@ describe("routes", () => {
   });
 
   it.each([
-    ["/p/demo/label", "/p/demo/label/annotate"],
     ["/p/demo/deploy", "/p/demo/deploy/predict"],
     ["/p/demo", "/p/demo/canvas"],
   ])("%s redirects to its first tab", async (from, to) => {
@@ -34,8 +33,8 @@ describe("routes", () => {
   });
 
   it("keeps the query string and hash when it redirects", async () => {
-    const { router } = await renderPage("/p/demo/label?view=grid#top");
-    expect(router.state.location).toMatchObject({ pathname: "/p/demo/label/annotate", search: "?view=grid", hash: "#top" });
+    const { router } = await renderPage("/p/demo/deploy?view=grid#top");
+    expect(router.state.location).toMatchObject({ pathname: "/p/demo/deploy/predict", search: "?view=grid", hash: "#top" });
   });
 
   it("keeps the query string when the project index redirects to the canvas", async () => {

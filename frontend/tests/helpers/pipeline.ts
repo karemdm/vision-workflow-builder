@@ -54,6 +54,8 @@ export interface PipelineAnswers {
   stop?: (request: FakeRequest) => unknown;
   /** The run rows and run files routes of the Last run panel (empty by default). */
   files?: RunFilesAnswers;
+  /** The block states ({@link PIPELINE_STATE} by default). */
+  state?: PipelineState;
 }
 
 /**
@@ -98,7 +100,7 @@ export function installPipelineApi(answers: PipelineAnswers = {}): void {
       return answers.check ?? { valid: true, issues: [] };
     }
     if (path.endsWith("/state")) {
-      return PIPELINE_STATE;
+      return answers.state ?? PIPELINE_STATE;
     }
     if (path.endsWith("/cancel") && request.method === "POST") {
       return answers.stop?.(request) ?? { id: "pr_1", state: "running" };

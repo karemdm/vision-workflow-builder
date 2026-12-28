@@ -88,3 +88,17 @@ describe("EditorMoreMenu destructive action", () => {
     expect(screen.getByRole("menuitem", { name: "Plain" })).not.toHaveClass("wf-more__item--danger");
   });
 });
+
+describe("EditorMoreMenu text button", () => {
+  it("shows its text instead of the icon, keeps its own name, and marks the current item", () => {
+    renderWithProviders(
+      <EditorMoreMenu text="Predict" label="Predict, go to another block" inToolbar={false} actions={[{ id: "a", label: "Import", icon: List, onSelect: vi.fn() }, { id: "b", label: "Predict", icon: List, onSelect: vi.fn(), current: true }]} />,
+    );
+    const button = screen.getByRole("button", { name: "Predict, go to another block" });
+    expect(button).toHaveTextContent("Predict");
+    fireEvent.click(button);
+    expect(button).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByRole("menuitem", { name: "Predict" })).toHaveAttribute("aria-current", "true");
+    expect(screen.getByRole("menuitem", { name: "Import" })).not.toHaveAttribute("aria-current");
+  });
+});

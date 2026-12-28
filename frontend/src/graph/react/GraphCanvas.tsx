@@ -14,7 +14,7 @@ import {
 import { GRID, boundingBox } from "../placement";
 import { NO_SELECTION, type GraphEndpoint, type GraphModel, type GraphNode, type Point, type Selection } from "../types";
 import { MAX_ZOOM, MIN_ZOOM, revealRect } from "../viewport";
-import { REGION_ATTRIBUTE, canvasShortcut, editShortcut, focusBlock, moveInCanvas, moveInNode } from "./editorKeys";
+import { REGION_ATTRIBUTE, canvasShortcut, editShortcut, focusBlock, moveInCanvas, moveInNode, openShortcut } from "./editorKeys";
 import { mergeNodes, titlesOf, toFlowEdges, toFlowNodes } from "./flowElements";
 import { NodeShell, NodeViewContext, type NodePresenter, type ShellFlowNode } from "./NodeShell";
 import { useViewInUrl } from "./useViewInUrl";
@@ -81,6 +81,8 @@ export interface GraphCanvasProps {
   viewWritePaused?: boolean;
   /** Runs on a click or tap on a block (on tablets it opens the inspector drawer again, even for the selected block). */
   onNodeClick?: (id: string) => void;
+  /** Opens a block's screen: a double-click on it or `O` on the focused block. Without it neither does anything. */
+  onNodeOpen?: (id: string) => void;
 }
 
 /**
@@ -222,7 +224,7 @@ function revealNodes(flow: ReturnType<typeof useReactFlow<ShellFlowNode>>, eleme
  * @param props - The editor and the add callbacks.
  * @returns The key and drag handlers.
  */
-function useCanvasInput({ graph, editor, presenter, onQuickAdd, onDropBlock }: GraphCanvasProps) {
+function useCanvasInput({ graph, editor, presenter, onQuickAdd, onDropBlock, onNodeOpen }: GraphCanvasProps) {
   const flow = useReactFlow<ShellFlowNode>();
   // The copies are revealed a few frames later, with the presenter of the graph that holds them.
   const latest = useRef(presenter);
@@ -230,7 +232,7 @@ function useCanvasInput({ graph, editor, presenter, onQuickAdd, onDropBlock }: G
     latest.current = presenter;
   }, [presenter]);
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>): void => {
-    if (moveInNode(event) || moveInCanvas(event, graph.nodes.map((node) => node.id))) {
+    if (moveInNode(event) || moveInCanvas(event, graph.nodes.map((node) => node.id)) || (onNodeOpen !== undefined && openShortcut(event, onNodeOpen))) {
       return;
     }
     const handled = canvasShortcut(event, {
@@ -324,6 +326,7 @@ export function GraphCanvas(props: GraphCanvasProps): ReactNode {
           onNodesChange={onNodesChange}
           onEdgesChange={onEdgesChange}
           onNodeClick={(_event, node) => props.onNodeClick?.(node.id)}
+          onNodeDoubleClick={(_event, node) => props.onNodeOpen?.(node.id)}
           onConnect={(connection) => editor.connect(...endsOf(connection))}
           isValidConnection={(connection) => editor.check(...endsOf(connection as Connection)).ok}
           onMove={onMove}

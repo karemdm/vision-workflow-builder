@@ -179,6 +179,39 @@
   color: var(--danger);
 }
 
+/* The text trigger (the block screen's block switcher) and the item of the block on screen. */
+.wf-more__text {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: var(--control-h);
+  padding: 0 var(--space-2);
+  color: var(--text);
+  background: transparent;
+  border: var(--border-width) solid transparent;
+  border-radius: var(--radius-sm);
+  font: inherit;
+  cursor: pointer;
+}
+
+.wf-more__text:hover {
+  background: var(--bg-hover);
+}
+
+.wf-more__text:focus-visible {
+  outline: var(--focus-width) solid var(--focus-ring);
+}
+
+.wf-more__chevron {
+  width: var(--icon-sm);
+  height: var(--icon-sm);
+  color: var(--text-2);
+}
+
+.wf-more__item[aria-current="true"] {
+  font-weight: var(--weight-semibold);
+}
+
 /* ---------- connect list (screen spec §4.2) ---------- */
 .wf-connect__list {
   display: flex;

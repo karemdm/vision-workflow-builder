@@ -1,0 +1,88 @@
+/* The block screen frame (stage-data.md §3): one header row from 1024 px; from 640 to 1023 px the state moves under
+   the name; up to 639 px the header takes two rows and the tabs scroll. Tokens only. */
+.block-frame {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-height: 0;
+}
+
+.block-frame__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.block-frame__switcher .wf-more__text {
+  font-size: var(--text-lg);
+  font-weight: var(--weight-semibold);
+}
+
+.block-frame__switcher .wf-more__menu {
+  inset-inline: 0 auto;
+  max-height: 60vh;
+  overflow-y: auto;
+}
+
+.block-frame__status {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--text-2);
+  font-size: var(--text-sm);
+}
+
+.block-frame__run {
+  margin-inline-start: auto;
+}
+
+.block-frame__stale {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  background: var(--bg-surface);
+  border: var(--border-width) solid var(--warning);
+  border-radius: var(--radius-md);
+}
+
+.block-frame__stale p {
+  margin: 0;
+}
+
+.block-frame__body {
+  min-height: 0;
+}
+
+@media (max-width: 1023px) {
+  .block-frame__status {
+    flex-basis: 100%;
+    order: 1;
+  }
+}
+
+@media (max-width: 639px) {
+  .block-frame__run {
+    flex-basis: 100%;
+    margin-inline-start: 0;
+  }
+
+  .block-frame .tabs__list {
+    overflow-x: auto;
+  }
+}
+
+.block-frame__parameters {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.block-frame__note {
+  margin: 0;
+  color: var(--text-2);
+  font-size: var(--text-sm);
+}

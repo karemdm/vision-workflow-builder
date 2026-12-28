@@ -9,8 +9,9 @@ import { renderWithProviders } from "../helpers/render";
 function renderPanel(blockId?: string) {
   installPipelineApi();
   const onClose = vi.fn();
-  renderWithProviders(<CanvasPanel projectId="demo" blockId={blockId} blockTitle={(id) => `Block ${id}`} onClose={onClose} />);
-  return onClose;
+  const onOpen = vi.fn();
+  renderWithProviders(<CanvasPanel projectId="demo" blockId={blockId} blockTitle={(id) => `Block ${id}`} onOpen={onOpen} onClose={onClose} />);
+  return { onClose, onOpen };
 }
 
 describe("CanvasPanel", () => {
@@ -21,11 +22,13 @@ describe("CanvasPanel", () => {
     expect(screen.queryByRole("button", { name: "Close the panel" })).not.toBeInTheDocument();
   });
 
-  it("shows the Last run of the selected block under its title, and closes with ×", async () => {
-    const onClose = renderPanel("import_1");
+  it("shows the Last run of the selected block under its title, opens its screen, and closes with ×", async () => {
+    const { onClose, onOpen } = renderPanel("import_1");
     expect(screen.getByRole("complementary", { name: "Last run" })).not.toHaveClass("canvas-panel--summary");
     expect(screen.getByText("Block import_1")).toBeInTheDocument();
     expect(await screen.findByText("No runs yet. Run the block to see its files here.")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Open" }));
+    expect(onOpen).toHaveBeenCalledWith("import_1");
     await userEvent.click(screen.getByRole("button", { name: "Close the panel" }));
     expect(onClose).toHaveBeenCalledOnce();
   });

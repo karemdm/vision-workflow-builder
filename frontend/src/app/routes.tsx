@@ -15,12 +15,14 @@ import { ProjectsPage } from "../projects/list/ProjectsPage";
 import { TrashPage } from "../projects/trash/TrashPage";
 import { TRASH_PATH } from "../projects/trash/trashPath";
 import { SETTINGS_ELEMENTS } from "../projects/settings/settingsRoutes";
+import { BLOCK_ROUTES } from "../stage/blockRoutes";
 import { WORKFLOW_ROUTES } from "../workflow/workflowRoutes";
 import { projectLoader } from "./projectLoader";
 import { RedirectKeepingLocation } from "./RedirectKeepingLocation";
+import { RETIRED_PAGES, STAGE_REDIRECTS } from "./stageRedirects";
 
 /** Pages that have their real screen or a redirect, and so no placeholder (the overview index goes to the canvas). */
-export const BUILT_PAGES: readonly PageId[] = ["projects", "wizard", "workflowEditor", "overview"];
+export const BUILT_PAGES: readonly PageId[] = ["projects", "wizard", "workflowEditor", "overview", ...RETIRED_PAGES];
 
 /**
  * Builds the route of one catalog page.
@@ -43,7 +45,8 @@ function scopeRoutes(scope: "app" | "project"): RouteObject[] {
 }
 
 /**
- * Builds every route of 01-product §3. Stage entries with tabs redirect to their first tab when needed.
+ * Builds every route of 01-product §3 and 12-ui-conventions §5: the canvas, the block screens, the pages still in the
+ * catalogue and the redirects of the old stage URLs.
  * @returns The route tree for a data router.
  */
 export function createRoutes(): RouteObject[] {
@@ -72,11 +75,12 @@ export function createRoutes(): RouteObject[] {
           children: [
             { index: true, element: <RedirectKeepingLocation to="canvas" /> },
             ...CANVAS_ROUTES,
+            ...BLOCK_ROUTES,
             ...scopeRoutes("project"),
             ...DATA_EXTRA_ROUTES,
             ...PREDICT_EXTRA_ROUTES,
             ...WORKFLOW_ROUTES,
-            { path: "label", element: <RedirectKeepingLocation to="annotate" /> },
+            ...STAGE_REDIRECTS,
             { path: "deploy", element: <RedirectKeepingLocation to="predict" /> },
             { path: "*", element: <NotFoundPage /> },
           ],
