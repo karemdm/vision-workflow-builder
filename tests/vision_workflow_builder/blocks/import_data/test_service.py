@@ -19,6 +19,7 @@ from vision_workflow_builder.blocks.import_data.service import (
 from vision_workflow_builder.core.errors import AppError
 from vision_workflow_builder.pipeline.launch import BLOCK_RUN_PARAM, BlockOutcome, LaunchRequest
 from vision_workflow_builder.tasks.import_apply import TARGET_TASK_PARAM
+from vision_workflow_builder.tasks.importing import PREDICT_ONLY_PARAM
 
 
 class FakeRunner:
@@ -130,12 +131,13 @@ def test_launch_imports_a_folder_into_a_task_named_after_it(folder: Path) -> Non
             {"target": {"mode": "new", "name": "Street"}, "job_size": 10, "frame_format": "png"},
             {"name": "Street", "job_size": 10, "frame_format": "png"},
         ),
+        ({"predict_only": True}, {PREDICT_ONLY_PARAM: True}),
     ],
 )
 def test_launch_maps_the_params_of_a_video(
     tmp_path: Path, changes: dict[str, Any], expected: dict[str, Any]
 ) -> None:
-    """Name, sampling, job size and frame format reach the activity; a video is named after its file."""
+    """Name, sampling, job size, frame format and prediction only reach the activity; a video names it."""
     video = tmp_path / "Clip One.MP4"
     video.write_bytes(b"")
     runner = FakeRunner()

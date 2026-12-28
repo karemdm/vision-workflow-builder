@@ -13,6 +13,7 @@ function props(overrides: Partial<ImportConfirmStepProps> = {}): ImportConfirmSt
     projectId: "demo",
     request: toPreviewRequest({ ...DEFAULT_FORM, path: "/data" }),
     task: undefined,
+    predictOnly: false,
     stepTo: (step) => ({ search: `?step=${step}` }),
     onFieldError: vi.fn(),
     onImport: vi.fn(),
@@ -31,8 +32,15 @@ describe("ImportConfirmStep", () => {
     expect(screen.getByText("5 MB")).toBeInTheDocument();
     expect(screen.getByText("b/c.jpg")).toBeInTheDocument();
     expect(screen.queryByText("Duration")).not.toBeInTheDocument();
+    expect(screen.queryByText(/For prediction only/)).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Import 120 images" }));
     expect(step.onImport).toHaveBeenCalledOnce();
+  });
+
+  it("notes an import for prediction only", async () => {
+    installFakeApi(() => preview());
+    renderInRouter(<ImportConfirmStep {...props({ predictOnly: true })} />);
+    expect(await screen.findByRole("note")).toHaveTextContent("For prediction only: these images only receive predictions");
   });
 
   it("says one job holds every image of a small import", async () => {

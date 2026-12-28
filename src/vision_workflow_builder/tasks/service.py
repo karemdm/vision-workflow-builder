@@ -211,6 +211,7 @@ class TaskService:
                 video_id=video_ids.get(spec.video_key) if spec.video_key is not None else None,
                 frame_index=spec.frame_index,
                 timestamp_seconds=spec.timestamp_seconds,
+                predict_only=spec.predict_only,
                 created_at=now,
                 updated_at=now,
             )

@@ -1,6 +1,7 @@
 /**
  * The first two steps of the Import tab (stage-data.md §5.3): Source (the folder or video path, checked on Continue)
- * and What to bring (into a new or an existing task, images per job, video frames, advanced options). Moved from
+ * and What to bring (into a new or an existing task, images per job, video frames, for prediction only, advanced
+ * options). Moved from
  * `data/ImportSteps.tsx`; the "Into" choice and the plan wording follow the CL Data import
  * (adapted from karemdm/continuous-learning (Apache-2.0), `components/data/data-import.js`).
  */
@@ -168,6 +169,26 @@ function VideoFields({ form, errors, onChange, disabled }: Pick<StepProps, "form
 }
 
 /**
+ * The "for prediction only" option (decision 31), off by default.
+ * @param props - The form, the change handler and the disabled flag.
+ * @returns The checkbox with its hint.
+ */
+function PredictOnlyField({ form, onChange, disabled }: Pick<StepProps, "form" | "onChange" | "disabled">): ReactNode {
+  const { t } = useTranslation();
+  return (
+    <div className="data-field">
+      <label className="data-check">
+        <input type="checkbox" name="predictOnly" checked={form.predictOnly} disabled={disabled} aria-describedby="import-predict-only-hint" onChange={(event) => onChange("predictOnly", event.target.checked)} />
+        <span>{t("blocks.import.predictOnly")}</span>
+      </label>
+      <p id="import-predict-only-hint" className="data-field__hint">
+        {t("blocks.import.predictOnlyHint")}
+      </p>
+    </div>
+  );
+}
+
+/**
  * The collapsed group of rarely changed options: the frame format and what the blocks after it read.
  * @param props - The form, its errors, the change handler and the disabled flag.
  * @returns The group.
@@ -210,6 +231,7 @@ export function SettingsStep({ tasks, ...props }: StepProps & { tasks: readonly 
       </h2>
       <TargetFields {...props} tasks={tasks} />
       <VideoFields {...props} />
+      <PredictOnlyField {...props} />
       <AdvancedSettings {...props} />
       <div className="data-actions">
         {props.backTo !== undefined && <ButtonLink to={props.backTo}>{t("import.back")}</ButtonLink>}

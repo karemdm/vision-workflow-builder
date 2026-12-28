@@ -69,21 +69,22 @@ describe("toParams and fromParams", () => {
       sampling: { by: "time", fps: 2.5 },
       frame_format: "jpg",
       output: "all_runs",
+      predict_only: false,
     });
   });
 
   it("writes an existing task with every Nth frame, keeping the node's job size", () => {
-    const params = toParams(form({ path: "", target: "existing", taskId: "t1", sampling: "every_nth", everyNth: "5", frameFormat: "png", output: "last_run" }), { job_size: 20 });
-    expect(params).toMatchObject({ source_path: null, target: { mode: "existing", task_id: "t1" }, job_size: 20, sampling: { by: "every_nth", n: 5 }, frame_format: "png", output: "last_run" });
+    const params = toParams(form({ path: "", target: "existing", taskId: "t1", sampling: "every_nth", everyNth: "5", frameFormat: "png", output: "last_run", predictOnly: true }), { job_size: 20 });
+    expect(params).toMatchObject({ source_path: null, target: { mode: "existing", task_id: "t1" }, job_size: 20, sampling: { by: "every_nth", n: 5 }, frame_format: "png", output: "last_run", predict_only: true });
   });
 
   it("reads the parameters back into the same form", () => {
-    const edited = form({ target: "existing", taskId: "t1", sampling: "every_nth", everyNth: "5", frameFormat: "png", output: "last_run" });
+    const edited = form({ target: "existing", taskId: "t1", sampling: "every_nth", everyNth: "5", frameFormat: "png", output: "last_run", predictOnly: true });
     expect(fromParams(toParams(edited, { job_size: 50 }))).toEqual(edited);
   });
 
   it("gives the defaults for missing or odd values", () => {
-    expect(fromParams({ target: [], sampling: null, job_size: { x: 1 } })).toEqual(DEFAULT_FORM);
+    expect(fromParams({ target: [], sampling: null, job_size: { x: 1 }, predict_only: "yes" })).toEqual(DEFAULT_FORM);
   });
 });
 
@@ -124,6 +125,7 @@ describe("fieldOfError and serverFieldErrors", () => {
     [new ApiError(404, "task_not_found", "x"), "taskId", { taskId: "server" }],
     [new ApiError(400, "validation_error", "x", { field: "sampling.fps" }), "fps", { fps: "server" }],
     [new ApiError(400, "validation_error", "x", { field: "params.target.task_id" }), "taskId", { taskId: "server" }],
+    [new ApiError(400, "validation_error", "x", { field: "predict_only" }), "predictOnly", { predictOnly: "server" }],
     [new ApiError(422, "validation_error", "x", { errors: [{ loc: ["body", "job_size"] }] }), "jobSize", { jobSize: "server" }],
     [new ApiError(422, "validation_error", "x", { errors: [{ loc: ["body", 3] }] }), null, {}],
     [new ApiError(400, "validation_error", "x", { field: "unknown" }), null, {}],

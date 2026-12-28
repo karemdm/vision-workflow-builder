@@ -74,6 +74,7 @@ class ItemSpec:
     video_key: str | None = None
     frame_index: int | None = None
     timestamp_seconds: float | None = None
+    predict_only: bool = False
 
 
 @dataclass(frozen=True)
@@ -139,6 +140,7 @@ class ItemView:
     video_id: str | None
     frame_index: int | None
     timestamp_seconds: float | None
+    predict_only: bool = False
 
 
 @dataclass(frozen=True)

@@ -113,7 +113,7 @@
         }
       },
       "additionalProperties": false,
-      "description": "Parameters of an Import node.\n\nAttributes:\n    source_path: Folder or video file on the server machine; required to run.\n    target: New task (default, named after the source) or an existing task.\n    job_size: Items per annotation job.\n    sampling: Video sampling: by time (default one frame per second) or every N-th frame.\n    frame_format: Image format of extracted video frames.\n    output: Whether consumers read the items of all runs or of the last run only.\n    adopted: Set on the block lazy conversion creates for data imported before the canvas.",
+      "description": "Parameters of an Import node.\n\nAttributes:\n    source_path: Folder or video file on the server machine; required to run.\n    target: New task (default, named after the source) or an existing task.\n    job_size: Items per annotation job.\n    sampling: Video sampling: by time (default one frame per second) or every N-th frame.\n    frame_format: Image format of extracted video frames.\n    output: Whether consumers read the items of all runs or of the last run only.\n    adopted: Set on the block lazy conversion creates for data imported before the canvas.\n    predict_only: For prediction only (decision 31): the imported images only receive predictions and\n        stay out of the measure set and out of Annotate's queue.",
       "properties": {
         "source_path": {
           "anyOf": [
@@ -201,6 +201,11 @@
         "adopted": {
           "default": false,
           "title": "Adopted",
+          "type": "boolean"
+        },
+        "predict_only": {
+          "default": false,
+          "title": "Predict Only",
           "type": "boolean"
         }
       },

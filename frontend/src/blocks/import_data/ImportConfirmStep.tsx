@@ -1,7 +1,7 @@
 /**
  * Step 3 of the Import tab, Check (stage-data.md §5.3): today's import preview (counts, estimates, a few samples), the
  * plan line ("21 jobs of up to 50 images." or the jobs added at the end of an existing task), the video frame plan,
- * and the Import button that saves the draft and runs the block. Nothing is imported before Import. Moved from
+ * the prediction-only note, and the Import button that saves the draft and runs the block. Nothing is imported before Import. Moved from
  * `data/ImportConfirmStep.tsx`; the plan line follows CL `ui.tasks.plan.*`
  * (adapted from karemdm/continuous-learning (Apache-2.0)).
  */
@@ -22,6 +22,8 @@ export interface ImportConfirmStepProps {
   request: ImportRequest;
   /** The existing task the items go into, if any. */
   task: Task | undefined;
+  /** Whether the images are imported for prediction only (decision 31). */
+  predictOnly: boolean;
   /** Link target of a step, keeping the rest of the URL. */
   stepTo: (step: ImportStep) => { search: string };
   /** Reports the field the server refused, so its step shows the error next to it. */
@@ -134,10 +136,11 @@ function PreviewPlan({ preview, request, task }: { preview: ImportPreview; reque
 
 /**
  * Step 3: what the import would do, then Import.
- * @param props - The project, the request, the existing task, the step links and the Import state.
+ * @param props - The project, the request, the existing task, the prediction-only flag, the step links and the Import
+ *   state.
  * @returns The step.
  */
-export function ImportConfirmStep({ projectId, request, task, stepTo, onFieldError, onImport, blocked, busy }: ImportConfirmStepProps): ReactNode {
+export function ImportConfirmStep({ projectId, request, task, predictOnly, stepTo, onFieldError, onImport, blocked, busy }: ImportConfirmStepProps): ReactNode {
   const { t } = useTranslation();
   const query = useImportPreview(projectId, request);
   const field = fieldOfError(query.error);
@@ -162,6 +165,11 @@ export function ImportConfirmStep({ projectId, request, task, stepTo, onFieldErr
         </div>
       )}
       {preview !== undefined && <PreviewPlan preview={preview} request={request} task={task} />}
+      {predictOnly && (
+        <p className="data-muted" role="note">
+          {t("blocks.import.predictOnlyNote")}
+        </p>
+      )}
       <div className="data-actions">
         <ButtonLink to={stepTo("settings")}>{t("import.back")}</ButtonLink>
         <Button variant="primary" icon={Download} disabled={preview === undefined || busy || blocked !== undefined} aria-describedby={blocked === undefined ? undefined : "import-blocked"} onClick={onImport}>

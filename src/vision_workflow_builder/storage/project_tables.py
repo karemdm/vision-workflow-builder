@@ -3,7 +3,7 @@
 from datetime import datetime
 from typing import Any
 
-from sqlalchemy import JSON, CheckConstraint, Float, ForeignKey, Index, Integer, String, Text, text
+from sqlalchemy import JSON, Boolean, CheckConstraint, Float, ForeignKey, Index, Integer, String, Text, text
 from sqlalchemy.orm import Mapped, mapped_column
 
 from vision_workflow_builder.storage.base import Base, TimestampMixin, UtcDateTime
@@ -164,6 +164,8 @@ class Item(TimestampMixin, Base):
     video_id: Mapped[str | None] = mapped_column(ForeignKey("videos.id", ondelete=CASCADE), nullable=True)
     frame_index: Mapped[int | None] = mapped_column(Integer, nullable=True)
     timestamp_seconds: Mapped[float | None] = mapped_column(Float, nullable=True)
+    predict_only: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    """Imported for prediction only (decision 31, migration 0015): out of the measure set and Annotate."""
 
 
 class ItemGroup(TimestampMixin, Base):
