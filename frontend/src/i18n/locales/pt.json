@@ -294,7 +294,7 @@
       "descriptionHint": "Salva ao sair do campo."
     },
     "classes": {
-      "hint": "As mudanças são salvas na hora. Arquivar esconde a classe dos seletores e mantém os labels.",
+      "hint": "As mudanças são salvas na hora, e os blocos Predict vão precisar de uma execução. Arquivar esconde a classe dos seletores e mantém os rótulos.",
       "none": "Este projeto ainda não tem classes.",
       "nameLabel": "Nome da classe {number}",
       "colour": "Cor de {name}",
@@ -318,7 +318,7 @@
       "hint": "Modelos ligados a este projeto. Remover só desliga: dá para adicionar o modelo de novo.",
       "none": "Nenhum modelo está ligado a este projeto ainda.",
       "name": "Nome",
-      "task": "Tarefa",
+      "task": "Tipo de modelo",
       "format": "Formato",
       "size": "Tamanho",
       "actions": "Ações",
@@ -606,7 +606,7 @@
       "outputs": "Saídas: {list}.",
       "from": "{port} vem de {source}",
       "to": "{port} vai para {target}",
-      "free": "{port} não conectada",
+      "free": "{port}: sem conexão",
       "none": "nenhuma"
     },
     "edge": {
@@ -1471,7 +1471,7 @@
     "blocks": {
       "import_data": {
         "name": "Importar",
-        "description": "Traz imagens e vídeos de uma pasta para uma tarefa do projeto."
+        "description": "Traz imagens e vídeos de uma pasta para uma task do projeto."
       },
       "predict": {
         "name": "Predizer",
@@ -1508,8 +1508,8 @@
     "runErrors": {
       "block_not_runnable": "Este bloco não pode rodar nesta versão do aplicativo. Atualize o aplicativo para rodá-lo.",
       "import_no_source": "Escolha uma pasta de origem na aba Importar e rode o bloco de novo.",
-      "import_result_missing": "A importação terminou sem tarefa. Rode o bloco de novo.",
-      "import_task_busy": "Outra importação está adicionando itens a esta tarefa. Espere ela terminar e rode o bloco de novo.",
+      "import_result_missing": "A importação terminou sem task. Rode o bloco de novo.",
+      "import_task_busy": "Outra importação está adicionando itens a esta task. Espere ela terminar e rode o bloco de novo.",
       "input_not_ready": "Não rodou: o bloco {block} antes dele não tem resultado. Rode esse bloco primeiro.",
       "interrupted": "O servidor parou enquanto este bloco rodava. Rode o bloco de novo.",
       "orphaned": "Esta execução perdeu sua atividade quando o servidor parou e não pôde começar de novo. Rode o bloco de novo.",
@@ -1519,7 +1519,7 @@
       "predict_no_model": "Escolha um modelo primeiro.",
       "predict_too_many_items": "{count, number} itens chegam a este bloco; uma execução aceita no máximo {limit, number}.",
       "prediction_no_output": "Os passos da predição não têm um passo de saída.",
-      "task_not_found": "A tarefa escolhida na aba Importar não existe mais. Escolha outra tarefa ou uma nova e rode o bloco de novo.",
+      "task_not_found": "A task escolhida na aba Importar não existe mais. Escolha outra task ou uma nova e rode o bloco de novo.",
       "upstream_cancelled": "Não rodou: o bloco {block} antes dele foi parado.",
       "upstream_failed": "Não rodou: o bloco {block} antes dele falhou. Corrija esse bloco e rode de novo.",
       "validation_error": "Alguns parâmetros deste bloco não são válidos. Confira e rode o bloco de novo."
@@ -1531,7 +1531,7 @@
     "fileErrors": {
       "block_run_active": "Esta execução do bloco, ou um bloco que lê o resultado dela, ainda está rodando. Espere terminar ou pare antes.",
       "run_files_busy": "Alguns arquivos estão abertos em outro programa e não puderam ser apagados de vez. Feche o programa e tente de novo.",
-      "run_output_not_deletable": "O resultado deste bloco são os dados do projeto, então não dá para apagar aqui. Apague a tarefa na página Data."
+      "run_output_not_deletable": "O resultado deste bloco são os dados do projeto, então não dá para apagar aqui. Apague a task na página Dados."
     },
     "title": "Canvas",
     "purpose": "O mapa do projeto: seus blocos e como se ligam. Adicione blocos, ligue-os e remova-os; as alterações ficam neste navegador até o salvamento chegar.",
@@ -1802,7 +1802,7 @@
       "advanced": "Avançado",
       "runActive": "Esta execução não terminou: os arquivos podem ser removidos quando ela acabar.",
       "blockTotal": "Este bloco, todas as execuções: {size}",
-      "history": "{count, plural, one {Histórico (# execução)} other {Histórico (# execuções)}}",
+      "history": "{count, plural, =1 {Histórico (1 execução)} other {Histórico (# execuções)}}",
       "historyEmpty": "Nenhuma execução ainda. Execute o bloco para ver os arquivos aqui.",
       "pager": "Páginas do histórico de execuções",
       "previous": "Anterior",

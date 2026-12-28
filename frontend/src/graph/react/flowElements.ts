@@ -21,10 +21,11 @@ export function titlesOf(graph: GraphModel, presenter: NodePresenter): Record<st
  * @param end - The end.
  * @param titles - Titles of the nodes.
  * @param t - The translation function.
+ * @param nameOf - The name of a port for people; the port name itself by default.
  * @returns The text.
  */
-export function endText(end: GraphEndpoint, titles: Record<string, string>, t: TFunction): string {
-  return t("graph.port.target", { block: titles[end.node] ?? end.node, port: end.port });
+export function endText(end: GraphEndpoint, titles: Record<string, string>, t: TFunction, nameOf: (name: string) => string = (name) => name): string {
+  return t("graph.port.target", { block: titles[end.node] ?? end.node, port: nameOf(end.port) });
 }
 
 /**

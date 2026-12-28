@@ -22,9 +22,10 @@ export interface GraphListViewProps {
  * @param side - The side.
  * @param titles - Titles of the nodes.
  * @param t - The translation function.
+ * @param nameOf - The name of a port for people.
  * @returns One text per connection or free port.
  */
-function portTexts(graph: GraphModel, node: GraphNode, side: PortSide, titles: Record<string, string>, t: TFunction): string[] {
+function portTexts(graph: GraphModel, node: GraphNode, side: PortSide, titles: Record<string, string>, t: TFunction, nameOf: (name: string) => string): string[] {
   const ports: readonly GraphPort[] = side === "input" ? node.inputs : node.outputs;
   return ports.flatMap((port) => {
     const links = graph.edges.flatMap((edge) => {
@@ -32,12 +33,12 @@ function portTexts(graph: GraphModel, node: GraphNode, side: PortSide, titles: R
       return own.node === node.id && own.port === port.name ? [other] : [];
     });
     if (links.length === 0) {
-      return port.required || side === "output" ? [t("graph.list.free", { port: port.name })] : [];
+      return port.required || side === "output" ? [t("graph.list.free", { port: nameOf(port.name) })] : [];
     }
     return links.map((link) =>
       side === "input"
-        ? t("graph.list.from", { port: port.name, source: endText(link, titles, t) })
-        : t("graph.list.to", { port: port.name, target: endText(link, titles, t) }),
+        ? t("graph.list.from", { port: nameOf(port.name), source: endText(link, titles, t, nameOf) })
+        : t("graph.list.to", { port: nameOf(port.name), target: endText(link, titles, t, nameOf) }),
     );
   });
 }
@@ -58,6 +59,7 @@ interface ListItemProps extends GraphListViewProps {
 function ListItem({ graph, node, index, titles, presenter, renderItemBody }: ListItemProps): ReactNode {
   const { t, i18n } = useTranslation();
   const describe = (texts: string[]): string => (texts.length === 0 ? t("graph.list.none") : new Intl.ListFormat(i18n.language, { type: "conjunction", style: "long" }).format(texts));
+  const nameOf = (name: string): string => presenter.port.name?.(name) ?? name;
   const title = presenter.title(node);
   const type = presenter.typeName(node);
   const modifier = presenter.modifier?.(node);
@@ -66,8 +68,8 @@ function ListItem({ graph, node, index, titles, presenter, renderItemBody }: Lis
   return (
     <li className={modifier === undefined ? "wf-list__item" : `wf-list__item wf-list__item--${modifier}`}>
       <h3 className="wf-list__heading">{heading}</h3>
-      <p>{t("graph.list.inputs", { list: describe(portTexts(graph, node, "input", titles, t)) })}</p>
-      <p>{t("graph.list.outputs", { list: describe(portTexts(graph, node, "output", titles, t)) })}</p>
+      <p>{t("graph.list.inputs", { list: describe(portTexts(graph, node, "input", titles, t, nameOf)) })}</p>
+      <p>{t("graph.list.outputs", { list: describe(portTexts(graph, node, "output", titles, t, nameOf)) })}</p>
       {renderItemBody?.(node)}
     </li>
   );

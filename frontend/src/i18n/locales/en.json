@@ -294,7 +294,7 @@
       "descriptionHint": "Saved when you leave the field."
     },
     "classes": {
-      "hint": "Changes are saved at once. Archiving hides a class from the pickers and keeps its labels.",
+      "hint": "Changes are saved at once, and Predict blocks will need a run. Archiving hides a class from the pickers and keeps its labels.",
       "none": "This project has no classes yet.",
       "nameLabel": "Name of class {number}",
       "colour": "Colour of {name}",

@@ -36,6 +36,14 @@ describe("GraphListView", () => {
     expect(last).toHaveTextContent("Outputs: detections not connected.");
   });
 
+  it("says a port by the name the presenter gives it", () => {
+    const view = buildGraph(workflowDocument(CHAIN.nodes, CHAIN.edges), CATALOG);
+    const base = workflowPresenter(view, createI18n("en").t, "en");
+    renderWithProviders(<GraphListView graph={graphModelOf(view)} presenter={{ ...base, port: { ...base.port, name: (name) => `<${name}>` } }} />);
+    const [first] = screen.getAllByRole("listitem");
+    expect(first).toHaveTextContent("Outputs: <detections> to Score and size filter › <detections>.");
+  });
+
   it("says none for a block without connected or required ports, and marks the presenter's modifier", () => {
     renderList(workflowDocument([node("a", "slice@1"), node("b", "nms@1")], [edge("a", "b", "tiles")]));
     const [slice] = screen.getAllByRole("listitem");

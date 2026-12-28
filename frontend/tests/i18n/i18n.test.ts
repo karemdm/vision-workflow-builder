@@ -25,6 +25,26 @@ describe("i18n", () => {
     expect(pt.t("activity.badge", { count: 2 })).toBe("2 atividades precisam de atenção");
   });
 
+  it.each([
+    ["en", { count: 0 }, "History (0 runs)"],
+    ["en", { count: 1 }, "History (1 run)"],
+    ["pt", { count: 0 }, "Histórico (0 execuções)"],
+    ["pt", { count: 1 }, "Histórico (1 execução)"],
+    ["pt", { count: 2 }, "Histórico (2 execuções)"],
+  ] as const)("says the run history in %s for %j", (language, values, text) => {
+    expect(createI18n(language).t("canvas.lastRun.history", values)).toBe(text);
+  });
+
+  it("keeps the task and the Data page words of the Import copy in Portuguese", () => {
+    const pt = createI18n("pt");
+    expect(pt.t("canvas.runErrors.task_not_found")).toContain("A task escolhida");
+    expect(pt.t("canvas.fileErrors.run_output_not_deletable")).toContain("Apague a task na página Dados.");
+    expect(pt.t("graph.list.free", { port: "predições" })).toBe("predições: sem conexão");
+    expect(pt.t("settings.models.task")).toBe("Tipo de modelo");
+    expect(pt.t("settings.classes.hint")).toContain("Predict");
+    expect(pt.t("settings.classes.hint")).toContain("rótulos");
+  });
+
   it("reports missing keys", () => {
     const onMissingKey = vi.fn();
     const instance = createI18n("en", { onMissingKey });

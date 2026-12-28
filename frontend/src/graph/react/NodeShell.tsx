@@ -33,6 +33,8 @@ export interface NodePresenter {
 /** How an editor shows the ports of its nodes. */
 export interface PortPresenter {
   family: (port: GraphPort) => PortFamily;
+  /** The name of the port for people, when it is translated; the list view says the port name itself without it. */
+  name?: (name: string) => string;
   /** Whether "(optional)" follows the name of the input. */
   optional: (node: GraphNode, port: GraphPort) => boolean;
   /** The accessible name of the port. */

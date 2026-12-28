@@ -1,0 +1,1 @@
+Fixed copy: port names are translated in the block list, Portuguese says "task", "Dados", "rótulos" and "Tipo de modelo", the run history count and file sizes read correctly ("0 B", "392 B", "4 kB"), and the Classes hint says Predict blocks will need a run.

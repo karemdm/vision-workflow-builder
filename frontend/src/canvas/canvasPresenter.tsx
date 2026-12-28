@@ -84,6 +84,7 @@ export function canvasPresenter(graph: CanvasGraph, t: TFunction, issues: Readon
     box: (node) => ({ width: NODE_WIDTH, height: nodeHeight(node.inputs.length, node.outputs.length) }),
     port: {
       family: (port) => portFamily(port.kind),
+      name: (name) => portName(name, t),
       optional: (_node, port) => !port.required,
       label: (_node, port, side) => portLabel(port, side, t),
       tooltip: (_node, port, side) => portTooltip(port, side, t),
