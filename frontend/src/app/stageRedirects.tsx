@@ -1,4 +1,5 @@
 import type { RouteObject } from "react-router";
+import { RedirectKeepingLocation } from "./RedirectKeepingLocation";
 import { RedirectToBlock } from "../stage/RedirectToBlock";
 
 /**
@@ -24,3 +25,9 @@ export const BLOCK_REDIRECTS: RouteObject[] = [
 /** The redirect routes of the retired stage pages and of the pages that moved into a block. */
 export const STAGE_REDIRECTS: RouteObject[] = [...CANVAS_REDIRECT_PATHS.map((path) => ({ path, element: <RedirectToBlock /> })), IMPORT_REDIRECT, ...BLOCK_REDIRECTS];
 
+
+/**
+ * The Models page and a model's page are a slice-2 route (12-ui-conventions §5): until then they go to the Models
+ * section of Project settings (`replace`), whatever follows `models/`.
+ */
+export const MODELS_REDIRECTS: RouteObject[] = [{ path: "models/*", element: <RedirectKeepingLocation to="../settings" hash="models" /> }];

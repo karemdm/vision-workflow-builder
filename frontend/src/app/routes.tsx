@@ -17,7 +17,7 @@ import { SETTINGS_ROUTES } from "../projects/settings/settingsRoutes";
 import { BLOCK_ROUTES } from "../stage/blockRoutes";
 import { projectLoader } from "./projectLoader";
 import { RedirectKeepingLocation } from "./RedirectKeepingLocation";
-import { STAGE_REDIRECTS } from "./stageRedirects";
+import { MODELS_REDIRECTS, STAGE_REDIRECTS } from "./stageRedirects";
 
 /**
  * Builds the route of one app placeholder page.
@@ -63,6 +63,7 @@ export function createRoutes(): RouteObject[] {
             ...DATA_ROUTES,
             ...SETTINGS_ROUTES,
             ...STAGE_REDIRECTS,
+            ...MODELS_REDIRECTS,
             { path: "deploy", element: <RedirectKeepingLocation to="predict" /> },
             { path: "*", element: <NotFoundPage /> },
           ],
