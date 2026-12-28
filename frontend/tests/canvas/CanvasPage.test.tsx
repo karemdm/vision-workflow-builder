@@ -84,6 +84,9 @@ describe("CanvasPage", () => {
       if (request.url.pathname.endsWith("/state")) {
         return envelope(500, "internal_error");
       }
+      if (request.url.pathname.endsWith("/validate")) {
+        return { valid: true, issues: [] };
+      }
       return fail ? envelope(500, "internal_error") : pipelineVersion(1, IMPORT_PREDICT);
     });
     await renderPage("/p/demo/canvas");
