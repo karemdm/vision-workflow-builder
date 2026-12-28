@@ -1,4 +1,4 @@
-import { act, screen } from "@testing-library/react";
+import { act, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { ActivityDrawerContext } from "../../src/layout/ActivityDrawerContext";
@@ -6,7 +6,7 @@ import { BottomBar } from "../../src/layout/BottomBar";
 import { renderInRouter } from "../helpers/render";
 
 describe("BottomBar", () => {
-  it("has Overview, Data, Activity and More", async () => {
+  it("has Canvas, Data, Activity and More, which lists every entry of the sidebar", async () => {
     const openActivity = vi.fn();
     renderInRouter(
       <ActivityDrawerContext.Provider value={{ openActivity }}>
@@ -16,7 +16,7 @@ describe("BottomBar", () => {
     );
     const nav = screen.getByRole("navigation", { name: "Main sections" });
     expect(nav).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Overview" })).toHaveAttribute("href", "/p/demo");
+    expect(screen.getByRole("link", { name: "Canvas" })).toHaveAttribute("href", "/p/demo/canvas");
     expect(screen.getByRole("link", { name: "Data" })).toHaveAttribute("aria-current", "page");
     await userEvent.click(screen.getByRole("button", { name: "Activity" }));
     expect(openActivity).toHaveBeenCalledOnce();
@@ -24,7 +24,8 @@ describe("BottomBar", () => {
     const sheet = screen.getByRole("dialog", { name: "More" });
     expect(sheet).toHaveClass("dialog--sheet");
     expect(nav).not.toContainElement(sheet);
-    await userEvent.click(screen.getByRole("link", { name: "Results" }));
+    expect(within(sheet).getAllByRole("listitem").map((item) => item.textContent)).toEqual(["Canvas", "Data", "Activity", "Project settings"]);
+    await userEvent.click(within(sheet).getByRole("link", { name: "Project settings" }));
     expect(screen.queryByRole("dialog")).toBeNull();
     await userEvent.click(screen.getByRole("button", { name: "More" }));
     await userEvent.keyboard("{Escape}");

@@ -1,29 +1,34 @@
 import { screen, waitFor } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { BUILT_PAGES, pageRoute } from "../../src/app/routes";
-import { PAGE_IDS, pageHref } from "../../src/navigation/pages";
+import { pageRoute } from "../../src/app/routes";
 import { installPipelineApi, pipelineVersion } from "../helpers/pipeline";
 import { renderPage } from "../helpers/render";
 
-const PARAMS = { pid: "demo", itemId: "i1", videoId: "v1", runId: "r1", dsId: "d1", modelId: "m1" };
-
 describe("routes", () => {
-  it("builds index and path routes", () => {
-    expect(pageRoute("projects").index).toBe(true);
-    expect(pageRoute("dataItem").path).toBe("data/items/:itemId");
+  it("puts each app placeholder on its path", () => {
+    expect(pageRoute("systemHealth").path).toBe("settings/health");
   });
 
-  // Project settings and the Data page have real screens (tests/projects/settings, tests/data/dataRoutes), so they are
-  // no placeholders.
-  const REAL_SCREENS: readonly string[] = ["projectSettings", "dataItems"];
-  it.each(PAGE_IDS.filter((id) => !BUILT_PAGES.includes(id) && !REAL_SCREENS.includes(id)))("%s renders its placeholder in English and Portuguese", async (id) => {
-    const href = pageHref(id, PARAMS);
+  // The app pages stay reachable after the project placeholders went (issue 240), in English and Portuguese.
+  it.each([
+    ["/", "Projects"],
+    ["/projects/new", "New project"],
+    ["/setup", "Welcome"],
+    ["/settings", "App settings"],
+    ["/settings/health", "System health"],
+    ["/settings/trash", "Trash"],
+    ["/activity", "Activity"],
+  ])("%s shows %s in English and Portuguese", async (href, title) => {
     const english = await renderPage(href);
-    expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
-    expect(screen.getByRole("main").querySelectorAll(".btn--primary")).toHaveLength(1);
+    expect(await screen.findByRole("heading", { level: 1, name: title })).toBeInTheDocument();
     english.unmount();
     await renderPage(href, { language: "pt" });
-    expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
+    expect(await screen.findAllByRole("heading", { level: 1 })).toHaveLength(1);
+  });
+
+  it("answers a retired project placeholder with Page not found inside the project", async () => {
+    await renderPage("/p/demo/models");
+    expect(screen.getByRole("heading", { level: 1, name: "Page not found" })).toBeInTheDocument();
   });
 
   it("keeps the query string and hash when Deploy redirects to the Predict block", async () => {
@@ -36,10 +41,5 @@ describe("routes", () => {
     const { router } = await renderPage("/p/demo?view=list");
     await screen.findByRole("heading", { level: 1, name: "Canvas" });
     expect(router.state.location).toMatchObject({ pathname: "/p/demo/canvas", search: "?view=list" });
-  });
-
-  it("has the activity page and a 404", async () => {
-    await renderPage("/activity");
-    expect(screen.getByRole("heading", { level: 1, name: "Activity" })).toBeInTheDocument();
   });
 });

@@ -3,7 +3,7 @@ import { CANVAS_ROUTES } from "../canvas/canvasRoutes";
 import { AppLayout } from "../layout/AppLayout";
 import { AppShell } from "../layout/AppShell";
 import { ProjectLayout } from "../layout/ProjectLayout";
-import { DATA_ELEMENTS, DATA_EXTRA_ROUTES } from "../data/dataRoutes";
+import { DATA_ROUTES } from "../data/dataRoutes";
 import { PAGE_IDS, getPage, type PageId } from "../navigation/pages";
 import { ActivityPage } from "../pages/ActivityPage";
 import { NotFoundPage } from "../pages/NotFoundPage";
@@ -13,38 +13,24 @@ import { NewProjectPage } from "../projects/new/NewProjectPage";
 import { ProjectsPage } from "../projects/list/ProjectsPage";
 import { TrashPage } from "../projects/trash/TrashPage";
 import { TRASH_PATH } from "../projects/trash/trashPath";
-import { SETTINGS_ELEMENTS } from "../projects/settings/settingsRoutes";
+import { SETTINGS_ROUTES } from "../projects/settings/settingsRoutes";
 import { BLOCK_ROUTES } from "../stage/blockRoutes";
 import { projectLoader } from "./projectLoader";
 import { RedirectKeepingLocation } from "./RedirectKeepingLocation";
-import { ITEM_GRAPH_PAGES, RETIRED_PAGES, STAGE_REDIRECTS } from "./stageRedirects";
-
-/** Pages that have their real screen or a redirect, and so no placeholder (the overview index goes to the canvas). */
-export const BUILT_PAGES: readonly PageId[] = ["projects", "wizard", "overview", ...ITEM_GRAPH_PAGES, ...RETIRED_PAGES];
+import { STAGE_REDIRECTS } from "./stageRedirects";
 
 /**
- * Builds the route of one catalog page.
+ * Builds the route of one app placeholder page.
  * @param id - The page id.
- * @returns The route object (an index route when the path is empty).
+ * @returns The route object.
  */
 export function pageRoute(id: PageId): RouteObject {
-  const { path } = getPage(id);
-  const element = DATA_ELEMENTS[id] ?? SETTINGS_ELEMENTS[id] ?? <PlaceholderPage key={id} pageId={id} />;
-  return path === "" ? { index: true, element } : { path, element };
+  return { path: getPage(id).path, element: <PlaceholderPage key={id} pageId={id} /> };
 }
 
 /**
- * Lists the routes of the catalog pages of one scope.
- * @param scope - "app" or "project".
- * @returns The routes, in catalog order.
- */
-function scopeRoutes(scope: "app" | "project"): RouteObject[] {
-  return PAGE_IDS.filter((id) => getPage(id).scope === scope && !BUILT_PAGES.includes(id)).map(pageRoute);
-}
-
-/**
- * Builds every route of 01-product §3 and 12-ui-conventions §5: the canvas, the block screens, the pages still in the
- * catalogue and the redirects of the old stage URLs.
+ * Builds every route of 12-ui-conventions §5: the app pages, the canvas, the block screens, the Data page, Project
+ * settings and the redirects of the old stage URLs.
  * @returns The route tree for a data router.
  */
 export function createRoutes(): RouteObject[] {
@@ -60,7 +46,7 @@ export function createRoutes(): RouteObject[] {
             { index: true, element: <ProjectsPage /> },
             { path: "projects/new", element: <NewProjectPage /> },
             { path: TRASH_PATH.slice(1), element: <TrashPage /> },
-            ...scopeRoutes("app"),
+            ...PAGE_IDS.map(pageRoute),
             { path: "activity", element: <ActivityPage /> },
             { path: "*", element: <NotFoundPage /> },
           ],
@@ -74,8 +60,8 @@ export function createRoutes(): RouteObject[] {
             { index: true, element: <RedirectKeepingLocation to="canvas" /> },
             ...CANVAS_ROUTES,
             ...BLOCK_ROUTES,
-            ...scopeRoutes("project"),
-            ...DATA_EXTRA_ROUTES,
+            ...DATA_ROUTES,
+            ...SETTINGS_ROUTES,
             ...STAGE_REDIRECTS,
             { path: "deploy", element: <RedirectKeepingLocation to="predict" /> },
             { path: "*", element: <NotFoundPage /> },

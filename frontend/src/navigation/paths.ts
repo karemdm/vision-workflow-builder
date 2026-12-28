@@ -12,19 +12,6 @@ export function fillPath(template: string, params: PathParams): string {
 }
 
 /**
- * Returns a query string with one parameter set, keeping every other parameter.
- * @param search - The current query string, with or without "?".
- * @param name - The parameter to set.
- * @param value - Its new value.
- * @returns The new query string, starting with "?".
- */
-export function withSearchParam(search: string, name: string, value: string): string {
-  const params = new URLSearchParams(search);
-  params.set(name, value);
-  return `?${params.toString()}`;
-}
-
-/**
  * Picks the current tab from a query value, falling back to the first tab when the value is unknown.
  * @param value - The raw query value, or null when absent.
  * @param ids - The tab ids, in display order (at least one).

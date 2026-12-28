@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { ChevronDown, Search } from "lucide-react";
 import { formatBytes } from "../../common/format/formatters";
-import { pageHref } from "../../navigation/pages";
+import { projectPageHref } from "../../navigation/projectNav";
 import { useProjectId } from "../../navigation/useProjectId";
 import { K } from "../nodeText";
 import { keepInList } from "../../graph/react/QuickAdd";
@@ -239,7 +239,7 @@ function PickerPopover(props: PopoverProps): ReactNode {
         ))}
       </div>
       <PickerNote picker={picker} />
-      <Link className="link wf-picker__footer" to={`${pageHref("models", { pid: projectId })}?tab=import`}>
+      <Link className="link wf-picker__footer" to={projectPageHref(projectId, "settings", "models")}>
         {t(`${K}.inspector.model.importLink`)}
       </Link>
     </div>

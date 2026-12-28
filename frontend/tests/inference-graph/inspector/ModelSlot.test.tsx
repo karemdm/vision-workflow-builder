@@ -17,7 +17,7 @@ describe("ModelSlot", () => {
     expect(button).toHaveTextContent("Choose a model…");
     await user.click(button);
     expect(screen.getByRole("combobox", { name: "Search models" })).toHaveFocus();
-    expect(screen.getByRole("link", { name: "Import a model" })).toHaveAttribute("href", "/p/demo/models?tab=import");
+    expect(screen.getByRole("link", { name: "Import a model" })).toHaveAttribute("href", "/p/demo/settings#models");
     await user.click(await screen.findByRole("option", { name: "yolo-people" }));
     expect(currentEditor().document.nodes[0]?.params).toEqual({ model_id: "m2" });
     expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
@@ -25,7 +25,7 @@ describe("ModelSlot", () => {
     expect(screen.getByText("1 class · 320×320")).toBeInTheDocument();
     expect(screen.getByText("NMS in model")).toBeInTheDocument();
     expect(screen.getByText(/^sha 9f8e7d6 · imported/)).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Open in Models" })).toHaveAttribute("href", "/p/demo/models/m2");
+    expect(screen.getByRole("link", { name: "Open in Models" })).toHaveAttribute("href", "/p/demo/settings#models");
   });
 
   it("marks a model that is no longer in Models", async () => {

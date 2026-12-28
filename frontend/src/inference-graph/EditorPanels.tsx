@@ -4,7 +4,7 @@ import { Link, useSearchParams } from "react-router";
 import { Info, PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { Dialog } from "../common/ui/Dialog";
 import { IconButton } from "../common/ui/IconButton";
-import { pageHref } from "../navigation/pages";
+import { projectPageHref } from "../navigation/projectNav";
 import { BlockPalette, type BlockPaletteProps } from "./BlockPalette";
 import { QuickAdd } from "../graph/react/QuickAdd";
 import { quickAddGroups } from "./blockCatalog";
@@ -73,7 +73,7 @@ export function EditorBanners({ phone, archived, number, newest, projectId }: Ed
         <EditorBanner
           message={t(`${K}.readOnly.archived`)}
           action={
-            <Link className="link" to={pageHref("projectSettings", { pid: projectId })}>
+            <Link className="link" to={projectPageHref(projectId, "settings")}>
               {t(`${K}.readOnly.openSettings`)}
             </Link>
           }

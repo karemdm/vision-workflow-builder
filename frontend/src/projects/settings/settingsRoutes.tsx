@@ -1,8 +1,5 @@
-import type { ReactNode } from "react";
-import type { PageId } from "../../navigation/pages";
+import type { RouteObject } from "react-router";
 import { SettingsPage } from "./SettingsPage";
 
-/** Screens of Project settings that replace the catalog placeholders, by page id. */
-export const SETTINGS_ELEMENTS: Partial<Record<PageId, ReactNode>> = {
-  projectSettings: <SettingsPage key="projectSettings" />,
-};
+/** The route of Project settings, one page whose sections are in-page anchors (project-settings spec). */
+export const SETTINGS_ROUTES: RouteObject[] = [{ path: "settings", element: <SettingsPage /> }];
