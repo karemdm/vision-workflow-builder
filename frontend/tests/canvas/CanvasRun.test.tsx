@@ -147,4 +147,20 @@ describe("planTitle", () => {
   ])("names what the preview runs: %j", (target, title) => {
     expect(planTitle({ target, version: 3, plan: [], links: [] }, () => "Import", createI18n("en").t)).toBe(title);
   });
+
+  it("saves the unsaved changes before it opens a block's screen", async () => {
+    const page = await openCanvas();
+    fireEvent.click(await nodeOf("Import"));
+    await userEvent.click(screen.getByRole("button", { name: "Remove" }));
+    fireEvent.doubleClick(await nodeOf("Predict"));
+    expect(await screen.findByText("Saved as canvas v4 before opening the block.")).toBeInTheDocument();
+    await waitFor(() => expect(page.router.state.location.pathname).toBe("/p/demo/blocks/predict_1/parameters"));
+  });
+
+  it("opens a block of an older canvas at once, with nothing to save", async () => {
+    const page = await openCanvas({}, "/p/demo/canvas?v=2");
+    fireEvent.doubleClick(await nodeOf("Predict"));
+    await waitFor(() => expect(page.router.state.location.pathname).toMatch(/^\/p\/demo\/blocks\/predict_1/));
+    expect(requests.some((request) => request.method === "POST" && request.url.pathname.endsWith("/pipeline/versions"))).toBe(false);
+  });
 });

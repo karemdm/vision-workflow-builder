@@ -75,3 +75,10 @@
     display: none;
   }
 }
+
+.canvas-panel__actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-1);
+}

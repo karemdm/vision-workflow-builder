@@ -13,6 +13,7 @@ import {
   focusBlock,
   moveInNode,
   moveInToolbar,
+  openShortcut,
   type CanvasControls,
   type EditControls,
   type EditorControls,
@@ -307,5 +308,29 @@ describe("editShortcut and editorShortcut", () => {
     renderBoth(edit, editor);
     fireEvent.keyDown(target === "field" ? screen.getByRole("textbox") : screen.getByLabelText("canvas"), init);
     expect(handled).toEqual([false]);
+  });
+});
+
+describe("openShortcut", () => {
+  it.each([
+    ["O on a block", "block", {}, ["n1"]],
+    ["O with a modifier", "block", { shiftKey: true }, []],
+    ["O on a port of the block", "port", {}, []],
+    ["another key", "block", { code: "KeyP" }, []],
+  ])("handles %s", (_case, on, keys, opened) => {
+    const open = vi.fn();
+    /* eslint-disable jsx-a11y/no-static-element-interactions, jsx-a11y/no-noninteractive-tabindex -- test fixture */
+    render(
+      <div onKeyDown={track((event) => openShortcut(event, open))}>
+        <div className="react-flow__node" data-id="n1" tabIndex={0} data-testid="block">
+          <button type="button" data-testid="port">
+            port
+          </button>
+        </div>
+      </div>,
+    );
+    /* eslint-enable jsx-a11y/no-static-element-interactions, jsx-a11y/no-noninteractive-tabindex */
+    fireEvent.keyDown(screen.getByTestId(on), { key: "o", code: "KeyO", ...keys });
+    expect(open.mock.calls.flat()).toEqual(opened);
   });
 });

@@ -236,6 +236,24 @@ export function inField(event: KeyboardEvent<HTMLElement>): boolean {
   return (event.target as HTMLElement).closest("input, textarea, select, [contenteditable='true']") !== null;
 }
 
+/**
+ * Opens the focused block with `O` (screen spec project-canvas §8.2), by physical key and without a modifier. Only a
+ * block itself counts: a port or the canvas leaves the key alone.
+ * @param event - The keydown event of the canvas.
+ * @param open - Opens a block by node id.
+ * @returns True when the key was handled.
+ */
+export function openShortcut(event: KeyboardEvent<HTMLElement>, open: (id: string) => void): boolean {
+  const target = event.target as HTMLElement;
+  const id = target.classList.contains("react-flow__node") ? target.dataset.id : undefined;
+  if (event.code !== "KeyO" || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey || id === undefined) {
+    return false;
+  }
+  event.preventDefault();
+  open(id);
+  return true;
+}
+
 /** What the editing shortcuts of the canvas act on. */
 export interface EditControls {
   deleteSelection: () => void;

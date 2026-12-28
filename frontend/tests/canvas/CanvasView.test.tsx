@@ -1,6 +1,7 @@
-import { screen, within } from "@testing-library/react";
+import { fireEvent, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { ReactFlowProvider } from "@xyflow/react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { ReactNode } from "react";
 import { CanvasView } from "../../src/canvas/CanvasView";
 import { useCanvasEditor } from "../../src/canvas/useCanvasEditor";
@@ -9,18 +10,18 @@ import { IMPORT_PREDICT, PIPELINE_BLOCKS, installPipelineApi, present } from "..
 import { stubFlowDom } from "../helpers/workflow";
 
 /** The view over a canvas editor of the Import → Predict canvas. */
-function Harness({ listView }: { listView: boolean }): ReactNode {
+function Harness({ listView, onOpen }: { listView: boolean; onOpen?: (id: string) => void }): ReactNode {
   const editing = useCanvasEditor({ opened: IMPORT_PREDICT, catalogue: PIPELINE_BLOCKS, readOnly: false });
-  return <CanvasView projectId="demo" editing={editing} listView={listView} issues={new Map([["predict_1", 2]])} onQuickAdd={() => undefined} onDropBlock={() => undefined} />;
+  return <CanvasView projectId="demo" editing={editing} listView={listView} issues={new Map([["predict_1", 2]])} onQuickAdd={() => undefined} onDropBlock={() => undefined} onOpen={onOpen} />;
 }
 
 /** Renders the canvas or its list over the fake pipeline API. */
-function renderView(listView: boolean) {
+function renderView(listView: boolean, onOpen?: (id: string) => void) {
   stubFlowDom();
   installPipelineApi();
   return renderInRouter(
     <ReactFlowProvider>
-      <Harness listView={listView} />
+      <Harness listView={listView} onOpen={onOpen} />
     </ReactFlowProvider>,
   );
 }
@@ -45,5 +46,18 @@ describe("CanvasView", () => {
     expect(await within(present(items[0])).findByText("Up to date")).toBeInTheDocument();
     expect(within(present(items[0])).getByText("Outputs: items to Predict › items.")).toBeInTheDocument();
     expect(await within(present(items[1])).findByText("Running 42%")).toBeInTheDocument();
+  });
+
+  it("opens a block by double-click or O on the canvas, and with Open in the list", async () => {
+    const onOpen = vi.fn();
+    const view = renderView(false, onOpen);
+    const node = (await screen.findByText("Predict", { selector: ".wf-node__title" })).closest(".react-flow__node") as HTMLElement;
+    fireEvent.doubleClick(node);
+    fireEvent.keyDown(node, { key: "o", code: "KeyO" });
+    expect(onOpen.mock.calls).toEqual([["predict_1"], ["predict_1"]]);
+    view.unmount();
+    renderView(true, onOpen);
+    await userEvent.click(await screen.findByRole("button", { name: "Open Import" }));
+    expect(onOpen).toHaveBeenLastCalledWith("import_1");
   });
 });

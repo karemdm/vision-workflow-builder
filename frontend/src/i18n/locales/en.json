@@ -2113,6 +2113,25 @@
         "clearTitle": "Clear the temporary files of every block?",
         "loadError": "The disk use of this project could not be read."
       }
+    },
+    "open": "Open",
+    "openBlock": "Open {block}"
+  },
+  "stage": {
+    "back": "Canvas",
+    "switcher": "{block}, go to another block",
+    "missing": "This block is not on the latest canvas. It may have been removed.",
+    "toCanvas": "Go to the canvas",
+    "loadError": "The block could not be loaded.",
+    "stale": "Inputs or settings changed since the last run.",
+    "blocked": "{block} has not run yet. Run it to see this block's data here.",
+    "runBlocked": "Run {block}",
+    "parametersReadOnly": "Parameters are read-only here for now.",
+    "tabLater": "This tab is not ready yet.",
+    "tabs": {
+      "label": "Tabs of {block}",
+      "parameters": "Parameters",
+      "files": "Runs and files"
     }
   },
   "blocks": {

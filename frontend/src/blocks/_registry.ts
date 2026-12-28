@@ -52,6 +52,10 @@ export interface BlockUi {
   defaultView: string;
   Results: ComponentType<ResultsProps>;
   Parameters: ComponentType<ParametersProps>;
+  /** The view of each work tab other than `results`, by tab id; the frame draws it in its body slot. */
+  work?: Readonly<Record<string, ComponentType<ResultsProps>>>;
+  /** Whether a work tab already is the parameters form (Import's `import` tab), so the frame shows no Parameters tab. */
+  ownParameters?: boolean;
   /** Extra columns of the runs table. */
   runsColumns: RunsColumn[];
 }

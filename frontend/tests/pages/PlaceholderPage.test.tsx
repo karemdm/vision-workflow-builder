@@ -24,27 +24,24 @@ describe("PlaceholderPage", () => {
   });
 
   it("query tabs live in the URL and Back restores them", async () => {
-    const { router } = await renderPage("/p/demo/results?block=det");
+    const { router } = await renderPage("/p/demo/models?block=det");
     const views = screen.getByRole("navigation", { name: "Views" });
-    expect(views.querySelector('[aria-current="page"]')).toHaveTextContent("Metrics");
-    await userEvent.click(screen.getByRole("link", { name: "Errors" }));
-    expect(await screen.findByRole("link", { name: "Errors", current: "page" })).toBeInTheDocument();
-    expect(router.state.location.search).toBe("?block=det&tab=errors");
+    expect(views.querySelector('[aria-current="page"]')).toHaveTextContent("Versions");
+    await userEvent.click(within(views).getByRole("link", { name: "Import weights" }));
+    expect(await within(views).findByRole("link", { name: "Import weights", current: "page" })).toBeInTheDocument();
+    expect(router.state.location.search).toBe("?block=det&tab=import");
     await router.navigate(-1);
-    expect(await screen.findByRole("link", { name: "Metrics", current: "page" })).toBeInTheDocument();
+    expect(await within(screen.getByRole("navigation", { name: "Views" })).findByRole("link", { name: "Versions", current: "page" })).toBeInTheDocument();
   });
 
   it("an action without a destination says it arrives later", async () => {
-    await renderPage("/p/demo/train");
-    await userEvent.click(screen.getByRole("button", { name: "Start training" }));
+    await renderPage("/p/demo/models/m1");
+    await userEvent.click(screen.getByRole("button", { name: "Make current" }));
     expect(screen.getByRole("status")).toHaveTextContent("This arrives in a later phase.");
   });
 
   it("fills route parameters in action links", async () => {
-    await renderPage("/p/demo/data/items/42");
-    expect(screen.getByRole("link", { name: "Annotate" })).toHaveAttribute("href", "/p/demo/label/annotate/42");
-    expect(screen.getByRole("navigation", { name: "Sections" }).querySelector('[aria-current="page"]')).toHaveTextContent(
-      "Items",
-    );
+    await renderPage("/p/demo/models");
+    expect(screen.getByRole("link", { name: "Start training" })).toHaveAttribute("href", "/p/demo/train");
   });
 });

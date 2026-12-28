@@ -2113,6 +2113,25 @@
         "clearTitle": "Limpar os arquivos temporários de todos os blocos?",
         "loadError": "Não foi possível ler o uso de disco deste projeto."
       }
+    },
+    "open": "Abrir",
+    "openBlock": "Abrir {block}"
+  },
+  "stage": {
+    "back": "Canvas",
+    "switcher": "{block}, ir para outro bloco",
+    "missing": "Este bloco não está no canvas mais recente. Talvez tenha sido removido.",
+    "toCanvas": "Ir para o canvas",
+    "loadError": "Não foi possível carregar o bloco.",
+    "stale": "As entradas ou as configurações mudaram desde a última execução.",
+    "blocked": "{block} ainda não foi executado. Execute-o para ver aqui os dados deste bloco.",
+    "runBlocked": "Executar {block}",
+    "parametersReadOnly": "Por enquanto, os parâmetros aparecem aqui só para leitura.",
+    "tabLater": "Esta aba ainda não está pronta.",
+    "tabs": {
+      "label": "Abas de {block}",
+      "parameters": "Parâmetros",
+      "files": "Execuções e arquivos"
     }
   },
   "blocks": {

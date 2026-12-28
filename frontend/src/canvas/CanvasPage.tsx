@@ -45,10 +45,11 @@ function useListParam(): [boolean, () => void] {
 }
 
 /**
- * The loading state: a polite message that says when it takes longer than usual. No spinner.
+ * The loading state of the canvas and the block screens: a polite message that says when it takes longer than usual.
+ * No spinner.
  * @returns The message.
  */
-function Loading(): ReactNode {
+export function Loading(): ReactNode {
   const { t } = useTranslation();
   const [slow, setSlow] = useState(false);
   useEffect(() => {
