@@ -48,9 +48,9 @@ describe("CanvasShell on a desktop", () => {
     expect(screen.getByRole("searchbox", { name: "Search blocks" })).toHaveFocus();
   });
 
-  it("adds Import from the empty canvas, then Predict from its Next chip, linked, as undoable steps", async () => {
+  it("adds Import from the palette, then Predict from its Next chip, linked, as undoable steps", async () => {
     renderShell("desktop", EMPTY_DOCUMENT);
-    await userEvent.click(screen.getByRole("button", { name: "Add Import" }));
+    await userEvent.click(within(screen.getByRole("navigation", { name: "Blocks" })).getByRole("button", { name: "Import" }));
     expect(await screen.findByText("Added Import.")).toBeInTheDocument();
     fireEvent.click(await nodeOf("Import"));
     await userEvent.click(await screen.findByRole("button", { name: "Add Predict next" }));
@@ -126,9 +126,9 @@ describe("CanvasShell on a phone", () => {
     expect(screen.queryByRole("button", { name: "List view" })).not.toBeInTheDocument();
   });
 
-  it("lets the empty canvas open the palette, but not add Import", async () => {
+  it("lets the empty canvas open the palette, but offers no first-run card", async () => {
     renderShell("phone", EMPTY_DOCUMENT);
-    expect(screen.queryByRole("button", { name: "Add Import" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Import images" })).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Browse all blocks" }));
     expect(screen.getByRole("dialog", { name: "Blocks" })).toBeInTheDocument();
   });

@@ -16,6 +16,7 @@ import { nextBlocks } from "./canvasConnect";
 import { CanvasDraftBanner } from "./CanvasDraftBanner";
 import { withPositions } from "./canvasEdit";
 import { CanvasEmpty } from "./CanvasEmpty";
+import { useFirstRunOpen } from "./firstRun/useFirstRunOpen";
 import { issuesPerNode } from "./canvasIssues";
 import { CanvasIssueStrip } from "./CanvasIssueStrip";
 import { NEXT_ATTRIBUTE, NextActionsContext, type NextActions } from "./CanvasNext";
@@ -35,8 +36,8 @@ import type { CanvasEditing } from "./useCanvasEditor";
 import { useCanvasIssues } from "./useCanvasIssues";
 import { useNodeParam } from "./useNodeParam";
 
-/** Block type the empty canvas offers to add first. */
-export const IMPORT_TYPE = "import_data";
+/** Block type of Import, kept here for the modules that read it from the shell. */
+export { IMPORT_TYPE } from "./firstRun/firstRunStart";
 
 /** Props of {@link CanvasShell}. */
 export interface CanvasShellProps {
@@ -267,9 +268,10 @@ function useCanvasState({ projectId, document, base, blocks, versions = [], vers
   const runs = runActions !== undefined && !archived && (base === null || base >= newest) && editing.document.nodes.length > 0 ? runActions : undefined;
   const run = useCanvasRun({ actions: runs, editing, draft, base });
   const open = useCanvasOpen({ projectId, actions: runs, editing, draft, base });
+  const start = useFirstRunOpen(editing, open);
   useNodeParam(editing);
   const focus = useShellFocus(editing, main, save.request, runs === undefined ? undefined : run);
-  const history = { archived, newest, save, guard, runs, open };
+  const history = { archived, newest, save, guard, runs, open, start };
   return { main, root, undo, editing, draft, found, counts, quickAdd, setQuickAdd, connectFrom, setConnectFrom, adder, focus, history };
 }
 
@@ -312,7 +314,6 @@ function CanvasBody(props: CanvasShellProps): ReactNode {
     adder.add(block, after);
   };
   const openQuickAdd = (): void => (editable ? setQuickAdd({ blocks, after: only }) : editing.announce(t(editing.locked ? "canvas.draft.locked" : "canvas.edit.announce.readOnly")));
-  const importBlock = blocks.find((block) => block.type === IMPORT_TYPE);
   const paletteProps: CanvasPaletteProps = {
     blocks,
     searchRef: palette.searchRef,
@@ -351,7 +352,7 @@ function CanvasBody(props: CanvasShellProps): ReactNode {
             )}
             <div ref={main} className="canvas-main">
               {editing.document.nodes.length === 0 ? (
-                <CanvasEmpty onBrowse={palette.browse} onAddImport={editable && importBlock !== undefined ? () => add(importBlock) : undefined} />
+                <CanvasEmpty onBrowse={palette.browse} firstRun={editable ? { projectId, catalogue: blocks, document: editing.document, onStart: history.start } : undefined} />
               ) : (
                 <CanvasView projectId={projectId} editing={editing} listView={listView} issues={counts} onQuickAdd={openQuickAdd} onDropBlock={adder.drop} onOpen={history.open} viewWritePaused={history.guard.open} />
               )}

@@ -1,0 +1,1 @@
+The empty canvas offers the first-run cards: Import images adds an Import block, and Import a model to predict (shown once the project has a model) adds Import and Predict linked with the chosen model; each saves canvas v1 without a dialog and opens the block screen.

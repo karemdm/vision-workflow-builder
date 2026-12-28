@@ -2088,6 +2088,21 @@
     "open": "Open",
     "openBlock": "Open {block}"
   },
+  "firstRun": {
+    "title": "How do you want to start?",
+    "import": "Import images",
+    "importBody": "From a folder or files; video frames too.",
+    "importAction": "Import images",
+    "model": "Import a model to predict",
+    "modelBody": "Run a model you already have on your images (ONNX).",
+    "modelAction": "Import a model",
+    "hint": "Or drag a block from the palette. Start with Import.",
+    "picker": {
+      "title": "Choose a model",
+      "body": "The models of this project. The Predict block uses the one you choose; you can change it in its Parameters.",
+      "use": "Use this model"
+    }
+  },
   "stage": {
     "back": "Canvas",
     "switcher": "{block}, go to another block",

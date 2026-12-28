@@ -37,6 +37,11 @@ export interface CanvasEditing extends CanvasEditor {
   announce: (message: string) => void;
   /** Adds a block at a point, or after a block (linked when one pair fits), and selects it; undefined when refused. */
   add: (block: PipelineBlockType, point: Point, after?: string) => Added | undefined;
+  /**
+   * Puts blocks prepared in one go (a first-run card) on the canvas as one add step named after `block`, and selects
+   * the node `select`; false when refused.
+   */
+  place: (document: PipelineDocument, select: string, block: PipelineBlockType) => boolean;
   unlink: (edgeId: string) => void;
   /** Puts a restored local draft on the canvas, as one step that can be undone, even while locked. */
   restore: (document: PipelineDocument) => void;
@@ -94,11 +99,11 @@ interface EditContext {
 }
 
 /**
- * The edits of single elements: add, link, unlink and move, each announced.
+ * The edits of single elements: add, place, link, unlink and move, each announced.
  * @param context - The history, the graph, the catalogue and the adapter.
  * @returns The edit functions.
  */
-function elementEdits({ history, graph, catalogue, adapter, t }: EditContext): Pick<CanvasEditing, "add" | "connect" | "unlink" | "move"> {
+function elementEdits({ history, graph, catalogue, adapter, t }: EditContext): Pick<CanvasEditing, "add" | "place" | "connect" | "unlink" | "move"> {
   const { document, edit, setSelection } = history;
   const name = (endpoint: GraphEndpoint): string => endpointText(graph, endpoint, t);
   return {
@@ -110,6 +115,14 @@ function elementEdits({ history, graph, catalogue, adapter, t }: EditContext): P
       }
       setSelection({ nodes: new Set([result.id]), edges: new Set() });
       return result;
+    },
+    place: (next, select, block) => {
+      const values = { block: blockName(block, t) };
+      if (!edit(() => next, { kind: "add", values }, t("canvas.edit.announce.added", values))) {
+        return false;
+      }
+      setSelection({ nodes: new Set([select]), edges: new Set() });
+      return true;
     },
     connect: (source, target) => {
       if (checkLink(document, catalogue, source, target).ok) {
