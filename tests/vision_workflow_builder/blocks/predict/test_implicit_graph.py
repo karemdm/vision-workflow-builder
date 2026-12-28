@@ -40,9 +40,10 @@ def test_a_task_without_an_implicit_graph_needs_an_item_graph(task: str) -> None
     assert refused.value.params == {"model_id": "zs", "task": task}
 
 
-def test_classes_map_by_name_ignoring_case_and_unmatched_ones_are_dropped() -> None:
-    """Names match case-insensitively and without outer spaces; a model class with no match becomes None."""
-    mapping = map_classes(["Person", "dog", " CAR "], [("c1", "person"), ("c2", "car"), ("c3", "bus")])
-    assert mapping == ClassMapping(("c1", None, "c2"), ("dog",))
-    assert mapping.matched == 2
+def test_classes_map_by_name_ignoring_case_and_accents_and_unmatched_ones_are_dropped() -> None:
+    """Names match ignoring case, accents and outer spaces; a model class with no match becomes None."""
+    project = [("c1", "person"), ("c2", "car"), ("c3", "caminhão")]
+    mapping = map_classes(["Person", "dog", " CAR ", "Caminhao"], project)
+    assert mapping == ClassMapping(("c1", None, "c2", "c3"), ("dog",))
+    assert mapping.matched == 3
     assert map_classes(["dog"], [("c1", "person")]).matched == 0
