@@ -5,7 +5,8 @@ import { CanvasNodeBody, NodeState, canvasPresenter } from "../../src/canvas/can
 import { createI18n } from "../../src/i18n/i18n";
 import { installFakeApi } from "../helpers/api";
 import { renderWithProviders } from "../helpers/render";
-import { IMPORT_PREDICT, PIPELINE_BLOCKS, PIPELINE_STATE, installPipelineApi, pipelineBlock, present } from "../helpers/pipeline";
+import { IMPORT_PREDICT, PIPELINE_BLOCKS, PIPELINE_STATE, installPipelineApi, pipelineBlock, pipelineHandler, present } from "../helpers/pipeline";
+import { projectModel } from "../helpers/settings";
 
 const t = createI18n("en").t;
 const GRAPH = buildCanvasGraph(IMPORT_PREDICT, PIPELINE_BLOCKS);
@@ -82,5 +83,13 @@ describe("CanvasNodeBody", () => {
     renderWithProviders(<CanvasNodeBody projectId="demo" entry={entryOf("import_1")} />);
     expect(screen.getByText("Import · D:/clips")).toBeInTheDocument();
     expect(await screen.findByText("Up to date")).toBeInTheDocument();
+  });
+
+  it("names the picked model of a Predict block from the project's models", async () => {
+    const pipeline = pipelineHandler();
+    installFakeApi((request) => (request.url.pathname.endsWith("/models") ? [projectModel({ id: "3f9a2c", name: "Street detector" })] : pipeline(request)));
+    const predict = entryOf("predict_1");
+    renderWithProviders(<CanvasNodeBody projectId="demo" entry={{ ...predict, node: { ...predict.node, params: { model_id: "3f9a2c" } } }} />);
+    expect(await screen.findByText("Predict · Street detector")).toBeInTheDocument();
   });
 });

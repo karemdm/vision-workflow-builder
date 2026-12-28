@@ -1,6 +1,6 @@
 /**
  * TanStack Query hooks of the Last run panel (screen spec project-canvas §6.2): the run history of a block page by
- * page, its totals, the project's disk use, the dependents of a run and the removals of run files. Every removal
+ * page, its totals, the project's disk use and last pipeline run (§4.5), the dependents of a run and the removals of run files. Every removal
  * reloads the run rows, the disk use and the block states, since a deleted output turns its readers stale.
  */
 import { useEffect, useRef, useState } from "react";
@@ -17,6 +17,7 @@ import {
   type RunFileAction,
   type RunRow,
 } from "./runFilesApi";
+import { listPipelineRuns, type PipelineRun } from "./pipelineRunApi";
 import { pipelineKeys } from "./usePipeline";
 
 /** Rows of one page of the run history (spec §6.2: cursor paged by 10). */
@@ -51,6 +52,12 @@ export const runFileKeys = {
    * @returns The key.
    */
   storage: (projectId: string) => [...runFileKeys.project(projectId), "storage"] as const,
+  /**
+   * Key of the last pipeline run of a project.
+   * @param projectId - The project.
+   * @returns The key.
+   */
+  lastPipelineRun: (projectId: string) => [...runFileKeys.project(projectId), "lastPipelineRun"] as const,
   /**
    * Key of the dependents of a run.
    * @param projectId - The project.
@@ -122,6 +129,19 @@ export function useRunTotals(projectId: string, blockId: string | undefined, ena
  */
 export function useProjectStorage(projectId: string) {
   return useQuery({ queryKey: runFileKeys.storage(projectId), queryFn: () => getProjectStorage(projectId), retry: retryUnlessRefused });
+}
+
+/**
+ * Reads the newest pipeline run of a project; it is read again with the disk use when a block run starts or ends.
+ * @param projectId - The project.
+ * @returns The query; its data is the run, or null before the first pipeline run.
+ */
+export function useLastPipelineRun(projectId: string) {
+  return useQuery({
+    queryKey: runFileKeys.lastPipelineRun(projectId),
+    queryFn: async (): Promise<PipelineRun | null> => (await listPipelineRuns(projectId, 1)).items[0] ?? null,
+    retry: retryUnlessRefused,
+  });
 }
 
 /**

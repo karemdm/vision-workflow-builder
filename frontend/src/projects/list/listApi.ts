@@ -77,3 +77,13 @@ export function listProjects(query: ListQuery, limit: number = PROJECT_PAGE_SIZE
   }
   return apiRequest<ProjectSummaryPage>(`/projects?${search.toString()}`);
 }
+
+/**
+ * Reads the summary of one project from the list (the list finds a project by its id too); archived projects count.
+ * @param projectId - Project id.
+ * @returns The summary, or null when the list does not hold the project (in the trash).
+ */
+export async function getProjectSummary(projectId: string): Promise<ProjectSummary | null> {
+  const page = await listProjects({ q: projectId, state: "all", sort: "name", order: "asc", cursor: null });
+  return page.items.find((project) => project.id === projectId) ?? null;
+}

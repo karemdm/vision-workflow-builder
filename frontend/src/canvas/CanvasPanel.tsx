@@ -5,6 +5,7 @@ import { Button } from "../common/ui/Button";
 import { IconButton } from "../common/ui/IconButton";
 import { CanvasLastRun } from "./CanvasLastRun";
 import { CanvasProjectFiles } from "./CanvasProjectFiles";
+import { CanvasProjectSummary } from "./CanvasProjectSummary";
 import "./CanvasPanel.css";
 
 /** Props of {@link CanvasPanel}. */
@@ -22,9 +23,9 @@ export interface CanvasPanelProps {
 
 /**
  * The right panel of the canvas (screen spec project-canvas §4.1, §4.5 and §6.2): the Last run of the selected block,
- * or the project summary with its disk use when nothing is selected. From 1024 to 1439 px it lies over the canvas
- * while a block is selected and the summary stays hidden (§4.2); Open ↗ opens the block's screen (§7.3) and the ×
- * closes the panel.
+ * or the project summary (name, counts, pipeline word, last pipeline run, tips) with its disk use when nothing is
+ * selected. From 1024 to 1439 px it lies over the canvas while a block is selected and the summary stays hidden
+ * (§4.2); Open ↗ opens the block's screen (§7.3) and the × closes the panel.
  * @param props - The project, the selected block, the open and the close handlers.
  * @returns The panel.
  */
@@ -37,6 +38,7 @@ export function CanvasPanel({ projectId, blockId, blockTitle, onOpen, onClose }:
         <h2 id={titleId} className="canvas-panel__title">
           {t("canvas.lastRun.summaryTitle")}
         </h2>
+        <CanvasProjectSummary projectId={projectId} />
         <CanvasProjectFiles projectId={projectId} />
       </aside>
     );

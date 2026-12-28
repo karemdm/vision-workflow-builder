@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { previewPipelineRun, startPipelineRun, stopPipelineRun } from "../../src/pipeline/pipelineRunApi";
-import { requests } from "../helpers/api";
+import { listPipelineRuns, previewPipelineRun, startPipelineRun, stopPipelineRun } from "../../src/pipeline/pipelineRunApi";
+import { installFakeApi, requests } from "../helpers/api";
 import { installPipelineApi } from "../helpers/pipeline";
 
 describe("startPipelineRun", () => {
@@ -29,5 +29,14 @@ describe("stopPipelineRun", () => {
     await stopPipelineRun("demo", "pr 1");
     expect(requests[0]).toMatchObject({ method: "POST" });
     expect(requests[0]?.url.pathname).toBe("/api/v1/projects/demo/pipeline/runs/pr%201/cancel");
+  });
+});
+
+describe("listPipelineRuns", () => {
+  it("reads one page of the pipeline runs of a project", async () => {
+    installFakeApi(() => ({ items: [], next_cursor: null, total: 0, total_is_estimate: false }));
+    expect((await listPipelineRuns("a b", 1)).items).toEqual([]);
+    expect(requests[0]?.url.pathname).toBe("/api/v1/projects/a%20b/pipeline/runs");
+    expect(requests[0]?.url.searchParams.get("limit")).toBe("1");
   });
 });

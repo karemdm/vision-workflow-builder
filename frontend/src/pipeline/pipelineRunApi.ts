@@ -1,9 +1,10 @@
 /**
  * The run calls of docs/design/13-slice1-contracts.md §7.1 (B8b): run blocks of the latest saved canvas
  * (`POST /projects/{pid}/pipeline/runs`), preview the plan of such a run (the same call with `dry_run`), and stop a
- * pipeline run (`POST …/pipeline/runs/{run_id}/cancel`).
+ * pipeline run (`POST …/pipeline/runs/{run_id}/cancel`); and list the pipeline runs, newest first (`GET …/pipeline/runs`).
  */
 import { apiRequest } from "../api/client";
+import type { Paged } from "../common/query/paging";
 import { pipelinePath } from "./pipelineApi";
 
 /** What a run covers: one block, a block and what follows, every block, or the ticked blocks. */
@@ -87,4 +88,14 @@ export function previewPipelineRun(projectId: string, body: StartRunBody): Promi
  */
 export function stopPipelineRun(projectId: string, runId: string): Promise<PipelineRun> {
   return apiRequest<PipelineRun>(`${pipelinePath(projectId)}/runs/${encodeURIComponent(runId)}/cancel`, { method: "POST" });
+}
+
+/**
+ * Lists the pipeline runs of a project, newest first.
+ * @param projectId - The project.
+ * @param limit - Page size.
+ * @returns The first page.
+ */
+export function listPipelineRuns(projectId: string, limit: number): Promise<Paged<PipelineRun>> {
+  return apiRequest<Paged<PipelineRun>>(`${pipelinePath(projectId)}/runs?limit=${limit}`);
 }

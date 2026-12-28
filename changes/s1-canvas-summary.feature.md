@@ -1,0 +1,1 @@
+A Predict block on the canvas now shows its model by name (or the saved item graph it runs, or a clear note when the model is missing) instead of the model id. With nothing selected, the canvas panel shows the project summary: name, items and tasks, labeled share, pipeline state, last pipeline run and two tips, above the disk use.

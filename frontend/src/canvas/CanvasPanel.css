@@ -62,6 +62,25 @@
   color: var(--text-2);
 }
 
+.canvas-summary {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.canvas-summary__name {
+  margin: 0;
+  font-weight: var(--weight-semibold);
+  overflow-wrap: anywhere;
+}
+
+.canvas-summary__tips {
+  margin: 0;
+  padding-inline-start: var(--space-4);
+  color: var(--text-2);
+  font-size: var(--text-sm);
+}
+
 @media (max-width: 1439px) {
   .canvas-panel {
     position: absolute;
