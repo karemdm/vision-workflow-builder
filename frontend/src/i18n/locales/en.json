@@ -603,7 +603,8 @@
         "source": "Source",
         "items": "Items",
         "jobs": "Jobs done",
-        "created": "Created"
+        "created": "Created",
+        "actions": "Actions"
       },
       "itemCount": "{count, plural, one {# item} other {# items}}",
       "jobsProgress": "{done, number} of {total, number}",
@@ -687,31 +688,22 @@
       "pathLabel": "Folder or video path",
       "pathHint": "The absolute path on the computer that runs the app.",
       "pathPlaceholder": "/path/to/images",
-      "folderHint": "A folder: every image inside it is imported, and subfolders too when that is on.",
       "videoHint": "A video file: frames are extracted at the rate you choose, and near-identical frames are grouped."
     },
     "settings": {
-      "title": "How should it be cut up?",
       "name": "Task name",
       "nameHint": "Optional. The folder or file name is used when empty.",
-      "jobSize": "Items per job",
       "jobSizeHint": "A job is the slice people annotate and review; 50 is a good start.",
-      "recursive": "Include subfolders",
       "video": "Video frames",
       "targetFps": "Frames per second",
       "targetFpsHint": "Only used for videos. 1 keeps one frame per second.",
       "advanced": "Advanced settings",
       "everyNth": "Keep every Nth frame",
-      "everyNthHint": "Optional. Replaces frames per second when set.",
-      "maxFrames": "Maximum frames",
-      "maxFramesHint": "Optional. Stops after this many frames.",
       "frameFormat": "Frame format",
       "formats": {
         "jpg": "JPEG (smaller files)",
         "png": "PNG (lossless)"
-      },
-      "nearDuplicate": "Near-duplicate distance",
-      "nearDuplicateHint": "How alike two frames must be to be grouped. Lower groups only almost identical frames; grouped frames never split across train and validation."
+      }
     },
     "confirm": {
       "title": "Check before importing",
@@ -731,37 +723,17 @@
       "framesValue": "{count, plural, one {# frame} other {# frames}}",
       "items": "Items to import (estimate)",
       "itemsValue": "{count, plural, one {# item} other {# items}}",
-      "jobs": "Jobs (estimate)",
-      "jobsValue": "{count, plural, one {# job} other {# jobs}}",
       "disk": "Disk use (estimate)",
       "samples": "Samples",
       "fixSource": "Fix the path",
       "fixSettings": "Fix the settings",
       "incomplete": "Some values are missing or not valid. Go back to Source or Settings to fix them.",
       "goToSource": "Go to Source",
-      "truncated": "This estimate covers only part of the source, so the real numbers may be larger.",
-      "running": "Import running",
-      "viewProgress": "View progress"
+      "truncated": "This estimate covers only part of the source, so the real numbers may be larger."
     },
     "progress": {
       "title": "Importing",
-      "bar": "Import progress",
-      "summary": "Imported {items, plural, one {# item} other {# items}} in {jobs, plural, one {# job} other {# jobs}}.",
-      "skipped": "{count, plural, one {# file was skipped} other {# files were skipped}}.",
-      "openTask": "Open the task",
-      "failed": "The import failed and nothing was added. Check the source and try again.",
-      "cancelled": "The import was cancelled.",
-      "again": "Start a new import",
-      "notFound": "This import was not found. It may have been removed.",
-      "loadError": "Could not read the progress of the import.",
-      "status": {
-        "waiting": "Waiting for its turn in the queue.",
-        "running": "Importing the files.",
-        "done": "The import finished."
-      },
-      "interrupted": "The import was interrupted before it finished. Check the tasks, then start it again if needed.",
-      "noTask": "The import finished but did not report a task. Check the task list or start a new import.",
-      "allTasks": "All tasks"
+      "bar": "Import progress"
     },
     "errors": {
       "path_unsafe": "This path is not allowed. Use an absolute path inside the folders the app may read, without \"..\".",
@@ -774,7 +746,6 @@
         "required": "This field is required.",
         "integer": "Enter a whole number.",
         "positive": "Enter a number above zero.",
-        "nonNegative": "Enter zero or more.",
         "pathUnsafe": "This path is not allowed or is outside the folders the app may read.",
         "server": "The server did not accept this value.",
         "max": "Enter {max, number} or less.",
@@ -2147,6 +2118,60 @@
         "integer": "Enter a whole number.",
         "range": "Enter a value within the allowed range ({bounds})."
       }
+    },
+    "import": {
+      "tabs": {
+        "import": "Import",
+        "tasks": "Tasks",
+        "images": "Images"
+      },
+      "steps": {
+        "source": "Source",
+        "settings": "What to bring",
+        "check": "Check"
+      },
+      "formats": "Accepted: jpg, jpeg, png, bmp, tif, tiff, webp and videos. Copies are detected and not added twice.",
+      "settingsTitle": "What to bring",
+      "into": "Into",
+      "newTask": "A new task",
+      "existingTask": "An existing task",
+      "noTaskYet": "An existing task (none yet)",
+      "task": "Task",
+      "chooseTask": "Choose a task",
+      "existingHint": "New images go into new jobs at the end of this task, with its own job size.",
+      "jobSize": "Images per job",
+      "byTime": "By time (frames per second)",
+      "byStep": "Every Nth frame",
+      "everyNthHint": "1 keeps every frame.",
+      "output": "Blocks after this one read",
+      "outputAll": "The images of every run",
+      "outputLast": "The images of the last run only",
+      "plan": "{jobs, plural, one {One job with all {count, number} images.} other {# jobs of up to {size, number} images.}}",
+      "planAppend": "Adds {jobs, plural, one {# job} other {# jobs}} at the end of {task} (jobs {first}–{last}).",
+      "videoPlan": "{videos, plural, one {# video} other {# videos}} → about {frames, number} frames, {size}",
+      "start": "Import {count, plural, one {# image} other {# images}}",
+      "cancelSafe": "Canceling is safe: the images already imported are kept.",
+      "lastDone": "The last import finished.",
+      "lastFailed": "The last import did not finish. Check the source, then import again.",
+      "showTasks": "Show the tasks",
+      "archived": "This project is archived, so nothing can be imported.",
+      "running": "An import of this block is running. Wait for it to finish.",
+      "adopted": "This block holds the images imported before the canvas. Choose a source folder to import more.",
+      "draftNote": "Your changes are kept in the canvas draft. Import saves them as a new canvas version.",
+      "parametersHere": "The Import tab holds this block's parameters.",
+      "fields": {
+        "source_path": "source folder",
+        "job_size": "images per job",
+        "target": "task",
+        "sampling": "video frames"
+      },
+      "tasksWhat": "A task is a batch of images added together. It is split into jobs: smaller parts to annotate one after another.",
+      "scope": "{count, plural, one {# task created by this block} other {# tasks created by this block}}",
+      "tasksError": "Could not load the tasks of this block.",
+      "neverRun": "This Import block has not run yet.",
+      "setUp": "Set up the import",
+      "noTasks": "The tasks of this block are no longer in the project.",
+      "showImages": "Show images"
     }
   },
   "trash": {

@@ -1,7 +1,7 @@
 /**
- * The block screen routes (12-ui-conventions §5): `/p/:pid/blocks/:bid` lands on the block's default tab (registry
- * `defaultView`), and `/p/:pid/blocks/:bid/:tab/*` draws the frame with the tab's body: the block's own view of a work
- * tab, its Parameters, or its Runs and files. The Import and Predict screens fill the work tabs (F13a, F14a).
+ * The block screen routes (12-ui-conventions §5): `/p/:pid/blocks/:bid` lands on the block's landing tab
+ * (registry `landing`, else `defaultView`), and `/p/:pid/blocks/:bid/:tab/*` draws the frame with the tab's body: the
+ * block's own view of a work tab, its Parameters, or its Runs and files. The Import and Predict screens fill the work tabs (F13a, F14a).
  */
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
@@ -14,11 +14,12 @@ import { graphTitle } from "../canvas/canvasText";
 import { Button } from "../common/ui/Button";
 import { EmptyState } from "../common/ui/EmptyState";
 import { useProjectId } from "../navigation/useProjectId";
+import { usePipelineState } from "../pipeline/usePipeline";
 import { usePipelineEvents } from "../pipeline/usePipelineEvents";
 import { BlockFrame } from "./BlockFrame";
 import { blockHref, canvasHref } from "./blockPaths";
 import { useBlockScreen, type BlockScreenReady } from "./useBlockScreen";
-import { frameTabs, useBlockUi } from "./useBlockUi";
+import { frameTabs, landingTab, useBlockUi } from "./useBlockUi";
 
 /** A block of the latest canvas with its UI, or what to show while there is none. */
 type LoadedBlock = { ready: true; projectId: string; screen: BlockScreenReady; ui: BlockUi } | { ready: false; view: ReactNode };
@@ -79,17 +80,27 @@ export function BlockBody({ projectId, screen, ui, tab }: { projectId: string; s
 }
 
 /**
- * `/p/:pid/blocks/:bid`: replaces itself with the block's default tab, keeping the query string.
+ * `/p/:pid/blocks/:bid`: replaces itself with the block's landing tab, keeping the query string. A block whose landing
+ * depends on its state (Import) waits for the block states; when they cannot be read it lands on its default tab.
  * @returns The redirect, or the loading, failure or missing view.
  */
 export function BlockLanding(): ReactNode {
   const loaded = useLoadedBlock();
   const { search } = useLocation();
+  const state = usePipelineState(useProjectId() ?? "");
   if (!loaded.ready) {
     return <div className="page block-screen">{loaded.view}</div>;
   }
   const { projectId, screen, ui } = loaded;
-  return <Navigate to={{ pathname: blockHref(projectId, screen.entry.node.id, ui.defaultView), search }} replace />;
+  const id = screen.entry.node.id;
+  if (ui.landing !== undefined && state.isPending) {
+    return (
+      <div className="page block-screen">
+        <Loading />
+      </div>
+    );
+  }
+  return <Navigate to={{ pathname: blockHref(projectId, id, landingTab(ui, state.data?.blocks[id])), search }} replace />;
 }
 
 /**

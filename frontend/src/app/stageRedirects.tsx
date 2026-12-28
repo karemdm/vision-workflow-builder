@@ -21,10 +21,14 @@ export const RETIRED_PAGES: readonly PageId[] = [
   "dataQuality",
   "dataItem",
   "dataVideo",
+  "dataImport",
 ];
 
 /** The old URLs that go to the canvas (`replace`), relative to `/p/:pid`; the table of 12 §5. */
 export const CANVAS_REDIRECT_PATHS: readonly string[] = ["label/*", "train/*", "results", "deploy/export", "data/quality", "data/items/*", "data/videos/*"];
 
+/** The old Import page goes to the Import tab of the first Import block, or to the canvas when there is none. */
+export const IMPORT_REDIRECT: RouteObject = { path: "data/import", element: <RedirectToBlock type="import_data" tab="import" /> };
+
 /** The redirect routes of the retired stage pages. */
-export const STAGE_REDIRECTS: RouteObject[] = CANVAS_REDIRECT_PATHS.map((path) => ({ path, element: <RedirectToBlock /> }));
+export const STAGE_REDIRECTS: RouteObject[] = [...CANVAS_REDIRECT_PATHS.map((path) => ({ path, element: <RedirectToBlock /> })), IMPORT_REDIRECT];

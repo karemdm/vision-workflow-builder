@@ -26,8 +26,16 @@ describe("stageRedirects", () => {
     expect(router.state.historyAction).toBe("REPLACE");
   });
 
+  it("sends the old Import page to the Import tab of the first Import block", async () => {
+    installPipelineApi({ versions: { latest: pipelineVersion(3) } });
+    const { router } = await renderPage("/p/demo/data/import");
+    await waitFor(() => expect(router.state.location.pathname).toBe("/p/demo/blocks/import_1/import"));
+    expect(router.state.historyAction).toBe("REPLACE");
+  });
+
   it("covers every retired page with a redirect and no placeholder", () => {
     expect(CANVAS_REDIRECT_PATHS).toHaveLength(7);
     expect(RETIRED_PAGES.every((id) => BUILT_PAGES.includes(id))).toBe(true);
+    expect(RETIRED_PAGES).toContain("dataImport");
   });
 });

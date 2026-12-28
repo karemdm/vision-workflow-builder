@@ -1,7 +1,8 @@
 import { renderHook, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import type { BlockRegistry, BlockUi } from "../../src/blocks/_registry";
-import { frameTabs, useBlockUi } from "../../src/stage/useBlockUi";
+import { frameTabs, landingTab, useBlockUi } from "../../src/stage/useBlockUi";
+import { blockEntry } from "../helpers/importBlock";
 import { Providers } from "../helpers/render";
 
 /** A block UI with the given work tabs. */
@@ -26,5 +27,11 @@ describe("useBlockUi", () => {
     [ui(["import", "tasks"], { ownParameters: true }), ["import", "tasks", "files"]],
   ])("lists the tabs %#", (blockUi, tabs) => {
     expect(frameTabs(blockUi)).toEqual(tabs);
+  });
+
+  it("lands on the tab the block picks from its state, else on its default view", () => {
+    const entry = blockEntry({ state: "up_to_date" });
+    expect(landingTab(ui(["results"]), entry)).toBe("results");
+    expect(landingTab(ui(["import", "tasks"], { landing: (state) => (state?.state === "up_to_date" ? "tasks" : "import") }), entry)).toBe("tasks");
   });
 });

@@ -26,13 +26,18 @@ const UI: BlockUi = { tabs: [{ id: "results", labelKey: "r" }, { id: "graph", la
 
 describe("BlockScreen", () => {
   it("lands on the block's default tab, keeping the query string", async () => {
-    const { router } = await visit("/p/demo/blocks/import_1?from=canvas");
-    await waitFor(() => expect(router.state.location).toMatchObject({ pathname: "/p/demo/blocks/import_1/parameters", search: "?from=canvas" }));
+    const { router } = await visit("/p/demo/blocks/predict_1?from=canvas");
+    await waitFor(() => expect(router.state.location).toMatchObject({ pathname: "/p/demo/blocks/predict_1/parameters", search: "?from=canvas" }));
   });
 
-  it("sends a tab the block does not have to its default tab", async () => {
-    const { router } = await visit("/p/demo/blocks/import_1/nope");
-    await waitFor(() => expect(router.state.location.pathname).toBe("/p/demo/blocks/import_1/parameters"));
+  it("lands on the tab the block picks from its state: Tasks for an Import block that has run", async () => {
+    const { router } = await visit("/p/demo/blocks/import_1");
+    await waitFor(() => expect(router.state.location.pathname).toBe("/p/demo/blocks/import_1/tasks"));
+  });
+
+  it("sends a tab the block does not have to its landing tab", async () => {
+    const { router } = await visit("/p/demo/blocks/import_1/parameters");
+    await waitFor(() => expect(router.state.location.pathname).toBe("/p/demo/blocks/import_1/tasks"));
   });
 
   it("says when the block is not on the latest canvas, with the way back", async () => {
@@ -42,7 +47,7 @@ describe("BlockScreen", () => {
   });
 
   it("shows the block's parameters read-only on Parameters", async () => {
-    await visit("/p/demo/blocks/import_1/parameters");
+    await visit("/p/demo/blocks/predict_1/parameters");
     expect(await screen.findByText("Parameters are read-only here for now.")).toBeInTheDocument();
     expect(screen.getByRole("region", { name: "Parameters" })).toBeInTheDocument();
   });

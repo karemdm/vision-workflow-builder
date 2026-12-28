@@ -1,49 +1,60 @@
 import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
-import { ApiError } from "../../src/api/client";
-import { ImportConfirmStep, type ImportConfirmStepProps } from "../../src/data/ImportConfirmStep";
-import { DEFAULT_FORM, toRequest } from "../../src/data/importForm";
-import { installFakeApi } from "../helpers/api";
-import { envelope, preview } from "../helpers/data";
-import { renderInRouter } from "../helpers/render";
+import { ImportConfirmStep, type ImportConfirmStepProps } from "../../../src/blocks/import_data/ImportConfirmStep";
+import { DEFAULT_FORM, toPreviewRequest } from "../../../src/blocks/import_data/importForm";
+import { installFakeApi } from "../../helpers/api";
+import { envelope, preview, task } from "../../helpers/data";
+import { renderInRouter } from "../../helpers/render";
 
 /** Props of the step with spies. */
 function props(overrides: Partial<ImportConfirmStepProps> = {}): ImportConfirmStepProps {
   return {
     projectId: "demo",
-    request: toRequest({ ...DEFAULT_FORM, path: "/data" }),
-    startError: null,
-    starting: false,
-    onStart: vi.fn(),
+    request: toPreviewRequest({ ...DEFAULT_FORM, path: "/data" }),
+    task: undefined,
     stepTo: (step) => ({ search: `?step=${step}` }),
     onFieldError: vi.fn(),
+    onImport: vi.fn(),
+    busy: false,
     ...overrides,
   };
 }
 
 describe("ImportConfirmStep", () => {
-  it("shows the counts, the estimates and the samples of a folder, then starts the import", async () => {
+  it("shows the counts, the plan and the samples of a folder, then imports", async () => {
     installFakeApi(() => preview());
     const step = props();
     renderInRouter(<ImportConfirmStep {...step} />);
     expect(await screen.findByText("120 supported files, 3 not supported")).toBeInTheDocument();
-    expect(screen.getByText("120 items")).toBeInTheDocument();
-    expect(screen.getByText("3 jobs")).toBeInTheDocument();
+    expect(screen.getByText("3 jobs of up to 50 images.")).toBeInTheDocument();
     expect(screen.getByText("5 MB")).toBeInTheDocument();
     expect(screen.getByText("b/c.jpg")).toBeInTheDocument();
     expect(screen.queryByText("Duration")).not.toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: "Import" }));
-    expect(step.onStart).toHaveBeenCalledOnce();
+    await userEvent.click(screen.getByRole("button", { name: "Import 120 images" }));
+    expect(step.onImport).toHaveBeenCalledOnce();
   });
 
-  it("shows the facts of a video", async () => {
+  it("says one job holds every image of a small import", async () => {
+    installFakeApi(() => preview({ estimated_items: 12, estimated_jobs: 1 }));
+    renderInRouter(<ImportConfirmStep {...props()} />);
+    expect(await screen.findByText("One job with all 12 images.")).toBeInTheDocument();
+  });
+
+  it("says which jobs are added at the end of an existing task", async () => {
+    installFakeApi(() => preview());
+    renderInRouter(<ImportConfirmStep {...props({ task: task() })} />);
+    expect(await screen.findByText("Adds 3 jobs at the end of Site photos (jobs 4–6).")).toBeInTheDocument();
+  });
+
+  it("shows the facts and the frame plan of a video", async () => {
     const video = { width: 1920, height: 1080, fps: 30, duration_s: 125, frame_count: 3750, rotation: 0 };
     installFakeApi(() => preview({ kind: "video", files: 1, unsupported: 0, video, samples: [] }));
     renderInRouter(<ImportConfirmStep {...props()} />);
     expect(await screen.findByText("1,920 × 1,080 at 30 fps")).toBeInTheDocument();
     expect(screen.getByText("2:05")).toBeInTheDocument();
     expect(screen.getByText("3,750 frames")).toBeInTheDocument();
+    expect(screen.getByText("1 video → about 120 frames, 5 MB")).toBeInTheDocument();
     expect(screen.queryByText("Samples")).not.toBeInTheDocument();
   });
 
@@ -58,28 +69,26 @@ describe("ImportConfirmStep", () => {
     expect(screen.queryByText(/covers only part of the source/) !== null).toBe(shown);
   });
 
-  it("replaces Import with Import running and a link to the progress while an import is running", async () => {
+  it("keeps Import disabled until the preview is in", async () => {
     installFakeApi(() => preview());
-    renderInRouter(<ImportConfirmStep {...props({ runningTo: { search: "?step=confirm&activity=a1" } })} />);
-    await screen.findByText("120 items");
-    expect(screen.queryByRole("button", { name: "Import" })).not.toBeInTheDocument();
-    expect(screen.getByText("Import running")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "View progress" })).toHaveAttribute("href", "/?step=confirm&activity=a1");
+    renderInRouter(<ImportConfirmStep {...props()} />);
+    expect(screen.getByRole("button", { name: "Import" })).toBeDisabled();
+    expect(await screen.findByRole("button", { name: "Import 120 images" })).toBeEnabled();
   });
 
-  it("keeps Import disabled until the preview is in and while starting", async () => {
+  it("keeps Import disabled while busy", async () => {
     installFakeApi(() => preview());
-    const { unmount } = renderInRouter(<ImportConfirmStep {...props()} />);
-    expect(screen.getByRole("button", { name: "Import" })).toBeDisabled();
-    await screen.findByText("120 items");
-    expect(screen.getByRole("button", { name: "Import" })).toBeEnabled();
-    unmount();
-    installFakeApi(() => preview());
-    renderInRouter(<ImportConfirmStep {...props({ starting: true })} />);
-    await screen.findByText("120 items");
-    expect(screen.getByRole("button", { name: "Import" })).toBeDisabled();
+    renderInRouter(<ImportConfirmStep {...props({ busy: true })} />);
+    expect(await screen.findByRole("button", { name: "Import 120 images" })).toBeDisabled();
   });
 
+  it("keeps Import disabled when blocked, and says why", async () => {
+    installFakeApi(() => preview());
+    renderInRouter(<ImportConfirmStep {...props({ blocked: "Archived." })} />);
+    const button = await screen.findByRole("button", { name: "Import 120 images" });
+    expect(button).toBeDisabled();
+    expect(button).toHaveAccessibleDescription("Archived.");
+  });
 });
 
 describe("ImportConfirmStep refusals", () => {
@@ -92,7 +101,7 @@ describe("ImportConfirmStep refusals", () => {
     expect(step.onFieldError).toHaveBeenCalledOnce();
   });
 
-  it("sends a refused setting back to the Settings step", async () => {
+  it("sends a refused setting back to the What to bring step", async () => {
     installFakeApi(() => envelope(422, "validation_error", { errors: [{ loc: ["body", "job_size"] }] }));
     renderInRouter(<ImportConfirmStep {...props()} />);
     expect(await screen.findByRole("link", { name: "Fix the settings" })).toHaveAttribute("href", "/?step=settings");
@@ -105,15 +114,9 @@ describe("ImportConfirmStep refusals", () => {
     expect(screen.getByRole("button", { name: "Try again" })).toBeInTheDocument();
   });
 
-  it("shows the error of the start attempt", async () => {
-    installFakeApi(() => preview());
-    renderInRouter(<ImportConfirmStep {...props({ startError: new ApiError(0, "network_error", "x") })} />);
-    expect(await screen.findByRole("alert")).toHaveTextContent("Could not reach the server.");
-  });
-
   it("uses the generic message for an unknown error", async () => {
-    installFakeApi(() => preview());
-    renderInRouter(<ImportConfirmStep {...props({ startError: new Error("x") })} />);
+    installFakeApi(() => envelope(500, "boom"));
+    renderInRouter(<ImportConfirmStep {...props()} />);
     expect(await screen.findByRole("alert")).toHaveTextContent("The server could not do this.");
   });
 });

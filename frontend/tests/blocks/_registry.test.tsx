@@ -43,9 +43,10 @@ describe("block registry", () => {
     expect(await screen.findByText("fallback")).toBeInTheDocument();
   });
 
-  it("registers no block of its own yet, so every type uses the fallback", async () => {
-    expect(blockRegistry.has("import_data")).toBe(false);
-    const ui = await blockRegistry.load("import_data");
-    expect(ui.defaultView).toBe("parameters");
+  it("registers the Import block, and gives every other type the fallback", async () => {
+    expect(blockRegistry.has("import_data")).toBe(true);
+    expect((await blockRegistry.load("import_data")).ownParameters).toBe(true);
+    expect(blockRegistry.has("predict")).toBe(false);
+    expect((await blockRegistry.load("predict")).defaultView).toBe("parameters");
   });
 });

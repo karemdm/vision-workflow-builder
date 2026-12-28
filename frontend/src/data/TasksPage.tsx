@@ -25,10 +25,10 @@ export const SOURCE_ICONS: Readonly<Record<SourceKind, LucideIcon>> = {
 
 /**
  * One row of the task table.
- * @param props - The project id and the task.
+ * @param props - The project id, the task and the action of its last cell, if any.
  * @returns The row.
  */
-function TaskRow({ projectId, task }: { projectId: string; task: Task }): ReactNode {
+function TaskRow({ projectId, task, action }: { projectId: string; task: Task; action?: (task: Task) => ReactNode }): ReactNode {
   const { t, i18n } = useTranslation();
   const Icon = SOURCE_ICONS[task.source_kind];
   return (
@@ -50,7 +50,48 @@ function TaskRow({ projectId, task }: { projectId: string; task: Task }): ReactN
       <td>
         <time dateTime={task.created_at}>{new Date(task.created_at).toLocaleDateString(i18n.language)}</time>
       </td>
+      {action !== undefined && <td>{action(task)}</td>}
     </tr>
+  );
+}
+
+/** Props of {@link TasksTable}. */
+export interface TasksTableProps {
+  projectId: string;
+  tasks: readonly Task[];
+  /** The action of each row, in a last column (such as Show images), if any. */
+  action?: (task: Task) => ReactNode;
+}
+
+/**
+ * The task table: name (a link to the task), source, items, jobs done of total and creation date. The Data page and the
+ * Import block's Tasks tab share it.
+ * @param props - The project, its tasks and the row action.
+ * @returns The scrollable table.
+ */
+export function TasksTable({ projectId, tasks, action }: TasksTableProps): ReactNode {
+  const { t } = useTranslation();
+  return (
+    <ScrollRegion label={t("data.tasks.caption")}>
+      <table className="data-table">
+        <caption className="data-sr-only">{t("data.tasks.caption")}</caption>
+        <thead>
+          <tr>
+            <th scope="col">{t("data.tasks.columns.name")}</th>
+            <th scope="col">{t("data.tasks.columns.source")}</th>
+            <th scope="col">{t("data.tasks.columns.items")}</th>
+            <th scope="col">{t("data.tasks.columns.jobs")}</th>
+            <th scope="col">{t("data.tasks.columns.created")}</th>
+            {action !== undefined && <th scope="col">{t("data.tasks.columns.actions")}</th>}
+          </tr>
+        </thead>
+        <tbody>
+          {tasks.map((task) => (
+            <TaskRow key={task.id} projectId={projectId} task={task} action={action} />
+          ))}
+        </tbody>
+      </table>
+    </ScrollRegion>
   );
 }
 
@@ -100,25 +141,7 @@ export function TasksPage(): ReactNode {
       )}
       {page !== undefined && page.items.length > 0 && (
         <div aria-busy={busy}>
-          <ScrollRegion label={t("data.tasks.caption")}>
-            <table className="data-table">
-              <caption className="data-sr-only">{t("data.tasks.caption")}</caption>
-              <thead>
-                <tr>
-                  <th scope="col">{t("data.tasks.columns.name")}</th>
-                  <th scope="col">{t("data.tasks.columns.source")}</th>
-                  <th scope="col">{t("data.tasks.columns.items")}</th>
-                  <th scope="col">{t("data.tasks.columns.jobs")}</th>
-                  <th scope="col">{t("data.tasks.columns.created")}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {page.items.map((task) => (
-                  <TaskRow key={task.id} projectId={projectId} task={task} />
-                ))}
-              </tbody>
-            </table>
-          </ScrollRegion>
+          <TasksTable projectId={projectId} tasks={page.items} />
         </div>
       )}
       <CursorPager label={t("data.tasks.pager")} param={TASKS_CURSOR} cursor={cursor} query={query} />

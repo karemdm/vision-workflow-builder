@@ -1,6 +1,6 @@
 import { render, renderHook } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import { useFocusFirstInvalid, useStepFocus } from "../../src/data/importFocus";
+import { useFocusFirstInvalid, useStepFocus } from "../../../src/blocks/import_data/importFocus";
 
 describe("useStepFocus", () => {
   it("calls the handler on every step but moves the focus only when the step changes", () => {

@@ -28,6 +28,8 @@ export interface RunRow {
   adopted: boolean;
   /** Why the run did not succeed; its `code` is translated under `canvas.runErrors`. */
   error: { code: string; message: string; params: Record<string, unknown> } | null;
+  /** What the run gave, such as Import's `task_ids` (13 §5.1); left out by older fixtures. */
+  outputs?: Record<string, unknown>;
   bytes_input: number;
   bytes_output: number;
   bytes_tmp: number;
