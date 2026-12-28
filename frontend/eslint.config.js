@@ -21,7 +21,7 @@ const NESTING_RULES = [
 ];
 
 export default tseslint.config(
-  { ignores: ["coverage/**", "dist/**", "node_modules/**", "public/**"] },
+  { ignores: ["coverage/**", "dist/**", "node_modules/**", "public/**", "playwright-report/**", "test-results/**", ".e2e-workspace/**"] },
   js.configs.recommended,
   ...tseslint.configs.strictTypeChecked,
   {

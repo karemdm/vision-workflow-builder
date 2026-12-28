@@ -19,6 +19,7 @@ frontend/dist/
 frontend/coverage/
 frontend/test-results/
 frontend/playwright-report/
+frontend/.e2e-workspace/
 src/vision_workflow_builder/web/static/app/
 
 # Local data and secrets

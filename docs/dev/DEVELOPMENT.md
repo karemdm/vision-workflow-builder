@@ -57,6 +57,28 @@ add a fallback. The theme is applied before first paint by `frontend/public/them
 | Run the app | `python -m vision_workflow_builder` |
 | Frontend | `pnpm lint`, `pnpm typecheck`, `pnpm test:coverage`, `pnpm build` |
 | Release notes preview | `python tools/release_notes.py v0.0.0` |
+| End-to-end smoke | `pnpm e2e` in `frontend/` (see below) |
+
+## End-to-end smoke
+
+`frontend/e2e/` holds one Playwright smoke of slice 1: it creates a project, imports a model and three images,
+runs the Predict block and checks the regions on the Results tab. `pnpm e2e` builds the app into the Python
+package, starts `python -m vision_workflow_builder serve --no-open` on a free port with a fresh workspace in
+`frontend/.e2e-workspace/`, and runs the smoke in Chromium (the test takes about 40 s; with the build and the
+server start and stop, one to three minutes).
+
+```bash
+cd frontend
+pnpm exec playwright install chromium   # once per Playwright version
+E2E_PYTHON=/path/to/venv/bin/python pnpm e2e
+```
+
+On PowerShell set the interpreter with `$env:E2E_PYTHON = "C:\path\to\venv\Scripts\python.exe"` first.
+`E2E_PYTHON` defaults to `python` (`python3` outside Windows); the server gets `PYTHONPATH=src`, so no editable
+install is needed. `E2E_PORT` fixes the port. A failed run keeps its trace in `frontend/test-results/`
+(`pnpm exec playwright show-trace <trace.zip>`). The fixtures in `frontend/tests/fixtures/e2e/` (a detector of
+one class that always returns the same two boxes, and three plain PNGs) are rebuilt byte for byte with
+`python -m tools.e2e_fixtures` from the repository root. The nightly workflow runs the smoke on Ubuntu.
 
 ## Cleanup routine
 
