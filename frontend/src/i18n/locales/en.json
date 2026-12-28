@@ -22,7 +22,6 @@
     "bottom": "Main sections",
     "collapse": "Collapse sidebar",
     "expand": "Expand sidebar",
-    "more": "More",
     "canvas": "Canvas",
     "data": "Data",
     "settings": "Project settings"
@@ -329,7 +328,6 @@
         "zero_shot_detection": "Zero-shot detection"
       },
       "remove": "Remove from project",
-      "removeLabel": "Remove {name} from the project",
       "removed": "{name} removed from the project.",
       "notFound": "This model no longer exists.",
       "inUse": "Used by {blocks}. Change the model there first.",

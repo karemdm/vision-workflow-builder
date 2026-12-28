@@ -22,7 +22,6 @@
     "bottom": "Seções principais",
     "collapse": "Recolher barra lateral",
     "expand": "Expandir barra lateral",
-    "more": "Mais",
     "canvas": "Canvas",
     "data": "Dados",
     "settings": "Configurações do projeto"
@@ -329,7 +328,6 @@
         "zero_shot_detection": "Zero-shot detection"
       },
       "remove": "Remover do projeto",
-      "removeLabel": "Remover {name} do projeto",
       "removed": "{name} removido do projeto.",
       "notFound": "Este modelo não existe mais.",
       "inUse": "Usado por {blocks}. Troque o modelo lá primeiro.",

@@ -112,13 +112,13 @@
 .settings-add {
   display: flex;
   flex-wrap: wrap;
+  align-items: flex-end;
   gap: var(--space-2);
 }
 
-.settings-add .field__input {
+.settings-add__field {
   flex: 1;
   min-width: 160px;
-  width: auto;
 }
 
 .settings-archived {
@@ -148,6 +148,19 @@
   color: var(--text-2);
   font-size: var(--text-sm);
   font-weight: var(--weight-medium);
+}
+
+/* On a phone the table scrolls sideways but Remove stays in view, its label wrapping. */
+.settings-table__actions {
+  position: sticky;
+  inset-inline-end: 0;
+  max-width: 9rem;
+  background: var(--bg-surface);
+}
+
+.settings-table__actions .btn {
+  white-space: normal;
+  text-align: start;
 }
 
 /* ---------- storage ---------- */

@@ -7,7 +7,7 @@ export type ProjectNavId = "canvas" | "data" | "activity" | "settings";
 /** The entries that are pages of the project (Activity opens the drawer instead). */
 export type ProjectPageId = Exclude<ProjectNavId, "activity">;
 
-/** One entry of the project sidebar, the phone bottom bar and its "More" sheet. */
+/** One entry of the project sidebar, and the phone bottom bar. */
 export interface ProjectNavItem {
   id: ProjectNavId;
   icon: LucideIcon;
