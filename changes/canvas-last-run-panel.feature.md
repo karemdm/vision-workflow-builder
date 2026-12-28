@@ -1,0 +1,1 @@
+Add the canvas right panel: the selected block's Last run (state, files of each run with Clear temporary files, Delete output files and Delete input files behind the dependents dialog, block total, paged history) and, with nothing selected, the project's disk use with Clear temporary files of all blocks.

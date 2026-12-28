@@ -1,0 +1,77 @@
+/* Right panel of the canvas (screen spec project-canvas §4.1, §4.2): beside the canvas from 1440 px, over it from
+   1024 to 1439 px while a block is selected (the project summary stays hidden there). Tokens only. */
+.canvas-body {
+  position: relative;
+}
+
+.canvas-panel {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: var(--space-3);
+  width: var(--inspector-w);
+  min-height: 0;
+  padding: var(--space-3);
+  overflow-y: auto;
+  background: var(--bg-surface);
+  border: var(--border-width) solid var(--border);
+  border-radius: var(--radius-md);
+}
+
+.canvas-panel__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.canvas-panel__title {
+  margin: 0;
+  font-size: var(--text-md);
+  font-weight: var(--weight-semibold);
+}
+
+.canvas-panel__block {
+  margin: 0;
+  color: var(--text-2);
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere;
+}
+
+.canvas-last-run {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.canvas-last-run__summary,
+.canvas-last-run__total {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+
+.canvas-last-run__summary p,
+.canvas-last-run__total p {
+  margin: 0;
+  font-size: var(--text-sm);
+}
+
+.canvas-last-run__when {
+  color: var(--text-2);
+}
+
+@media (max-width: 1439px) {
+  .canvas-panel {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-end: 0;
+    z-index: var(--z-overlay);
+    box-shadow: var(--shadow-overlay);
+  }
+
+  .canvas-panel--summary {
+    display: none;
+  }
+}

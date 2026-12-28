@@ -6,6 +6,7 @@ import pipelineBlocks from "../fixtures/pipeline-blocks.json";
 import pipelineState from "../fixtures/pipeline-state.json";
 import { installFakeApi, type FakeRequest } from "./api";
 import { envelope } from "./data";
+import { runFilesAnswer, type RunFilesAnswers } from "./runFiles";
 
 /** The server's canvas block catalogue (a backend test keeps the fixture in date). */
 export const PIPELINE_BLOCKS = pipelineBlocks as PipelineBlockType[];
@@ -51,6 +52,8 @@ export interface PipelineAnswers {
   run?: (request: FakeRequest) => unknown;
   /** The answer of `POST …/pipeline/runs/{id}/cancel`; by default the stopped run. */
   stop?: (request: FakeRequest) => unknown;
+  /** The run rows and run files routes of the Last run panel (empty by default). */
+  files?: RunFilesAnswers;
 }
 
 /**
@@ -80,10 +83,14 @@ export function savedAfterBase(request: FakeRequest): Response {
   return Response.json(pipelineVersion((body.base_number ?? 0) + 1, body.document), { status: 201 });
 }
 
-/** Installs a fake API that answers the pipeline routes: catalogue, version list, versions, state and validate. */
+/** Installs a fake API that answers the pipeline routes: catalogue, version list, versions, state, validate and run files. */
 export function installPipelineApi(answers: PipelineAnswers = {}): void {
   installFakeApi((request: FakeRequest) => {
     const path = request.url.pathname;
+    const files = runFilesAnswer(request, answers.files);
+    if (files !== undefined) {
+      return files;
+    }
     if (path.endsWith("/blocks/pipeline")) {
       return PIPELINE_BLOCKS;
     }

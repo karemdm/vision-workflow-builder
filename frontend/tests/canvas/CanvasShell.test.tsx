@@ -60,6 +60,16 @@ describe("CanvasShell on a desktop", () => {
     await waitFor(() => expect(screen.queryByText("Predict", { selector: ".wf-node__title" })).not.toBeInTheDocument());
   });
 
+  it("shows the project summary in the right panel, the selected block's Last run, and the summary again on ×", async () => {
+    renderShell("desktop", IMPORT_PREDICT);
+    expect(await screen.findByRole("complementary", { name: "Project summary" })).toBeInTheDocument();
+    fireEvent.click(await nodeOf("Predict"));
+    const panel = await screen.findByRole("complementary", { name: "Last run" });
+    expect(within(panel).getByText("Predict")).toBeInTheDocument();
+    await userEvent.click(within(panel).getByRole("button", { name: "Close the panel" }));
+    expect(await screen.findByRole("complementary", { name: "Project summary" })).toBeInTheDocument();
+  });
+
   it("removes the selected block with the Remove button and brings it back with Undo", async () => {
     renderShell("desktop", IMPORT_PREDICT);
     fireEvent.click(await nodeOf("Predict"));
