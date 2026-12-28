@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Undo2, X } from "lucide-react";
 import { Button } from "../common/ui/Button";
@@ -13,6 +13,17 @@ export interface UndoNotice {
   message: string;
   /** Tells notices with the same text apart, so a new removal starts the time again. */
   id: number;
+}
+
+/**
+ * The Undo notice after a removal.
+ * @returns The notice, its setter for removals and its close.
+ */
+export function useUndoNotice(): { notice: UndoNotice | null; onRemoved: (message: string) => void; dismiss: () => void } {
+  const [notice, setNotice] = useState<UndoNotice | null>(null);
+  const onRemoved = useCallback((message: string) => setNotice((current) => ({ message, id: (current?.id ?? 0) + 1 })), []);
+  const dismiss = useCallback(() => setNotice(null), []);
+  return { notice, onRemoved, dismiss };
 }
 
 /** Props of {@link CanvasUndoNotice}. */

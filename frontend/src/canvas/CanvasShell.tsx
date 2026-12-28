@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } from "react";
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 import { ReactFlowProvider } from "@xyflow/react";
 import { Dialog } from "../common/ui/Dialog";
@@ -19,13 +19,14 @@ import { CanvasEmpty } from "./CanvasEmpty";
 import { useFirstRunOpen } from "./firstRun/useFirstRunOpen";
 import { issuesPerNode } from "./canvasIssues";
 import { CanvasIssueStrip } from "./CanvasIssueStrip";
+import { itemOptions } from "./CanvasItemActions";
 import { NEXT_ATTRIBUTE, NextActionsContext, type NextActions } from "./CanvasNext";
 import { CanvasPalette, type CanvasPaletteProps } from "./CanvasPalette";
 import { CanvasPanel } from "./CanvasPanel";
 import { CanvasQuickAdd, type QuickAddRequest } from "./CanvasQuickAdd";
 import { CanvasRun, runShortcut, selectedBlock, useCanvasOpen, useCanvasRun } from "./CanvasRun";
 import { graphTitle } from "./canvasText";
-import { CanvasUndoNotice, type UndoNotice } from "./CanvasUndoNotice";
+import { CanvasUndoNotice, useUndoNotice } from "./CanvasUndoNotice";
 import { CanvasView } from "./CanvasView";
 import { useOpenCanvas } from "./save/CanvasHistory";
 import { CanvasReadOnlyBanners, CanvasSaveDialogs } from "./save/CanvasSaveDialogs";
@@ -104,17 +105,6 @@ function usePalette(mode: PaletteMode) {
  */
 function canvasOf(root: HTMLElement | null): HTMLElement | null {
   return root?.querySelector<HTMLElement>(`[${REGION_ATTRIBUTE}='canvas']`) ?? null;
-}
-
-/**
- * The Undo notice after a removal.
- * @returns The notice, its setter for removals and its close.
- */
-function useUndoNotice() {
-  const [notice, setNotice] = useState<UndoNotice | null>(null);
-  const onRemoved = useCallback((message: string) => setNotice((current) => ({ message, id: (current?.id ?? 0) + 1 })), []);
-  const dismiss = useCallback(() => setNotice(null), []);
-  return { notice, onRemoved, dismiss };
 }
 
 /**
@@ -271,7 +261,7 @@ function useCanvasState({ projectId, document, base, blocks, versions = [], vers
   const start = useFirstRunOpen(editing, open);
   useNodeParam(editing);
   const focus = useShellFocus(editing, main, save.request, runs === undefined ? undefined : run);
-  const history = { archived, newest, save, guard, runs, open, start };
+  const history = { archived, newest, save, guard, runs, run: runs === undefined ? undefined : run, open, start };
   return { main, root, undo, editing, draft, found, counts, quickAdd, setQuickAdd, connectFrom, setConnectFrom, adder, focus, history };
 }
 
@@ -314,6 +304,7 @@ function CanvasBody(props: CanvasShellProps): ReactNode {
     adder.add(block, after);
   };
   const openQuickAdd = (): void => (editable ? setQuickAdd({ blocks, after: only }) : editing.announce(t(editing.locked ? "canvas.draft.locked" : "canvas.edit.announce.readOnly")));
+  const items = itemOptions({ run: history.run, runs: history.runs, onConnect: editable ? setConnectFrom : undefined, toCanvas: listRequested && !phone ? { onToggleList, showMe: focus.showMe } : undefined, panel: mode === "side", phone });
   const paletteProps: CanvasPaletteProps = {
     blocks,
     searchRef: palette.searchRef,
@@ -354,7 +345,7 @@ function CanvasBody(props: CanvasShellProps): ReactNode {
               {editing.document.nodes.length === 0 ? (
                 <CanvasEmpty onBrowse={palette.browse} firstRun={editable ? { projectId, catalogue: blocks, document: editing.document, onStart: history.start } : undefined} />
               ) : (
-                <CanvasView projectId={projectId} editing={editing} listView={listView} issues={counts} onQuickAdd={openQuickAdd} onDropBlock={adder.drop} onOpen={history.open} viewWritePaused={history.guard.open} />
+                <CanvasView projectId={projectId} editing={editing} listView={listView} issues={counts} onQuickAdd={openQuickAdd} onDropBlock={adder.drop} onOpen={history.open} viewWritePaused={history.guard.open} items={items} />
               )}
               <CanvasUndoNotice notice={undo.notice} onUndo={editing.undo} onDismiss={undo.dismiss} />
             </div>

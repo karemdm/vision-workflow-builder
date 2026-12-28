@@ -1,11 +1,10 @@
 import { useCallback, useMemo, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
-import { SquareArrowOutUpRight } from "lucide-react";
-import { Button } from "../common/ui/Button";
 import { GraphCanvas, type CanvasCopy } from "../graph/react/GraphCanvas";
 import { GraphListView } from "../graph/react/GraphListView";
 import type { GraphNode, Point } from "../graph/types";
+import { CanvasItemActions, NO_ITEM_OPTIONS, type CanvasItemOptions } from "./CanvasItemActions";
 import { CanvasNext } from "./CanvasNext";
 import { CanvasNodeBody, NodeState, useCanvasPresenter } from "./canvasPresenter";
 import { graphTitle } from "./canvasText";
@@ -28,6 +27,8 @@ export interface CanvasViewProps {
   onOpen?: (id: string) => void;
   /** Holds back the write of the view to the URL while the leave dialog is open. */
   viewWritePaused?: boolean;
+  /** What the screen lends the list items' actions (run, connect, show on canvas, the side panel, a phone). */
+  items?: CanvasItemOptions;
 }
 
 /**
@@ -50,14 +51,14 @@ function canvasCopy(t: TFunction): CanvasCopy {
 
 /**
  * The project canvas or its list view: the shared graph canvas with the canvas presenter, the node body and the Next
- * chips, or the shared list with each block's state (read-only for edits). The two read the same graph, so they list
- * the same blocks. A block opens its screen by double-click or `O`, or with Open in the list. It must be inside a
- * `ReactFlowProvider`.
- * @param props - The project, the editor, which view to show, the issue counts, the add and open actions and the view
- *   pause.
+ * chips, or the shared list with each block's state and actions. The two read the same graph, so they list
+ * the same blocks. A block opens its screen by double-click or `O`; in the list each item has the block actions of the
+ * canvas (`CanvasItemActions`). It must be inside a `ReactFlowProvider`.
+ * @param props - The project, the editor, which view to show, the issue counts, the add and open actions, the view
+ *   pause and what the list items' actions get from the screen.
  * @returns The canvas or the list region.
  */
-export function CanvasView({ projectId, editing, listView, issues, onQuickAdd, onDropBlock, onOpen, viewWritePaused }: CanvasViewProps): ReactNode {
+export function CanvasView({ projectId, editing, listView, issues, onQuickAdd, onDropBlock, onOpen, viewWritePaused, items = NO_ITEM_OPTIONS }: CanvasViewProps): ReactNode {
   const { t } = useTranslation();
   const { graph } = editing;
   const presenter = useCanvasPresenter(graph, issues);
@@ -80,15 +81,11 @@ export function CanvasView({ projectId, editing, listView, issues, onQuickAdd, o
       return entry === undefined ? null : (
         <>
           <NodeState projectId={projectId} entry={entry} />
-          {onOpen !== undefined && (
-            <Button icon={SquareArrowOutUpRight} aria-label={t("canvas.openBlock", { block: graphTitle(graph, node.id, t) })} onClick={() => onOpen(node.id)}>
-              {t("canvas.open")}
-            </Button>
-          )}
+          <CanvasItemActions projectId={projectId} editing={editing} nodeId={node.id} options={items} onOpen={onOpen} />
         </>
       );
     },
-    [graph, projectId, onOpen, t],
+    [graph, projectId, editing, items, onOpen],
   );
   if (listView) {
     return <GraphListView graph={graph.model} presenter={presenter} renderItemBody={renderItemBody} />;

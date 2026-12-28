@@ -2,15 +2,12 @@ import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { ChevronsRight, Play, Square, X } from "lucide-react";
 import { Button } from "../common/ui/Button";
+import { BlockActionButtons } from "./BlockActionButtons";
+import { blockActions, RUN_KEYS } from "./blockActions";
 import type { RunFix, RunNotice } from "./runRefusals";
 import type { RunTarget } from "./useRunActions";
 
-/** Keys of the run controls (screen spec project-canvas §8.2), for `aria-keyshortcuts`. */
-export const RUN_KEYS = {
-  block: "Control+Enter Meta+Enter",
-  from: "Control+Shift+Enter Meta+Shift+Enter",
-  all: "Control+Alt+Enter Meta+Alt+Enter",
-} as const;
+export { RUN_KEYS } from "./blockActions";
 
 /** Props of {@link RunMenu}. */
 export interface RunMenuProps {
@@ -78,14 +75,11 @@ export function RunMenu({ selected, busy, onRun, notice, onFix, onDismiss, onSto
           </span>
         )}
         {selected !== undefined && (
-          <div className="run-menu__block" role="group" aria-label={t("canvas.run.blockGroup", { block: selected.title })}>
-            <Button icon={Play} aria-disabled={busy} aria-keyshortcuts={RUN_KEYS.block} onClick={() => ask({ scope: "block", blockId: selected.id })}>
-              {t("canvas.run.block")}
-            </Button>
-            <Button icon={ChevronsRight} aria-disabled={busy} aria-keyshortcuts={RUN_KEYS.from} onClick={() => ask({ scope: "from", blockId: selected.id })}>
-              {t("canvas.run.fromHere")}
-            </Button>
-          </div>
+          <BlockActionButtons
+            className="run-menu__block"
+            label={t("canvas.run.blockGroup", { block: selected.title })}
+            actions={blockActions({ runBlock: () => ask({ scope: "block", blockId: selected.id }), runFrom: () => ask({ scope: "from", blockId: selected.id }) }, t, busy)}
+          />
         )}
         {onStop !== undefined && (
           <Button icon={Square} aria-haspopup="dialog" onClick={onStop}>

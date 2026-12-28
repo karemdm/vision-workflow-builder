@@ -1840,7 +1840,12 @@
       }
     },
     "open": "Open",
-    "openBlock": "Open {block}"
+    "openBlock": "Open {block}",
+    "blockActions": {
+      "group": "Actions for {block}",
+      "connect": "Connect…",
+      "show": "Show on canvas"
+    }
   },
   "firstRun": {
     "title": "How do you want to start?",

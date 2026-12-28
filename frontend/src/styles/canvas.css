@@ -225,6 +225,14 @@
   padding: 0;
 }
 
+/* The block actions of a list item (screen spec §8.3) and the Open + ⋯ pair of a phone row (§4.4). */
+.canvas-item-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
 .wf-node:has([data-block-state="up_to_date"]),
 .wf-node:has([data-block-state="done"]) {
   border: 2px solid var(--success);

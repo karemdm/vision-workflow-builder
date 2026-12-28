@@ -11,11 +11,11 @@ import { IMPORT_PREDICT, PIPELINE_BLOCKS, installPipelineApi, present, type Pipe
 import { stubFlowDom, stubScreen } from "../helpers/workflow";
 
 /** Renders the shell on a screen size, over the fake pipeline API. */
-function renderShell(size: "phone" | "tablet" | "desktop", document: PipelineDocument, answers: PipelineAnswers = {}, onToggleList = vi.fn()) {
+function renderShell(size: "phone" | "tablet" | "desktop", document: PipelineDocument, answers: PipelineAnswers = {}, onToggleList = vi.fn(), listRequested = false) {
   stubFlowDom();
   stubScreen(size);
   installPipelineApi(answers);
-  renderInRouter(<CanvasShell projectId="demo" document={document} base={document.nodes.length === 0 ? null : 3} blocks={PIPELINE_BLOCKS} listRequested={false} onToggleList={onToggleList} />);
+  renderInRouter(<CanvasShell projectId="demo" document={document} base={document.nodes.length === 0 ? null : 3} blocks={PIPELINE_BLOCKS} listRequested={listRequested} onToggleList={onToggleList} />);
   return onToggleList;
 }
 
@@ -117,6 +117,16 @@ describe("CanvasShell on a tablet", () => {
   });
 });
 
+describe("CanvasShell in the list view", () => {
+  it("goes back to the canvas with a block selected from Show on canvas, and shows its Last run in the side panel", async () => {
+    const onToggleList = renderShell("desktop", IMPORT_PREDICT, {}, vi.fn(), true);
+    const actions = await screen.findByRole("group", { name: "Actions for Predict" });
+    await userEvent.click(within(actions).getByRole("button", { name: "Show on canvas" }));
+    expect(onToggleList).toHaveBeenCalledOnce();
+    expect(within(await screen.findByRole("complementary", { name: "Last run" })).getByText("Predict")).toBeInTheDocument();
+  });
+});
+
 describe("CanvasShell on a phone", () => {
   it("shows only the list, with the note that blocks change on a larger screen", async () => {
     renderShell("phone", IMPORT_PREDICT);
@@ -124,6 +134,15 @@ describe("CanvasShell on a phone", () => {
     expect(screen.getByText("Open on a larger screen to change the blocks.")).toBeInTheDocument();
     expect(screen.queryByRole("application")).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "List view" })).not.toBeInTheDocument();
+  });
+
+  it("gives each row Open and a ⋯ menu whose Last run opens a sheet, with no edit action", async () => {
+    renderShell("phone", IMPORT_PREDICT);
+    await userEvent.click(await screen.findByRole("button", { name: "Actions for Import" }));
+    const items = within(screen.getByRole("menu")).getAllByRole("menuitem").map((item) => item.textContent);
+    expect(items).toEqual(["Last run"]);
+    await userEvent.click(screen.getByRole("menuitem", { name: "Last run" }));
+    expect(await screen.findByRole("dialog", { name: "Last run" })).toHaveTextContent("Import");
   });
 
   it("lets the empty canvas open the palette, but offers no first-run card", async () => {
