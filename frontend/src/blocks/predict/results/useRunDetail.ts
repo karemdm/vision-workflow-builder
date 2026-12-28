@@ -6,7 +6,7 @@ import { useActivityAction, type ActivityAction } from "../../../activity/useAct
 import type { Paged } from "../../../common/query/paging";
 import { retryUnlessRefused } from "../../../common/query/paging";
 import { getItemResult, getRun, getRunSummary, listResults, type ItemResult, type ResultFilters, type ResultRow, type RunSummary } from "./runResultsApi";
-import { predictKeys } from "../../../predict/usePredict";
+import { pipelineKeys } from "../../../pipeline/usePipeline";
 
 /** Shortest time between two refreshes of a run that the server events asked for (screen spec §5.2), in ms. */
 export const LIVE_REFRESH_MS = 2000;
@@ -154,7 +154,7 @@ export function useRunLive(runId: string): void {
 
 /**
  * Cancels, resumes or discards a run with the actions of the Activity drawer (same requests, same error toast);
- * the run and the runs list are read again afterwards.
+ * the run and the project's block states and runs are read again afterwards.
  * @param projectId - The project.
  * @param runId - The run.
  * @returns The send function and whether an action is on its way.
@@ -172,7 +172,7 @@ export function useRunAction(projectId: string, runId: string) {
       onSuccess,
       onSettled: () => {
         void queryClient.invalidateQueries({ queryKey: runKeys.all(runId) });
-        void queryClient.invalidateQueries({ queryKey: predictKeys.runs(projectId) });
+        void queryClient.invalidateQueries({ queryKey: pipelineKeys.project(projectId) });
       },
     });
   };

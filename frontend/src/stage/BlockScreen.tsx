@@ -49,8 +49,8 @@ function useLoadedBlock(): LoadedBlock {
 }
 
 /**
- * The body of one tab: Runs and files, the read-only Parameters, or the block's view of a work tab (Results by
- * default for `results`). A block that is not installed, or a tab without its view yet, says so.
+ * The body of one tab: Runs and files, the read-only Parameters (unless the block draws its own Parameters work view,
+ * as Predict does), or the block's view of a work tab (Results by default for `results`). A block that is not installed, or a tab without its view yet, says so.
  * @param props - The project, the block screen, its UI and the tab.
  * @returns The body.
  */
@@ -66,7 +66,8 @@ export function BlockBody({ projectId, screen, ui, tab }: { projectId: string; s
   if (manifest === undefined) {
     return <EmptyState size="inline" icon={FileQuestion} message={t("canvas.node.unknownBlock", { ref: entry.node.block })} />;
   }
-  if (tab === "parameters") {
+  const own = ui.work?.[tab];
+  if (tab === "parameters" && own === undefined) {
     const { Parameters } = ui;
     return (
       <section className="block-frame__parameters" aria-label={t("stage.tabs.parameters")}>
@@ -75,7 +76,7 @@ export function BlockBody({ projectId, screen, ui, tab }: { projectId: string; s
       </section>
     );
   }
-  const View = ui.work?.[tab] ?? (tab === "results" ? ui.Results : undefined);
+  const View = own ?? (tab === "results" ? ui.Results : undefined);
   return View === undefined ? <EmptyState size="inline" icon={FileQuestion} message={t("stage.tabLater")} /> : <View manifest={manifest} projectId={projectId} blockId={blockId} />;
 }
 

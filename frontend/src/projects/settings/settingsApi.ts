@@ -8,6 +8,8 @@ export interface ProjectModel {
   task: string;
   format: string;
   size_bytes: number;
+  /** Class names in model index order. */
+  class_names: string[];
 }
 
 /** A block of the latest canvas that picks a model (the `blocks` param of `model_in_use`). */

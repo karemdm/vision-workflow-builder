@@ -15,7 +15,7 @@ describe("RunHeader", () => {
     installRunDetailApi({ latestVersion: 3 });
     renderRun();
     const region = await header();
-    expect(within(region).getByRole("link", { name: "workflow v3" })).toHaveAttribute("href", "/p/demo/workflow?v=3");
+    expect(within(region).getByRole("link", { name: "workflow v3" })).toHaveAttribute("href", "/p/demo/blocks/predict_1/graph?v=3");
     expect(within(region).getByText("Running")).toBeInTheDocument();
     expect(await within(region).findByRole("progressbar", { name: "60 of 120 done" })).toHaveAttribute("value", "50");
     expect(within(region).getByText("50% · CPU queue")).toBeInTheDocument();

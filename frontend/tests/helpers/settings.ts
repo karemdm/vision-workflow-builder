@@ -3,7 +3,7 @@ import type { DeleteImpact } from "../../src/projects/trashApi";
 
 /** A linked model with defaults; override what the test is about. */
 export function projectModel(overrides: Partial<ProjectModel> = {}): ProjectModel {
-  return { id: "m1", name: "Detector", task: "detection", format: "onnx", size_bytes: 2048, ...overrides };
+  return { id: "m1", name: "Detector", task: "detection", format: "onnx", size_bytes: 2048, class_names: ["car", "person"], ...overrides };
 }
 
 /** Sizes of a project's files. */

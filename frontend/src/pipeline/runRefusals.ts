@@ -140,7 +140,8 @@ function refusalNotice(error: ApiError | undefined, names: RunNames, t: TFunctio
   }
   const blockId = textParam(error.params, "block_id");
   const values = { ...error.params, block: blockId === undefined ? "" : names.block(blockId) };
-  const known = t(`canvas.runRefusals.${error.code}`, { ...values, defaultValue: "" }) || t(`canvas.runErrors.${error.code}`, { ...values, defaultValue: "" });
+  // One lookup with a fallback key, so a block's own refusal is not reported as a missing pipeline refusal.
+  const known = t([`canvas.runRefusals.${error.code}`, `canvas.runErrors.${error.code}`], { ...values, defaultValue: "" });
   const fix: RunFix | undefined = blockId === undefined ? undefined : { kind: "show", blockId, label: t("canvas.check.showMe") };
   return known === "" ? { message: t("canvas.run.failed") } : { message: known, fix };
 }

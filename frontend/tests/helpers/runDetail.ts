@@ -206,5 +206,5 @@ export function installBlockResultsApi(runs: RunRow[] | Response, overrides: Par
  * @returns The render result with the router.
  */
 export function renderRun(search = "") {
-  return renderInRouter(createElement(PredictRun, { projectId: "demo", runId: "r1" }), { path: `${RUN_PATH}${search}` });
+  return renderInRouter(createElement(PredictRun, { projectId: "demo", blockId: "predict_1", runId: "r1" }), { path: `${RUN_PATH}${search}` });
 }

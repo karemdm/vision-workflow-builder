@@ -544,7 +544,16 @@
       "path": "Path of the .onnx file",
       "pathHint": "A file on this computer, such as C:\\models\\detector.onnx.",
       "nameOptional": "Name (optional)",
-      "imported": "{name} imported and linked."
+      "imported": "{name} imported and linked.",
+      "errors": {
+        "model_already_imported": "This file is already a model of this workspace. Add it from the workspace models instead.",
+        "model_invalid": "This file is not a model the app can read.",
+        "model_task_unsupported": "Models of this kind are not supported yet.",
+        "model_output_unsupported": "The outputs of this model are not supported yet.",
+        "model_classes_missing": "The file names no classes, so it cannot be imported yet.",
+        "model_classes_conflict": "The class names given do not match the ones stored in the file.",
+        "path": "Use the absolute path of an existing .onnx file of at most 2 GiB."
+      }
     },
     "storage": {
       "hint": "What this project's files take on disk.",
@@ -1591,55 +1600,8 @@
       "cpu": "CPU queue",
       "gpu": "GPU queue"
     },
-    "new": {
-      "title": "New prediction",
-      "runOn": "Run on",
-      "scopeTask": "A task",
-      "scopeJob": "A job",
-      "scopeItems": "Items I chose",
-      "scopeItemsLater": "Choosing single items arrives in a later step.",
-      "task": "Task",
-      "chooseTask": "Choose a task",
-      "moreTasks": "Load more tasks",
-      "job": "Job",
-      "chooseJob": "Choose a job",
-      "moreJobs": "Load more jobs",
-      "taskOption": "{name} ({count, plural, one {# image} other {# images}})",
-      "taskOptionVideo": "{name} (video · {count, plural, one {# frame} other {# frames}})",
-      "jobOption": "Job {number, number} ({count, plural, one {# item} other {# items}})",
-      "workflow": "Workflow",
-      "versionLatest": "Version {number} (latest) · saved {date}",
-      "version": "Version {number} · saved {date}",
-      "openEditor": "Open in editor",
-      "pathLabel": "Blocks of this version in run order",
-      "summary": "{count, plural, one {# image} other {# images}} · {queue} · results are kept per image, you can stop and continue.",
-      "predict": "Predict",
-      "noVersion": "Save a workflow version first.",
-      "noItems": "Import images or videos first.",
-      "noOutput": "This version has no Output block, so there would be no report. Add one in the editor.",
-      "modelMissing": "A model of this workflow is no longer in Models.",
-      "noScope": "Choose a task or a job to run on.",
-      "archived": "This project is archived, so no prediction can start.",
-      "openModels": "Open Models",
-      "import": "Import",
-      "queued": "Prediction queued: {count, plural, one {# image} other {# images}}.",
-      "loadError": "Could not load the tasks or the workflow versions."
-    },
-    "errors": {
-      "versionGone": "This workflow version no longer exists. Choose another one.",
-      "scopeGone": "This task or job is no longer in the project. Choose another one.",
-      "invalid": "This choice cannot run: it has no items, or more than a run can hold.",
-      "network": "The server could not be reached. Try again.",
-      "generic": "The prediction could not start. Try again."
-    },
     "runs": {
-      "title": "Runs",
-      "empty": "No predictions yet. Choose what to run on and press Predict.",
-      "loadError": "Could not load the runs.",
-      "pager": "Run pages",
-      "name": "{name} · v{version}",
-      "unnamed": "Prediction",
-      "totals": "{done, number} of {total, number} done · {failed, plural, =0 {none failed} one {# failed} other {# failed}}"
+      "unnamed": "Prediction"
     },
     "status": {
       "waiting": "Waiting in the {queue}",
@@ -2248,6 +2210,59 @@
         },
         "startersError": "The templates could not be loaded.",
         "usedBy": "Used by {count, plural, one {# block} other {# blocks}}: {names}"
+      },
+      "parameters": {
+        "formLabel": "Parameters of this Predict block",
+        "archived": "This project is archived, so its parameters cannot change.",
+        "items": "All items reaching this block · at most {max, number} per run",
+        "draftNote": "These changes are in the canvas draft. Save and run block saves them as a new canvas version.",
+        "saveAndRun": "Save and run block",
+        "here": "The parameters of this block are on its Parameters tab.",
+        "fields": {
+          "model_id": "Model",
+          "graph": "What runs"
+        },
+        "hints": {
+          "modelMissing": "The chosen model is no longer in this project. Choose another, or add it again.",
+          "noVersion": "The prediction steps have no saved version yet. Edit the graph and save it first."
+        },
+        "model": {
+          "label": "Model",
+          "choose": "Choose a model…",
+          "none": "This project has no model yet",
+          "missing": "Missing model ({id})",
+          "matchHint": "{matched} of {total, plural, one {# class matches} other {# classes match}} this project",
+          "addWorkspace": "Add a model from this workspace",
+          "import": "Import a model",
+          "added": "{name} added to this project.",
+          "loadError": "Could not load the models of this project."
+        },
+        "workspace": {
+          "title": "Models in this workspace",
+          "search": "Search models",
+          "loadError": "Could not load the models of this workspace.",
+          "empty": "Every model of this workspace is already in this project.",
+          "noMatch": "No model matches “{query}”.",
+          "classes": "{count, plural, one {# class} other {# classes}}",
+          "add": "Add",
+          "addLabel": "Add {name} to this project",
+          "more": "Load more models",
+          "withHash": "{name} (sha {hash})"
+        },
+        "what": {
+          "label": "What runs",
+          "model": "Only the picked model ({model})",
+          "modelNone": "Only the picked model",
+          "implicitLabel": "Steps of the picked model in run order",
+          "editAsGraph": "Edit as graph",
+          "needsGraph": "This model needs search texts, so it runs only through the prediction steps.",
+          "graph": "Item graph (prediction steps)",
+          "versionLabel": "Version",
+          "versionLatest": "Version {number} (latest) · saved {date}",
+          "version": "Version {number} · saved {date}",
+          "edit": "Edit graph",
+          "pathLabel": "Steps of this version in run order"
+        }
       }
     }
   },

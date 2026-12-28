@@ -4,21 +4,24 @@ import { Upload } from "lucide-react";
 import { Button } from "../../common/ui/Button";
 import { useToast } from "../../common/ui/ToastContext";
 import { Field } from "../Field";
+import type { ProjectModel } from "./settingsApi";
 import { describeSettingsError } from "./settingsErrors";
 import { useImportModel } from "./useSettings";
 
 /** Props of {@link ImportModelForm}. */
 export interface ImportModelFormProps {
   projectId: string;
+  /** Called with the model once it is imported and linked (the Predict Parameters tab picks it). */
+  onImported?: (model: ProjectModel) => void;
 }
 
 /**
  * The form of "Import a model": the path of a local `.onnx` file and an optional name; the model is linked to the
  * project when it is imported.
- * @param props - The project id.
+ * @param props - The project id and the handler of an imported model.
  * @returns The form.
  */
-export function ImportModelForm({ projectId }: ImportModelFormProps): ReactNode {
+export function ImportModelForm({ projectId, onImported }: ImportModelFormProps): ReactNode {
   const { t } = useTranslation();
   const { showToast } = useToast();
   const importModel = useImportModel(projectId);
@@ -36,6 +39,7 @@ export function ImportModelForm({ projectId }: ImportModelFormProps): ReactNode 
           showToast(t("settings.models.imported", { name: model.name }), "success");
           setPath("");
           setName("");
+          onImported?.(model);
         },
       },
     );

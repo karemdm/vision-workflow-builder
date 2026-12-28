@@ -24,6 +24,9 @@ describe("settingsErrors", () => {
     [apiError(409, "activity_running"), "An activity of this project is running. Stop it, then try again."],
     [apiError(404, "model_not_found"), "This model no longer exists."],
     [apiError(409, "project_archived"), "This project is archived, so it cannot be changed."],
+    [apiError(409, "model_already_imported"), "This file is already a model of this workspace. Add it from the workspace models instead."],
+    [apiError(422, "model_classes_missing"), "The file names no classes, so it cannot be imported yet."],
+    [apiError(422, "validation_error", { field: "path" }), "Use the absolute path of an existing .onnx file of at most 2 GiB."],
   ])("words %#", (error, text) => {
     expect(describeSettingsError(error, t)).toBe(text);
   });

@@ -3,6 +3,16 @@ import { ApiError } from "../../api/client";
 import { describeError, type ErrorContext } from "../apiErrors";
 import type { BlockUse } from "./settingsApi";
 
+/** Refusals of a model import, each with its own sentence under `settings.models.errors`. */
+const MODEL_IMPORT_CODES: ReadonlySet<string> = new Set([
+  "model_already_imported",
+  "model_invalid",
+  "model_task_unsupported",
+  "model_output_unsupported",
+  "model_classes_missing",
+  "model_classes_conflict",
+]);
+
 /**
  * Reads the blocks of a `model_in_use` error.
  * @param error - The thrown value.
@@ -34,6 +44,12 @@ export function describeSettingsError(error: unknown, t: TFunction, context: Err
     }
     if (error.code === "model_not_found") {
       return t("settings.models.notFound");
+    }
+    if (MODEL_IMPORT_CODES.has(error.code)) {
+      return t(`settings.models.errors.${error.code}`);
+    }
+    if (error.code === "validation_error" && error.params.field === "path") {
+      return t("settings.models.errors.path");
     }
   }
   return describeError(error, t, context).message;

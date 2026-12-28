@@ -544,7 +544,16 @@
       "path": "Caminho do arquivo .onnx",
       "pathHint": "Um arquivo neste computador, como C:\\models\\detector.onnx.",
       "nameOptional": "Nome (opcional)",
-      "imported": "{name} importado e ligado."
+      "imported": "{name} importado e ligado.",
+      "errors": {
+        "model_already_imported": "Este arquivo já é um modelo deste workspace. Adicione-o pelos modelos do workspace.",
+        "model_invalid": "Este arquivo não é um modelo que o app consegue ler.",
+        "model_task_unsupported": "Modelos deste tipo ainda não são suportados.",
+        "model_output_unsupported": "As saídas deste modelo ainda não são suportadas.",
+        "model_classes_missing": "O arquivo não nomeia classes, então ainda não pode ser importado.",
+        "model_classes_conflict": "Os nomes de classe informados não batem com os guardados no arquivo.",
+        "path": "Use o caminho absoluto de um arquivo .onnx existente de no máximo 2 GiB."
+      }
     },
     "storage": {
       "hint": "O que os arquivos deste projeto ocupam em disco.",
@@ -1591,55 +1600,8 @@
       "cpu": "fila de CPU",
       "gpu": "fila de GPU"
     },
-    "new": {
-      "title": "Nova predição",
-      "runOn": "Executar em",
-      "scopeTask": "Uma tarefa",
-      "scopeJob": "Um job",
-      "scopeItems": "Itens que eu escolhi",
-      "scopeItemsLater": "Escolher itens um a um chega em uma próxima versão.",
-      "task": "Tarefa",
-      "chooseTask": "Escolha uma tarefa",
-      "moreTasks": "Carregar mais tarefas",
-      "job": "Job",
-      "chooseJob": "Escolha um job",
-      "moreJobs": "Carregar mais jobs",
-      "taskOption": "{name} ({count, plural, one {# imagem} other {# imagens}})",
-      "taskOptionVideo": "{name} (vídeo · {count, plural, one {# quadro} other {# quadros}})",
-      "jobOption": "Job {number, number} ({count, plural, one {# item} other {# itens}})",
-      "workflow": "Workflow",
-      "versionLatest": "Versão {number} (mais recente) · salva em {date}",
-      "version": "Versão {number} · salva em {date}",
-      "openEditor": "Abrir no editor",
-      "pathLabel": "Blocos desta versão na ordem de execução",
-      "summary": "{count, plural, one {# imagem} other {# imagens}} · {queue} · os resultados ficam guardados por imagem, você pode parar e continuar.",
-      "predict": "Predizer",
-      "noVersion": "Salve uma versão do workflow primeiro.",
-      "noItems": "Importe imagens ou vídeos primeiro.",
-      "noOutput": "Esta versão não tem bloco Output, então não haveria relatório. Adicione um no editor.",
-      "modelMissing": "Um modelo deste workflow não está mais em Modelos.",
-      "noScope": "Escolha uma tarefa ou um job para executar.",
-      "archived": "Este projeto está arquivado, então nenhuma predição pode começar.",
-      "openModels": "Abrir Modelos",
-      "import": "Importar",
-      "queued": "Predição na fila: {count, plural, one {# imagem} other {# imagens}}.",
-      "loadError": "Não foi possível carregar as tarefas ou as versões do workflow."
-    },
-    "errors": {
-      "versionGone": "Esta versão do workflow não existe mais. Escolha outra.",
-      "scopeGone": "Esta tarefa ou job não está mais no projeto. Escolha outro.",
-      "invalid": "Esta escolha não pode ser executada: não tem itens, ou tem mais do que uma execução comporta.",
-      "network": "Não foi possível falar com o servidor. Tente de novo.",
-      "generic": "A predição não pôde começar. Tente de novo."
-    },
     "runs": {
-      "title": "Execuções",
-      "empty": "Nenhuma predição ainda. Escolha onde executar e clique em Predizer.",
-      "loadError": "Não foi possível carregar as execuções.",
-      "pager": "Páginas de execuções",
-      "name": "{name} · v{version}",
-      "unnamed": "Predição",
-      "totals": "{done, number} de {total, number} concluídas · {failed, plural, =0 {nenhuma falhou} one {# com falha} other {# com falha}}"
+      "unnamed": "Predição"
     },
     "status": {
       "waiting": "Aguardando na {queue}",
@@ -2248,6 +2210,59 @@
         },
         "startersError": "Não foi possível carregar os templates.",
         "usedBy": "Usado por {count, plural, one {# bloco} other {# blocos}}: {names}"
+      },
+      "parameters": {
+        "formLabel": "Parâmetros deste bloco Predizer",
+        "archived": "Este projeto está arquivado, então os parâmetros não podem mudar.",
+        "items": "Todos os itens que chegam a este bloco · no máximo {max, number} por execução",
+        "draftNote": "Estas mudanças estão no rascunho do canvas. Salvar e executar o bloco as salva como uma nova versão do canvas.",
+        "saveAndRun": "Salvar e executar o bloco",
+        "here": "Os parâmetros deste bloco ficam na aba Parâmetros.",
+        "fields": {
+          "model_id": "Modelo",
+          "graph": "O que executa"
+        },
+        "hints": {
+          "modelMissing": "O modelo escolhido não está mais neste projeto. Escolha outro ou adicione-o de novo.",
+          "noVersion": "Os passos da predição ainda não têm uma versão salva. Edite o grafo e salve-o primeiro."
+        },
+        "model": {
+          "label": "Modelo",
+          "choose": "Escolha um modelo…",
+          "none": "Este projeto ainda não tem modelo",
+          "missing": "Modelo ausente ({id})",
+          "matchHint": "{matched} de {total, plural, one {# classe existe} other {# classes existem}} neste projeto",
+          "addWorkspace": "Adicionar um modelo deste workspace",
+          "import": "Importar um modelo",
+          "added": "{name} adicionado a este projeto.",
+          "loadError": "Não foi possível carregar os modelos deste projeto."
+        },
+        "workspace": {
+          "title": "Modelos deste workspace",
+          "search": "Buscar modelos",
+          "loadError": "Não foi possível carregar os modelos deste workspace.",
+          "empty": "Todos os modelos deste workspace já estão neste projeto.",
+          "noMatch": "Nenhum modelo corresponde a “{query}”.",
+          "classes": "{count, plural, one {# classe} other {# classes}}",
+          "add": "Adicionar",
+          "addLabel": "Adicionar {name} a este projeto",
+          "more": "Carregar mais modelos",
+          "withHash": "{name} (sha {hash})"
+        },
+        "what": {
+          "label": "O que executa",
+          "model": "Só o modelo escolhido ({model})",
+          "modelNone": "Só o modelo escolhido",
+          "implicitLabel": "Passos do modelo escolhido na ordem de execução",
+          "editAsGraph": "Editar como grafo",
+          "needsGraph": "Este modelo precisa de textos de busca, então só executa pelos passos da predição.",
+          "graph": "Passos da predição (grafo por imagem)",
+          "versionLabel": "Versão",
+          "versionLatest": "Versão {number} (mais recente) · salva em {date}",
+          "version": "Versão {number} · salva em {date}",
+          "edit": "Editar grafo",
+          "pathLabel": "Passos desta versão na ordem de execução"
+        }
       }
     }
   },

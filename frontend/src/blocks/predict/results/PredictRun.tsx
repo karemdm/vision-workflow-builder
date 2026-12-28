@@ -18,6 +18,8 @@ import "./results.css";
 /** Props of {@link PredictRun}. */
 export interface PredictRunProps {
   projectId: string;
+  /** The Predict block. */
+  blockId: string;
   /** The `workflow.run` activity of the run. */
   runId: string;
 }
@@ -26,10 +28,10 @@ export interface PredictRunProps {
  * One run of a Predict block (screen spec stage-predict §4.3, the run detail of predict.md §4.2 moved into the block):
  * header with the Export menu, banner, results grid and the result viewer, following the server events of the run
  * while mounted. A run that does not exist, or is not a prediction of this project, shows the not-found pattern.
- * @param props - The project and the run.
+ * @param props - The project, the block and the run.
  * @returns The run.
  */
-export function PredictRun({ projectId, runId }: PredictRunProps): ReactNode {
+export function PredictRun({ projectId, blockId, runId }: PredictRunProps): ReactNode {
   const { t } = useTranslation();
   const { search } = useLocation();
   const navigate = useNavigate();
@@ -61,7 +63,7 @@ export function PredictRun({ projectId, runId }: PredictRunProps): ReactNode {
     void navigate({ search: patchSearch(search, { [RESULT_PARAMS.status]: "failed", [RESULT_PARAMS.cursor]: null, [offsetParamOf(RESULT_PARAMS.cursor)]: null }) });
   return (
     <div className="predict-run-view">
-      <RunHeader projectId={projectId} run={run.data} summary={summary.data} classNames={names} latestVersion={latest} onShowFailed={showFailed} />
+      <RunHeader projectId={projectId} blockId={blockId} run={run.data} summary={summary.data} classNames={names} latestVersion={latest} onShowFailed={showFailed} />
       <RunBanners run={run.data} summary={summary.data} />
       <div className="predict-detail">
         <ResultsGrid runId={runId} classes={classes ?? []} />

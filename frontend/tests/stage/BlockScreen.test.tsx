@@ -46,10 +46,16 @@ describe("BlockScreen", () => {
     expect(screen.getByRole("link", { name: "Go to the canvas" })).toHaveAttribute("href", "/p/demo/canvas");
   });
 
-  it("shows the block's parameters read-only on Parameters", async () => {
-    await visit("/p/demo/blocks/predict_1/parameters");
-    expect(await screen.findByText("Parameters are read-only here for now.")).toBeInTheDocument();
+  it("shows the block's parameters read-only on Parameters, unless the block draws its own Parameters view", () => {
+    installPipelineApi();
+    const { unmount } = renderWithProviders(<BlockBody projectId="demo" screen={readyScreen("predict_1")} ui={UI} tab="parameters" />);
+    expect(screen.getByText("Parameters are read-only here for now.")).toBeInTheDocument();
     expect(screen.getByRole("region", { name: "Parameters" })).toBeInTheDocument();
+    unmount();
+    const own: BlockUi = { ...UI, work: { parameters: () => <p>own parameters</p> } };
+    renderWithProviders(<BlockBody projectId="demo" screen={readyScreen("predict_1")} ui={own} tab="parameters" />);
+    expect(screen.getByText("own parameters")).toBeInTheDocument();
+    expect(screen.queryByText("Parameters are read-only here for now.")).not.toBeInTheDocument();
   });
 
   it("shows the block's runs and files on Runs and files", async () => {
