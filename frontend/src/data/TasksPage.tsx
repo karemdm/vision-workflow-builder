@@ -1,19 +1,19 @@
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { Link, useLocation, useSearchParams } from "react-router";
-import { Database, FileVideo, FolderOpen, Upload, type LucideIcon } from "lucide-react";
+import { Link, useSearchParams } from "react-router";
+import { Database, FileVideo, FolderOpen, Images, Upload, type LucideIcon } from "lucide-react";
 import { Badge } from "../common/ui/Badge";
 import { Button, ButtonLink } from "../common/ui/Button";
 import { EmptyState } from "../common/ui/EmptyState";
-import { Tabs } from "../common/ui/Tabs";
 import { useProjectId } from "../navigation/useProjectId";
-import { buildPageTabs } from "../navigation/pageTabs";
 import { PageHeader } from "../pages/PageHeader";
 import { ScrollRegion } from "../common/ui/ScrollRegion";
 import { CursorPager, isStaleCursor } from "../common/ui/CursorPager";
 import type { SourceKind, Task } from "./dataApi";
 import { TASKS_CURSOR } from "../common/url/dataParams";
+import { DataImportButton } from "./DataImportButton";
 import { dataPaths } from "./dataPaths";
+import { DataTabs } from "./DataTabs";
 import { useTasksPage } from "./useData";
 
 /** Icon of each source kind. */
@@ -96,29 +96,31 @@ export function TasksTable({ projectId, tasks, action }: TasksTableProps): React
 }
 
 /**
- * The tasks of the project: name, source, items and jobs done of total, a page at a time with the cursor in the URL.
+ * The Tasks tab of the project-wide Data page (stage-data.md §5.1): every task of the project with name, source, items
+ * and jobs done of total, a page at a time with the cursor in the URL, and Show images per row.
  * @returns The screen.
  */
 export function TasksPage(): ReactNode {
   const { t } = useTranslation();
   const projectId = useProjectId() ?? "";
-  const { search } = useLocation();
   const [params] = useSearchParams();
   const cursor = params.get(TASKS_CURSOR);
   const query = useTasksPage(projectId, cursor);
-  const tabs = buildPageTabs("dataItems", { pid: projectId }, search, t);
   const page = query.data;
   const busy = query.isPending || query.isPlaceholderData;
   const isEmpty = page !== undefined && page.items.length === 0 && cursor === null;
+  const showImages = (task: Task): ReactNode => (
+    <ButtonLink variant="ghost" icon={Images} to={dataPaths.images(projectId, task.id)}>
+      {t("data.page.showImages")}
+    </ButtonLink>
+  );
   return (
     <div className="page">
       <PageHeader title={t("pages.dataItems.title")} purpose={t("data.tasks.purpose")} />
-      <Tabs label={t("common.sections")} items={tabs.pathTabs} />
+      <DataTabs projectId={projectId} current="tasks" />
       {!isEmpty && (
         <div className="data-toolbar">
-          <ButtonLink variant="primary" icon={Upload} to={dataPaths.import(projectId)}>
-            {t("data.import")}
-          </ButtonLink>
+          <DataImportButton projectId={projectId} />
         </div>
       )}
       {query.isPending && <p role="status" className="data-muted">{t("data.loading")}</p>}
@@ -128,20 +130,10 @@ export function TasksPage(): ReactNode {
           <Button onClick={() => void query.refetch()}>{t("data.retry")}</Button>
         </div>
       )}
-      {isEmpty && (
-        <EmptyState
-          icon={Database}
-          message={t("data.tasks.empty")}
-          action={
-            <ButtonLink variant="primary" to={dataPaths.import(projectId)}>
-              {t("data.import")}
-            </ButtonLink>
-          }
-        />
-      )}
+      {isEmpty && <EmptyState icon={Database} message={t("data.tasks.empty")} action={<DataImportButton projectId={projectId} />} />}
       {page !== undefined && page.items.length > 0 && (
         <div aria-busy={busy}>
-          <TasksTable projectId={projectId} tasks={page.items} />
+          <TasksTable projectId={projectId} tasks={page.items} action={showImages} />
         </div>
       )}
       <CursorPager label={t("data.tasks.pager")} param={TASKS_CURSOR} cursor={cursor} query={query} />

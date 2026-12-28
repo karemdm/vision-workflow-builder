@@ -676,7 +676,21 @@
       },
       "frameIndex": "frame {index, number}"
     },
-    "loading": "Loading…"
+    "loading": "Loading…",
+    "page": {
+      "tabsLabel": "Data sections",
+      "tabs": {
+        "tasks": "Tasks",
+        "images": "Images"
+      },
+      "task": "Task",
+      "showImages": "Show images",
+      "addImport": "Add an Import block on the canvas",
+      "chooseImport": "Choose the Import block to open",
+      "imagesPurpose": "The images and video frames of the project, one task at a time.",
+      "imagesEmpty": "No images yet. Import a folder of images or a video to see them here.",
+      "newestTasks": "The list offers the {count, number} newest tasks. To see an older one, use Show images on the Tasks tab."
+    }
   },
   "import": {
     "stepsLabel": "Import steps",

@@ -4,12 +4,8 @@
  * written to the block's parameters at once, so the canvas shows the same draft.
  */
 import { useCallback, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
 import { useLocation, useNavigate, useSearchParams } from "react-router";
-import { retryUnlessRefused } from "../../common/query/paging";
 import { patchSearch } from "../../common/url/dataParams";
-import { listTasks, type Task } from "../../data/dataApi";
-import { dataKeys } from "../../data/useData";
 import { pickTab } from "../../navigation/paths";
 import type { PipelineVersion } from "../../pipeline/pipelineApi";
 import { useImportDraft, type ImportDraft } from "./importDraft";
@@ -25,23 +21,6 @@ import {
   type ImportForm,
   type ImportStep,
 } from "./importForm";
-
-/** Tasks offered as the target of an import into an existing task. */
-export const TASK_CHOICES = 100;
-
-/**
- * Loads the newest tasks of the project, for the "An existing task" choice.
- * @param projectId - The project.
- * @returns The tasks (none while loading).
- */
-export function useTaskChoices(projectId: string): Task[] {
-  const query = useQuery({
-    queryKey: [...dataKeys.tasks(projectId), "choices"],
-    queryFn: () => listTasks(projectId, null, TASK_CHOICES),
-    retry: retryUnlessRefused,
-  });
-  return query.data?.items ?? [];
-}
 
 /** What {@link useImportForm} gives. */
 export interface ImportFormState {

@@ -676,7 +676,21 @@
       },
       "frameIndex": "frame {index, number}"
     },
-    "loading": "Carregando…"
+    "loading": "Carregando…",
+    "page": {
+      "tabsLabel": "Seções dos dados",
+      "tabs": {
+        "tasks": "Tasks",
+        "images": "Imagens"
+      },
+      "task": "Task",
+      "showImages": "Mostrar imagens",
+      "addImport": "Adicionar um bloco Importar no canvas",
+      "chooseImport": "Escolher qual bloco Importar abrir",
+      "imagesPurpose": "As imagens e os frames de vídeo do projeto, uma task por vez.",
+      "imagesEmpty": "Nenhuma imagem ainda. Importe uma pasta de imagens ou um vídeo para vê-las aqui.",
+      "newestTasks": "A lista oferece as {count, number} tasks mais recentes. Para ver uma mais antiga, use Mostrar imagens na aba Tasks."
+    }
   },
   "import": {
     "stepsLabel": "Seções da importação",

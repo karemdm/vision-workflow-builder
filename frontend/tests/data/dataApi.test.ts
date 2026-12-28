@@ -9,7 +9,6 @@ import {
   listTasks,
   previewImport,
   queryOf,
-  startImport,
   type ImportRequest,
 } from "../../src/data/dataApi";
 import { installFakeApi, requests } from "../helpers/api";
@@ -60,7 +59,7 @@ describe("list and read routes", () => {
 });
 
 describe("import routes", () => {
-  it("posts the preview and the import with the same body", async () => {
+  it("posts the preview", async () => {
     const body: ImportRequest = { path: "/data", name: null, job_size: 50, recursive: true, target_fps: 1, every_nth: null, max_frames: null, frame_format: "jpg", near_duplicate_distance: 4 };
     await previewImport("demo", body);
     expect([requests.at(-1)?.method, last(), requests.at(-1)?.body]).toEqual([
@@ -68,8 +67,6 @@ describe("import routes", () => {
       "/api/v1/projects/demo/imports/preview",
       body,
     ]);
-    await startImport("demo", body);
-    expect([requests.at(-1)?.method, last()]).toEqual(["POST", "/api/v1/projects/demo/imports"]);
   });
 });
 

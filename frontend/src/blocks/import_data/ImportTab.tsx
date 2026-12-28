@@ -14,6 +14,7 @@ import type { PipelineBlockType, PipelineVersion } from "../../pipeline/pipeline
 import { runNotice, type RunNames } from "../../pipeline/runRefusals";
 import { useBlockState, usePipelineVersion } from "../../pipeline/usePipeline";
 import { useRunActions, type RunActions } from "../../pipeline/useRunActions";
+import { useTaskChoices } from "../../data/useData";
 import { useProject } from "../../projects/useProjects";
 import type { ResultsProps } from "../_registry";
 import { useFocusFirstInvalid, useStepFocus } from "./importFocus";
@@ -21,7 +22,7 @@ import { ImportConfirmStep } from "./ImportConfirmStep";
 import { IMPORT_STEPS, serverFieldErrors, toPreviewRequest, validateForm } from "./importForm";
 import { ImportProgress, isImporting } from "./ImportProgress";
 import { SettingsStep, SourceStep } from "./ImportSteps";
-import { useImportForm, useTaskChoices } from "./useImportForm";
+import { useImportForm } from "./useImportForm";
 
 /** Nothing to drop when the step changes (the step focus hook asks). */
 const KEEP = (): void => undefined;
@@ -80,7 +81,7 @@ function ImportFlow({ projectId, blockId, manifest, version, actions, archived }
   const state = useImportForm(projectId, version, blockId);
   const { form, errors, change, step, stepTo, goNext, draft } = state;
   const entry = useBlockState(projectId, blockId).data;
-  const tasks = useTaskChoices(projectId);
+  const tasks = useTaskChoices(projectId).data?.items ?? [];
   useFocusFirstInvalid(state.attempt);
   useStepFocus(step, KEEP);
   const task = form.target === "existing" ? tasks.find((item) => item.id === form.taskId) : undefined;

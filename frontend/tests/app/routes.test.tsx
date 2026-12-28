@@ -13,8 +13,10 @@ describe("routes", () => {
     expect(pageRoute("dataItem").path).toBe("data/items/:itemId");
   });
 
-  // Project settings has a real screen (tests/projects/settings), so it is no placeholder.
-  it.each(PAGE_IDS.filter((id) => !BUILT_PAGES.includes(id) && id !== "projectSettings"))("%s renders its placeholder in English and Portuguese", async (id) => {
+  // Project settings and the Data page have real screens (tests/projects/settings, tests/data/dataRoutes), so they are
+  // no placeholders.
+  const REAL_SCREENS: readonly string[] = ["projectSettings", "dataItems"];
+  it.each(PAGE_IDS.filter((id) => !BUILT_PAGES.includes(id) && !REAL_SCREENS.includes(id)))("%s renders its placeholder in English and Portuguese", async (id) => {
     const href = pageHref(id, PARAMS);
     const english = await renderPage(href);
     expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);

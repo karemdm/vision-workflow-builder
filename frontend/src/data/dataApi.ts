@@ -110,15 +110,6 @@ export interface ImportPreview {
   truncated?: boolean;
 }
 
-/** Result of a finished `data.import` activity. */
-export interface ImportResult {
-  task_id: string;
-  items: number;
-  jobs: number;
-  skipped: number;
-  skipped_sample: { path: string; reason: string }[];
-}
-
 /**
  * Builds a query string from the parameters that have a value.
  * @param values - Parameter values; `undefined`, `null` and empty strings are left out.
@@ -188,16 +179,6 @@ export function listJobs(taskId: string, filters: JobFilters, cursor: string | n
  */
 export function previewImport(projectId: string, request: ImportRequest): Promise<ImportPreview> {
   return apiRequest(`/projects/${encodeURIComponent(projectId)}/imports/preview`, { method: "POST" }, request);
-}
-
-/**
- * Starts an import.
- * @param projectId - The project.
- * @param request - The import settings.
- * @returns The waiting `data.import` activity.
- */
-export function startImport(projectId: string, request: ImportRequest): Promise<Activity> {
-  return apiRequest(`/projects/${encodeURIComponent(projectId)}/imports`, { method: "POST" }, request);
 }
 
 /**

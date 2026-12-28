@@ -1,15 +1,11 @@
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { isFinalStatus, type Activity } from "../activity/activityApi";
-import { ApiError } from "../api/client";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { retryUnlessRefused, type Paged } from "../common/query/paging";
 import {
-  getActivity,
   getTask,
   listItems,
   listJobs,
   listTasks,
   previewImport,
-  startImport,
   type ImportPreview,
   type ImportRequest,
   type Item,
@@ -27,6 +23,9 @@ export const ITEM_PAGE_SIZE = 24;
 /** Jobs per page. */
 export const JOB_PAGE_SIZE = 20;
 
+/** Tasks offered by a task picker (the Images tab, an import into an existing task): the newest ones. */
+export const TASK_CHOICES = 100;
+
 /** Query keys of the Data screens; invalidating `tasks(pid)` refreshes the list of a project. */
 export const dataKeys = {
   all: ["data"] as const,
@@ -42,12 +41,6 @@ export const dataKeys = {
    * @returns The key.
    */
   task: (taskId: string) => ["data", "task", taskId] as const,
-  /**
-   * Key of an activity followed by the import screen.
-   * @param activityId - The activity.
-   * @returns The key.
-   */
-  activity: (activityId: string) => ["data", "activity", activityId] as const,
 };
 
 /**
@@ -68,10 +61,11 @@ export function useTasksPage(projectId: string, cursor: string | null) {
 /**
  * Loads one task.
  * @param taskId - The task.
+ * @param enabled - Whether to load it (false waits, such as when the task is already known).
  * @returns The query.
  */
-export function useTask(taskId: string) {
-  return useQuery<Task>({ queryKey: dataKeys.task(taskId), queryFn: () => getTask(taskId), retry: retryUnlessRefused });
+export function useTask(taskId: string, enabled = true) {
+  return useQuery<Task>({ queryKey: dataKeys.task(taskId), queryFn: () => getTask(taskId), retry: retryUnlessRefused, enabled });
 }
 
 /**
@@ -123,56 +117,14 @@ export function useImportPreview(projectId: string, request: ImportRequest) {
 }
 
 /**
- * Starts an import.
+ * Loads the newest tasks of the project, for a task picker (one request of {@link TASK_CHOICES} tasks).
  * @param projectId - The project.
- * @returns The mutation; its data is the waiting activity.
- */
-export function useStartImport(projectId: string) {
-  return useMutation({ mutationFn: (request: ImportRequest) => startImport(projectId, request) });
-}
-
-/** Kind of the activities the import screen follows. */
-const IMPORT_KIND = "data.import";
-
-/**
- * Reads an activity and refuses one that is not an import of this project, as if it did not exist.
- * @param projectId - The project the import must belong to.
- * @param activityId - The activity.
- * @returns The activity.
- */
-async function readImportActivity(projectId: string, activityId: string): Promise<Activity> {
-  const activity = await getActivity(activityId);
-  if (activity.kind !== IMPORT_KIND || activity.project_id !== projectId) {
-    throw new ApiError(404, "activity_not_found", "Not an import of this project");
-  }
-  return activity;
-}
-
-/**
- * Follows an import activity by asking for it every second until it is final (done, failed, cancelled or
- * interrupted) or cannot be read; the task list of the project is refreshed when it is done. An activity that is not
- * an import of the project is reported as not found.
- * @param projectId - The project.
- * @param activityId - The activity, or `null` to follow nothing.
  * @returns The query.
  */
-export function useImportActivity(projectId: string, activityId: string | null) {
-  const queryClient = useQueryClient();
-  return useQuery<Activity>({
-    queryKey: dataKeys.activity(activityId ?? ""),
-    enabled: activityId !== null,
-    queryFn: async () => {
-      const activity = await readImportActivity(projectId, activityId ?? "");
-      if (activity.status === "done") {
-        await queryClient.invalidateQueries({ queryKey: dataKeys.tasks(projectId) });
-      }
-      return activity;
-    },
+export function useTaskChoices(projectId: string) {
+  return useQuery<Paged<Task>>({
+    queryKey: [...dataKeys.tasks(projectId), "choices"],
+    queryFn: () => listTasks(projectId, null, TASK_CHOICES),
     retry: retryUnlessRefused,
-    refetchInterval: (query) => {
-      const status = query.state.data?.status;
-      return query.state.status === "error" || (status !== undefined && isFinalStatus(status)) ? false : 1000;
-    },
-    staleTime: 0,
   });
 }
