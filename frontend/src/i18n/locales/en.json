@@ -1195,6 +1195,7 @@
       "versionPicker": "Version",
       "version": "Version {number}",
       "versionLatest": "Version {number} (latest)",
+      "versionUnsaved": "Not saved yet",
       "listView": "List view",
       "canvasView": "Canvas view",
       "undo": "Undo: {action}",
@@ -1274,9 +1275,6 @@
     "list": {
       "params": "Params",
       "defaults": "Every parameter has its default value."
-    },
-    "empty": {
-      "pending": "This project has no workflow yet. Creating its first version in the editor is not available yet."
     },
     "loading": "Loading the workflow…",
     "loadingSlow": "This is taking longer than usual.",
@@ -2223,6 +2221,18 @@
           "jsonl": "Whole run as JSON Lines",
           "soFar": "Items finished so far"
         }
+      },
+      "steps": {
+        "tab": "Prediction steps",
+        "empty": "These prediction steps have no saved version yet.",
+        "starters": "Start from:",
+        "starter": {
+          "blank": "Blank",
+          "detect": "One detector",
+          "smallObjects": "Small objects"
+        },
+        "startersError": "The templates could not be loaded.",
+        "usedBy": "Used by {count, plural, one {# block} other {# blocks}}: {names}"
       }
     }
   },

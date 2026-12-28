@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
 import { Archive, ArchiveRestore, ExternalLink, Pencil, Trash2 } from "lucide-react";
 import { fillPath } from "../../navigation/paths";
-import { EditorMoreMenu, type MoreAction } from "../../workflow/EditorMoreMenu";
+import { EditorMoreMenu, type MoreAction } from "../../inference-graph/EditorMoreMenu";
 import type { ProjectSummary } from "./listApi";
 
 /** Route of a project's canvas. */

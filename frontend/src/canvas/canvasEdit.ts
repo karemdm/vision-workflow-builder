@@ -1,7 +1,7 @@
 /**
  * Pure edits of a canvas document (screen spec §7.1, §7.2): add, add after, link, remove, move, duplicate and Tidy
  * up. Each takes a document and returns a new one (the same one when nothing changed), never changing its input, so
- * the undo history can keep every state. Adapted from `workflow/graphEdit.ts`.
+ * the undo history can keep every state. Adapted from `inference-graph/graphEdit.ts`.
  */
 import { ADD_OFFSET, nearestFree, type Box } from "../graph/placement";
 import { LAYER_GAP, corner, tidyPositions } from "../graph/tidyLayout";

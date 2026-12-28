@@ -8,7 +8,7 @@ import type {
   WorkflowDocument,
   WorkflowVersion,
   WorkflowVersionSummary,
-} from "../../src/workflow/workflowApi";
+} from "../../src/inference-graph/workflowApi";
 import { installFakeApi, type FakeRequest } from "./api";
 import { envelope } from "./data";
 

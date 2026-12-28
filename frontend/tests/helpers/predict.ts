@@ -1,6 +1,6 @@
 import type { Activity } from "../../src/activity/activityApi";
 import type { Job, Task } from "../../src/data/dataApi";
-import type { WorkflowDocument, WorkflowVersionSummary } from "../../src/workflow/workflowApi";
+import type { WorkflowDocument, WorkflowVersionSummary } from "../../src/inference-graph/workflowApi";
 import { activity, installFakeApi, page, type FakeRequest } from "./api";
 import { job, paged, task } from "./data";
 import { block, edge, node, workflowDocument } from "./workflow";

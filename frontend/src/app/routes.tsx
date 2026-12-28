@@ -15,13 +15,12 @@ import { TrashPage } from "../projects/trash/TrashPage";
 import { TRASH_PATH } from "../projects/trash/trashPath";
 import { SETTINGS_ELEMENTS } from "../projects/settings/settingsRoutes";
 import { BLOCK_ROUTES } from "../stage/blockRoutes";
-import { WORKFLOW_ROUTES } from "../workflow/workflowRoutes";
 import { projectLoader } from "./projectLoader";
 import { RedirectKeepingLocation } from "./RedirectKeepingLocation";
-import { RETIRED_PAGES, STAGE_REDIRECTS } from "./stageRedirects";
+import { ITEM_GRAPH_PAGES, RETIRED_PAGES, STAGE_REDIRECTS } from "./stageRedirects";
 
 /** Pages that have their real screen or a redirect, and so no placeholder (the overview index goes to the canvas). */
-export const BUILT_PAGES: readonly PageId[] = ["projects", "wizard", "workflowEditor", "overview", ...RETIRED_PAGES];
+export const BUILT_PAGES: readonly PageId[] = ["projects", "wizard", "overview", ...ITEM_GRAPH_PAGES, ...RETIRED_PAGES];
 
 /**
  * Builds the route of one catalog page.
@@ -77,7 +76,6 @@ export function createRoutes(): RouteObject[] {
             ...BLOCK_ROUTES,
             ...scopeRoutes("project"),
             ...DATA_EXTRA_ROUTES,
-            ...WORKFLOW_ROUTES,
             ...STAGE_REDIRECTS,
             { path: "deploy", element: <RedirectKeepingLocation to="predict" /> },
             { path: "*", element: <NotFoundPage /> },

@@ -5,8 +5,8 @@ import { Dialog } from "../../common/ui/Dialog";
 import type { SaveVersion } from "../../graph/state/useSaveVersion";
 import type { EditorLeaveGuard } from "../../graph/state/useVersionedDraft";
 import { pageHref } from "../../navigation/pages";
-import { versionQuery } from "../../workflow/EditorPanels";
-import { SaveDialogs } from "../../workflow/SaveDialogs";
+import { versionQuery } from "../../inference-graph/EditorPanels";
+import { SaveDialogs } from "../../inference-graph/SaveDialogs";
 import { canvasDialogTexts } from "./useCanvasSave";
 
 /** Props of {@link CanvasSaveDialogs}. */

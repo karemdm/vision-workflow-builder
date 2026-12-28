@@ -4,7 +4,7 @@ import { useLocation } from "react-router";
 import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { IconButton } from "../common/ui/IconButton";
 import { usePreferences } from "../preferences/PreferencesContext";
-import { useMediaQuery } from "../workflow/useMediaQuery";
+import { useMediaQuery } from "../inference-graph/useMediaQuery";
 import { StageNav } from "./StageNav";
 
 /** Screens narrower than this collapse the sidebar on the workflow editor, until the person chooses (screen spec §2.1). */

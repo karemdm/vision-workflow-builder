@@ -1,9 +1,9 @@
 import type { TFunction } from "i18next";
 import { ApiError } from "../api/client";
 import type { BrowserStorage } from "../storage/browserStorage";
-import { buildGraph } from "../workflow/graphModel";
-import { nodeTitle } from "../workflow/nodeText";
-import type { BlockType, WorkflowDocument } from "../workflow/workflowApi";
+import { buildGraph } from "../inference-graph/graphModel";
+import { nodeTitle } from "../inference-graph/nodeText";
+import type { BlockType, WorkflowDocument } from "../inference-graph/workflowApi";
 import type { PredictionRequest } from "./predictApi";
 
 /** Scopes the form offers today; "items" (Items I chose) arrives with the item picker. */

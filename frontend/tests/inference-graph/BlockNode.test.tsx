@@ -1,0 +1,67 @@
+import { screen } from "@testing-library/react";
+import { describe, expect, it } from "vitest";
+import { paramText } from "../../src/inference-graph/BlockNode";
+import { renderCanvas } from "../helpers/flow";
+import { CATALOG, block, edge, node, workflowDocument } from "../helpers/workflow";
+
+/** The drawn node of a title. */
+function nodeOf(title: string): HTMLElement {
+  const found = screen.getByText(title, { selector: ".wf-node__title" }).closest<HTMLElement>(".wf-node");
+  if (found === null) {
+    throw new Error(`no node ${title}`);
+  }
+  return found;
+}
+
+describe("paramText", () => {
+  it.each([
+    ["car", "car"],
+    [0.5, "0.5"],
+    [["a", "b"], '["a","b"]'],
+    [{ keep: true }, '{"keep":true}'],
+  ])("writes %j as %s", (value, text) => {
+    expect(paramText(value)).toBe(text);
+  });
+});
+
+describe("BlockNode", () => {
+  it("shows the title, version, type and category, and the first classes of a class set", async () => {
+    renderCanvas();
+    await screen.findByText("Class filter", { selector: ".wf-node__title" });
+    const filter = nodeOf("Class filter");
+    expect(filter).toHaveTextContent("v1");
+    expect(filter.querySelector(".wf-node__meta")).toHaveTextContent("Class filter · Logic");
+    expect(filter.querySelector(".wf-node__classes")).toHaveTextContent("classes: car, truck +1");
+    expect(nodeOf("NMS").querySelector(".wf-node__classes")).toBeNull();
+  });
+
+  it.each([
+    [["car"], "classes: car"],
+    [[null, "car"], "classes: car"],
+    [[], null],
+  ])("writes the class set %j", async (classes, text) => {
+    renderCanvas(workflowDocument([node("a", "class_filter@1", { class_set: classes })]));
+    await screen.findByText("Class filter", { selector: ".wf-node__title" });
+    expect(nodeOf("Class filter").querySelector(".wf-node__classes")?.textContent ?? null).toBe(text);
+  });
+
+  it("uses the label as the title and points out a newer block version", async () => {
+    const catalog = [...CATALOG, block({ type: "nms", version: 2 })];
+    renderCanvas(workflowDocument([node("a", "nms@1", { ui: { label: "Merge boxes" } })]), { catalog });
+    await screen.findByText("Merge boxes", { selector: ".wf-node__title" });
+    const merge = nodeOf("Merge boxes");
+    expect(merge).toHaveTextContent("v1 ↑");
+    expect(merge.querySelector(".wf-node__newer")).toHaveAccessibleDescription("Version 2 of this block exists");
+    expect(merge.querySelector(".wf-node__meta")).toHaveTextContent("NMS · Logic");
+  });
+
+  it("draws a block that is not installed with a dashed border and the ports its edges use", async () => {
+    renderCanvas(workflowDocument([node("a", "slice@1"), node("b")], [edge("a", "b", "tiles")]));
+    await screen.findByText("slice", { selector: ".wf-node__title" });
+    const slice = nodeOf("slice");
+    expect(slice).toHaveClass("wf-node--missing");
+    expect(slice.querySelector(".wf-node__meta")).toHaveTextContent("Unknown block: slice@1");
+    expect(slice).not.toHaveTextContent("optional");
+    expect(screen.getByRole("button", { name: "tiles output (unknown type), connected to NMS › detections", hidden: true })).toBeInTheDocument();
+  });
+});

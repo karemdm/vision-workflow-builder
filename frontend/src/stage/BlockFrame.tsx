@@ -2,7 +2,8 @@
  * The block screen frame of stage-data.md §3 (12-ui-conventions §4): the back link to the canvas with the block
  * selected (`node=`), the block switcher, the state chip with the block's key line, Run block and Run from here (the
  * canvas's own run controls, on the saved canvas), the stale banner, the tabs (the block's work tabs, then Parameters
- * and Runs and files) and the body slot. A work tab whose input never ran shows the blocked card instead of its body.
+ * and Runs and files) and the body slot. A work tab whose input never ran shows the blocked card instead of its body,
+ * unless the tab needs no input (an editor).
  */
 import type { KeyboardEvent, ReactNode } from "react";
 import { useTranslation } from "react-i18next";
@@ -19,7 +20,7 @@ import type { PipelineVersion } from "../pipeline/pipelineApi";
 import type { PipelineState } from "../pipeline/pipelineStateApi";
 import { usePipelineState } from "../pipeline/usePipeline";
 import { useRunActions, type RunCanvas, type RunTarget } from "../pipeline/useRunActions";
-import { useArchived } from "../workflow/WorkflowEditor";
+import { useArchived } from "../inference-graph/useArchived";
 import { blockHref, canvasHref, isFrameTab } from "./blockPaths";
 import { BlockSwitcher, neighbour } from "./BlockSwitcher";
 import type { BlockScreenReady } from "./useBlockScreen";
@@ -114,7 +115,7 @@ export function BlockFrame({ projectId, screen, ui, tab, children }: BlockFrameP
   const run = (target: RunTarget): void => actions.run(target, savedCanvas(screen.version));
   const open = (block: string): void => void navigate(blockHref(projectId, block));
   const entry = state?.blocks[id];
-  const blocker = isFrameTab(tab) ? undefined : blockedBy(screen, state)[0];
+  const blocker = isFrameTab(tab) || ui.tabs.some((item) => item.id === tab && item.needsNoInput === true) ? undefined : blockedBy(screen, state)[0];
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>): void => {
     const step = event.altKey && !event.ctrlKey && !event.metaKey ? { ArrowUp: -1 as const, ArrowDown: 1 as const }[event.key] : undefined;
     const next = step === undefined ? undefined : neighbour(screen.order, id, step);

@@ -2,8 +2,8 @@ import { fireEvent, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { QuickAdd, keepInList, type QuickAddProps } from "../../../src/graph/react/QuickAdd";
 import { createI18n } from "../../../src/i18n/i18n";
-import { quickAddGroups } from "../../../src/workflow/blockCatalog";
-import type { BlockType } from "../../../src/workflow/workflowApi";
+import { quickAddGroups } from "../../../src/inference-graph/blockCatalog";
+import type { BlockType } from "../../../src/inference-graph/workflowApi";
 import { renderWithProviders } from "../../helpers/render";
 import { CATALOG, block } from "../../helpers/workflow";
 

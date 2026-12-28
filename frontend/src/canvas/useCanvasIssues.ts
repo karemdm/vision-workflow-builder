@@ -1,7 +1,7 @@
 /**
  * Live validation of the canvas (screen spec §7.1): after 500 ms without an edit the document is sent to
  * `POST /projects/{pid}/pipeline/validate`, and its graph issues join the run warnings the canvas finds itself.
- * Adapted from the workflow editor's live validation (`workflow/useGraphEditor.ts`).
+ * Adapted from the workflow editor's live validation (`inference-graph/useGraphEditor.ts`).
  */
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";

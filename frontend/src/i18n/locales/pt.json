@@ -1195,6 +1195,7 @@
       "versionPicker": "Versão",
       "version": "Versão {number}",
       "versionLatest": "Versão {number} (mais recente)",
+      "versionUnsaved": "Ainda não salva",
       "listView": "Ver como lista",
       "canvasView": "Ver como diagrama",
       "undo": "Desfazer: {action}",
@@ -1274,9 +1275,6 @@
     "list": {
       "params": "Parâmetros",
       "defaults": "Todos os parâmetros estão no valor padrão."
-    },
-    "empty": {
-      "pending": "Este projeto ainda não tem workflow. Ainda não é possível criar a primeira versão no editor."
     },
     "loading": "Carregando o workflow…",
     "loadingSlow": "Está demorando mais que o normal.",
@@ -2223,6 +2221,18 @@
           "jsonl": "Execução inteira em JSON Lines",
           "soFar": "Itens terminados até agora"
         }
+      },
+      "steps": {
+        "tab": "Passos da predição",
+        "empty": "Estes passos da predição ainda não têm versão salva.",
+        "starters": "Começar de:",
+        "starter": {
+          "blank": "Em branco",
+          "detect": "Um detector",
+          "smallObjects": "Objetos pequenos"
+        },
+        "startersError": "Não foi possível carregar os templates.",
+        "usedBy": "Usado por {count, plural, one {# bloco} other {# blocos}}: {names}"
       }
     }
   },

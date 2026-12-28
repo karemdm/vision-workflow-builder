@@ -1,7 +1,7 @@
 /**
  * Linking blocks by keyboard and touch (screen spec §7.1, editor spec §4.2): the shared connect list with the canvas
  * choices, and the port actions that fade the ports a dragged link cannot reach. Adapted from
- * `workflow/WorkflowConnect.tsx` and `workflowPortActions`.
+ * `inference-graph/WorkflowConnect.tsx` and `workflowPortActions`.
  */
 import type { ReactNode } from "react";
 import type { TFunction } from "i18next";

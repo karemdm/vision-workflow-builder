@@ -5,8 +5,8 @@ import { useToast } from "../common/ui/ToastContext";
 import type { Job, Task } from "../data/dataApi";
 import { useProject } from "../projects/useProjects";
 import { browserStorage } from "../storage/browserStorage";
-import { useBlockCatalog, useWorkflowVersions } from "../workflow/useWorkflow";
-import type { WorkflowVersionSummary } from "../workflow/workflowApi";
+import { useBlockCatalog, useWorkflowVersions } from "../inference-graph/useWorkflow";
+import type { WorkflowVersionSummary } from "../inference-graph/workflowApi";
 import {
   blockReason,
   hasOutputBlock,

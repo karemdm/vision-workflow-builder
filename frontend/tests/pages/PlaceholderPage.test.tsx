@@ -5,22 +5,22 @@ import { renderPage } from "../helpers/render";
 
 describe("PlaceholderPage", () => {
   it("shows title, purpose, empty state, one primary action and one link", async () => {
-    await renderPage("/p/demo/workflow/versions");
-    expect(screen.getByRole("heading", { level: 1, name: "Workflow versions" })).toBeInTheDocument();
+    await renderPage("/settings/health");
+    expect(screen.getByRole("heading", { level: 1, name: "System health" })).toBeInTheDocument();
     const main = screen.getByRole("main");
     expect(main.querySelectorAll(".btn--primary")).toHaveLength(1);
     const empty = within(main.querySelector(".empty") as HTMLElement);
-    expect(empty.getByRole("link", { name: "Open the editor" })).toHaveAttribute("href", "/p/demo/workflow");
-    expect(empty.getByRole("link", { name: "Test on a sample" })).toHaveAttribute("href", "/p/demo/workflow/test");
+    expect(empty.getByText("The health checks arrive in a later phase.")).toBeInTheDocument();
+    expect(empty.getByRole("link", { name: "Open app settings" })).toHaveAttribute("href", "/settings");
   });
 
   it("path tabs navigate and mark the current tab", async () => {
-    const { router } = await renderPage("/p/demo/workflow/test");
+    const { router } = await renderPage("/settings/health");
     const sections = screen.getByRole("navigation", { name: "Sections" });
-    expect(sections.querySelector('[aria-current="page"]')).toHaveTextContent("Test on a sample");
-    await userEvent.click(screen.getByRole("link", { name: "Versions" }));
-    expect(await screen.findByRole("heading", { level: 1, name: "Workflow versions" })).toBeInTheDocument();
-    expect(router.state.location.pathname).toBe("/p/demo/workflow/versions");
+    expect(sections.querySelector('[aria-current="page"]')).toHaveTextContent("System health");
+    await userEvent.click(within(sections).getByRole("link", { name: "App settings" }));
+    expect(await screen.findByRole("heading", { level: 1, name: "App settings" })).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe("/settings");
   });
 
   it("query tabs live in the URL and Back restores them", async () => {

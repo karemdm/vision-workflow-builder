@@ -1,7 +1,7 @@
 // Frontend layers of 12-ui-conventions section 4: common <- graph, pipeline <- canvas, stage <- blocks <- app.
 // A folder never imports a layer above it. `common/` is the bottom layer: it imports only the platform modules
 // (api, i18n, activity, preferences, storage, navigation/paths) and never a domain module.
-const DOMAIN = ["data", "predict", "workflow", "projects", "layout", "pages"];
+const DOMAIN = ["data", "predict", "inference-graph", "projects", "layout", "pages"];
 const GRAPH_PIPELINE = ["graph", "pipeline"];
 const CANVAS_STAGE = ["canvas", "stage"];
 

@@ -20,12 +20,12 @@ async function layering(file: string, code: string): Promise<string[]> {
 describe("frontend layers", () => {
   it.each([
     ["src/common/ui/Foo.tsx", 'import { x } from "../../data/dataApi";'],
-    ["src/common/ui/Foo.tsx", 'import { x } from "../../workflow/useWorkflow";'],
+    ["src/common/ui/Foo.tsx", 'import { x } from "../../inference-graph/useWorkflow";'],
     ["src/common/query/paging.ts", 'import { x } from "../../pipeline/api";'],
     ["src/common/ui/Foo.tsx", 'import { x } from "../../app/routes";'],
     ["src/pipeline/api.ts", 'import { x } from "../canvas/Canvas";'],
     ["src/graph/types.ts", 'import { x } from "../blocks/predict/Results";'],
-    ["src/graph/placement.ts", 'import { x } from "../workflow/graphModel";'],
+    ["src/graph/placement.ts", 'import { x } from "../inference-graph/graphModel";'],
     ["src/graph/types.ts", 'import { x } from "../pipeline/api";'],
     ["src/stage/BlockFrame.tsx", 'import { x } from "../blocks/predict/Results";'],
     ["src/canvas/Canvas.tsx", 'import { x } from "../app/routes";'],

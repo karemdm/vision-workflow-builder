@@ -2,7 +2,7 @@
  * Saving the canvas (screen spec §7.1, workflow editor spec §3.8 and §3.9): the shared save flow of `graph/state` with
  * the canvas versions adapter and the canvas's own words ("canvas v12"), plus the leave guard of the local draft.
  * Saving checks the graph only: run warnings (an unlinked input, an empty parameter) never stop a save. Adapted from
- * the workflow editor's `workflow/useSaveVersion.ts` and `workflow/EditorDraft.tsx`.
+ * the workflow editor's `inference-graph/useSaveVersion.ts` and `inference-graph/EditorDraft.tsx`.
  */
 import type { RefObject } from "react";
 import type { TFunction } from "i18next";
@@ -13,7 +13,7 @@ import { useSaveVersion, type SaveTexts, type SaveVersion } from "../../graph/st
 import { useEditorLeaveGuard, type EditorLeaveGuard } from "../../graph/state/useVersionedDraft";
 import type { PipelineDocument } from "../../pipeline/pipelineApi";
 import { pipelineVersions } from "../../pipeline/pipelineVersions";
-import type { SaveDialogTexts } from "../../workflow/SaveDialogs";
+import type { SaveDialogTexts } from "../../inference-graph/SaveDialogs";
 import type { CanvasDraft } from "../useCanvasDraft";
 
 /** Attribute of the canvas Save button, which takes the focus after a save when there is no canvas to focus. */

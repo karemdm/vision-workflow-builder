@@ -1,7 +1,7 @@
 /**
  * The canvas editor with its local draft (screen spec §7.1): unsaved edits are kept in the browser under
  * `vwb.pipelineDraft.<pid>` by the shared draft hooks of `graph/state` and the canvas versions adapter, and a draft
- * of an earlier visit is offered back; a save clears it (`canvas/save/useCanvasSave.ts`). Adapted from `workflow/EditorDraft.tsx`
+ * of an earlier visit is offered back; a save clears it (`canvas/save/useCanvasSave.ts`). Adapted from `inference-graph/EditorDraft.tsx`
  * (`useDraftedEditor`).
  */
 import { useTranslation } from "react-i18next";

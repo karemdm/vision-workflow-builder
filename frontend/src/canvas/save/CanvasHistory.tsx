@@ -5,7 +5,7 @@ import { Save } from "lucide-react";
 import { Button } from "../../common/ui/Button";
 import { Tooltip } from "../../common/ui/Tooltip";
 import type { PipelineVersionSummary } from "../../pipeline/pipelineApi";
-import { versionQuery } from "../../workflow/EditorPanels";
+import { versionQuery } from "../../inference-graph/EditorPanels";
 import { SAVE_ATTRIBUTE } from "./useCanvasSave";
 
 /** Props of {@link CanvasHistory}. */
