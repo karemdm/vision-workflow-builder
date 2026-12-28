@@ -39,6 +39,25 @@ After three rounds of panel review the pipeline spec was consolidated ([10](../1
 - **Minimap and level-of-detail nodes** ship in slice 3, the minimap from 12 blocks ([12](../12-ui-conventions.md) §2).
 - pt block names follow [12](../12-ui-conventions.md) §1.2 (decision 28).
 
+### 0.1 What slice 1 ships (design check, 2026-12-28)
+
+Slice 1 is built ([11](../11-delivery-plan.md) F8a–F12, F19). The parts of this spec that are **not in S1**, and
+when they come, so no screen is judged against a promise the plan does not hold:
+
+| Part | S1 as built | Comes with |
+|---|---|---|
+| Right panel tabs (§6.1 Parameters, `panel=`, keys `P` / `L`) | **Last run only**: header with the block title, **Open ↗** and ×; parameters are edited on the block screen (Open) | Open question 4 |
+| Runs strip (§4.1) and **Show all runs** | not built; the run status text and **Stop…** sit in the run row under the bar | S2, with human blocks (Open question 5) |
+| Issues "⚠ n" counter with a popover | an **issue strip** under the bar (F8b) with Show me per issue | kept: the strip is the S1 design |
+| Project switcher in the bar (#168) | the top bar's project switcher ("Street scenes ⇕") does it | kept: no second switcher in the canvas bar |
+| **Full screen** | not built | later; not planned in S1–S4 |
+| Shortcuts dialog `?` | not built (the key does nothing) | the PR that adds the dialog to both editors |
+| Palette as a 44 px rail, remembered (§4.1, §4.2) | the palette hides fully and opens again on each visit | implementation gap |
+| Minimap, level-of-detail nodes | not built | S3 (§0) |
+| Run block and Run from here | in the run row under the bar while one block is selected (secondary buttons; Run pipeline stays the only primary), and by keys | kept for S1; the panel's **Run ▾** split button joins with the Parameters tab |
+| Phone row menu `⋯` (§4.4: Run block, Run from here, Stop, Last run sheet) | each row has **Open** only; Run pipeline is in the header | implementation gap |
+| Project summary (§4.5) | disk use and **Clear temporary files of all blocks** only | implementation gap (name, items / tasks, pipeline word, last pipeline run, tips) |
+
 ## 1. What exists today
 
 Read from `main` (2026-12-26).
@@ -60,7 +79,7 @@ the block's own screen to do the real work there. The canvas is the map; the blo
 
 | Persona | Need | Design answer |
 |---|---|---|
-| Newcomer | Not a blank page; know what comes next; never a fixed path forced on them | Empty canvas with **Add Import**; on a selected block, **Next** chips with the valid follow-ups (suggestions, never templates); every state in words; messages say what to do |
+| Newcomer | Not a blank page; know what comes next; never a fixed path forced on them | Empty canvas with the first-run cards ([first-run.md](first-run.md)); on a selected block, one **Next** chip plus **More…** with the valid follow-ups (suggestions, never templates); every state in words; messages say what to do |
 | Expert | Branches for experiments, fast edits, run exactly what is needed | Quick add (`/`), Add after, multi-select, **Run from here** on a selection, staleness so "Run pipeline" skips up-to-date blocks, list view, URL state |
 | ML engineer | Reproducible runs, know why a block is stale, free disk | Saved canvas versions; stale reason in the Last run panel; input / output / tmp sizes with **Clear temporary files** and **Delete output files** |
 | Person doing a human block (Review, Annotate) | Find the work waiting | A person badge and "84 to review" on the node; **Open** goes straight to the block screen |
@@ -100,7 +119,7 @@ block screen, reached with **Open**.
 ### 4.1 Desktop ≥ 1440 px
 
 Focused layout from the audits (E1 and the 1024–1279 band, #147): the app sidebar is collapsed to icons on this
-route, the page title and the toolbar share **one bar**, palette and right panel collapse and are remembered,
+route at every width (the person's own choice in the sidebar toggle wins and is remembered), the page title and the toolbar share **one bar** (no page purpose line above it: the `h1` is the project name in the bar, §8.1), palette and right panel collapse and are remembered,
 and **Full screen** hides the app chrome.
 
 ```
@@ -346,8 +365,8 @@ save conflict (`409 pipeline_version_conflict`), read-only older versions (`?v=`
 
 ### 7.2 Next chips (never templates)
 
-- When **one block is selected** and it has a free or multi-link output, a row of up to four chips appears under
-  it: "Next: [Quality] [Duplicates] [Annotate] [Select items]" (Q4).
+- When **one block is selected** and it has a free or multi-link output, one suggested chip and **More…** appear
+  under it: "Next: [Predict] [More…]" (Q4, §0).
 - The list comes from the catalogue: blocks whose input kind accepts this output and that pass §3.18 for this
   node (after a foundation Train no Split is offered; after Split only traditional Train and Evaluate), ordered by a `suggested_next` hint in each manifest; **+ More** opens quick add filtered to compatible
   blocks.
@@ -472,7 +491,6 @@ full table is [12-ui-conventions.md](../12-ui-conventions.md) §1.2). Keys under
 | `canvas.cat.data` / `curation` / `labeling` / `inference` / `datasets` / `models` | Data · Curation · Labeling · Inference · Datasets · Models | Dados · Curadoria · Rotulagem · Inferência · Datasets · Modelos |
 | `canvas.empty.title` | This canvas is empty. | Este canvas está vazio. |
 | `canvas.empty.body` | Start with Import: it brings images or videos into tasks and jobs. Then link the blocks you need, in the order you choose. | Comece pelo Importar: ele traz imagens ou vídeos para tasks e jobs. Depois ligue os blocos de que precisar, na ordem que escolher. |
-| `canvas.empty.addImport` | Add Import | Adicionar Importar |
 | `canvas.empty.browse` | Browse all blocks | Ver todos os blocos |
 | `canvas.next` | Next: | Próximo: |
 | `canvas.nextMore` | More | Mais |
@@ -590,28 +608,71 @@ minimap and level-of-detail nodes come in S3.
 
 ## 13. Reviewer checklist (designer + UX/UI)
 
-- [ ] The common checklist of workflow-editor §11 (1440/1280/1024/800/375 px, 320 px reflow, tokens, themes, en +
-      pt, keyboard, screen reader, reduced motion, URL state, one primary per region).
-- [ ] At 1280 and 1024 px the canvas keeps ≥ 900 px of width with a block selected; Fit shows block titles readable
-      (audit E1, second opinion top 3).
-- [ ] Newcomer, mouse only and keyboard only: empty canvas → Add Import → Next chip Quality → Next chip Review →
-      Save → Run pipeline (Run also auto-saves); no template offered anywhere.
-- [ ] Two Train blocks and two Import blocks are told apart on the node, in edges, the list view, the strip,
-      Activity and announcements (#164).
-- [ ] Every state of §5.1 reads in greyscale (icon, word, border style); high contrast checked.
-- [ ] Run block refused with `input_not_ready` says which block and offers to run from it; Run pipeline skips
-      up-to-date blocks; a failed block stops only its downstream; human blocks wait and show Open.
-- [ ] Stop dialog uses Stop… / Keep running / Stop run; announcements at most every 10 s, by title (#166).
-- [ ] Activity drawer names block runs by type, title and project, in the right queue (#149).
-- [ ] Last run tab: sizes match Storage; Clear on a resumable run warns; Delete output files of a current model
-      (S2) is refused with the reason; consumers turn "Needs a run".
-- [ ] Double-click, Open and `O` open the block screen; "‹ Canvas" returns to the same zoom, pan and selection.
-- [ ] Phone: list with states, Run pipeline, Run block, Open (Review), Last run sheet with Clear.
-- [ ] No dead controls (#148): only registered blocks in the palette; no disabled "coming soon".
+Walked on 2026-12-28 against [12](../12-ui-conventions.md) and [13](../13-slice1-contracts.md) §7, and the
+built canvas (`frontend/src/canvas/`, `layout/`, `navigation/`) at 1440, 1024 and 375 px, light and dark, en
+and pt. Ticked items hold in S1; unticked items are listed with their reason (an implementation gap of the
+design check, or a part §0.1 places after S1).
+
+- [ ] The common checklist of workflow-editor §11: tokens, themes, en + pt, keyboard and URL state hold; the
+      page purpose line and the stale "until saving arrives" text fail one-bar (Q6 of the design check), and
+      pt port names stay English ("items", "predictions").
+- [ ] At 1280 and 1024 px the canvas keeps ≥ 900 px with a block selected: fails at 1024 px (the palette starts
+      open, not as a rail, and the drawer covers the node).
+- [x] Newcomer path in S1: empty canvas → first-run card → block screen; Next chip "Predict" + More…; Run saves
+      first; no template anywhere (decision 24).
+- [ ] Two blocks of one type told apart: titles are numbered, but Predict's key-params line shows the model id
+      instead of the model name (§5.3).
+- [x] States use the one `StatusChip` map with icon + word (12 §1.6); "Not run yet" / "Ainda não executado".
+- [x] Run block refused with `input_not_ready` names the block and offers Run from it / Show me (13 §7.1).
+- [x] Stop… / Keep running / Stop run (#166).
+- [ ] Activity drawer names block runs by type, title and project (#149): the drawer still shows the raw
+      activity kind.
+- [x] Last run tab: files, Clear, Delete output files with dependents, block total (F11); pt plural of
+      "Histórico (0 execução)" is wrong.
+- [x] Double-click, Open and `O` open the block screen; "‹ Canvas" returns with `node=`.
+- [ ] List view (§8.3) is a full editing and running path: items show inputs, outputs, state and **Open**
+      only; Run block, Run from here, Parameters, Last run, Connect…, Delete and Show on canvas are missing.
+- [ ] Phone: list with states, Run pipeline and Open; the row `⋯` with Run block, Run from here, Stop and the
+      Last run sheet is missing (§0.1).
+- [x] No dead controls: only registered blocks in the palette (Import, Predict); no "coming soon".
+- [ ] Project summary when nothing is selected (§4.5): disk only (§0.1).
 
 ## 14. Open questions
 
 **Answers (2026-12-26).** Working proposals, open to review, unless a decision is named.
+
+**Design check of the built slice 1 (2026-12-28).** The three sidebar points raised in PR #309 and the open
+points of §0.1, each with a recommendation (working proposals, open to review):
+
+1. **Open question: should Activity in the sidebar open the Activity drawer instead of linking to
+   `/activity`?** Built: it opens the drawer, as the top bar's Activity button does, so it is never shown as the
+   current page. Recommended: **keep the drawer**. Activity is workspace-wide, not a project page; the drawer keeps
+   the canvas (and an unsaved draft) in place, and a newcomer gets one behaviour for both Activity buttons. The
+   entry is a `button` with `aria-haspopup="dialog"`, so it must not carry `aria-current`. The drawer keeps its
+   **Open the Activity page** link for the full list ([12](../12-ui-conventions.md) §5 keeps `/activity`).
+2. **Open question: the phone bar shows Canvas, Data, Activity and More, and More only adds Project settings and
+   repeats the other three. Should the bar show all four and drop More?** Recommended: **yes, show the four
+   entries and drop More** while the project nav has four entries: four targets fit 375 px at `--touch` 44 px
+   each (about 94 px per item), one tap fewer to Project settings, and no sheet that repeats the bar. Bring More
+   back only when a fifth entry arrives (Models, S2); then More holds the entries the bar does not show, never a
+   repeat of them.
+3. **Open question: the sidebar now collapses on its own on the canvas at every width (§4.1), and on Predict's
+   Prediction steps tab below 1440 px. Confirm?** Recommended: **confirm**, with two conditions that the build
+   meets and that stay required: the person's own toggle wins and is remembered (`sidebarCollapsed`), and the
+   collapsed rail keeps icon tooltips and accessible names. The canvas needs the width (§13: ≥ 900 px of canvas
+   at 1280 px with a block selected), the 56 px rail keeps every entry one click away, and both editors behave
+   alike below 1440 px. Other project pages keep the expanded sidebar.
+4. **Open question: when does the right panel get its Parameters tab?** S1 builds Last run only (§0.1).
+   Recommended: add **Parameters** (summary with the block's key fields, `panel=parameters|lastrun`, keys `P`
+   and `L`) with the first S2 block that has parameters worth a glance from the map (Train), and until then
+   keep "Open ↗" as the way to change parameters; §6.1 describes the target.
+5. **Open question: when does the runs strip come?** Recommended: **S2**, with human blocks: a pipeline run
+   that waits for Review or Annotate needs one visible line saying which block waits; in S1 (Import and Predict
+   only) the run row text and the node states are enough.
+6. **Open question: the canvas page keeps a page title "Canvas" with a purpose line above the bar**, which
+   costs about 90 px of height and repeats the sidebar entry; its purpose text still says "until saving
+   arrives", which is false since F8c. Recommended: follow §4.1, one bar with the project name as `h1`, and drop
+   the purpose line on this route.
 
 - **Q1** Run and Open **save a valid draft first**, with no dialog (the panel found the "Save and run" dialog a
   wall); every run still points to a saved version.

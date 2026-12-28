@@ -34,6 +34,11 @@ After three rounds of panel review the pipeline spec was consolidated ([10](../1
   Home `/settings` keeps the app-wide settings.
 - Version 1 is single-user (decision 26): no owner or member columns.
 - Sizes and spacing use the density tokens of [12](../12-ui-conventions.md) §3.
+- **Deferred with the plan** ([11](../11-delivery-plan.md) §5, "UX"): the **Tiles** view (§4.2) and the
+  **damaged-folder** section (Q8) are not in S1 to S4; the view switch is not shown until Tiles ship. The
+  designs stay here for when they are planned.
+- **S1 has no annotation types** (13 §5.4): the **Types** column and the type chips are not shown until a
+  project has a type (S2). Labeled shows "—" until the annotation tables exist (S2).
 
 ## 1. What exists today
 
@@ -121,13 +126,16 @@ Page template of #153: one title row with the actions slot on the right; tables 
 - **Workspace strip** (one line, `--text-sm`, `--text-2`): activity counts from the queue (running, waiting for
   you, failed in the last 24 h), each a link to `/activity?status=…`; disk used by the workspace and free on its
   drive, a link to `/settings/storage`. Hidden on first launch with no project.
-- **Toolbar**: search (debounced 250 ms, in the URL as `q`), type chips (only with two types or more), view switch
-  List / Tiles (`aria-pressed`). Sort lives in the column headers; "Show archived" moves into a **Filter** menu
-  with one item, so the first row is not a wall of selects (audit H3; second opinion: a compact control at every
-  size instead of hiding it).
+- **Toolbar**: search (debounced 250 ms, in the URL as `q`), type chips (only with two types or more, S2), view
+  switch List / Tiles (`aria-pressed`, when Tiles ship). Sort lives in the column headers (Name, Updated, Disk)
+  on desktop; the compact **Sort** select is shown only where headers are not (phone, Tiles). **Show** is one
+  select: Active projects, Archived, All, and the pipeline words of §5.2 (the server filter `state`, 13 §7.1),
+  so the first row is not a wall of selects (audit H3; second opinion: a compact control at every size instead
+  of hiding it). The toolbar is hidden on first launch (§5.1).
 - **Table columns**:
   - **Name**: link to the canvas (`/p/:pid/canvas`), description under it in `--text-2` one line (stored on the
-    server, not in the browser; audit T1), an "Archived" badge when archived.
+    server, not in the browser; audit T1), an "Archived" badge when archived. Below 1024 px a second line
+    "12,400 items · 4 tasks" (`home.summary`) stands in for the hidden number columns.
   - **Types**: annotation types as tags with icon and word (CL type tags).
   - **Classes**: up to 8 colour dots plus the count (activelabel); dots are decorative, the count is the text.
   - **Items**, **Tasks**: integers, `tabular-nums`. Video frames count as items; the tooltip says "of which 1,800
@@ -390,6 +398,7 @@ plurals; sizes via `Intl.NumberFormat` with `unit: "byte"` scaled (B, kB, MB, GB
 | `home.strip.openActivity` | Open Activity | Abrir Atividades |
 | `home.strip.disk` | Disk: {used} used · {free} free | Disco: {used} usados · {free} livres |
 | `home.strip.measuring` | Measuring disk use… | Medindo o uso do disco… |
+| `home.summary` | {items, plural, one {# item} other {# items}} · {tasks, plural, one {# task} other {# tasks}} | {items, plural, one {# item} other {# itens}} · {tasks, plural, one {# task} other {# tasks}} |
 | `home.search` | Search projects… | Buscar projetos… |
 | `home.types` | Show projects of one type | Mostrar projetos de um tipo |
 | `home.typeAll` | All | Todos |
@@ -412,7 +421,7 @@ plurals; sizes via `Intl.NumberFormat` with `unit: "byte"` scaled (B, kB, MB, GB
 | `home.archivedBadge` | Archived | Arquivado |
 | `home.pipeline.failed` / `running` / `waiting` / `needsRun` / `upToDate` / `neverRun` / `empty` | Failed · Running {count} · Waiting for you · Needs a run · Up to date · Not run yet · Empty canvas | Falhou · Executando {count} · Aguardando você · Precisa executar · Atualizado · Ainda não executado · Canvas vazio |
 | `home.onboarding.title` | Get started in 3 steps | Comece em 3 passos |
-| `home.onboarding.one` | Create a project. Name it and choose what you will annotate. | Crie um projeto. Dê um nome e escolha o que vai anotar. |
+| `home.onboarding.one` | Create a project. Name it and describe it in a line. | Crie um projeto. Dê um nome e descreva-o em uma linha. |
 | `home.onboarding.two` | Add an Import block. Bring images or videos into tasks and jobs. | Adicione um bloco Importar. Traga imagens ou vídeos para tasks e jobs. |
 | `home.onboarding.three` | Link the next blocks. Curate, annotate, train: you choose the order. | Ligue os próximos blocos. Faça curadoria, anote, treine: você escolhe a ordem. |
 | `home.onboarding.create` | Create my first project | Criar meu primeiro projeto |
@@ -494,24 +503,28 @@ plan), so there is no PR for them.
 
 ## 12. Reviewer checklist (designer + UX/UI)
 
-- [ ] The common checklist of workflow-editor §11 (1440/1024/800/375 px, 320 px reflow, tokens only, light/dark/high
-      contrast, en + pt, keyboard, screen reader, reduced motion, URL state, one primary per region).
-- [ ] No false facts or dead controls (#148): no sample-project promise, no "coming soon" cards, no button that
-      does nothing.
-- [ ] Newcomer: first launch → Create my first project → canvas with "Start with Import", mouse only and keyboard
-      only, under one minute, no template question anywhere.
-- [ ] Expert: find a project by search and by sort on Disk; the URL restores the list after refresh; Back returns to
-      the same scroll.
-- [ ] Two projects with the same type and similar names are told apart by name, description and counts; the row
-      menu names the project.
-- [ ] Pipeline state words match the canvas of each project (running, waiting for you, failed, needs a run).
-- [ ] Move to trash → Undo; with an activity running it is refused with the reason; focus lands on the
-      neighbour.
-- [ ] Trash shows sizes; restore with a taken name proposes "Name (2)"; Delete for good and Empty ask, need typing
-      and show the size; refused while an activity runs.
-- [ ] Storage sizes add up to the drive line within rounding; each Clear asks, frees and reports the size.
-- [ ] Unknown project id shows the not-found page, never the project shell (#151).
-- [ ] Phone: the list, New project, Trash and Storage work; nothing scrolls sideways except the chip row.
+Walked on 2026-12-28 against [12](../12-ui-conventions.md), [13](../13-slice1-contracts.md) §7 and the built
+pages (`frontend/src/projects/list/`, `projects/new/`, `projects/trash/`) at 1440, 1024 and 375 px, light and
+dark, en and pt. Ticked items hold in S1; unticked items name the reason.
+
+- [ ] The common checklist of workflow-editor §11: tokens, themes, en + pt, keyboard hold; the list stops at
+      about 1,200 px instead of `--page-max-w` and **New project** sits on its own row, not in the title row.
+- [x] No false facts or dead controls (#148): no sample-project promise, no "coming soon", no dead button.
+- [ ] Newcomer: first launch → Create my first project → empty canvas with the first-run cards, under one
+      minute, no template question. Holds, but the first launch shows the toolbar and two primaries (New project
+      and Create my first project), against §5.1.
+- [ ] Expert: search and sort hold and the URL restores the list; sort by **Disk** is missing (name, updated
+      and created only).
+- [x] Projects are told apart by name, description and counts; the row menu is named "Actions for {name}".
+- [x] Pipeline words come from the one state map (12 §1.6, §5.2); "Not run yet" / "Ainda não executado".
+- [x] Move to trash on `ImpactDialog` → Undo toast; refused with `activity_running`; focus to the neighbour.
+- [x] Trash shows sizes; restore with a taken name proposes "Name (2)"; Delete for good and Empty ask.
+- [ ] Storage page (`/settings/storage`) sizes and clears: not in S1 (B9 and the S3 storage panel).
+- [x] Unknown project id shows the not-found page, never the project shell (#151).
+- [ ] Phone: the card list and New project work; New project is not full width, and Home has no bottom bar
+      (Projects, Activity, Settings, More, §4.4).
+- [ ] Row menu: Open, Rename, Archive, Move to trash; **Edit description** and **Project settings** are missing.
+- [ ] Loading shows the text "Loading…", not skeleton rows (§5.1, #156).
 
 ## 13. Open questions
 
@@ -529,4 +542,11 @@ plan), so there is no PR for them.
 - **Q7** Delete for good **only in the Trash** (decision 21).
 - **Q8** Damaged project folders appear in a small warning section with Move to trash, only when one exists.
 
-No question specific to this screen stays open.
+**Design check of the built slice 1 (2026-12-28).** Working proposals, open to review:
+
+- **Open question: should the desktop keep both header sorting and a Sort select?** Built: headers sort Name and
+  Updated, and the select appears below 1024 px. Recommended: keep it so, and add **Disk** to the header sorts
+  (`sort=bytes` on `GET /projects`, 13 §7.1) so the expert path of §12 works.
+- **Open question: does the count line "1 project" above the table repeat the pager's "1–1 of 1 result"?**
+  Recommended: keep one: the count line above (it is the live region of §7); the pager shows only Previous and
+  Next.
