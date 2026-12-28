@@ -27,7 +27,7 @@ const UI: BlockUi = { tabs: [{ id: "results", labelKey: "r" }, { id: "graph", la
 describe("BlockScreen", () => {
   it("lands on the block's default tab, keeping the query string", async () => {
     const { router } = await visit("/p/demo/blocks/predict_1?from=canvas");
-    await waitFor(() => expect(router.state.location).toMatchObject({ pathname: "/p/demo/blocks/predict_1/parameters", search: "?from=canvas" }));
+    await waitFor(() => expect(router.state.location).toMatchObject({ pathname: "/p/demo/blocks/predict_1/results", search: "?from=canvas" }));
   });
 
   it("lands on the tab the block picks from its state: Tasks for an Import block that has run", async () => {

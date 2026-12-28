@@ -1,18 +1,19 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
+import { NewPredictionForm } from "../../src/predict/NewPredictionForm";
 import { SCOPE_STORAGE_PREFIX } from "../../src/predict/predictForm";
 import { installFakeApi, requests } from "../helpers/api";
 import { envelope, paged, task } from "../helpers/data";
 import { installPredictApi, type PredictServer } from "../helpers/predict";
-import { renderPage } from "../helpers/render";
+import { renderInRouter } from "../helpers/render";
 
 const PATH = "/p/demo/deploy/predict";
 
-/** Renders the Runs page over a fake server and returns the form. */
+/** Renders the form over a fake server and returns it. */
 async function renderForm(overrides: Partial<PredictServer> = {}) {
   installPredictApi(overrides);
-  const result = await renderPage(PATH);
+  const result = renderInRouter(<NewPredictionForm projectId="demo" />, { path: PATH });
   const form = await screen.findByRole("region", { name: "New prediction" });
   return { ...result, form };
 }
@@ -97,7 +98,7 @@ describe("NewPredictionForm disabled reasons and errors", () => {
   it("loads more tasks on demand and keeps Items I chose for a later step", async () => {
     const user = userEvent.setup();
     const server = await renderForm({ tasksNext: "c2" });
-    expect(within(server.form).getByRole("radio", { name: "Items I chose" })).toBeDisabled();
+    expect(await within(server.form).findByRole("radio", { name: "Items I chose" })).toBeDisabled();
     await user.click(await within(server.form).findByRole("button", { name: "Load more tasks" }));
     await waitFor(() => expect(requests.some((request) => request.url.searchParams.get("cursor") === "c2")).toBe(true));
     expect(within(server.form).queryByRole("button", { name: "Load more tasks" })).not.toBeInTheDocument();
@@ -107,7 +108,7 @@ describe("NewPredictionForm disabled reasons and errors", () => {
     const user = userEvent.setup();
     let fail = true;
     installFakeApi((request) => (request.url.pathname.endsWith("/tasks") && fail ? envelope(400, "bad_request") : paged([task()])));
-    await renderPage(PATH);
+    renderInRouter(<NewPredictionForm projectId="demo" />, { path: PATH });
     const message = await screen.findByText("Could not load the tasks or the workflow versions.");
     fail = false;
     await user.click(within(message.parentElement as HTMLElement).getByRole("button", { name: "Try again" }));

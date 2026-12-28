@@ -1640,9 +1640,6 @@
     },
     "progress": "{done, number} de {total, number} concluídas",
     "detail": {
-      "title": "Predição",
-      "purpose": "Progresso e resultados de uma execução.",
-      "back": "Voltar às execuções",
       "version": "workflow v{version}",
       "progressLine": "{percent}% · {queue}",
       "summaryDone": "{count, number} concluídas",
@@ -1653,23 +1650,15 @@
       "separator": " · ",
       "moreClasses": "+{count} mais",
       "fewerClasses": "Mostrar menos",
-      "loadError": "Não foi possível carregar esta predição.",
-      "retry": "Tentar de novo"
+      "loadError": "Não foi possível carregar esta predição."
     },
-    "resume": "Continuar",
-    "resumed": "Continuando: {count, plural, one {falta # imagem} other {faltam # imagens}}.",
     "cancel": {
       "title": "Parar esta predição?",
       "body": "As {done} imagens já concluídas ficam guardadas. Você pode continuar depois a partir da imagem {next}.",
       "confirm": "Parar predição"
     },
-    "discard": {
-      "title": "Descartar esta predição?",
-      "body": "Descartar mantém os {done} resultados já gravados, mas a execução não continua.",
-      "confirm": "Descartar"
-    },
     "stoppedBanner": "Parada. {done} imagens estão concluídas e guardadas.",
-    "interruptedBanner": "Interrompida: o servidor parou durante esta execução. {done} imagens estão concluídas e guardadas; você pode continuar ou descartar.",
+    "interruptedBanner": "Interrompida: o servidor parou durante esta execução. {done} imagens estão concluídas e guardadas; execute o bloco de novo para obter todos os resultados.",
     "failedBanner": "Esta predição falhou. Os resultados já gravados ainda podem ser vistos.",
     "failedBannerMessage": "Esta predição falhou: {message}. Os resultados já gravados ainda podem ser vistos.",
     "finishedBanner": "Concluída: {count} imagens em {duration}.",
@@ -1707,8 +1696,7 @@
     },
     "viewer": {
       "title": "Visualizador de resultado",
-      "none": "Escolha uma imagem para ver o resultado.",
-      "later": "O visualizador do resultado desta imagem chega em uma próxima versão."
+      "none": "Escolha uma imagem para ver o resultado."
     }
   },
   "canvas": {
@@ -2172,6 +2160,56 @@
       "setUp": "Configurar a importação",
       "noTasks": "As tasks deste bloco não estão mais no projeto.",
       "showImages": "Mostrar imagens"
+    },
+    "predict": {
+      "results": {
+        "tab": "Resultados",
+        "loadError": "Não foi possível carregar as execuções deste bloco.",
+        "neverRun": "Este bloco Predizer ainda não foi executado.",
+        "waiting": "A execução deste bloco espera pelos blocos anteriores.",
+        "outputRemoved": "Os resultados da execução #{n} foram apagados. Execute o bloco de novo para obtê-los.",
+        "outputRemovedLast": "Os resultados da última execução foram apagados. Execute o bloco de novo para obtê-los.",
+        "viewer": {
+          "previous": "Anterior",
+          "next": "Próxima",
+          "position": "{position, number} de {total, number}",
+          "toggles": "Desenho",
+          "boxes": "Caixas",
+          "captions": "Rótulos",
+          "minScore": "Ocultar abaixo do score",
+          "minScoreHint": "Só na tela: arquivos e contagens não mudam.",
+          "regionsCaption": "Regiões em {image}",
+          "class": "Classe",
+          "score": "Score",
+          "foundBy": "Encontrada por",
+          "labels": "Rótulos",
+          "mask": "Máscara",
+          "moreLabels": "+{count}",
+          "unknownBlock": "Bloco desconhecido",
+          "hiddenByScore": "(oculta pelo filtro de score)",
+          "regionPager": "Páginas de regiões",
+          "regionPage": "Página {page} de {pages}",
+          "skippedTitle": "Passos pulados",
+          "skipped": "{block} — pulado por {gate}",
+          "thisImage": "Esta imagem:",
+          "fileCsv": "relatório CSV",
+          "fileJson": "relatório JSON",
+          "fileOverlay": "overlay PNG",
+          "waiting": "Aguardando nesta execução.",
+          "notRun": "Ainda não executada.",
+          "gone": "Os resultados desta imagem não estão mais no disco.",
+          "loadError": "Não foi possível carregar o resultado desta imagem.",
+          "failed": "Esta imagem falhou: {message} ({code})",
+          "noReport": "Este workflow não tem um bloco de saída, então não há relatório.",
+          "nothing": "Nada encontrado nesta imagem."
+        },
+        "export": {
+          "button": "Exportar",
+          "csv": "Execução inteira em CSV",
+          "jsonl": "Execução inteira em JSON Lines",
+          "soFar": "Itens terminados até agora"
+        }
+      }
     }
   },
   "trash": {

@@ -26,6 +26,8 @@ export interface RunRow {
   /** A run state; `running` is derived from the activity on the server. */
   state: string;
   adopted: boolean;
+  /** The activity the run was submitted as (a Predict run's `workflow.run`), null before it is submitted. */
+  activity_id: string | null;
   /** Why the run did not succeed; its `code` is translated under `canvas.runErrors`. */
   error: { code: string; message: string; params: Record<string, unknown> } | null;
   /** What the run gave, such as Import's `task_ids` (13 §5.1); left out by older fixtures. */

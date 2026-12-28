@@ -1,7 +1,8 @@
-import { screen } from "@testing-library/react";
+import { screen, waitFor } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { BUILT_PAGES, pageRoute } from "../../src/app/routes";
 import { PAGE_IDS, pageHref } from "../../src/navigation/pages";
+import { installPipelineApi, pipelineVersion } from "../helpers/pipeline";
 import { renderPage } from "../helpers/render";
 
 const PARAMS = { pid: "demo", itemId: "i1", videoId: "v1", runId: "r1", dsId: "d1", modelId: "m1" };
@@ -23,18 +24,10 @@ describe("routes", () => {
     expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
   });
 
-  it.each([
-    ["/p/demo/deploy", "/p/demo/deploy/predict"],
-    ["/p/demo", "/p/demo/canvas"],
-  ])("%s redirects to its first tab", async (from, to) => {
-    const { router } = await renderPage(from);
-    await screen.findAllByRole("heading", { level: 1 });
-    expect(router.state.location.pathname).toBe(to);
-  });
-
-  it("keeps the query string and hash when it redirects", async () => {
+  it("keeps the query string and hash when Deploy redirects to the Predict block", async () => {
+    installPipelineApi({ versions: { latest: pipelineVersion(3) } });
     const { router } = await renderPage("/p/demo/deploy?view=grid#top");
-    expect(router.state.location).toMatchObject({ pathname: "/p/demo/deploy/predict", search: "?view=grid", hash: "#top" });
+    await waitFor(() => expect(router.state.location).toMatchObject({ pathname: "/p/demo/blocks/predict_1/results", search: "?view=grid", hash: "#top" }));
   });
 
   it("keeps the query string when the project index redirects to the canvas", async () => {

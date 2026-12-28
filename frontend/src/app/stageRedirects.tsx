@@ -5,7 +5,7 @@ import { RedirectToBlock } from "../stage/RedirectToBlock";
 /**
  * Old stage pages retired by the project pipeline (10-project-pipeline §9, 12-ui-conventions §5): their content
  * returns as block screens, so their URLs go to the canvas. The pages that moved into a block (Import, Predict, the
- * workflow editor) get their redirect in the PR that moves them.
+ * workflow editor) get their redirect in the PR that moves them, in {@link BLOCK_REDIRECTS}.
  */
 export const RETIRED_PAGES: readonly PageId[] = [
   "labelAnnotate",
@@ -22,6 +22,7 @@ export const RETIRED_PAGES: readonly PageId[] = [
   "dataItem",
   "dataVideo",
   "dataImport",
+  "deployPredict",
 ];
 
 /** The old URLs that go to the canvas (`replace`), relative to `/p/:pid`; the table of 12 §5. */
@@ -30,5 +31,10 @@ export const CANVAS_REDIRECT_PATHS: readonly string[] = ["label/*", "train/*", "
 /** The old Import page goes to the Import tab of the first Import block, or to the canvas when there is none. */
 export const IMPORT_REDIRECT: RouteObject = { path: "data/import", element: <RedirectToBlock type="import_data" tab="import" /> };
 
-/** The redirect routes of the retired stage pages. */
-export const STAGE_REDIRECTS: RouteObject[] = [...CANVAS_REDIRECT_PATHS.map((path) => ({ path, element: <RedirectToBlock /> })), IMPORT_REDIRECT];
+/** The old URLs that moved into a block screen (`replace`), relative to `/p/:pid`: the rest of the old path follows the tab. */
+export const BLOCK_REDIRECTS: RouteObject[] = [
+  { path: "deploy/predict/*", element: <RedirectToBlock type="predict" tab="results" keepRest /> },
+];
+
+/** The redirect routes of the retired stage pages and of the pages that moved into a block. */
+export const STAGE_REDIRECTS: RouteObject[] = [...CANVAS_REDIRECT_PATHS.map((path) => ({ path, element: <RedirectToBlock /> })), IMPORT_REDIRECT, ...BLOCK_REDIRECTS];

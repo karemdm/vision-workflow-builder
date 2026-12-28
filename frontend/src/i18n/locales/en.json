@@ -1640,9 +1640,6 @@
     },
     "progress": "{done, number} of {total, number} done",
     "detail": {
-      "title": "Prediction",
-      "purpose": "Progress and results of one run.",
-      "back": "Back to runs",
       "version": "workflow v{version}",
       "progressLine": "{percent}% · {queue}",
       "summaryDone": "{count, number} done",
@@ -1653,23 +1650,15 @@
       "separator": " · ",
       "moreClasses": "+{count} more",
       "fewerClasses": "Show fewer",
-      "loadError": "Could not load this prediction.",
-      "retry": "Retry"
+      "loadError": "Could not load this prediction."
     },
-    "resume": "Resume",
-    "resumed": "Continuing: {count, plural, one {# image} other {# images}} left.",
     "cancel": {
       "title": "Stop this prediction?",
       "body": "The {done} images already done are kept. You can continue later from image {next}.",
       "confirm": "Stop prediction"
     },
-    "discard": {
-      "title": "Discard this prediction?",
-      "body": "Discard keeps the {done} results already written, but the run will not continue.",
-      "confirm": "Discard"
-    },
     "stoppedBanner": "Stopped. {done} images are done and kept.",
-    "interruptedBanner": "Interrupted: the server stopped during this run. {done} images are done and kept; you can resume or discard it.",
+    "interruptedBanner": "Interrupted: the server stopped during this run. {done} images are done and kept; run the block again to get every result.",
     "failedBanner": "This prediction failed. The results already written can still be browsed.",
     "failedBannerMessage": "This prediction failed: {message}. The results already written can still be browsed.",
     "finishedBanner": "Finished: {count} images in {duration}.",
@@ -1707,8 +1696,7 @@
     },
     "viewer": {
       "title": "Result viewer",
-      "none": "Choose an image to see its result.",
-      "later": "The result viewer of this image arrives in a later step."
+      "none": "Choose an image to see its result."
     }
   },
   "canvas": {
@@ -2172,6 +2160,56 @@
       "setUp": "Set up the import",
       "noTasks": "The tasks of this block are no longer in the project.",
       "showImages": "Show images"
+    },
+    "predict": {
+      "results": {
+        "tab": "Results",
+        "loadError": "Could not load the runs of this block.",
+        "neverRun": "This Predict block has not run yet.",
+        "waiting": "This block's run is waiting for the blocks before it.",
+        "outputRemoved": "The results of run #{n} were deleted. Run the block again to get them.",
+        "outputRemovedLast": "The results of the last run were deleted. Run the block again to get them.",
+        "viewer": {
+          "previous": "Previous",
+          "next": "Next",
+          "position": "{position, number} of {total, number}",
+          "toggles": "Drawing",
+          "boxes": "Boxes",
+          "captions": "Labels",
+          "minScore": "Hide below score",
+          "minScoreHint": "Display only: files and counts do not change.",
+          "regionsCaption": "Regions in {image}",
+          "class": "Class",
+          "score": "Score",
+          "foundBy": "Found by",
+          "labels": "Labels",
+          "mask": "Mask",
+          "moreLabels": "+{count}",
+          "unknownBlock": "Unknown block",
+          "hiddenByScore": "(hidden by the score filter)",
+          "regionPager": "Region pages",
+          "regionPage": "Page {page} of {pages}",
+          "skippedTitle": "Skipped steps",
+          "skipped": "{block} — skipped by {gate}",
+          "thisImage": "This image:",
+          "fileCsv": "report CSV",
+          "fileJson": "report JSON",
+          "fileOverlay": "overlay PNG",
+          "waiting": "Waiting in this run.",
+          "notRun": "Not run yet.",
+          "gone": "The results of this image are no longer on disk.",
+          "loadError": "Could not load the result of this image.",
+          "failed": "This image failed: {message} ({code})",
+          "noReport": "This workflow has no Output block, so there is no report.",
+          "nothing": "Nothing found in this image."
+        },
+        "export": {
+          "button": "Export",
+          "csv": "Whole run as CSV",
+          "jsonl": "Whole run as JSON Lines",
+          "soFar": "Items finished so far"
+        }
+      }
     }
   },
   "trash": {

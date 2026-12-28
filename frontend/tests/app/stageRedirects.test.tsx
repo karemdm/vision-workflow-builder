@@ -33,6 +33,16 @@ describe("stageRedirects", () => {
     expect(router.state.historyAction).toBe("REPLACE");
   });
 
+  it.each([
+    ["/p/demo/deploy/predict", "/p/demo/blocks/predict_1/results", ""],
+    ["/p/demo/deploy/predict/runs/r1?item=x", "/p/demo/blocks/predict_1/results/runs/r1", "?item=x"],
+  ])("%s goes to the Results of the first Predict block", async (from, pathname, search) => {
+    installPipelineApi({ versions: { latest: pipelineVersion(3) } });
+    const { router } = await renderPage(from);
+    await waitFor(() => expect(router.state.location).toMatchObject({ pathname, search }));
+    expect(router.state.historyAction).toBe("REPLACE");
+  });
+
   it("covers every retired page with a redirect and no placeholder", () => {
     expect(CANVAS_REDIRECT_PATHS).toHaveLength(7);
     expect(RETIRED_PAGES.every((id) => BUILT_PAGES.includes(id))).toBe(true);
