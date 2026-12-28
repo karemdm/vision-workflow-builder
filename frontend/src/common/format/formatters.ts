@@ -1,8 +1,8 @@
 /**
- * Formats a size in bytes with the largest fitting unit (KB, MB or GB), in a locale.
+ * Formats a size in bytes with the largest fitting unit (B, kB, MB, GB or TB), in a locale.
  * @param bytes - The size.
  * @param locale - BCP 47 language tag.
- * @returns For example "1.2 GB".
+ * @returns For example "392 B" or "1.2 GB".
  */
 export function formatBytes(bytes: number, locale: string): string {
   const units = ["byte", "kilobyte", "megabyte", "gigabyte", "terabyte"] as const;
@@ -12,11 +12,15 @@ export function formatBytes(bytes: number, locale: string): string {
     value /= 1024;
     index += 1;
   }
+  // Intl spells the short byte unit "byte" in English; the compact symbol is "B", as "kB" and "MB" already are.
+  if (index === 0) {
+    return `${new Intl.NumberFormat(locale, { maximumFractionDigits: 0 }).format(value)} B`;
+  }
   return new Intl.NumberFormat(locale, {
     style: "unit",
     unit: units[index],
     unitDisplay: "short",
-    maximumFractionDigits: index === 0 ? 0 : 1,
+    maximumFractionDigits: 1,
   }).format(value);
 }
 

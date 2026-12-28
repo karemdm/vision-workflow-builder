@@ -3,7 +3,9 @@ import { formatBytes, formatDuration } from "../../../src/common/format/formatte
 
 describe("formatBytes", () => {
   it.each([
-    [512, "512 byte"],
+    [0, "0 B"],
+    [392, "392 B"],
+    [4096, "4 kB"],
     [5 * 1024 * 1024, "5 MB"],
     [1.5 * 1024 ** 3, "1.5 GB"],
   ])("%d bytes reads %s", (bytes, text) => {
