@@ -2088,6 +2088,21 @@
     "open": "Abrir",
     "openBlock": "Abrir {block}"
   },
+  "firstRun": {
+    "title": "Como você quer começar?",
+    "import": "Importar imagens",
+    "importBody": "De uma pasta ou de arquivos; frames de vídeo também.",
+    "importAction": "Importar imagens",
+    "model": "Importar um modelo para predizer",
+    "modelBody": "Rode um modelo que você já tem nas suas imagens (ONNX).",
+    "modelAction": "Importar um modelo",
+    "hint": "Ou arraste um bloco da paleta. Comece por Importar.",
+    "picker": {
+      "title": "Escolha um modelo",
+      "body": "Os modelos deste projeto. O bloco Predizer usa o que você escolher; dá para trocar nos Parâmetros dele.",
+      "use": "Usar este modelo"
+    }
+  },
   "stage": {
     "back": "Canvas",
     "switcher": "{block}, ir para outro bloco",

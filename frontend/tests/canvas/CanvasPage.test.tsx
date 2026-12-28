@@ -97,6 +97,20 @@ describe("CanvasPage", () => {
   });
 });
 
+describe("CanvasPage first run", () => {
+  it("starts from Import images: saves canvas v1 with no dialog, then opens the Import block screen", async () => {
+    desktop();
+    installPipelineApi({ list: pipelineVersionPage() });
+    const { router } = await renderPage("/p/demo/canvas");
+    await userEvent.click(await screen.findByRole("button", { name: "Import images" }));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/p/demo/blocks/import_data_1"));
+    const saves = requests.filter((request) => request.method === "POST" && request.url.pathname.endsWith("/pipeline/versions"));
+    expect(saves).toHaveLength(1);
+    expect(saves[0]?.body).toMatchObject({ base_number: null, document: { nodes: [{ id: "import_data_1" }] } });
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+});
+
 describe("CanvasPage history", () => {
   it("opens an older canvas from v= read-only, with the history menu and no Save", async () => {
     desktop();

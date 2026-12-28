@@ -39,6 +39,22 @@ describe("useCanvasEditor", () => {
     expect(result.current.document.nodes).toHaveLength(2);
   });
 
+  it("places prepared blocks as one add step named after a block, selecting the given node, and refuses while read-only", () => {
+    const prepared = IMPORT_PREDICT;
+    const { result } = renderEditor(EMPTY_DOCUMENT);
+    const placed: boolean[] = [];
+    act(() => void placed.push(result.current.place(prepared, "predict_1", pipelineBlock("predict"))));
+    expect(result.current.document).toBe(prepared);
+    expect([...result.current.selection.nodes]).toEqual(["predict_1"]);
+    expect(actionText(result.current.undoAction, t)).toBe("add Predict");
+    act(() => result.current.undo());
+    expect(result.current.document.nodes).toEqual([]);
+    const readOnly = renderEditor(EMPTY_DOCUMENT, { readOnly: true }).result;
+    act(() => void placed.push(readOnly.current.place(prepared, "predict_1", pipelineBlock("predict"))));
+    expect(placed).toEqual([true, false]);
+    expect(readOnly.current.selection.nodes.size).toBe(0);
+  });
+
   it("links only what the check allows, and unlinks, announcing each by block and port", () => {
     const { result } = renderEditor({ ...IMPORT_PREDICT, edges: [] });
     act(() => result.current.connect({ node: "predict_1", port: "predictions" }, { node: "predict_1", port: "items" }));
