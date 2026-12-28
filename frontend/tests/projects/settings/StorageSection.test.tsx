@@ -12,7 +12,7 @@ describe("StorageSection", () => {
     renderWithProviders(<StorageSection projectId="p1" />);
     const total = (await screen.findByText("Total")).closest("div") as HTMLElement;
     expect(within(total).getByText("1 MB")).toBeInTheDocument();
-    expect(screen.getByText("Temporary files").nextSibling).toHaveTextContent("0 byte");
+    expect(screen.getByText("Temporary files").nextSibling).toHaveTextContent("0 B");
     expect(screen.getByText("Items").nextSibling).toHaveTextContent("1 MB");
   });
 
