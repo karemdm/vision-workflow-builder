@@ -1573,7 +1573,11 @@
       "unknownBlock": "Unknown block: {ref}",
       "summary": "{type} · {params}",
       "keyCount": "{count, plural, one {# item} other {# items}}",
-      "titleNumbered": "{name} {number}"
+      "titleNumbered": "{name} {number}",
+      "noModel": "no model chosen",
+      "modelMissing": "model not in this project",
+      "graphVersion": "item graph v{number}",
+      "graphLatest": "latest item graph"
     },
     "stale": {
       "params_changed": "settings changed",
@@ -1837,6 +1841,26 @@
         "clearTitle": "Clear the temporary files of every block?",
         "loadError": "The disk use of this project could not be read."
       }
+    },
+    "summary": {
+      "title": "About this project",
+      "labeled": "Labeled",
+      "labeledNone": "No labels yet",
+      "pipeline": "Pipeline",
+      "lastRunLabel": "Last pipeline run",
+      "lastRun": "{result}, {when}",
+      "noRun": "Not run yet",
+      "runStates": {
+        "running": "Running",
+        "done": "Done",
+        "partly_failed": "Partly failed",
+        "failed": "Failed",
+        "cancelled": "Stopped"
+      },
+      "tips": "Tips",
+      "tipAdd": "/ adds a block.",
+      "tipShortcuts": "? shows the shortcuts.",
+      "loadError": "The summary of this project could not be read."
     },
     "open": "Open",
     "openBlock": "Open {block}",

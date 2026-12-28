@@ -1,7 +1,7 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { retryUnlessRefused } from "../../common/query/paging";
 import { projectKeys } from "../useProjects";
-import { listProjects, type ListQuery } from "./listApi";
+import { getProjectSummary, listProjects, type ListQuery } from "./listApi";
 
 /**
  * Key of one list state; it is below `projectKeys.all`, so every project change refreshes the lists.
@@ -25,5 +25,21 @@ export function useProjectList(query: ListQuery, options: { enabled?: boolean } 
     placeholderData: keepPreviousData,
     retry: retryUnlessRefused,
     enabled: options.enabled ?? true,
+  });
+}
+
+/**
+ * Loads the summary of one project (counts, labeled share, pipeline word), the last answer kept while a newer one
+ * loads.
+ * @param projectId - Project id.
+ * @param follow - Any text that changes when the summary may have changed (the block states); a change reads it again.
+ * @returns The query.
+ */
+export function useProjectSummary(projectId: string, follow = "") {
+  return useQuery({
+    queryKey: [...projectKeys.all, "summary", projectId, follow] as const,
+    queryFn: () => getProjectSummary(projectId),
+    placeholderData: keepPreviousData,
+    retry: retryUnlessRefused,
   });
 }

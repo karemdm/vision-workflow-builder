@@ -20,6 +20,7 @@ import { buildCanvasGraph, type CanvasNode } from "../../src/canvas/canvasGraph"
 import { createI18n } from "../../src/i18n/i18n";
 import type { BlockStateEntry } from "../../src/pipeline/pipelineStateApi";
 import { IMPORT_PREDICT, PIPELINE_BLOCKS, pipelineBlock } from "../helpers/pipeline";
+import { projectModel } from "../helpers/settings";
 
 const t = createI18n("en").t;
 const pt = createI18n("pt").t;
@@ -104,7 +105,14 @@ describe("summaryLine", () => {
   });
 
   it("joins several parameters and reads numbers and booleans", () => {
-    expect(summaryLine(entry(predictBlock, null, { model_id: 7, graph: true }), t)).toBe("Predict · 7 · true");
+    const block = { ...importBlock, summary_fields: ["count", "flag"] };
+    expect(summaryLine(entry(block, null, { count: 7, flag: true }), t)).toBe("Import · 7 · true");
+  });
+
+  it("names the picked model and the saved item graph of a Predict block, never the model id", () => {
+    const params = { model_id: "3f9a2c", graph: { mode: "version", number: 3 } };
+    const models = [projectModel({ id: "3f9a2c", name: "Street detector" })];
+    expect(summaryLine(entry(predictBlock, null, params, "predict@1"), t, { models })).toBe("Predict · Street detector · item graph v3");
   });
 
   it("is only the type for a block that is not installed", () => {

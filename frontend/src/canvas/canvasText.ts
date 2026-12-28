@@ -8,6 +8,7 @@ import type { PortFamily } from "../graph/types";
 import type { PipelineBlockType } from "../pipeline/pipelineApi";
 import type { BlockStateEntry, StaleReason } from "../pipeline/pipelineStateApi";
 import type { CanvasGraph, CanvasNode } from "./canvasGraph";
+import { fieldText, type SummaryContext } from "./canvasParamText";
 
 /** The palette categories in display order (screen spec §0); a category without a registered block is not shown. */
 export const CATEGORIES = ["data", "curation", "labeling", "inference", "datasets", "models"] as const;
@@ -40,9 +41,6 @@ const FAMILIES: Readonly<Record<string, PortFamily>> = {
   model: "values",
   predictions: "regions",
 };
-
-/** Longest value of a key parameter shown on a node; the rest is cut. */
-const SUMMARY_VALUE_MAX = 40;
 
 /**
  * Tells whether a category is one the palette knows.
@@ -122,27 +120,15 @@ export function graphTitle(graph: CanvasGraph, id: string, t: TFunction): string
 }
 
 /**
- * Shows one parameter value on a node.
- * @param value - The saved value.
- * @returns The text, or undefined for an empty value or a structure.
- */
-function paramText(value: unknown): string | undefined {
-  const text = typeof value === "string" ? value.trim() : typeof value === "number" || typeof value === "boolean" ? String(value) : "";
-  if (text === "") {
-    return undefined;
-  }
-  return text.length > SUMMARY_VALUE_MAX ? `${text.slice(0, SUMMARY_VALUE_MAX)}\u2026` : text;
-}
-
-/**
  * The second line of a node (screen spec §5.3): the block type and the values of the parameters the manifest names.
  * @param entry - The node with its block.
  * @param t - The translation function.
- * @returns The line, such as "Import · D:/clips".
+ * @param context - What the values read beyond the node, such as the project's models.
+ * @returns The line, such as "Import · D:/clips" or "Predict · yolo-v8n".
  */
-export function summaryLine(entry: CanvasNode, t: TFunction): string {
+export function summaryLine(entry: CanvasNode, t: TFunction, context: SummaryContext = {}): string {
   const type = typeName(entry, t);
-  const values = (entry.block?.summary_fields ?? []).flatMap((name) => paramText(entry.node.params[name]) ?? []);
+  const values = (entry.block?.summary_fields ?? []).flatMap((name) => fieldText(name, entry.node.params, context, t) ?? []);
   return values.length === 0 ? type : t("canvas.node.summary", { type, params: values.join(" \u00b7 ") });
 }
 

@@ -1573,7 +1573,11 @@
       "unknownBlock": "Bloco desconhecido: {ref}",
       "summary": "{type} · {params}",
       "keyCount": "{count, plural, one {# item} other {# itens}}",
-      "titleNumbered": "{name} {number}"
+      "titleNumbered": "{name} {number}",
+      "noModel": "nenhum modelo escolhido",
+      "modelMissing": "modelo fora deste projeto",
+      "graphVersion": "grafo por imagem v{number}",
+      "graphLatest": "grafo por imagem mais recente"
     },
     "stale": {
       "params_changed": "configurações alteradas",
@@ -1837,6 +1841,26 @@
         "clearTitle": "Limpar os arquivos temporários de todos os blocos?",
         "loadError": "Não foi possível ler o uso de disco deste projeto."
       }
+    },
+    "summary": {
+      "title": "Sobre este projeto",
+      "labeled": "Rotulado",
+      "labeledNone": "Nenhum rótulo ainda",
+      "pipeline": "Pipeline",
+      "lastRunLabel": "Última execução do pipeline",
+      "lastRun": "{result}, {when}",
+      "noRun": "Ainda não executado",
+      "runStates": {
+        "running": "Em execução",
+        "done": "Concluída",
+        "partly_failed": "Falhou em parte",
+        "failed": "Falhou",
+        "cancelled": "Parada"
+      },
+      "tips": "Dicas",
+      "tipAdd": "/ adiciona um bloco.",
+      "tipShortcuts": "? mostra os atalhos.",
+      "loadError": "Não foi possível ler o resumo deste projeto."
     },
     "open": "Abrir",
     "openBlock": "Abrir {block}",

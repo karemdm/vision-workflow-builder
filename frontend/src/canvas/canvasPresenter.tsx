@@ -11,6 +11,7 @@ import { BlockStateChip } from "../pipeline/BlockStateChip";
 import { useBlockState } from "../pipeline/usePipeline";
 import type { NodePresenter } from "../graph/react/NodeShell";
 import type { GraphNode, GraphPort, PortSide } from "../graph/types";
+import { useProjectModels } from "../projects/settings/useSettings";
 import { NODE_WIDTH, nodeHeight, type CanvasGraph, type CanvasNode } from "./canvasGraph";
 import { blockIcon, keyLine, portFamily, portName, staleText, summaryLine, typeName, nodeTitle } from "./canvasText";
 
@@ -133,13 +134,14 @@ export function NodeState({ projectId, entry }: NodeStateProps): ReactNode {
 }
 
 /**
- * The body of a node (screen spec §5): the type and key-params line, then the state.
+ * The body of a node (screen spec §5): the type and key-params line, with a picked model by name, then the state.
  * @param props - The project and the node.
  * @returns The body.
  */
 export function CanvasNodeBody({ projectId, entry }: NodeStateProps): ReactNode {
   const { t } = useTranslation();
-  const summary = summaryLine(entry, t);
+  const models = useProjectModels(projectId).data;
+  const summary = summaryLine(entry, t, { models });
   return (
     <div className="canvas-node">
       <p className="wf-node__meta" title={summary}>

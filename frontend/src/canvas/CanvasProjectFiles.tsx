@@ -6,7 +6,17 @@ import { Button } from "../common/ui/Button";
 import { useToast } from "../common/ui/ToastContext";
 import { ClearAllDialog } from "../pipeline/RunFileDialogs";
 import { useClearAllTemporary, useProjectStorage, useRunTotals, useRunsFollowState } from "../pipeline/useBlockRuns";
+import type { BlockStateEntry } from "../pipeline/pipelineStateApi";
 import { usePipelineState } from "../pipeline/usePipeline";
+
+/**
+ * A text that changes when a block run starts or ends: each block's state and last run.
+ * @param blocks - The block states, or undefined while they load.
+ * @returns The text, or undefined while the states load.
+ */
+export function runSignature(blocks: Readonly<Record<string, BlockStateEntry>> | undefined): string | undefined {
+  return blocks === undefined ? undefined : Object.values(blocks).map((entry) => `${entry.state}:${entry.last_run?.id ?? ""}`).join(",");
+}
 
 /**
  * Asks before clearing the temporary files of every block: it reads the project's runs when it opens, leaves out a
@@ -41,7 +51,7 @@ export function CanvasProjectFiles({ projectId }: { projectId: string }): ReactN
   const { t, i18n } = useTranslation();
   const storage = useProjectStorage(projectId);
   const blocks = usePipelineState(projectId).data?.blocks;
-  useRunsFollowState(projectId, blocks === undefined ? undefined : Object.values(blocks).map((entry) => `${entry.state}:${entry.last_run?.id ?? ""}`).join(","));
+  useRunsFollowState(projectId, runSignature(blocks));
   const [asking, setAsking] = useState(false);
   const size = (bytes: number): string => formatBytes(bytes, i18n.language);
   if (storage.isError) {
