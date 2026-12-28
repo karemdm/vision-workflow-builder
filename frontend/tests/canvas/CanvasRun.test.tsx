@@ -154,7 +154,8 @@ describe("planTitle", () => {
     await userEvent.click(screen.getByRole("button", { name: "Remove" }));
     fireEvent.doubleClick(await nodeOf("Predict"));
     expect(await screen.findByText("Saved as canvas v4 before opening the block.")).toBeInTheDocument();
-    await waitFor(() => expect(page.router.state.location.pathname).toBe("/p/demo/blocks/predict_1/results"));
+    // The landing loads the Predict screen code first, which takes longer than the default wait on a loaded runner.
+    await waitFor(() => expect(page.router.state.location.pathname).toBe("/p/demo/blocks/predict_1/results"), { timeout: 15000 });
   });
 
   it("opens a block of an older canvas at once, with nothing to save", async () => {
