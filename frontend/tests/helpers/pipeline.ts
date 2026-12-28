@@ -85,6 +85,18 @@ export function savedAfterBase(request: FakeRequest): Response {
   return Response.json(pipelineVersion((body.base_number ?? 0) + 1, body.document), { status: 201 });
 }
 
+/**
+ * A fake API handler that answers the pipeline routes (catalogue, canvas versions, state…) with
+ * {@link pipelineHandler} and every other request with the given handler, for screens that read the canvas on the side.
+ * @param others - The handler of the other routes.
+ * @param answers - What the pipeline routes answer (no saved canvas by default).
+ * @returns The handler.
+ */
+export function withPipeline(others: (request: FakeRequest) => unknown, answers: PipelineAnswers = {}): (request: FakeRequest) => unknown {
+  const pipeline = pipelineHandler(answers);
+  return (request) => (request.url.pathname.includes("/pipeline") ? pipeline(request) : others(request));
+}
+
 /** Installs a fake API that answers the pipeline routes: catalogue, version list, versions, state, validate and run files. */
 export function installPipelineApi(answers: PipelineAnswers = {}): void {
   installFakeApi(pipelineHandler(answers));

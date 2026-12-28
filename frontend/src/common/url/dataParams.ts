@@ -7,6 +7,9 @@ export const ITEMS_CURSOR = "icursor";
 /** Query parameter of the cursor of the job list. */
 export const JOBS_CURSOR = "jcursor";
 
+/** Query parameter of the task whose images an Images tab shows (the Data page, the Import block screen). */
+export const TASK_PARAM = "task";
+
 /** Query parameter of the job whose items the grid shows. */
 export const JOB_PARAM = "job";
 

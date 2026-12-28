@@ -2,9 +2,7 @@ import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { useLocation } from "react-router";
-import { TASK_CHOICES, useImportForm, useTaskChoices } from "../../../src/blocks/import_data/useImportForm";
-import { requests } from "../../helpers/api";
-import { task } from "../../helpers/data";
+import { useImportForm } from "../../../src/blocks/import_data/useImportForm";
 import { installImportApi } from "../../helpers/importBlock";
 import { pipelineVersion } from "../../helpers/pipeline";
 import { renderInRouter } from "../../helpers/render";
@@ -27,25 +25,11 @@ function Probe() {
   );
 }
 
-/** Shows the task choices of project demo. */
-function Choices() {
-  return <p>{useTaskChoices("demo").map((item) => item.name).join(", ")}</p>;
-}
-
 /** Renders the probe at a query string. */
 function show(search = "") {
   installImportApi();
   return renderInRouter(<Probe />, { path: `/${search}` });
 }
-
-describe("useTaskChoices", () => {
-  it("loads the newest tasks of the project", async () => {
-    installImportApi({ tasks: [task(), task({ id: "t2", name: "Second" })] });
-    renderInRouter(<Choices />);
-    expect(await screen.findByText("Site photos, Second")).toBeInTheDocument();
-    expect(requests[0]?.url.searchParams.get("limit")).toBe(String(TASK_CHOICES));
-  });
-});
 
 describe("useImportForm", () => {
   it("reads the step from the URL, Source by default", () => {

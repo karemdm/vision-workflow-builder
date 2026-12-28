@@ -2,6 +2,7 @@
  * The tabs of the Import block screen (stage-data.md §5.0) and their URLs. A block does not import `stage/`, so the
  * block screen URL (`/p/:pid/blocks/:bid/:tab`, 12-ui-conventions §5) is written here for the links between its tabs.
  */
+import { TASK_PARAM } from "../../common/url/dataParams";
 import type { BlockStateEntry } from "../../pipeline/pipelineStateApi";
 
 /** The work tabs of the Import block, in display order. */
@@ -9,9 +10,6 @@ export const IMPORT_TABS = ["import", "tasks", "images"] as const;
 
 /** One work tab of the Import block. */
 export type ImportTab = (typeof IMPORT_TABS)[number];
-
-/** Query parameter of the task whose images the Images tab shows. */
-export const TASK_PARAM = "task";
 
 /**
  * The URL of a tab of an Import block screen.

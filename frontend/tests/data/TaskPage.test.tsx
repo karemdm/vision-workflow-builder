@@ -17,15 +17,15 @@ function api(request: FakeRequest): unknown {
 }
 
 describe("TaskPage", () => {
-  it("shows the task, its jobs and its items, with the Items tab highlighted", async () => {
+  it("shows the task, its jobs and its items, under the Tasks tab of the Data page", async () => {
     installFakeApi(api);
     await renderPage("/p/demo/data/tasks/t1");
     expect(await screen.findByRole("heading", { level: 1, name: "Site photos" })).toBeInTheDocument();
     expect(screen.getByText("From Folder: 120 items, up to 50 per job.")).toBeInTheDocument();
     expect(await screen.findByRole("row", { name: /Job 1/ })).toBeInTheDocument();
     expect(await screen.findByText("a.jpg")).toBeInTheDocument();
-    expect(screen.getByRole("navigation", { name: "Sections" }).querySelector('[aria-current="page"]')).toHaveTextContent("Items");
-    expect(screen.getByRole("link", { name: "All tasks" })).toHaveAttribute("href", "/p/demo/data");
+    expect(screen.getByRole("navigation", { name: "Data sections" }).querySelector('[aria-current="page"]')).toHaveTextContent("Tasks");
+    expect(screen.getByRole("link", { name: "All tasks" })).toHaveAttribute("href", "/p/demo/data/tasks");
   });
 
   it("says when the task does not exist", async () => {

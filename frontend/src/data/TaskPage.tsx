@@ -1,30 +1,27 @@
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { useLocation, useParams } from "react-router";
+import { useParams } from "react-router";
 import { ArrowLeft, Database } from "lucide-react";
 import { ApiError } from "../api/client";
 import { Button, ButtonLink } from "../common/ui/Button";
 import { EmptyState } from "../common/ui/EmptyState";
-import { Tabs } from "../common/ui/Tabs";
-import { buildPageTabs } from "../navigation/pageTabs";
 import { useProjectId } from "../navigation/useProjectId";
 import { PageHeader } from "../pages/PageHeader";
 import { dataPaths } from "./dataPaths";
+import { DataTabs } from "./DataTabs";
 import { ItemsGrid } from "./ItemsGrid";
 import { JobsSection } from "./JobsSection";
 import { useTask } from "./useData";
 
 /**
- * One task: its summary, its annotation jobs (filters in the URL) and its items as a grid.
+ * One task, under the Tasks tab of the Data page (its URL is kept, stage-data.md §5.0): its summary, its annotation jobs (filters in the URL) and its items as a grid.
  * @returns The screen.
  */
 export function TaskPage(): ReactNode {
   const { t } = useTranslation();
   const projectId = useProjectId() ?? "";
   const { taskId = "" } = useParams();
-  const { search } = useLocation();
   const query = useTask(taskId);
-  const tabs = buildPageTabs("dataItems", { pid: projectId }, search, t);
   const task = query.data;
   const foreign = task !== undefined && task.project_id !== projectId;
   const missing = foreign || (query.error instanceof ApiError && query.error.status === 404);
@@ -43,7 +40,7 @@ export function TaskPage(): ReactNode {
             : t("data.task.purpose", { source: t(`data.sources.${task.source_kind}`), items: task.item_count, size: task.job_size })
         }
       />
-      <Tabs label={t("common.sections")} items={tabs.pathTabs} />
+      <DataTabs projectId={projectId} current="tasks" />
       <div className="data-toolbar">{back}</div>
       {query.isPending && (
         <p role="status" className="data-muted">

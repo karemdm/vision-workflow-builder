@@ -1,5 +1,3 @@
-import { activity } from "./api";
-import type { Activity } from "../../src/activity/activityApi";
 import type { ImportPreview, Item, Job, Task } from "../../src/data/dataApi";
 import type { Paged } from "../../src/common/query/paging";
 
@@ -75,11 +73,6 @@ export function preview(overrides: Partial<ImportPreview> = {}): ImportPreview {
     samples: ["a.jpg", "b/c.jpg"],
     ...overrides,
   };
-}
-
-/** A `data.import` activity of project "demo", with the defaults of the activity helper. */
-export function importActivity(overrides: Partial<Activity> = {}): Activity {
-  return activity({ kind: "data.import", project_id: "demo", ...overrides });
 }
 
 /** The error envelope of the server, as a `Response`. */
