@@ -2023,6 +2023,35 @@
       "title": "Sair do canvas?",
       "body": "Suas alterações ficam guardadas neste dispositivo e você pode restaurá-las depois.",
       "confirm": "Sair"
+    },
+    "plan": {
+      "titleAll": "Executar o pipeline?",
+      "titleFrom": "Executar a partir de {block}?",
+      "intro": "Estes blocos vão executar, nesta ordem. Desmarque um bloco para pulá-lo: os blocos depois dele também são pulados.",
+      "list": "Blocos que vão executar",
+      "skipped": "Pulado",
+      "upstreamWillRun": "um bloco anterior vai executar",
+      "flags": {
+        "gpu": "Usa a GPU",
+        "human": "Aguarda você",
+        "weights": "Baixa pesos",
+        "licence": "Pede para aceitar uma licença"
+      },
+      "reused": "{count, plural, one {Atualizado, sua saída é reaproveitada: {blocks}.} other {Atualizados, suas saídas são reaproveitadas: {blocks}.}}",
+      "noneTicked": "Marque ao menos um bloco para executar.",
+      "confirm": "{count, plural, one {Executar # bloco} other {Executar # blocos}}",
+      "unticked": "{count, plural, =0 {{block} pulado.} one {{block} e # bloco depois dele pulados.} other {{block} e # blocos depois dele pulados.}}",
+      "ticked": "{count, plural, =0 {{block} marcado.} one {{block} e # bloco antes dele marcados.} other {{block} e # blocos antes dele marcados.}}"
+    },
+    "stop": {
+      "trigger": "Parar…",
+      "title": "Parar a execução do pipeline iniciada às {time}?",
+      "kept": "Blocos concluídos mantêm suas saídas.",
+      "running": "{count, plural, one {Este bloco para: {blocks}.} other {Estes blocos param: {blocks}.}}",
+      "waiting": "{count, plural, one {Este bloco, que aguarda os blocos anteriores, não vai executar: {blocks}.} other {Estes blocos, que aguardam os blocos anteriores, não vão executar: {blocks}.}}",
+      "keep": "Continuar executando",
+      "confirm": "Parar execução",
+      "stopping": "Parando a execução. Blocos concluídos mantêm suas saídas."
     }
   },
   "blocks": {

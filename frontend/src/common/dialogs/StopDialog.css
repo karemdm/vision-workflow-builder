@@ -1,0 +1,16 @@
+/* Stop dialog (project-canvas §7.4, issue 166): what is kept and what stops, before Stop run. Tokens only. */
+.stop-dialog {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.stop-dialog p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.stop-dialog__failure {
+  color: var(--danger);
+  font-weight: var(--weight-medium);
+}

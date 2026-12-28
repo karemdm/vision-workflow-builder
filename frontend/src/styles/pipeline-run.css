@@ -43,3 +43,48 @@
   flex-wrap: wrap;
   gap: var(--space-2);
 }
+
+/* Plan preview (§7.4): the blocks that will run, ticked, with why and what they need; skipped rows are muted. */
+.plan-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.plan-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border: var(--border-width) solid var(--border);
+  border-radius: var(--radius-md);
+}
+
+.plan-row--skipped .plan-row__title,
+.plan-row--skipped .plan-row__reasons {
+  color: var(--text-2);
+}
+
+.plan-row__label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--touch);
+  font-weight: var(--weight-medium);
+}
+
+.plan-row__reasons,
+.plan-reused,
+.plan-none {
+  color: var(--text-2);
+  font-size: var(--text-sm);
+}
+
+.plan-reused,
+.plan-none {
+  margin: var(--space-3) 0 0;
+}
