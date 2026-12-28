@@ -28,4 +28,9 @@ describe("CanvasEmpty", () => {
     expect(screen.queryByRole("heading", { name: "This canvas is empty." })).not.toBeInTheDocument();
     expect(screen.queryByText(/Start with Import:/)).not.toBeInTheDocument();
   });
+
+  it("offers no palette without a browse action (phones)", () => {
+    renderWithProviders(<CanvasEmpty />);
+    expect(screen.queryByRole("button", { name: "Browse all blocks" })).not.toBeInTheDocument();
+  });
 });

@@ -1,0 +1,1 @@
+The canvas page has one bar, without the "Canvas" title and purpose line, and a `?` keyboard shortcuts dialog; below 1440 px its palette starts as a 44 px rail, and the choice is remembered on the device. On a phone, the empty canvas offers the first-run cards, which save the first canvas and open the block screen.

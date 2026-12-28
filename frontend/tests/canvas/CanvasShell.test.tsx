@@ -107,6 +107,15 @@ describe("CanvasShell on a desktop", () => {
   });
 });
 
+describe("CanvasShell keys", () => {
+  it("shows the keyboard shortcuts of the canvas with ?", async () => {
+    renderShell("desktop", IMPORT_PREDICT);
+    fireEvent.keyDown(await screen.findByRole("application", { name: "Project canvas" }), { key: "?" });
+    const dialog = screen.getByRole("dialog", { name: "Keyboard shortcuts" });
+    expect(within(dialog).getByRole("rowheader", { name: "Ctrl/⌘+Alt+Enter" }).closest("tr")).toHaveTextContent("Run the pipeline");
+  });
+});
+
 describe("CanvasShell on a tablet", () => {
   it("keeps the palette in a drawer that the Blocks button opens", async () => {
     renderShell("tablet", EMPTY_DOCUMENT);
@@ -145,10 +154,10 @@ describe("CanvasShell on a phone", () => {
     expect(await screen.findByRole("dialog", { name: "Last run" })).toHaveTextContent("Import");
   });
 
-  it("lets the empty canvas open the palette, but offers no first-run card", async () => {
+  it("says the empty canvas is empty, with no palette and no card, when it cannot be saved", () => {
     renderShell("phone", EMPTY_DOCUMENT);
+    expect(screen.getByRole("heading", { name: "This canvas is empty." })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Import images" })).not.toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: "Browse all blocks" }));
-    expect(screen.getByRole("dialog", { name: "Blocks" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Browse all blocks" })).not.toBeInTheDocument();
   });
 });

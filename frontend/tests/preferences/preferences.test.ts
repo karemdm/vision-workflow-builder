@@ -26,17 +26,20 @@ describe("preferences", () => {
       contrast: "standard",
       language: "pt",
       sidebarCollapsed: null,
+      paletteCollapsed: null,
     });
   });
 
   it.each([
-    [true, true],
-    [false, false],
-    [undefined, null],
-    ["yes", null],
-  ])("reads the stored sidebar choice %j as %j (unset until the person chooses)", (stored, expected) => {
-    const storage = memoryStorage({ [PREFERENCES_STORAGE_KEY]: JSON.stringify({ theme: "dark", sidebarCollapsed: stored }) });
-    expect(loadPreferences(storage, "en").sidebarCollapsed).toBe(expected);
+    ["sidebarCollapsed", true, true],
+    ["sidebarCollapsed", false, false],
+    ["sidebarCollapsed", undefined, null],
+    ["sidebarCollapsed", "yes", null],
+    ["paletteCollapsed", true, true],
+    ["paletteCollapsed", "yes", null],
+  ] as const)("reads the stored %s choice %j as %j (unset until the person chooses)", (key, stored, expected) => {
+    const storage = memoryStorage({ [PREFERENCES_STORAGE_KEY]: JSON.stringify({ theme: "dark", [key]: stored }) });
+    expect(loadPreferences(storage, "en")[key]).toBe(expected);
   });
 
   it("knows the theme values", () => {
@@ -46,14 +49,14 @@ describe("preferences", () => {
 
   it("round-trips through storage", () => {
     const storage = memoryStorage();
-    const preferences = { theme: "dark", contrast: "more", language: "pt", sidebarCollapsed: true } as const;
+    const preferences = { theme: "dark", contrast: "more", language: "pt", sidebarCollapsed: true, paletteCollapsed: false } as const;
     expect(savePreferences(storage, preferences)).toBe(true);
     expect(loadPreferences(storage, "en")).toEqual(preferences);
   });
 
   it("ignores invalid stored values", () => {
     const storage = memoryStorage({
-      [PREFERENCES_STORAGE_KEY]: JSON.stringify({ theme: "neon", contrast: 1, language: "fr", sidebarCollapsed: "yes" }),
+      [PREFERENCES_STORAGE_KEY]: JSON.stringify({ theme: "neon", contrast: 1, language: "fr", sidebarCollapsed: "yes", paletteCollapsed: 1 }),
     });
     expect(loadPreferences(storage, "en")).toEqual(defaultPreferences("en"));
   });
@@ -67,7 +70,7 @@ describe("preferences", () => {
 
   it("applies theme, contrast and language to the root", () => {
     const root = document.createElement("html");
-    applyPreferences(root, { theme: "dark", contrast: "more", language: "pt", sidebarCollapsed: false });
+    applyPreferences(root, { theme: "dark", contrast: "more", language: "pt", sidebarCollapsed: false, paletteCollapsed: null });
     expect(root.dataset.theme).toBe("dark");
     expect(root.dataset.contrast).toBe("more");
     expect(root.lang).toBe("pt-BR");

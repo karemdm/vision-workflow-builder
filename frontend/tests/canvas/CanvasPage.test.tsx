@@ -5,7 +5,8 @@ import { SLOW_AFTER_MS } from "../../src/canvas/CanvasPage";
 import { envelope } from "../helpers/data";
 import { installFakeApi, requests } from "../helpers/api";
 import { renderPage } from "../helpers/render";
-import { IMPORT_PREDICT, PIPELINE_BLOCKS, installPipelineApi, pipelineVersion, pipelineVersionPage } from "../helpers/pipeline";
+import { IMPORT_PREDICT, PIPELINE_BLOCKS, installPipelineApi, pipelineHandler, pipelineVersion, pipelineVersionPage } from "../helpers/pipeline";
+import { project } from "../helpers/projects";
 import { stubFlowDom, stubScreen } from "../helpers/workflow";
 
 /** Prepares jsdom for a desktop canvas. */
@@ -15,11 +16,15 @@ function desktop(): void {
 }
 
 describe("CanvasPage", () => {
-  it("shows the latest saved canvas with the palette and the state of each block", async () => {
+  it("shows the latest saved canvas with the palette and the state of each block, under one bar", async () => {
     desktop();
-    installPipelineApi({ versions: { latest: pipelineVersion(3) } });
+    const pipeline = pipelineHandler({ versions: { latest: pipelineVersion(3) } });
+    installFakeApi((request) => (request.url.pathname.endsWith("/projects/demo") ? project({ id: "demo" }) : pipeline(request)));
     await renderPage("/p/demo/canvas");
-    expect(screen.getByRole("heading", { level: 1, name: "Canvas" })).toBeInTheDocument();
+    // The project name is the page heading; no "Canvas" title or purpose line sits above the bar.
+    expect(await screen.findByRole("heading", { level: 1, name: "Street cameras" })).toBeInTheDocument();
+    expect(screen.queryByText(/The map of the project/)).not.toBeInTheDocument();
+    expect(document.title).toBe("Canvas · Street cameras · Vision Workflow Builder");
     expect(await screen.findByRole("application", { name: "Project canvas" })).toBeInTheDocument();
     expect(await screen.findByText("Up to date")).toBeInTheDocument();
     expect(screen.getByRole("navigation", { name: "Blocks" })).toBeInTheDocument();
@@ -98,8 +103,9 @@ describe("CanvasPage", () => {
 });
 
 describe("CanvasPage first run", () => {
-  it("starts from Import images: saves canvas v1 with no dialog, then opens the Import block screen", async () => {
-    desktop();
+  it.each(["desktop", "phone"] as const)("starts from Import images on a %s: saves canvas v1 with no dialog, then opens the Import block screen", async (size) => {
+    stubFlowDom();
+    stubScreen(size);
     installPipelineApi({ list: pipelineVersionPage() });
     const { router } = await renderPage("/p/demo/canvas");
     await userEvent.click(await screen.findByRole("button", { name: "Import images" }));

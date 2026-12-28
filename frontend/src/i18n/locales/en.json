@@ -1532,7 +1532,6 @@
       "run_output_not_deletable": "The output of this block is the project's data, so it cannot be deleted here. Delete the task on the Data page instead."
     },
     "title": "Canvas",
-    "purpose": "The map of the project: its blocks and how they link. Add blocks, link them and remove them; edits stay in this browser until saving arrives.",
     "region": "Project canvas",
     "roleDescription": "pipeline canvas",
     "cat": {
@@ -1845,6 +1844,35 @@
       "group": "Actions for {block}",
       "connect": "Connect…",
       "show": "Show on canvas"
+    },
+    "shortcuts": {
+      "rows": {
+        "open": {
+          "keys": "O",
+          "action": "Open the screen of the focused block",
+          "where": "Block"
+        },
+        "next": {
+          "keys": "N",
+          "action": "Go to the Next blocks of the selected block (arrows move, Enter adds, Esc returns)",
+          "where": "Canvas screen, outside fields"
+        },
+        "runBlock": {
+          "keys": "Ctrl/⌘+Enter",
+          "action": "Run the selected block",
+          "where": "Canvas screen"
+        },
+        "runFrom": {
+          "keys": "Ctrl/⌘+Shift+Enter",
+          "action": "Run from the selected block",
+          "where": "Canvas screen"
+        },
+        "runPipeline": {
+          "keys": "Ctrl/⌘+Alt+Enter",
+          "action": "Run the pipeline",
+          "where": "Canvas screen"
+        }
+      }
     }
   },
   "firstRun": {
