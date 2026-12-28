@@ -3,8 +3,9 @@
 A Predict block without a saved item graph runs its model through the graph the model's task implies
 (docs/design/13-slice1-contracts.md §5.2): Input, then Detect, Classify or Semantic segmentation, then
 Output. Zero-shot detectors need search texts, so they run only through a saved item graph and are
-refused here. Model class names map to project classes by name, ignoring case; model classes without a
-project class are left out of the model slot's class set (``None``, "Not used") and reported as dropped.
+refused here. Model class names map to project classes by name, ignoring case and accents; model
+classes without a project class are left out of the model slot's class set (``None``, "Not used") and
+reported as dropped.
 
 The functions are pure: the service validates the document, puts it in canonical form and hashes it.
 No code was copied from karemdm/activelabel or karemdm/continuous-learning.
@@ -15,6 +16,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from vision_workflow_builder.blocks.predict.errors import PredictError, PredictErrorCode
+from vision_workflow_builder.storage.engine import fold_text
 from vision_workflow_builder.workflow.blocks.classify import Classify
 from vision_workflow_builder.workflow.blocks.detect import Detect
 from vision_workflow_builder.workflow.blocks.input import Input
@@ -73,7 +75,7 @@ class ClassMapping:
 
 
 def map_classes(model_classes: Sequence[str], project_classes: Sequence[tuple[str, str]]) -> ClassMapping:
-    """Map model class names to project classes by name, ignoring case.
+    """Map model class names to project classes by name, ignoring case and accents.
 
     Args:
         model_classes: Class names of the model, in index order.
@@ -84,8 +86,8 @@ def map_classes(model_classes: Sequence[str], project_classes: Sequence[tuple[st
     """
     by_name: dict[str, str] = {}
     for class_id, name in project_classes:
-        by_name.setdefault(name.strip().casefold(), class_id)
-    class_set = tuple(by_name.get(name.strip().casefold()) for name in model_classes)
+        by_name.setdefault(fold_text(name.strip()) or "", class_id)
+    class_set = tuple(by_name.get(fold_text(name.strip()) or "") for name in model_classes)
     dropped = tuple(name for name, entry in zip(model_classes, class_set, strict=True) if entry is None)
     return ClassMapping(class_set, dropped)
 
