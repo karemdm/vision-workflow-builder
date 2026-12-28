@@ -267,9 +267,15 @@ no `block.*` kind in slice 1. New blocks register `block.<type>` kinds from S2 (
 | `sampling` | `{"by": "time", "fps": 1.0}` or `{"by": "every_nth", "n": int}` | by time, 1 frame per second |
 | `frame_format` | `jpg` \| `png` | `jpg` |
 | `output` | `all_runs` \| `last_run` (10 §2.3) | `all_runs` |
+| `predict_only` | bool: "for prediction only" (decision 31) | `false` |
 
 - No upload, no example data (decision 33; it lands once a public dataset's licence is checked), no annotation formats (S2, with the
   annotation tables). `Task <n>` is used only when no folder name is available.
+- **For prediction only** (decision 31, B15): the run passes `predict_only` to the `data.import` activity and
+  its finaliser stores it on every item it adds (`items.predict_only`, migration 0015), so an import into an
+  existing task can add such items next to others. Those items only receive predictions: the measure set
+  (S2) and Annotate's queue (S2) leave them out; Predict reads them as any other item. The What to bring step
+  shows the option, off by default, and Check repeats it in a note. Task and image lists do not mark them in S1.
 - The Import tab **is** the block's parameters; editing it changes the canvas draft, and the Import button
   is Run block, which saves a valid draft first ("Saved as canvas v13"). No save per keystroke.
 - Preview stays `POST /projects/{pid}/imports/preview`; it returns `estimated_items` for the video plan line.

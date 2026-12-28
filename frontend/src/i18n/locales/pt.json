@@ -1917,6 +1917,9 @@
       "output": "Os blocos depois deste leem",
       "outputAll": "As imagens de todas as execuções",
       "outputLast": "Só as imagens da última execução",
+      "predictOnly": "Só para predição",
+      "predictOnlyHint": "Estas imagens só recebem predições e ficam fora do conjunto de medida e da fila do bloco Anotar.",
+      "predictOnlyNote": "Só para predição: estas imagens só recebem predições e ficam fora do conjunto de medida e da fila do bloco Anotar.",
       "plan": "{jobs, plural, one {Um job com todas as {count, number} imagens.} other {# jobs de até {size, number} imagens.}}",
       "planAppend": "Adiciona {jobs, plural, one {# job} other {# jobs}} no fim de {task} (jobs {first}–{last}).",
       "videoPlan": "{videos, plural, one {# vídeo} other {# vídeos}} → cerca de {frames, number} frames, {size}",
@@ -1934,7 +1937,8 @@
         "source_path": "pasta de origem",
         "job_size": "imagens por job",
         "target": "task",
-        "sampling": "frames de vídeo"
+        "sampling": "frames de vídeo",
+        "predict_only": "só para predição"
       },
       "tasksWhat": "Uma task é um batch de imagens adicionadas juntas. Ela é dividida em jobs: partes menores para anotar uma depois da outra.",
       "scope": "{count, plural, one {# task criada por este bloco} other {# tasks criadas por este bloco}}",

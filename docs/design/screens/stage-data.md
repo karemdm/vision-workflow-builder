@@ -212,6 +212,7 @@ example data yet).
 │              ( ) An existing task [Site A March ▾]  new items go into new jobs at its end (B6b)    │
 │ Plan         21 jobs of up to 50 images.                                     (aria-live)          │
 │ Videos       (•) By time: [1] frame per second   ( ) Every Nth frame: N [5] · at most [—] frames   │
+│ Use          [ ] For prediction only  (off by default, decision 31; Check repeats it in a note)   │
 │              Frame plan: 3 videos → about 1,800 frames, 410 MB     (only when the folder has videos, D4)│
 │ Annotations  Found 1 COCO file (detection). [Check them]            (S2, only when found)         │
 │                                                         [Back]            [Continue]            │
@@ -439,8 +440,6 @@ Slices and PR ids are those of [11-delivery-plan.md](../11-delivery-plan.md); en
 - **Q4** **Yes**: one delete dialog with Move to trash (default) and Delete for good, both with the impact
   preview.
 - **Q5** **An Import run with annotation files only** (S2) matches them by name across the project; no new task.
-
-Still open:
-
-- **Open question: should Import have a "for prediction only" option** that keeps its images out of the measure
-  set and out of Annotate's queue? Working proposal: yes, off by default.
+- **Q6** **Yes** (decision 31, 10 §0): Import has a "for prediction only" option, off by default, in What to
+  bring (§5.3); those images only receive predictions and stay out of the measure set and out of Annotate's
+  queue (13 §5.1).

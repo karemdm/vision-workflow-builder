@@ -29,6 +29,8 @@ export interface ImportForm {
   frameFormat: "jpg" | "png";
   /** Whether the blocks after it read the items of every run or of the last run only. */
   output: "all_runs" | "last_run";
+  /** For prediction only (decision 31): the images only receive predictions, out of the measure set and Annotate. */
+  predictOnly: boolean;
 }
 
 /** Name of a form field. */
@@ -49,7 +51,7 @@ export const DEFAULT_JOB_SIZE = 50;
 /** Frames per second kept from a video by default. */
 export const DEFAULT_FPS = 1;
 
-/** Starting values: a new task named after the folder, 50 images per job, one frame per second. */
+/** Starting values: a new task named after the folder, 50 images per job, one frame per second, for every use. */
 export const DEFAULT_FORM: ImportForm = {
   path: "",
   target: "new",
@@ -61,6 +63,7 @@ export const DEFAULT_FORM: ImportForm = {
   everyNth: "",
   frameFormat: "jpg",
   output: "all_runs",
+  predictOnly: false,
 };
 
 /** Fields shown in the collapsed "Advanced" group of the settings step. */
@@ -81,6 +84,7 @@ const SERVER_FIELDS: Readonly<Record<string, ImportField>> = {
   "sampling.n": "everyNth",
   frame_format: "frameFormat",
   output: "output",
+  predict_only: "predictOnly",
 };
 
 /**
@@ -187,7 +191,7 @@ export function toParams(form: ImportForm, base: Readonly<Record<string, unknown
   const target = form.target === "existing" ? { mode: "existing", task_id: form.taskId } : { mode: "new", name: name === "" ? null : name };
   const sampling = form.sampling === "every_nth" ? { by: "every_nth", n: wholeNumber(form.everyNth) ?? 1 } : { by: "time", fps: decimalNumber(form.fps) ?? DEFAULT_FPS };
   const jobSize = form.target === "new" ? (wholeNumber(form.jobSize) ?? DEFAULT_JOB_SIZE) : (base.job_size ?? DEFAULT_JOB_SIZE);
-  return { ...base, source_path: path === "" ? null : path, target, job_size: jobSize, sampling, frame_format: form.frameFormat, output: form.output };
+  return { ...base, source_path: path === "" ? null : path, target, job_size: jobSize, sampling, frame_format: form.frameFormat, output: form.output, predict_only: form.predictOnly };
 }
 
 /**
@@ -219,6 +223,7 @@ export function fromParams(params: Readonly<Record<string, unknown>>): ImportFor
     everyNth: text(sampling.n),
     frameFormat: params.frame_format === "png" ? "png" : "jpg",
     output: params.output === "last_run" ? "last_run" : "all_runs",
+    predictOnly: params.predict_only === true,
   };
 }
 

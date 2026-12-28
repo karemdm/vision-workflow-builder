@@ -84,6 +84,7 @@ def import_spec(params: ImportParams) -> ImportSpec:
         name=None if isinstance(params.target, ExistingTaskTarget) else params.target.name,
         job_size=params.job_size,
         frame_format=params.frame_format,
+        predict_only=params.predict_only,
     )
     if isinstance(params.sampling, EveryNthSampling):
         return replace(spec, every_nth=params.sampling.n)

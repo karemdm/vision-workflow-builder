@@ -96,6 +96,8 @@ class ImportParams(ImportParamsModel):
         frame_format: Image format of extracted video frames.
         output: Whether consumers read the items of all runs or of the last run only.
         adopted: Set on the block lazy conversion creates for data imported before the canvas.
+        predict_only: For prediction only (decision 31): the imported images only receive predictions and
+            stay out of the measure set and out of Annotate's queue.
     """
 
     source_path: Annotated[str, Field(min_length=1, max_length=MAX_PATH_LENGTH)] | None = None
@@ -105,3 +107,4 @@ class ImportParams(ImportParamsModel):
     frame_format: Literal["jpg", "png"] = "jpg"
     output: Literal["all_runs", "last_run"] = "all_runs"
     adopted: bool = False
+    predict_only: bool = False

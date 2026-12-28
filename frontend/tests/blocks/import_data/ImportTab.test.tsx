@@ -62,6 +62,17 @@ describe("ImportTab", () => {
     expect(localStorage.getItem("vwb.pipelineDraft.demo")).toBeNull();
   });
 
+  it("puts For prediction only into the canvas draft and the saved version the run uses", async () => {
+    await visit("?step=settings");
+    await userEvent.click(await screen.findByRole("checkbox", { name: "For prediction only" }));
+    expect(localStorage.getItem("vwb.pipelineDraft.demo")).toContain('"predict_only":true');
+    await userEvent.click(screen.getByRole("button", { name: "Continue" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Import 120 images" }));
+    await waitFor(() => expect(runRequests()[0]?.body).toMatchObject({ version_number: 4 }));
+    const saved = requests.find((request) => request.method === "POST" && request.url.pathname.endsWith("/versions"));
+    expect(JSON.stringify(saved?.body)).toContain('"predict_only":true');
+  });
+
   it("names the refused parameter by its form label, and dismisses the reason", async () => {
     const run = () => envelope(409, "input_not_ready", { block_id: "import_1", field: "source_path" });
     await visit("?step=check", { run });

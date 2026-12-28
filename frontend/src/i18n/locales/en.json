@@ -1917,6 +1917,9 @@
       "output": "Blocks after this one read",
       "outputAll": "The images of every run",
       "outputLast": "The images of the last run only",
+      "predictOnly": "For prediction only",
+      "predictOnlyHint": "These images only receive predictions and stay out of the measure set and out of Annotate's queue.",
+      "predictOnlyNote": "For prediction only: these images only receive predictions and stay out of the measure set and out of Annotate's queue.",
       "plan": "{jobs, plural, one {One job with all {count, number} images.} other {# jobs of up to {size, number} images.}}",
       "planAppend": "Adds {jobs, plural, one {# job} other {# jobs}} at the end of {task} (jobs {first}–{last}).",
       "videoPlan": "{videos, plural, one {# video} other {# videos}} → about {frames, number} frames, {size}",
@@ -1934,7 +1937,8 @@
         "source_path": "source folder",
         "job_size": "images per job",
         "target": "task",
-        "sampling": "video frames"
+        "sampling": "video frames",
+        "predict_only": "for prediction only"
       },
       "tasksWhat": "A task is a batch of images added together. It is split into jobs: smaller parts to annotate one after another.",
       "scope": "{count, plural, one {# task created by this block} other {# tasks created by this block}}",

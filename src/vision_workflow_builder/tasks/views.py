@@ -79,4 +79,5 @@ def item_view(item: Item) -> ItemView:
         video_id=item.video_id,
         frame_index=item.frame_index,
         timestamp_seconds=item.timestamp_seconds,
+        predict_only=item.predict_only,
     )

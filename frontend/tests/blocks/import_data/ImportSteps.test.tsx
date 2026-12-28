@@ -76,9 +76,20 @@ describe("SettingsStep", () => {
     expect(step.onChange).toHaveBeenCalledWith("output", "last_run");
   });
 
+  it("offers For prediction only, off by default, and says what it changes", async () => {
+    const step = props();
+    renderInRouter(<SettingsStep {...step} tasks={[]} />);
+    const option = screen.getByRole("checkbox", { name: "For prediction only" });
+    expect(option).not.toBeChecked();
+    expect(option).toHaveAccessibleDescription("These images only receive predictions and stay out of the measure set and out of Annotate's queue.");
+    await userEvent.click(option);
+    expect(step.onChange).toHaveBeenCalledWith("predictOnly", true);
+  });
+
   it("disables every field when the form is read-only", () => {
     renderInRouter(<SettingsStep {...props({ disabled: true })} tasks={[]} />);
     expect(screen.getByLabelText("Images per job")).toBeDisabled();
+    expect(screen.getByRole("checkbox", { name: "For prediction only" })).toBeDisabled();
     expect(screen.getByLabelText("Frame format")).toBeDisabled();
   });
 });

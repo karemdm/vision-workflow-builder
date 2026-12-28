@@ -34,6 +34,8 @@ MAX_TARGET_FPS = 1000.0
 MAX_NEAR_DUPLICATE_DISTANCE = 64
 DEFAULT_NEAR_DUPLICATE_DISTANCE = 4
 FRAME_FORMATS = ("jpg", "png")
+PREDICT_ONLY_PARAM = "predict_only"
+"""Activity parameter that marks the imported items for prediction only (decision 31)."""
 NETWORK_PREFIXES = ("\\\\", "//", "\\/", "/\\")  # two separators: UNC, extended and device paths
 DRIVE_RELATIVE = re.compile(r"^[A-Za-z]:(?![\\/])")
 RESERVED_DEVICE_NAMES = frozenset(
@@ -63,6 +65,8 @@ class ImportSpec:
         frame_format: ``jpg`` or ``png`` for extracted frames (video only).
         near_duplicate_distance: Largest Hamming distance between perceptual hashes that groups two
             items as near-duplicates; they then stay together when the data is split.
+        predict_only: Mark the items for prediction only: they stay out of the measure set and out of
+            Annotate's queue (decision 31).
     """
 
     path: str
@@ -74,6 +78,7 @@ class ImportSpec:
     max_frames: int | None = None
     frame_format: str = "jpg"
     near_duplicate_distance: int = DEFAULT_NEAR_DUPLICATE_DISTANCE
+    predict_only: bool = False
 
 
 def invalid(detail: str, field: str) -> TaskError:
@@ -226,6 +231,7 @@ def import_params(spec: ImportSpec, allowed_roots: Sequence[Path] = ()) -> dict[
         "max_frames": spec.max_frames,
         "frame_format": spec.frame_format,
         "near_duplicate_distance": spec.near_duplicate_distance,
+        PREDICT_ONLY_PARAM: spec.predict_only,
     }
 
 

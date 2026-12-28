@@ -201,6 +201,32 @@ def test_r0010_keeps_existing_projects_and_reverts(tmp_path: Path) -> None:
     engine.dispose()
 
 
+def test_r0015_marks_existing_items_for_every_use_and_reverts(tmp_path: Path) -> None:
+    """Items made before r0015 are not for prediction only; the downgrade drops the column, not the items."""
+    url = sqlite_url(tmp_path / "db.sqlite")
+    upgrade(url)
+    run_command(url, "downgrade", "0014")
+    engine = create_engine(url, poolclass=NullPool)
+    with engine.begin() as connection:
+        for statement in (
+            "INSERT INTO projects (id, name, created_at, updated_at) VALUES ('p', 'P', 0, 0)",
+            "INSERT INTO tasks (id, project_id, name, source_kind, job_size, item_count, created_at,"
+            " updated_at) VALUES ('t', 'p', 'T', 'folder', 50, 1, 0, 0)",
+            "INSERT INTO items (id, task_id, kind, position, blob_hash, size_bytes, source_name, created_at,"
+            f" updated_at) VALUES ('i', 't', 'image', 0, '{HASH}', 1, 'a.png', 0, 0)",
+        ):
+            connection.execute(text(statement))
+    run_command(url, "upgrade", "head")
+    with engine.connect() as connection:
+        assert connection.execute(text("SELECT predict_only FROM items")).scalar_one() == 0
+    run_command(url, "downgrade", "0014")
+    with engine.connect() as connection:
+        assert connection.execute(text("SELECT id FROM items")).scalars().all() == ["i"]
+        columns = {column["name"] for column in inspect(connection).get_columns("items")}
+        assert "predict_only" not in columns
+    engine.dispose()
+
+
 def test_deleting_a_project_cascades(session: Session, clock: FakeClock) -> None:
     """Deleting a project removes classes, tasks, videos, jobs, items, groups and memberships."""
     project = add_project(session, clock)

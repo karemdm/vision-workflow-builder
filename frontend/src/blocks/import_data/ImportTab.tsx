@@ -109,7 +109,7 @@ function ImportFlow({ projectId, blockId, manifest, version, actions, archived }
         </div>
       )}
       {step === "check" && !incomplete && (
-        <ImportConfirmStep projectId={projectId} request={toPreviewRequest(form, task?.job_size)} task={task} stepTo={stepTo} onFieldError={onFieldError} onImport={onImport} blocked={blocked} busy={actions.busy} />
+        <ImportConfirmStep projectId={projectId} request={toPreviewRequest(form, task?.job_size)} task={task} predictOnly={form.predictOnly} stepTo={stepTo} onFieldError={onFieldError} onImport={onImport} blocked={blocked} busy={actions.busy} />
       )}
       {draft.dirty && (
         <p className="data-muted" role="note">

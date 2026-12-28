@@ -57,7 +57,7 @@ from vision_workflow_builder.tasks.import_apply import (
     store_blobs,
     store_file,
 )
-from vision_workflow_builder.tasks.importing import ImportSpec, submit_import
+from vision_workflow_builder.tasks.importing import PREDICT_ONLY_PARAM, ImportSpec, submit_import
 from vision_workflow_builder.tasks.models import ItemKind
 from vision_workflow_builder.tasks.service import TaskService
 from vision_workflow_builder.workers import import_data
@@ -382,11 +382,13 @@ def no_subprocess_coverage(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 def test_finalise_import_builds_the_stored_result(workspace: Workspace, tmp_path: Path) -> None:
-    """The finaliser applies the result and reports the task, its counts and a sample of skipped files."""
+    """The finaliser applies the result, reports counts and skipped files, and marks prediction-only items."""
     source = make_photos(tmp_path / "photos", [0, 24, 40])
     (source / "notes.txt").write_text("x", encoding="utf-8")
     result = run_worker(workspace, source)
-    activity = SimpleNamespace(id=workspace.activity_dir.name, project_id=workspace.project_id, params={})
+    activity = SimpleNamespace(
+        id=workspace.activity_dir.name, project_id=workspace.project_id, params={PREDICT_ONLY_PARAM: True}
+    )
     stored = finalise_import(
         workspace.writer, workspace.blobs, workspace.activity_dir.parent, activity, result
     )  # type: ignore[arg-type]
@@ -397,6 +399,8 @@ def test_finalise_import_builds_the_stored_result(workspace: Workspace, tmp_path
         "skipped": 1,
         "skipped_sample": [{"path": str(source / "notes.txt"), "reason": "unsupported"}],
     }
+    with workspace.factory() as session:
+        assert session.scalars(select(Item.predict_only)).all() == [True, True, True]
     orphan = SimpleNamespace(id=activity.id, project_id=None)
     with pytest.raises(TaskError):
         finalise_import(workspace.writer, workspace.blobs, tmp_path, orphan, result)  # type: ignore[arg-type]
@@ -494,18 +498,23 @@ def test_an_import_into_a_task_of_another_project_or_a_marker_of_another_task_is
 
 
 def test_finalise_import_adds_to_the_task_the_activity_names(workspace: Workspace, tmp_path: Path) -> None:
-    """The finaliser reads the target from the activity params and reports the jobs it added."""
+    """The finaliser adds to the task the params name and marks only the added items for prediction only."""
     source = make_photos(tmp_path / "photos", [0, 24, 40])
     result = run_worker(workspace, source)
     first = SimpleNamespace(id=workspace.activity_dir.name, project_id=workspace.project_id, params={})
     bound = (workspace.writer, workspace.blobs, workspace.activity_dir.parent)
     finalise_import(*bound, first, result)  # type: ignore[arg-type]
     second = SimpleNamespace(
-        id=first.id[:-1] + "b", project_id=workspace.project_id, params={TARGET_TASK_PARAM: first.id}
+        id=first.id[:-1] + "b",
+        project_id=workspace.project_id,
+        params={TARGET_TASK_PARAM: first.id, PREDICT_ONLY_PARAM: True},
     )
     shutil.copytree(workspace.activity_dir, workspace.activity_dir.parent / second.id)
     stored = finalise_import(*bound, second, result)  # type: ignore[arg-type]
     assert (stored["task_id"], stored["items"], stored["jobs"]) == (first.id, 6, 1)
+    with workspace.factory() as session:
+        flags = session.scalars(select(Item.predict_only).order_by(Item.position)).all()
+    assert flags == [False] * 3 + [True] * 3
 
 
 @pytest.mark.usefixtures("no_subprocess_coverage")

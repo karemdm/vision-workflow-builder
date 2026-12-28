@@ -6,6 +6,9 @@ repeating it is harmless), then submits one write to the single writer that crea
 items, video, groups and jobs. The task id is the activity id, so applying the same result twice
 returns the existing task instead of creating a second one.
 
+An import "for prediction only" (decision 31, the ``predict_only`` activity parameter) marks every item it
+adds, so they stay out of the measure set and out of Annotate's queue.
+
 An import can also add to an existing task (``apply_append``): the new items follow the last position of the
 task and fill new jobs after its last one; the jobs and positions already there do not change. A marker row
 (an item group of kind ``import_append`` whose id is the activity id) makes applying it twice harmless.
@@ -28,6 +31,7 @@ from vision_workflow_builder.storage.ids import new_id
 from vision_workflow_builder.storage.project_tables import Item, ItemGroup, ItemGroupMember, Job, Task, Video
 from vision_workflow_builder.storage.writer import WriterQueue
 from vision_workflow_builder.tasks.errors import TaskError, TaskErrorCode
+from vision_workflow_builder.tasks.importing import PREDICT_ONLY_PARAM
 from vision_workflow_builder.tasks.models import ItemKind, ItemSpec, NewTask, SourceKind, VideoSpec
 from vision_workflow_builder.tasks.service import TaskService, end_of_task
 from vision_workflow_builder.tasks.splitting import order_items
@@ -164,11 +168,12 @@ def store_blobs(
     return kept, problems
 
 
-def item_spec(entry: dict[str, Any]) -> ItemSpec:
+def item_spec(entry: dict[str, Any], *, predict_only: bool = False) -> ItemSpec:
     """Build the item input of ``TaskService.create_task`` from a manifest entry.
 
     Args:
         entry: Manifest item.
+        predict_only: Whether the item is imported for prediction only.
 
     Returns:
         The item spec.
@@ -183,6 +188,7 @@ def item_spec(entry: dict[str, Any]) -> ItemSpec:
         video_key=VIDEO_KEY if is_frame else None,
         frame_index=entry["frame_index"],
         timestamp_seconds=entry["timestamp_seconds"],
+        predict_only=predict_only,
     )
 
 
@@ -253,19 +259,20 @@ def add_groups(
 
 
 def plan_items(
-    manifest: dict[str, Any], kept: Sequence[int]
+    manifest: dict[str, Any], kept: Sequence[int], *, predict_only: bool = False
 ) -> tuple[list[ItemSpec], list[VideoSpec], dict[int, int]]:
     """Turn the kept manifest items into item specs, and find the position each gets in its batch.
 
     Args:
         manifest: Decoded manifest.
         kept: Indexes of the manifest items whose files were stored.
+        predict_only: Whether the items are imported for prediction only.
 
     Returns:
         The item specs, the source videos (none for a folder) and the batch position (from 0, after
         ``order_items``) of each kept manifest index.
     """
-    specs = [item_spec(manifest["items"][index]) for index in kept]
+    specs = [item_spec(manifest["items"][index], predict_only=predict_only) for index in kept]
     place = {id(spec): position for position, spec in enumerate(order_items(specs))}
     positions = {index: place[id(spec)] for index, spec in zip(kept, specs, strict=True)}
     video = manifest["video"]
@@ -292,6 +299,8 @@ def apply_import(
     manifest: dict[str, Any],
     kept: Sequence[int],
     service: TaskService,
+    *,
+    predict_only: bool = False,
 ) -> tuple[NewTask, bool]:
     """Create the task of an import in the write session, once, and bump the store revision of the project.
 
@@ -302,6 +311,7 @@ def apply_import(
         manifest: Decoded manifest.
         kept: Indexes of the manifest items whose files were stored.
         service: Task service that creates the task.
+        predict_only: Whether the items are imported for prediction only.
 
     Returns:
         The task with its jobs, and whether it was created now (``False`` for a repeated apply).
@@ -313,7 +323,7 @@ def apply_import(
     existing = existing_import(session, project_id, task_id)
     if existing is not None:
         return existing, False
-    specs, videos, place = plan_items(manifest, kept)
+    specs, videos, place = plan_items(manifest, kept, predict_only=predict_only)
     created = service.create_task(
         session,
         project_id,
@@ -338,6 +348,8 @@ def apply_append(
     manifest: dict[str, Any],
     kept: Sequence[int],
     service: TaskService,
+    *,
+    predict_only: bool = False,
 ) -> tuple[NewTask, bool]:
     """Add the items of an import at the end of an existing task, once, and bump the store revision.
 
@@ -349,6 +361,7 @@ def apply_append(
         manifest: Decoded manifest.
         kept: Indexes of the manifest items whose files were stored.
         service: Task service that adds the items.
+        predict_only: Whether the added items are imported for prediction only.
 
     Returns:
         The task and the jobs this import added, and whether they were added now (``False`` for a
@@ -373,7 +386,7 @@ def apply_append(
             select(Job).where(Job.task_id == target_task_id).order_by(Job.sequence.desc()).limit(count)
         ).all()
         return NewTask(task_view(task), tuple(job_view(job) for job in reversed(jobs))), False
-    specs, videos, place = plan_items(manifest, kept)
+    specs, videos, place = plan_items(manifest, kept, predict_only=predict_only)
     first_position, _ = end_of_task(session, target_task_id)
     added = service.append_items(session, target_task_id, specs, videos)
     video_id = session.scalar(
@@ -410,6 +423,7 @@ def finish_import(
     result: dict[str, Any],
     service: TaskService | None = None,
     target_task_id: str | None = None,
+    predict_only: bool = False,
 ) -> AppliedImport:
     """Turn the result of a done ``data.import`` activity into a task.
 
@@ -425,6 +439,7 @@ def finish_import(
         result: Result payload of the activity (``manifest`` names the manifest file).
         service: Task service; a default one when omitted.
         target_task_id: Existing task to add the items to; ``None`` creates a new task.
+        predict_only: Whether the items are imported for prediction only (decision 31).
 
     Returns:
         The outcome, including the files that were skipped; for an added import ``task`` holds the jobs
@@ -442,12 +457,21 @@ def finish_import(
     tasks = service or TaskService()
     if target_task_id is None:
         job = writer.submit(
-            lambda session: apply_import(session, project_id, activity_id, manifest, kept, tasks)
+            lambda session: apply_import(
+                session, project_id, activity_id, manifest, kept, tasks, predict_only=predict_only
+            )
         )
     else:
         job = writer.submit(
             lambda session: apply_append(
-                session, project_id, activity_id, target_task_id, manifest, kept, tasks
+                session,
+                project_id,
+                activity_id,
+                target_task_id,
+                manifest,
+                kept,
+                tasks,
+                predict_only=predict_only,
             )
         )
     created, was_new = job.result(timeout=WRITE_TIMEOUT_SECONDS)
@@ -489,6 +513,7 @@ def finalise_import(
         activities_dir / activity.id,
         result,
         target_task_id=target if isinstance(target, str) and target else None,
+        predict_only=activity.params.get(PREDICT_ONLY_PARAM) is True,
     )
     return {
         "task_id": applied.task.task.id,

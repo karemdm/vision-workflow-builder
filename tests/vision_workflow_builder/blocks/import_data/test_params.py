@@ -18,7 +18,7 @@ from vision_workflow_builder.web import import_schemas
 
 
 def test_defaults_are_todays_import() -> None:
-    """A new Import node: new task named after the folder, jobs of 50, one frame per second, jpg."""
+    """A new Import node: new task named after the folder, jobs of 50, one frame per second, jpg, any use."""
     assert ImportParams().model_dump(mode="json") == {
         "source_path": None,
         "target": {"mode": "new", "name": None},
@@ -27,6 +27,7 @@ def test_defaults_are_todays_import() -> None:
         "frame_format": "jpg",
         "output": "all_runs",
         "adopted": False,
+        "predict_only": False,
     }
 
 

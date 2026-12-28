@@ -12,6 +12,7 @@ from vision_workflow_builder.core.errors import AppError
 from vision_workflow_builder.projects.errors import ProjectError
 from vision_workflow_builder.tasks.errors import TaskError
 from vision_workflow_builder.tasks.importing import (
+    PREDICT_ONLY_PARAM,
     ImportSpec,
     import_params,
     is_reserved_name,
@@ -65,6 +66,7 @@ def test_params_for_a_folder_use_defaults_and_the_folder_name(folder: Path) -> N
     assert params["name"] == "Holiday Photos" and params["path"] == str(folder.resolve())
     assert (params["job_size"], params["target_fps"], params["every_nth"]) == (50, 1.0, None)
     assert params["recursive"] is True and params["near_duplicate_distance"] == 4
+    assert params[PREDICT_ONLY_PARAM] is False
 
 
 def test_params_for_a_video_use_the_file_stem(tmp_path: Path) -> None:
