@@ -1,19 +1,29 @@
+/**
+ * The item graph version a Predict block runs (stage-predict §4.1, #65 Q7): the latest preselected, older ones
+ * allowed, a link to that version in the block's Prediction steps tab and the one-line path of its steps in run order.
+ * Moved from the old New prediction form (`predict/VersionField.tsx`).
+ */
 import { useId, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import { Link } from "react-router";
-import { ExternalLink } from "lucide-react";
-import type { WorkflowVersionSummary } from "../inference-graph/workflowApi";
-import { predictPaths } from "./predictPaths";
+import { Pencil } from "lucide-react";
+import type { WorkflowVersionSummary } from "../../../inference-graph/workflowApi";
+import { predictPaths } from "../../../predict/predictPaths";
+
+/** Translation keys of the field. */
+const W = "blocks.predict.parameters.what";
 
 /** Props of {@link VersionField}. */
 export interface VersionFieldProps {
   projectId: string;
+  /** The Predict block, whose Prediction steps tab the link opens. */
+  blockId: string;
   /** Saved versions, newest first. */
   versions: readonly WorkflowVersionSummary[];
   value: number | null;
   onChange: (version: number) => void;
-  /** Block names of the chosen version in run order; null while it loads. */
+  /** Step names of the chosen version in run order; null while it loads. */
   path: readonly string[] | null;
   disabled: boolean;
 }
@@ -28,22 +38,21 @@ export interface VersionFieldProps {
  */
 export function versionLabel(version: WorkflowVersionSummary, latest: boolean, t: TFunction, language: string): string {
   const date = new Date(version.created_at).toLocaleDateString(language, { day: "numeric", month: "short" });
-  return t(latest ? "predict.new.versionLatest" : "predict.new.version", { number: version.number, date });
+  return t(latest ? `${W}.versionLatest` : `${W}.version`, { number: version.number, date });
 }
 
 /**
- * The "Workflow" field: the saved version to run (the latest preselected, older ones allowed), a link to the editor
- * and the one-line path of its blocks in run order.
- * @param props - The project, the versions, the chosen one, its block path and whether the form is busy.
+ * The version select, the Edit graph link and the path of the chosen version.
+ * @param props - The project, the block, the versions, the chosen one, its path and whether the form is busy.
  * @returns The field.
  */
-export function VersionField({ projectId, versions, value, onChange, path, disabled }: VersionFieldProps): ReactNode {
+export function VersionField({ projectId, blockId, versions, value, onChange, path, disabled }: VersionFieldProps): ReactNode {
   const { t, i18n } = useTranslation();
   const id = useId();
   const pathId = `${id}-path`;
   return (
     <div className="data-field predict-version">
-      <label htmlFor={id}>{t("predict.new.workflow")}</label>
+      <label htmlFor={id}>{t(`${W}.versionLabel`)}</label>
       <div className="predict-select__row">
         <select
           id={id}
@@ -59,13 +68,13 @@ export function VersionField({ projectId, versions, value, onChange, path, disab
             </option>
           ))}
         </select>
-        <Link className="link predict-version__editor" to={predictPaths.editor(projectId, value)}>
-          {t("predict.new.openEditor")}
-          <ExternalLink aria-hidden="true" className="predict-version__icon" />
+        <Link className="link predict-version__editor" to={predictPaths.editor(projectId, blockId, value)}>
+          <Pencil aria-hidden="true" className="predict-version__icon" />
+          {t(`${W}.edit`)}
         </Link>
       </div>
       {path !== null && (
-        <ol id={pathId} className="predict-path" aria-label={t("predict.new.pathLabel")}>
+        <ol id={pathId} className="predict-path" aria-label={t(`${W}.pathLabel`)}>
           {path.map((name, index) => (
             // Names may repeat (two Detect blocks), so the place in the path is part of the key.
             <li key={`${index}-${name}`} className="predict-path__step">

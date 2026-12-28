@@ -6,7 +6,7 @@ import { STATUS_TONES } from "../../../activity/ActivityItem";
 import { Badge } from "../../../common/ui/Badge";
 import { ExportMenu } from "./ExportMenu";
 import { RunActions } from "./RunActions";
-import { queueName, runStatusText } from "../../../predict/RunsList";
+import { queueName, runStatusText } from "../../../predict/runStatus";
 import { runFacts } from "../../../predict/predictApi";
 import { predictPaths } from "../../../predict/predictPaths";
 import { classCountsText, finishedOf, TOP_CLASSES, type ClassNames } from "./runDetailText";
@@ -16,6 +16,8 @@ import { useAnnouncement } from "./useAnnouncement";
 /** Props of {@link RunHeader}. */
 export interface RunHeaderProps {
   projectId: string;
+  /** The Predict block, whose Prediction steps tab the version links to. */
+  blockId: string;
   run: Activity;
   summary: RunSummary | undefined;
   classNames: ClassNames;
@@ -65,10 +67,10 @@ function SummaryLine({ summary, classNames, onShowFailed }: Pick<RunHeaderProps,
  * version exists.
  * The progress is also told to screen readers in a polite live region, at most every 10 s and at once on a change of
  * state.
- * @param props - The project, the run, its counts, the class names, the latest version and the failed-filter handler.
+ * @param props - The project, the block, the run, its counts, the class names, the latest version and the failed-filter handler.
  * @returns The header.
  */
-export function RunHeader({ projectId, run, summary, classNames, latestVersion, onShowFailed }: RunHeaderProps): ReactNode {
+export function RunHeader({ projectId, blockId, run, summary, classNames, latestVersion, onShowFailed }: RunHeaderProps): ReactNode {
   const { t } = useTranslation();
   const titleId = useId();
   const facts = runFacts(run);
@@ -86,7 +88,7 @@ export function RunHeader({ projectId, run, summary, classNames, latestVersion, 
           {name}
         </h2>
         {facts.version !== null && (
-          <Link className="link" to={predictPaths.editor(projectId, facts.version)}>
+          <Link className="link" to={predictPaths.editor(projectId, blockId, facts.version)}>
             {t("predict.detail.version", { version: facts.version })}
           </Link>
         )}

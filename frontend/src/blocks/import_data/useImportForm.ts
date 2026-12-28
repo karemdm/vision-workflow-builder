@@ -8,7 +8,7 @@ import { useLocation, useNavigate, useSearchParams } from "react-router";
 import { patchSearch } from "../../common/url/dataParams";
 import { pickTab } from "../../navigation/paths";
 import type { PipelineVersion } from "../../pipeline/pipelineApi";
-import { useImportDraft, type ImportDraft } from "./importDraft";
+import { useBlockDraft, type BlockDraft } from "../../pipeline/blockDraft";
 import {
   IMPORT_STEPS,
   fromParams,
@@ -39,7 +39,7 @@ export interface ImportFormState {
   checkAll: () => boolean;
   /** Grows after each failed check, to focus the first invalid field. */
   attempt: number;
-  draft: ImportDraft;
+  draft: BlockDraft;
 }
 
 /**
@@ -50,7 +50,7 @@ export interface ImportFormState {
  * @returns The form state and its actions.
  */
 export function useImportForm(projectId: string, version: PipelineVersion, blockId: string): ImportFormState {
-  const draft = useImportDraft(projectId, version, blockId);
+  const draft = useBlockDraft(projectId, version, blockId);
   const { search } = useLocation();
   const navigate = useNavigate();
   const [params] = useSearchParams();

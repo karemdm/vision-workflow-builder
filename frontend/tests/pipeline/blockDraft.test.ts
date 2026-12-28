@@ -1,8 +1,8 @@
 import { act, renderHook } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { nodeParams, openDocument, useImportDraft, withParams } from "../../../src/blocks/import_data/importDraft";
-import type { BrowserStorage } from "../../../src/storage/browserStorage";
-import { IMPORT_PREDICT, pipelineVersion } from "../../helpers/pipeline";
+import { nodeParams, openDocument, useBlockDraft, withParams } from "../../src/pipeline/blockDraft";
+import type { BrowserStorage } from "../../src/storage/browserStorage";
+import { IMPORT_PREDICT, pipelineVersion } from "../helpers/pipeline";
 
 const KEY = "vwb.pipelineDraft.demo";
 
@@ -53,10 +53,10 @@ describe("openDocument", () => {
   });
 });
 
-describe("useImportDraft", () => {
+describe("useBlockDraft", () => {
   it("writes an edit to the canvas draft, and removes the draft when the edit is undone", () => {
     const store = storage();
-    const { result } = renderHook(() => useImportDraft("demo", pipelineVersion(3), "import_1", store));
+    const { result } = renderHook(() => useBlockDraft("demo", pipelineVersion(3), "import_1", store));
     expect(result.current).toMatchObject({ params: { source_path: "D:/clips" }, dirty: false });
     act(() => result.current.setParams({ source_path: "E:/new" }));
     expect(result.current).toMatchObject({ params: { source_path: "E:/new" }, dirty: true });
@@ -68,7 +68,7 @@ describe("useImportDraft", () => {
 
   it("gives the canvas of a run, whose clear removes the draft", () => {
     const store = storage({ base: 3, document: EDITED });
-    const { result } = renderHook(() => useImportDraft("demo", pipelineVersion(3), "import_1", store));
+    const { result } = renderHook(() => useBlockDraft("demo", pipelineVersion(3), "import_1", store));
     const { canvas } = result.current;
     expect(canvas).toMatchObject({ document: EDITED, dirty: true, base: 3 });
     expect(canvas.startedFrom()).toBe(3);
@@ -79,7 +79,7 @@ describe("useImportDraft", () => {
   it("never touches a draft of another version, keeping the edit on screen", () => {
     const store = storage({ base: 2, document: EDITED });
     const before = store.data.get(KEY);
-    const { result } = renderHook(() => useImportDraft("demo", pipelineVersion(3), "import_1", store));
+    const { result } = renderHook(() => useBlockDraft("demo", pipelineVersion(3), "import_1", store));
     act(() => result.current.setParams({ source_path: "F:/other" }));
     expect(result.current.params).toEqual({ source_path: "F:/other" });
     result.current.canvas.clear();

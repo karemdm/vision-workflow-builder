@@ -48,7 +48,7 @@ function LatestResults({ projectId, blockId }: { projectId: string; blockId: str
     case "removed":
       return <EmptyState icon={FileX} message={latest.number === null ? t(`${K}.outputRemovedLast`) : t(`${K}.outputRemoved`, { n: latest.number })} />;
     case "ready":
-      return <PredictRun key={latest.activityId} projectId={projectId} runId={latest.activityId} />;
+      return <PredictRun key={latest.activityId} projectId={projectId} blockId={blockId} runId={latest.activityId} />;
   }
 }
 
@@ -59,5 +59,5 @@ function LatestResults({ projectId, blockId }: { projectId: string; blockId: str
  */
 export function PredictResults({ projectId, blockId }: ResultsProps): ReactNode {
   const runId = runOfPath(useParams()["*"] ?? "");
-  return runId === null ? <LatestResults projectId={projectId} blockId={blockId} /> : <PredictRun key={runId} projectId={projectId} runId={runId} />;
+  return runId === null ? <LatestResults projectId={projectId} blockId={blockId} /> : <PredictRun key={runId} projectId={projectId} blockId={blockId} runId={runId} />;
 }

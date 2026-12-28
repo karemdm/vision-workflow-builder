@@ -19,7 +19,6 @@ import "./styles/settings.css";
 import "./styles/projects-list.css";
 import "./styles/trash.css";
 import "./styles/data.css";
-import "./styles/predict.css";
 import "@xyflow/react/dist/base.css";
 import "./styles/workflow.css";
 import "./styles/workflow-canvas.css";
