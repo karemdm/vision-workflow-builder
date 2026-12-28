@@ -2,7 +2,7 @@
  * Adding blocks to the canvas (screen spec §7.1, §7.2): at a dropped point, at the view centre, or after the only
  * selected block (linked when exactly one pair fits). The new block is panned into view and takes the focus; added
  * after a block but not linked, the connect list of its first input opens. Adapted from the workflow editor's
- * `useAddBlock` (`workflow/WorkflowEditor.tsx`).
+ * `useAddBlock` (`blocks/predict/graph/WorkflowEditor.tsx`).
  */
 import type { RefObject } from "react";
 import { useReactFlow } from "@xyflow/react";

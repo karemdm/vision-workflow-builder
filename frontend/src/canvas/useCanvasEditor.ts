@@ -1,7 +1,7 @@
 /**
  * The editing state of the project canvas (screen spec §7.1): the shared graph history of `graph/state` with the
  * canvas edits and sentences. Every edit, undo and redo is one step and is announced politely. Adapted from the
- * workflow editor's `workflow/useGraphEditor.ts`.
+ * workflow editor's `inference-graph/useGraphEditor.ts`.
  */
 import { useMemo, useState } from "react";
 import type { TFunction } from "i18next";

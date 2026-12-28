@@ -1,6 +1,6 @@
 /**
  * Calls of the project pipeline (canvas) of docs/design/13-slice1-contracts.md §7.1: the block catalogue, the saved
- * canvas versions and the validation of a draft. Version calls follow the shape of `workflow/workflowApi.ts`.
+ * canvas versions and the validation of a draft. Version calls follow the shape of `inference-graph/workflowApi.ts`.
  */
 import { apiAnswer, apiRequest } from "../api/client";
 import type { Paged } from "../common/query/paging";

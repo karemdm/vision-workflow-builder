@@ -70,6 +70,20 @@ describe("BlockFrame", () => {
     await waitFor(() => expect(runs()).toEqual([{ version_number: 3, scope: "block", root_block_id: "import_1", dry_run: false }]));
   });
 
+  it("opens a work tab that needs no input, such as an editor, before the block feeding it ran", async () => {
+    installPipelineApi({ state: stateWith({ import_1: { state: "never_run", last_run: null, key_count: null } }, null) });
+    const screenOfPredict = screenOf(buildCanvasGraph(IMPORT_PREDICT, PIPELINE_BLOCKS), pipelineVersion(3), "predict_1") as BlockScreenReady;
+    const ui: BlockUi = { tabs: [{ id: "graph", labelKey: "stage.tabs.files", needsNoInput: true }], defaultView: "graph", Results: () => null, Parameters: () => null, runsColumns: [] };
+    renderInRouter(
+      <BlockFrame projectId="demo" screen={screenOfPredict} ui={ui} tab="graph">
+        <p>work area</p>
+      </BlockFrame>,
+      { path: "/p/demo/blocks/predict_1/graph" },
+    );
+    expect(await screen.findByText("work area")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Run Import" })).not.toBeInTheDocument();
+  });
+
   it("walks to the next and the previous block in run order with Alt+arrows", async () => {
     const { router } = await openBlock("/p/demo/blocks/import_1/files");
     fireEvent.keyDown(screen.getByRole("link", { name: "Canvas" }), { key: "ArrowDown", altKey: true });

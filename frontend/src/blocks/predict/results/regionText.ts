@@ -5,8 +5,8 @@
  */
 import type { TFunction } from "i18next";
 import { defaultColour } from "../../../projects/settings/classColour";
-import { blockName } from "../../../workflow/blockCatalog";
-import type { BlockType } from "../../../workflow/workflowApi";
+import { blockName } from "../../../inference-graph/blockCatalog";
+import type { BlockType } from "../../../inference-graph/workflowApi";
 import type { Region, RegionLabel } from "./runResultsApi";
 
 /** Labels named in a table cell before the rest fold into "+N" (spec §5.5). */

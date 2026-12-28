@@ -1,6 +1,6 @@
 /**
  * TanStack Query keys and hooks of the project pipeline: the block catalogue, the canvas versions, validation and
- * the block states (13 §7.1). Follows `workflow/useWorkflow.ts`. Saving goes through the shared save flow of
+ * the block states (13 §7.1). Follows `inference-graph/useWorkflow.ts`. Saving goes through the shared save flow of
  * `graph/state` with the canvas versions adapter (`pipelineVersions.ts`), which caches the answer here.
  */
 import { useMutation, useQuery, type QueryClient } from "@tanstack/react-query";

@@ -1,10 +1,10 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { vi } from "vitest";
 import type { ProjectClass } from "../../src/projects/projectsApi";
-import type { ModelSummary, ValidationResult, WorkflowIssue } from "../../src/workflow/inspector/inspectorApi";
-import { Inspector } from "../../src/workflow/inspector/Inspector";
-import { useGraphEditor, type GraphEditor, type Selection } from "../../src/workflow/useGraphEditor";
-import type { BlockType, WorkflowDocument } from "../../src/workflow/workflowApi";
+import type { ModelSummary, ValidationResult, WorkflowIssue } from "../../src/inference-graph/inspector/inspectorApi";
+import { Inspector } from "../../src/inference-graph/inspector/Inspector";
+import { useGraphEditor, type GraphEditor, type Selection } from "../../src/inference-graph/useGraphEditor";
+import type { BlockType, WorkflowDocument } from "../../src/inference-graph/workflowApi";
 import schemas from "../fixtures/blockSchemas.json";
 import { installFakeApi, type FakeRequest } from "./api";
 import { envelope } from "./data";

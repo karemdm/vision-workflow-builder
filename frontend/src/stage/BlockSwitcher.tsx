@@ -4,7 +4,7 @@ import { useNavigate } from "react-router";
 import { graphTitle } from "../canvas/canvasText";
 import { BLOCK_STATE_LOOKS } from "../pipeline/blockStates";
 import type { PipelineState } from "../pipeline/pipelineStateApi";
-import { EditorMoreMenu, type MoreAction } from "../workflow/EditorMoreMenu";
+import { EditorMoreMenu, type MoreAction } from "../inference-graph/EditorMoreMenu";
 import { blockHref } from "./blockPaths";
 import type { BlockScreenReady } from "./useBlockScreen";
 

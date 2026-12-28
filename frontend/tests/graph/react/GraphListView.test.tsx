@@ -2,10 +2,10 @@ import { screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { GraphListView } from "../../../src/graph/react/GraphListView";
 import { createI18n } from "../../../src/i18n/i18n";
-import { workflowPresenter } from "../../../src/workflow/BlockNode";
-import { buildGraph } from "../../../src/workflow/graphModel";
-import type { WorkflowDocument } from "../../../src/workflow/workflowApi";
-import { graphModelOf } from "../../../src/workflow/workflowAdapter";
+import { workflowPresenter } from "../../../src/inference-graph/BlockNode";
+import { buildGraph } from "../../../src/inference-graph/graphModel";
+import type { WorkflowDocument } from "../../../src/inference-graph/workflowApi";
+import { graphModelOf } from "../../../src/inference-graph/workflowAdapter";
 import { renderWithProviders } from "../../helpers/render";
 import { CATALOG, CHAIN, edge, node, workflowDocument } from "../../helpers/workflow";
 

@@ -14,7 +14,7 @@ import { graphTitle } from "../canvas/canvasText";
 import { ButtonLink } from "../common/ui/Button";
 import { canvasHref } from "../stage/blockPaths";
 import { blockType, useLatestGraph, type LatestGraph } from "../stage/useBlockScreen";
-import { EditorMoreMenu, type MoreAction } from "../workflow/EditorMoreMenu";
+import { EditorMoreMenu, type MoreAction } from "../inference-graph/EditorMoreMenu";
 import { dataPaths } from "./dataPaths";
 
 /**

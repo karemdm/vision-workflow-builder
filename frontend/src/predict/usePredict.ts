@@ -3,8 +3,8 @@ import { isFinalStatus, type ActivityPage } from "../activity/activityApi";
 import { listJobs, listTasks, type Job, type Task } from "../data/dataApi";
 import type { Paged } from "../common/query/paging";
 import { retryUnlessRefused } from "../common/query/paging";
-import { workflowKeys } from "../workflow/useWorkflow";
-import { getWorkflowVersion } from "../workflow/workflowApi";
+import { workflowKeys } from "../inference-graph/useWorkflow";
+import { getWorkflowVersion } from "../inference-graph/workflowApi";
 import { listRuns, startPrediction, type PredictionRequest } from "./predictApi";
 
 /** Runs per page of the list (screen spec §4.1). */

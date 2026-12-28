@@ -1,5 +1,5 @@
-import type { SampleItem } from "../../src/workflow/sample/lastSample";
-import type { SampleResult, TraceEntry } from "../../src/workflow/sample/sampleTestApi";
+import type { SampleItem } from "../../src/inference-graph/sample/lastSample";
+import type { SampleResult, TraceEntry } from "../../src/inference-graph/sample/sampleTestApi";
 
 /** The picked image of the test on a sample tests. */
 export const SAMPLE: SampleItem = { id: "i1", source_name: "street_041.jpg", kind: "image", frame_index: null };

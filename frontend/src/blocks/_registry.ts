@@ -13,6 +13,8 @@ export interface BlockTab {
   id: string;
   /** i18n key of the tab label. */
   labelKey: string;
+  /** Whether the tab opens before the blocks that feed the block have run (an editor, such as Prediction steps). */
+  needsNoInput?: boolean;
 }
 
 /** One row of the block runs table, as the runs endpoint answers it. */

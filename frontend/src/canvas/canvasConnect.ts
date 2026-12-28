@@ -1,7 +1,7 @@
 /**
  * Which links a canvas document may take (screen spec §5.2, §7.1, §7.2): the check of one link before it is made,
  * the ports the keyboard connect list offers, the pairs "Add after" can link on its own, and the blocks the Next
- * chips suggest. Pure: no React. Adapted from `workflow/graphEdit.ts` (`checkConnection`, `connectOptions`).
+ * chips suggest. Pure: no React. Adapted from `inference-graph/graphEdit.ts` (`checkConnection`, `connectOptions`).
  */
 import type { GraphEndpoint, PortSide } from "../graph/types";
 import type { PipelineBlockType, PipelineDocument, PipelineEdge, PipelinePort } from "../pipeline/pipelineApi";

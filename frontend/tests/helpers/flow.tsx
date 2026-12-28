@@ -3,9 +3,9 @@ import { useTranslation } from "react-i18next";
 import { ReactFlowProvider } from "@xyflow/react";
 import { vi } from "vitest";
 import { PortActionsContext } from "../../src/graph/react/NodePort";
-import { useGraphEditor, type GraphEditor } from "../../src/workflow/useGraphEditor";
-import { WorkflowCanvas, workflowPortActions, type WorkflowCanvasProps } from "../../src/workflow/WorkflowCanvas";
-import type { BlockType, WorkflowDocument } from "../../src/workflow/workflowApi";
+import { useGraphEditor, type GraphEditor } from "../../src/inference-graph/useGraphEditor";
+import { WorkflowCanvas, workflowPortActions, type WorkflowCanvasProps } from "../../src/inference-graph/WorkflowCanvas";
+import type { BlockType, WorkflowDocument } from "../../src/inference-graph/workflowApi";
 import { renderInRouter, type RenderOptions } from "./render";
 import { CATALOG, CHAIN, stubFlowDom } from "./workflow";
 

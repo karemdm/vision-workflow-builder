@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import { Link } from "react-router";
 import { ExternalLink } from "lucide-react";
-import type { WorkflowVersionSummary } from "../workflow/workflowApi";
+import type { WorkflowVersionSummary } from "../inference-graph/workflowApi";
 import { predictPaths } from "./predictPaths";
 
 /** Props of {@link VersionField}. */

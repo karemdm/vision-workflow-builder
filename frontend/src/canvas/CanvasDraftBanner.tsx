@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Button } from "../common/ui/Button";
 import type { VersionedDraft } from "../graph/state/draftStorage";
 import type { PipelineDocument } from "../pipeline/pipelineApi";
-import { draftTime } from "../workflow/EditorDraft";
+import { draftTime } from "../inference-graph/EditorDraft";
 
 /** Props of {@link CanvasDraftBanner}. */
 export interface CanvasDraftBannerProps {

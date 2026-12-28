@@ -3,10 +3,10 @@ import { useTranslation } from "react-i18next";
 import { useQuery } from "@tanstack/react-query";
 import { retryUnlessRefused } from "../../../common/query/paging";
 import type { ProjectClass } from "../../../projects/projectsApi";
-import { buildGraph } from "../../../workflow/graphModel";
-import { nodeTitle } from "../../../workflow/nodeText";
-import { useBlockCatalog, workflowKeys } from "../../../workflow/useWorkflow";
-import { getWorkflowVersion, type BlockType } from "../../../workflow/workflowApi";
+import { buildGraph } from "../../../inference-graph/graphModel";
+import { nodeTitle } from "../../../inference-graph/nodeText";
+import { useBlockCatalog, workflowKeys } from "../../../inference-graph/useWorkflow";
+import { getWorkflowVersion, type BlockType } from "../../../inference-graph/workflowApi";
 
 /** What the viewer names regions and steps with. */
 export interface RegionNames {

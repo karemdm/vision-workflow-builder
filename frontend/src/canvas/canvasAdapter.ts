@@ -1,7 +1,7 @@
 /**
  * The graph adapter of the project canvas (13-slice1-contracts §8.2): it maps a canvas document onto the shared graph
  * model of `graph/` and makes the shared edits with the pure edits of `canvasEdit`. The workflow editor has its own
- * (`workflow/workflowAdapter.ts`), whose shape this follows.
+ * (`inference-graph/workflowAdapter.ts`), whose shape this follows.
  */
 import type { GraphAdapter, GraphEdit, Point } from "../graph/types";
 import type { PipelineBlockType, PipelineDocument } from "../pipeline/pipelineApi";

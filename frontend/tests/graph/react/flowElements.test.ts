@@ -3,9 +3,9 @@ import { describe, expect, it } from "vitest";
 import { createI18n } from "../../../src/i18n/i18n";
 import { mergeNodes, titlesOf, toFlowEdges, toFlowNodes } from "../../../src/graph/react/flowElements";
 import { NO_SELECTION, type GraphModel } from "../../../src/graph/types";
-import { workflowPresenter } from "../../../src/workflow/BlockNode";
-import { buildGraph, type GraphView } from "../../../src/workflow/graphModel";
-import { graphModelOf } from "../../../src/workflow/workflowAdapter";
+import { workflowPresenter } from "../../../src/inference-graph/BlockNode";
+import { buildGraph, type GraphView } from "../../../src/inference-graph/graphModel";
+import { graphModelOf } from "../../../src/inference-graph/workflowAdapter";
 import { CATALOG, CHAIN, node, workflowDocument } from "../../helpers/workflow";
 
 const view = buildGraph(CHAIN, CATALOG);

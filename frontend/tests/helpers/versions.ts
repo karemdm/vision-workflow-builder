@@ -1,6 +1,6 @@
 import type { Version, VersionsAdapter } from "../../src/graph/state/versions";
 import { pipelineVersions } from "../../src/pipeline/pipelineVersions";
-import { workflowVersions } from "../../src/workflow/workflowVersions";
+import { workflowVersions } from "../../src/inference-graph/workflowVersions";
 import { IMPORT_PREDICT, pipelineVersion } from "./pipeline";
 import { CHAIN, workflowDocument, workflowVersion } from "./workflow";
 
