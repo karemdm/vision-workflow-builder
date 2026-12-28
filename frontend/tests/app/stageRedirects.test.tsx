@@ -53,6 +53,16 @@ describe("stageRedirects", () => {
     expect(router.state.historyAction).toBe("REPLACE");
   });
 
+  // Models is a slice-2 route (12 §5): until then both URLs go to the Models section of Project settings.
+  it.each([
+    ["/p/demo/models", ""],
+    ["/p/demo/models/m1?view=grid#top", "?view=grid"],
+  ])("%s goes to the Models section of Project settings", async (from, search) => {
+    const { router } = await renderPage(from);
+    await waitFor(() => expect(router.state.location).toMatchObject({ pathname: "/p/demo/settings", search, hash: "#models" }));
+    expect(router.state.historyAction).toBe("REPLACE");
+  });
+
   it("has one canvas redirect per retired path of 12 §5", () => {
     expect(CANVAS_REDIRECT_PATHS).toHaveLength(7);
   });

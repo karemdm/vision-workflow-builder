@@ -25,7 +25,7 @@ describe("ModelSlot", () => {
     expect(screen.getByText("1 class · 320×320")).toBeInTheDocument();
     expect(screen.getByText("NMS in model")).toBeInTheDocument();
     expect(screen.getByText(/^sha 9f8e7d6 · imported/)).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Open in Models" })).toHaveAttribute("href", "/p/demo/settings#models");
+    expect(screen.getByRole("link", { name: "Open in the project's models" })).toHaveAttribute("href", "/p/demo/settings#models");
   });
 
   it("marks a model that is no longer in Models", async () => {
@@ -39,7 +39,7 @@ describe("ModelSlot", () => {
     installInspectorApi({ models: [] });
     renderInspector(detect());
     expect(await screen.findByText(/No model yet\./)).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Open Models" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Open the project's models" })).toBeInTheDocument();
   });
 
   it("shows the chosen model read-only when the list fails, with Try again", async () => {

@@ -26,11 +26,6 @@ describe("routes", () => {
     expect(await screen.findAllByRole("heading", { level: 1 })).toHaveLength(1);
   });
 
-  it("answers a retired project placeholder with Page not found inside the project", async () => {
-    await renderPage("/p/demo/models");
-    expect(screen.getByRole("heading", { level: 1, name: "Page not found" })).toBeInTheDocument();
-  });
-
   it("keeps the query string and hash when Deploy redirects to the Predict block", async () => {
     installPipelineApi({ versions: { latest: pipelineVersion(3) } });
     const { router } = await renderPage("/p/demo/deploy?view=grid#top");
