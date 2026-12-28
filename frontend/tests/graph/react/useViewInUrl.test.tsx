@@ -131,3 +131,28 @@ describe("useViewInUrl with a leave guard", () => {
     }
   });
 });
+
+describe("useViewInUrl at write time", () => {
+  it("merges into the query at write time: a key changed before the render that follows it survives, with the view", async () => {
+    vi.useFakeTimers();
+    let move: MoveHandler | undefined;
+    try {
+      vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(800);
+      vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(600);
+      const { router } = renderInRouter(<Probe
+          onReady={(handler) => {
+            move = handler;
+          }}
+        />, { path: "/?a=1" });
+      act(() => move?.(null, { x: 0, y: 0, zoom: 1 }));
+      // The navigation and the write happen in one task, so no render sits between them.
+      await act(async () => {
+        await router.navigate("/?a=1&view=list");
+        vi.advanceTimersByTime(URL_WRITE_DELAY);
+      });
+      expect(router.state.location.search).toBe("?a=1&view=list&zoom=1&x=400&y=300");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});

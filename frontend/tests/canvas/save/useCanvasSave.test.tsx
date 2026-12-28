@@ -18,8 +18,6 @@ async function openCanvas(answers: PipelineAnswers = {}) {
   installPipelineApi({ versions: { latest: pipelineVersion(3) }, list: pipelineVersionPage(3, 2, 1), ...answers });
   const page = await renderPage("/p/demo/canvas");
   await screen.findByRole("application", { name: "Project canvas" });
-  // The fitted view is written to the URL after a delay; wait for it, so it cannot race the save dialog's `dialog=save`.
-  await waitFor(() => expect(page.router.state.location.search).toContain("zoom="));
   return page;
 }
 
