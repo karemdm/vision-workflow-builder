@@ -87,7 +87,16 @@ export function savedAfterBase(request: FakeRequest): Response {
 
 /** Installs a fake API that answers the pipeline routes: catalogue, version list, versions, state, validate and run files. */
 export function installPipelineApi(answers: PipelineAnswers = {}): void {
-  installFakeApi((request: FakeRequest) => {
+  installFakeApi(pipelineHandler(answers));
+}
+
+/**
+ * The handler of {@link installPipelineApi}, for a fake API that answers more routes before these.
+ * @param answers - What the pipeline routes answer.
+ * @returns The handler.
+ */
+export function pipelineHandler(answers: PipelineAnswers = {}): (request: FakeRequest) => unknown {
+  return (request: FakeRequest) => {
     const path = request.url.pathname;
     const files = runFilesAnswer(request, answers.files);
     if (files !== undefined) {
@@ -116,7 +125,7 @@ export function installPipelineApi(answers: PipelineAnswers = {}): void {
     }
     const which = path.split("/").pop() ?? "";
     return answers.versions?.[which] ?? envelope(404, "pipeline_version_not_found");
-  });
+  };
 }
 
 /** Unwraps a value a test knows is there, so the test fails with a clear message instead of a type assertion. */

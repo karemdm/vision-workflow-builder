@@ -30,13 +30,13 @@ const runs = () => requests.filter((request) => request.method === "POST" && req
 
 describe("BlockFrame", () => {
   it("has the back link to the canvas with the block selected, the block's state and key count, and its tabs", async () => {
-    await openBlock("/p/demo/blocks/import_1/parameters");
+    await openBlock("/p/demo/blocks/import_1/files");
     expect(screen.getByRole("heading", { level: 1, name: "Import" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Canvas" })).toHaveAttribute("href", "/p/demo/canvas?node=import_1");
-    expect(await screen.findByText("Up to date")).toBeInTheDocument();
+    expect((await screen.findAllByText("Up to date")).length).toBeGreaterThan(0);
     const tabs = screen.getByRole("navigation", { name: "Tabs of Import" });
-    expect(within(tabs).getByRole("link", { name: "Parameters" })).toHaveAttribute("aria-current", "page");
-    expect(within(tabs).getByRole("link", { name: "Runs and files" })).toHaveAttribute("href", "/p/demo/blocks/import_1/files");
+    expect(within(tabs).getAllByRole("link").map((link) => link.textContent)).toEqual(["Import", "Tasks", "Images", "Runs and files"]);
+    expect(within(tabs).getByRole("link", { name: "Runs and files" })).toHaveAttribute("aria-current", "page");
   });
 
   it("runs the block on the saved canvas without saving, and offers no Run pipeline", async () => {
@@ -71,14 +71,14 @@ describe("BlockFrame", () => {
   });
 
   it("walks to the next and the previous block in run order with Alt+arrows", async () => {
-    const { router } = await openBlock("/p/demo/blocks/import_1/parameters");
+    const { router } = await openBlock("/p/demo/blocks/import_1/files");
     fireEvent.keyDown(screen.getByRole("link", { name: "Canvas" }), { key: "ArrowDown", altKey: true });
     await waitFor(() => expect(router.state.location.pathname).toBe("/p/demo/blocks/predict_1/parameters"));
     // Predict is the last block: Alt+↓ stays, Alt+↑ goes back to Import.
     fireEvent.keyDown(await screen.findByRole("link", { name: "Canvas" }), { key: "ArrowDown", altKey: true });
     expect(router.state.location.pathname).toBe("/p/demo/blocks/predict_1/parameters");
     fireEvent.keyDown(screen.getByRole("link", { name: "Canvas" }), { key: "ArrowUp", altKey: true });
-    await waitFor(() => expect(router.state.location.pathname).toBe("/p/demo/blocks/import_1/parameters"));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/p/demo/blocks/import_1/tasks"));
   });
 
   it("gives the run actions the saved canvas as it is", () => {

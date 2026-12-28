@@ -5,6 +5,7 @@
  */
 import { lazy, type ComponentType, type LazyExoticComponent, type ReactNode } from "react";
 import type { PipelineBlockType } from "../pipeline/pipelineApi";
+import type { BlockStateEntry } from "../pipeline/pipelineStateApi";
 
 /** A work tab of a block screen (the frame adds `parameters` and `files` itself). */
 export interface BlockTab {
@@ -50,6 +51,8 @@ export interface BlockUi {
   tabs: BlockTab[];
   /** The tab id the block's route lands on (`parameters` is valid). */
   defaultView: string;
+  /** The tab the route lands on given the block's state, when it depends on it (Import: `import` until it has run). */
+  landing?: (entry: BlockStateEntry | undefined) => string;
   Results: ComponentType<ResultsProps>;
   Parameters: ComponentType<ParametersProps>;
   /** The view of each work tab other than `results`, by tab id; the frame draws it in its body slot. */
@@ -76,8 +79,10 @@ export interface BlockRegistry {
   view: <V extends BlockView>(type: string, view: V) => LazyExoticComponent<BlockUi[V]>;
 }
 
-/** The block UIs by type. Real Import and Predict UIs register here when they land (F13a, F14a). */
-const LOADERS: Readonly<Record<string, BlockUiLoader>> = {};
+/** The block UIs by type. The Predict UI registers here when it lands (F14a). */
+const LOADERS: Readonly<Record<string, BlockUiLoader>> = {
+  import_data: () => import("./import_data"),
+};
 
 /**
  * Builds a registry over a set of loaders.

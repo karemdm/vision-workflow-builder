@@ -6,7 +6,7 @@ import { installPipelineApi, pipelineVersion, present } from "../helpers/pipelin
 import { renderPage } from "../helpers/render";
 
 describe("BlockSwitcher", () => {
-  it("lists every block in run order, marks the one on screen, and opens another on its default tab", async () => {
+  it("lists every block in run order, marks the one on screen, and opens another on its landing tab", async () => {
     installPipelineApi({ versions: { latest: pipelineVersion(3) } });
     const { router } = await renderPage("/p/demo/blocks/predict_1/files");
     await userEvent.click(await screen.findByRole("button", { name: "Predict, go to another block" }));
@@ -15,7 +15,7 @@ describe("BlockSwitcher", () => {
     expect(items.map((item) => item.textContent)).toEqual(["Import", "Predict"]);
     expect(items[1]).toHaveAttribute("aria-current", "true");
     await userEvent.click(present(items[0]));
-    await waitFor(() => expect(router.state.location.pathname).toBe("/p/demo/blocks/import_1/parameters"));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/p/demo/blocks/import_1/tasks"));
   });
 
   it.each([

@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { blockRegistry, type BlockRegistry, type BlockUi } from "../blocks/_registry";
+import type { BlockStateEntry } from "../pipeline/pipelineStateApi";
 import { FRAME_TABS } from "./blockPaths";
 
 /**
@@ -26,4 +27,14 @@ export function useBlockUi(type: string | undefined, registry: BlockRegistry = b
 export function frameTabs(ui: BlockUi): string[] {
   const own = ui.ownParameters === true;
   return [...ui.tabs.map((tab) => tab.id), ...FRAME_TABS.filter((tab) => !(own && tab === "parameters"))];
+}
+
+/**
+ * The tab a block screen lands on: the one the block picks from its state, else its default tab.
+ * @param ui - The block's UI.
+ * @param entry - The block's state, when known.
+ * @returns The tab id.
+ */
+export function landingTab(ui: BlockUi, entry: BlockStateEntry | undefined): string {
+  return ui.landing?.(entry) ?? ui.defaultView;
 }

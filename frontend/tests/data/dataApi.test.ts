@@ -10,8 +10,8 @@ import {
   previewImport,
   queryOf,
   startImport,
+  type ImportRequest,
 } from "../../src/data/dataApi";
-import { DEFAULT_FORM, toRequest } from "../../src/data/importForm";
 import { installFakeApi, requests } from "../helpers/api";
 import { item, paged } from "../helpers/data";
 
@@ -61,7 +61,7 @@ describe("list and read routes", () => {
 
 describe("import routes", () => {
   it("posts the preview and the import with the same body", async () => {
-    const body = toRequest({ ...DEFAULT_FORM, path: "/data" });
+    const body: ImportRequest = { path: "/data", name: null, job_size: 50, recursive: true, target_fps: 1, every_nth: null, max_frames: null, frame_format: "jpg", near_duplicate_distance: 4 };
     await previewImport("demo", body);
     expect([requests.at(-1)?.method, last(), requests.at(-1)?.body]).toEqual([
       "POST",

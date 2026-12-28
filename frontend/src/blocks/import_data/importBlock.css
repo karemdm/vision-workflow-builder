@@ -1,0 +1,11 @@
+/* Import block screen (stage-data.md section 5): the tabs stack the common data styles. */
+.import-tab {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.data-alert.import-tab__done {
+  background: var(--success-soft);
+  border-color: var(--success);
+}
