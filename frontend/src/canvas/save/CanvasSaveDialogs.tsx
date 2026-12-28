@@ -4,7 +4,7 @@ import { Link, useSearchParams } from "react-router";
 import { Dialog } from "../../common/ui/Dialog";
 import type { SaveVersion } from "../../graph/state/useSaveVersion";
 import type { EditorLeaveGuard } from "../../graph/state/useVersionedDraft";
-import { pageHref } from "../../navigation/pages";
+import { projectPageHref } from "../../navigation/projectNav";
 import { versionQuery } from "../../inference-graph/EditorPanels";
 import { SaveDialogs } from "../../inference-graph/SaveDialogs";
 import { canvasDialogTexts } from "./useCanvasSave";
@@ -62,7 +62,7 @@ export function CanvasReadOnlyBanners({ projectId, archived, number, newest }: C
       {archived && (
         <div className="canvas-banner" role="status">
           <p className="canvas-banner__text">{t("canvas.save.archived")}</p>
-          <Link className="link" to={pageHref("projectSettings", { pid: projectId })}>
+          <Link className="link" to={projectPageHref(projectId, "settings")}>
             {t("canvas.history.openSettings")}
           </Link>
         </div>

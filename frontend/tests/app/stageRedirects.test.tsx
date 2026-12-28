@@ -1,7 +1,6 @@
 import { waitFor } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { BUILT_PAGES } from "../../src/app/routes";
-import { CANVAS_REDIRECT_PATHS, ITEM_GRAPH_PAGES, RETIRED_PAGES } from "../../src/app/stageRedirects";
+import { CANVAS_REDIRECT_PATHS } from "../../src/app/stageRedirects";
 import { installPipelineApi, pipelineVersion } from "../helpers/pipeline";
 import { renderPage } from "../helpers/render";
 
@@ -54,9 +53,7 @@ describe("stageRedirects", () => {
     expect(router.state.historyAction).toBe("REPLACE");
   });
 
-  it("covers every retired and moved page with a redirect and no placeholder", () => {
+  it("has one canvas redirect per retired path of 12 §5", () => {
     expect(CANVAS_REDIRECT_PATHS).toHaveLength(7);
-    expect([...RETIRED_PAGES, ...ITEM_GRAPH_PAGES].every((id) => BUILT_PAGES.includes(id))).toBe(true);
-    expect(RETIRED_PAGES).toContain("dataImport");
   });
 });

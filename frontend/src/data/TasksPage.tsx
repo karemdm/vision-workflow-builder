@@ -116,7 +116,7 @@ export function TasksPage(): ReactNode {
   );
   return (
     <div className="page">
-      <PageHeader title={t("pages.dataItems.title")} purpose={t("data.tasks.purpose")} />
+      <PageHeader title={t("data.page.title")} purpose={t("data.tasks.purpose")} />
       <DataTabs projectId={projectId} current="tasks" />
       {!isEmpty && (
         <div className="data-toolbar">

@@ -57,7 +57,7 @@ export function ImagesPage(): ReactNode {
   const capped = choices.data?.next_cursor !== null && choices.data?.next_cursor !== undefined;
   return (
     <div className="page">
-      <PageHeader title={t("pages.dataItems.title")} purpose={t("data.page.imagesPurpose")} />
+      <PageHeader title={t("data.page.title")} purpose={t("data.page.imagesPurpose")} />
       <DataTabs projectId={projectId} current="images" />
       {!isEmpty && (
         <div className="data-toolbar">

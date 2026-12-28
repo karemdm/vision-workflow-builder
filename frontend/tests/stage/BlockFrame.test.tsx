@@ -32,7 +32,7 @@ describe("BlockFrame", () => {
   it("has the back link to the canvas with the block selected, the block's state and key count, and its tabs", async () => {
     await openBlock("/p/demo/blocks/import_1/files");
     expect(screen.getByRole("heading", { level: 1, name: "Import" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Canvas" })).toHaveAttribute("href", "/p/demo/canvas?node=import_1");
+    expect(within(screen.getByRole("main")).getByRole("link", { name: "Canvas" })).toHaveAttribute("href", "/p/demo/canvas?node=import_1");
     expect((await screen.findAllByText("Up to date")).length).toBeGreaterThan(0);
     const tabs = screen.getByRole("navigation", { name: "Tabs of Import" });
     expect(within(tabs).getAllByRole("link").map((link) => link.textContent)).toEqual(["Import", "Tasks", "Images", "Runs and files"]);
@@ -86,13 +86,13 @@ describe("BlockFrame", () => {
 
   it("walks to the next and the previous block in run order with Alt+arrows", async () => {
     const { router } = await openBlock("/p/demo/blocks/import_1/files");
-    fireEvent.keyDown(screen.getByRole("link", { name: "Canvas" }), { key: "ArrowDown", altKey: true });
+    fireEvent.keyDown(within(screen.getByRole("main")).getByRole("link", { name: "Canvas" }), { key: "ArrowDown", altKey: true });
     // Predict opens on its default tab, Results.
     await waitFor(() => expect(router.state.location.pathname).toBe("/p/demo/blocks/predict_1/results"));
     // Predict is the last block: Alt+↓ stays, Alt+↑ goes back to Import.
-    fireEvent.keyDown(await screen.findByRole("link", { name: "Canvas" }), { key: "ArrowDown", altKey: true });
+    fireEvent.keyDown(await within(screen.getByRole("main")).findByRole("link", { name: "Canvas" }), { key: "ArrowDown", altKey: true });
     expect(router.state.location.pathname).toBe("/p/demo/blocks/predict_1/results");
-    fireEvent.keyDown(screen.getByRole("link", { name: "Canvas" }), { key: "ArrowUp", altKey: true });
+    fireEvent.keyDown(within(screen.getByRole("main")).getByRole("link", { name: "Canvas" }), { key: "ArrowUp", altKey: true });
     await waitFor(() => expect(router.state.location.pathname).toBe("/p/demo/blocks/import_1/tasks"));
   });
 

@@ -1,9 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { pageRoute } from "../../../src/app/routes";
-import { SETTINGS_ELEMENTS } from "../../../src/projects/settings/settingsRoutes";
+import { SETTINGS_ROUTES } from "../../../src/projects/settings/settingsRoutes";
 
 describe("settingsRoutes", () => {
-  it("puts the settings page on the project settings route", () => {
-    expect(pageRoute("projectSettings").element).toBe(SETTINGS_ELEMENTS.projectSettings);
+  it("puts Project settings on the settings route of a project", () => {
+    expect(SETTINGS_ROUTES.map((route) => route.path)).toEqual(["settings"]);
   });
 });

@@ -5,7 +5,7 @@ import { Link } from "react-router";
 import { PackageOpen } from "lucide-react";
 import { Badge } from "../../common/ui/Badge";
 import { Button } from "../../common/ui/Button";
-import { pageHref } from "../../navigation/pages";
+import { projectPageHref } from "../../navigation/projectNav";
 import { useProjectId } from "../../navigation/useProjectId";
 import { K } from "../nodeText";
 import { messageText, useFieldControls } from "./fieldContext";
@@ -30,7 +30,7 @@ export interface SpecialFieldProps {
 
 /**
  * The lines under a chosen model (model-picker spec §4.1): class count, input size and the "NMS in model" badge; the
- * short version hash, the import date and the link to it in Models.
+ * short version hash, the import date and the link to the Models section of Project settings.
  * @param props - The model and the project.
  * @returns The lines.
  */
@@ -45,7 +45,7 @@ function ModelSummaryLines({ model, projectId }: { model: ModelSummary; projectI
       </p>
       <p className="wf-field__help wf-model__summary">
         <span>{t(`${K}.inspector.model.version`, { hash: shortHash(model.version), date })}</span>
-        <Link className="link" to={pageHref("modelVersion", { pid: projectId, modelId: model.id })}>
+        <Link className="link" to={projectPageHref(projectId, "settings", "models")}>
           {t(`${K}.inspector.model.openInModels`)}
         </Link>
       </p>
@@ -64,7 +64,7 @@ function NoModelYet({ projectId }: { projectId: string }): ReactNode {
     <div className="wf-model__empty">
       <PackageOpen aria-hidden="true" className="wf-model__icon" />
       <p>{t(`${K}.inspector.model.empty`)}</p>
-      <Link className="link" to={pageHref("models", { pid: projectId })}>
+      <Link className="link" to={projectPageHref(projectId, "settings", "models")}>
         {t(`${K}.inspector.model.openModels`)}
       </Link>
     </div>

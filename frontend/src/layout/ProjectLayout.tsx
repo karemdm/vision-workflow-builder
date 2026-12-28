@@ -6,7 +6,7 @@ import { MainRegion } from "./MainRegion";
 import { Sidebar } from "./Sidebar";
 
 /**
- * Layout of the screens of a project: stage sidebar, content and, on phones, the bottom bar.
+ * Layout of the screens of a project: sidebar, content and, on phones, the bottom bar.
  * @returns The layout.
  */
 export function ProjectLayout(): ReactNode {

@@ -5,13 +5,16 @@ import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { IconButton } from "../common/ui/IconButton";
 import { usePreferences } from "../preferences/PreferencesContext";
 import { useMediaQuery } from "../inference-graph/useMediaQuery";
-import { StageNav } from "./StageNav";
+import { ProjectNav } from "./ProjectNav";
 
-/** Screens narrower than this collapse the sidebar on the workflow editor, until the person chooses (screen spec §2.1). */
+/** Screens narrower than this collapse the sidebar on the item graph editor, until the person chooses (workflow-editor spec §2.1). */
 export const EDITOR_COLLAPSE_QUERY = "(max-width: 1439px)";
 
-/** The workflow editor route of a project (not Versions or Test on a sample). */
-const EDITOR_PATH = /\/workflow\/?$/;
+/** The canvas of a project, where the sidebar starts collapsed at every width (project-canvas spec §4.1). */
+const CANVAS_PATH = /^\/p\/[^/]+\/canvas\/?$/;
+
+/** The Prediction steps tab of a block, the item graph editor (it was the `/workflow` page). */
+const EDITOR_PATH = /^\/p\/[^/]+\/blocks\/[^/]+\/graph\/?$/;
 
 /** Props of {@link Sidebar}. */
 export interface SidebarProps {
@@ -19,7 +22,8 @@ export interface SidebarProps {
 }
 
 /**
- * The project sidebar by work stages; it collapses to icons and remembers the choice. Until the person chooses, it collapses by itself on the workflow editor below 1440 px.
+ * The project sidebar (Canvas, Data, Activity, Project settings); it collapses to icons and remembers the choice. Until
+ * the person chooses, it collapses by itself on the canvas, and on the item graph editor below 1440 px.
  * @param props - The project id.
  * @returns The sidebar navigation.
  */
@@ -27,11 +31,11 @@ export function Sidebar({ projectId }: SidebarProps): ReactNode {
   const { t } = useTranslation();
   const { preferences, setPreference } = usePreferences();
   const narrow = useMediaQuery(EDITOR_COLLAPSE_QUERY);
-  const onEditor = EDITOR_PATH.test(useLocation().pathname);
-  const collapsed = preferences.sidebarCollapsed ?? (onEditor && narrow);
+  const { pathname } = useLocation();
+  const collapsed = preferences.sidebarCollapsed ?? (CANVAS_PATH.test(pathname) || (EDITOR_PATH.test(pathname) && narrow));
   return (
-    <nav aria-label={t("nav.stages")} className={collapsed ? "sidebar sidebar--collapsed" : "sidebar"}>
-      <StageNav projectId={projectId} collapsed={collapsed} />
+    <nav aria-label={t("nav.sections")} className={collapsed ? "sidebar sidebar--collapsed" : "sidebar"}>
+      <ProjectNav projectId={projectId} collapsed={collapsed} />
       <div className="sidebar__footer">
         <IconButton
           label={collapsed ? t("nav.expand") : t("nav.collapse")}

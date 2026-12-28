@@ -23,25 +23,14 @@ describe("PlaceholderPage", () => {
     expect(router.state.location.pathname).toBe("/settings");
   });
 
-  it("query tabs live in the URL and Back restores them", async () => {
-    const { router } = await renderPage("/p/demo/models?block=det");
-    const views = screen.getByRole("navigation", { name: "Views" });
-    expect(views.querySelector('[aria-current="page"]')).toHaveTextContent("Versions");
-    await userEvent.click(within(views).getByRole("link", { name: "Import weights" }));
-    expect(await within(views).findByRole("link", { name: "Import weights", current: "page" })).toBeInTheDocument();
-    expect(router.state.location.search).toBe("?block=det&tab=import");
-    await router.navigate(-1);
-    expect(await within(screen.getByRole("navigation", { name: "Views" })).findByRole("link", { name: "Versions", current: "page" })).toBeInTheDocument();
-  });
-
   it("an action without a destination says it arrives later", async () => {
-    await renderPage("/p/demo/models/m1");
-    await userEvent.click(screen.getByRole("button", { name: "Make current" }));
+    await renderPage("/settings/health");
+    await userEvent.click(screen.getByRole("button", { name: "Check again" }));
     expect(screen.getByRole("status")).toHaveTextContent("This arrives in a later phase.");
   });
 
-  it("fills route parameters in action links", async () => {
-    await renderPage("/p/demo/models");
-    expect(screen.getByRole("link", { name: "Start training" })).toHaveAttribute("href", "/p/demo/train");
+  it("an action with a destination is a link", async () => {
+    await renderPage("/setup");
+    expect(screen.getByRole("link", { name: "Start" })).toHaveAttribute("href", "/");
   });
 });
