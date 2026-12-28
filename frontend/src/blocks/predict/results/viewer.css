@@ -1,0 +1,173 @@
+/* Predict block, Results tab: the result viewer with its region table, and the Export menu (predict.md §5.5-§6.3). Tokens only. */
+
+/* ---------- viewer ---------- */
+.predict-viewer__nav,
+.predict-toggles,
+.predict-files,
+.predict-regions__pager {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+}
+
+.predict-viewer__nav {
+  justify-content: space-between;
+}
+
+.predict-viewer__name {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+
+.predict-toggles__check {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: var(--touch);
+}
+
+.predict-toggles__score {
+  width: 6rem;
+}
+
+.predict-stage {
+  position: relative;
+  overflow: hidden;
+  background: var(--bg-surface-2);
+  border-radius: var(--radius-sm);
+}
+
+.predict-stage__image {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.predict-stage--pending .predict-stage__image {
+  opacity: 0.4;
+}
+
+.predict-overlay {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.predict-region {
+  cursor: pointer;
+}
+
+.predict-region__halo,
+.predict-region__box {
+  fill: none;
+}
+
+.predict-region__halo {
+  stroke: var(--black);
+  stroke-opacity: 0.5;
+}
+
+.predict-regions__table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-sm);
+}
+
+.predict-regions__table caption {
+  padding-block-end: var(--space-2);
+  font-weight: var(--weight-medium);
+  text-align: start;
+}
+
+.predict-regions__table :is(th, td) {
+  height: var(--row-h);
+  padding: 0 var(--space-2);
+  text-align: start;
+  border-bottom: var(--border-width) solid var(--border);
+}
+
+.predict-regions__table .predict-regions__number {
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+
+.predict-regions__row {
+  cursor: pointer;
+}
+
+.predict-regions__row:hover,
+.predict-regions__row--hover {
+  background: var(--bg-hover);
+}
+
+.predict-regions__row[aria-selected="true"] {
+  background: var(--bg-selected);
+}
+
+.predict-regions__row:focus-visible {
+  outline: var(--focus-width) solid var(--focus-ring);
+  outline-offset: calc(-1 * var(--focus-width));
+}
+
+.predict-regions__row--hidden {
+  color: var(--text-muted);
+}
+
+.predict-skipped {
+  margin: 0;
+  padding-inline-start: var(--space-4);
+  color: var(--text-2);
+}
+
+.predict-files {
+  margin: 0;
+}
+
+/* ---------- export menu ---------- */
+.predict-export {
+  position: relative;
+}
+
+.predict-export__button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  list-style: none;
+  cursor: pointer;
+}
+
+.predict-export__button::-webkit-details-marker {
+  display: none;
+}
+
+.predict-export__icon {
+  width: var(--icon-sm);
+  height: var(--icon-sm);
+}
+
+.predict-export__menu {
+  position: absolute;
+  inset-inline-end: 0;
+  z-index: var(--z-popover);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 16rem;
+  padding: var(--space-3);
+  background: var(--bg-surface);
+  border: var(--border-width) solid var(--border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-overlay);
+}
+
+.predict-regions {
+  overflow-x: auto;
+}

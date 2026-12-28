@@ -15,6 +15,7 @@ export function runRow(overrides: Partial<RunRow> = {}): RunRow {
     action: null,
     state: "done",
     adopted: false,
+    activity_id: null,
     error: null,
     bytes_input: 2048,
     bytes_output: 3 * 1024 * 1024,

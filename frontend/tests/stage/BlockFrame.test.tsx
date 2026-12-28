@@ -73,10 +73,11 @@ describe("BlockFrame", () => {
   it("walks to the next and the previous block in run order with Alt+arrows", async () => {
     const { router } = await openBlock("/p/demo/blocks/import_1/files");
     fireEvent.keyDown(screen.getByRole("link", { name: "Canvas" }), { key: "ArrowDown", altKey: true });
-    await waitFor(() => expect(router.state.location.pathname).toBe("/p/demo/blocks/predict_1/parameters"));
+    // Predict opens on its default tab, Results.
+    await waitFor(() => expect(router.state.location.pathname).toBe("/p/demo/blocks/predict_1/results"));
     // Predict is the last block: Alt+↓ stays, Alt+↑ goes back to Import.
     fireEvent.keyDown(await screen.findByRole("link", { name: "Canvas" }), { key: "ArrowDown", altKey: true });
-    expect(router.state.location.pathname).toBe("/p/demo/blocks/predict_1/parameters");
+    expect(router.state.location.pathname).toBe("/p/demo/blocks/predict_1/results");
     fireEvent.keyDown(screen.getByRole("link", { name: "Canvas" }), { key: "ArrowUp", altKey: true });
     await waitFor(() => expect(router.state.location.pathname).toBe("/p/demo/blocks/import_1/tasks"));
   });

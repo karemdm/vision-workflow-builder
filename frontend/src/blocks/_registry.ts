@@ -79,9 +79,10 @@ export interface BlockRegistry {
   view: <V extends BlockView>(type: string, view: V) => LazyExoticComponent<BlockUi[V]>;
 }
 
-/** The block UIs by type. The Predict UI registers here when it lands (F14a). */
+/** The block UIs by type. */
 const LOADERS: Readonly<Record<string, BlockUiLoader>> = {
   import_data: () => import("./import_data"),
+  predict: () => import("./predict"),
 };
 
 /**

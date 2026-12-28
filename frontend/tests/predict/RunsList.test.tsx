@@ -1,9 +1,10 @@
 import { screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
+import { RunsList } from "../../src/predict/RunsList";
 import { installFakeApi, requests } from "../helpers/api";
 import { envelope } from "../helpers/data";
 import { installPredictApi, run } from "../helpers/predict";
-import { renderPage } from "../helpers/render";
+import { renderInRouter } from "../helpers/render";
 
 const PATH = "/p/demo/deploy/predict";
 
@@ -25,7 +26,7 @@ describe("RunsList", () => {
         run({ id: "i", status: "interrupted", queue: "gpu:0", params: {} }),
       ],
     });
-    await renderPage(PATH);
+    renderInRouter(<RunsList projectId="demo" />, { path: PATH });
     const region = await runsRegion();
     const links = await within(region).findAllByRole("link");
     expect(links[0]).toHaveAttribute("href", "/p/demo/deploy/predict/runs/w");
@@ -47,7 +48,7 @@ describe("RunsList", () => {
 
   it("says none failed for a clean run and pages with the cursor in the URL", async () => {
     installPredictApi({ runs: [run({ status: "done", result: { done: 120, failed: 0 } })], runsNext: "c2" });
-    await renderPage(PATH);
+    renderInRouter(<RunsList projectId="demo" />, { path: PATH });
     const region = await runsRegion();
     expect(await within(region).findByText("120 of 120 done · none failed")).toBeInTheDocument();
     expect(within(region).getByRole("link", { name: "Next page" })).toHaveAttribute("href", `${PATH}?cursor=c2&cursor_n=1`);
@@ -55,13 +56,13 @@ describe("RunsList", () => {
 
   it("shows the empty state when the project has no runs", async () => {
     installPredictApi();
-    await renderPage(PATH);
+    renderInRouter(<RunsList projectId="demo" />, { path: PATH });
     expect(await within(await runsRegion()).findByText(/No predictions yet/)).toBeInTheDocument();
   });
 
   it("says when the runs cannot be loaded", async () => {
     installFakeApi((request) => (request.url.pathname === "/api/v1/activities" ? envelope(400, "bad_request") : { items: [] }));
-    await renderPage(PATH);
+    renderInRouter(<RunsList projectId="demo" />, { path: PATH });
     expect(await within(await runsRegion()).findByText("Could not load the runs.")).toBeInTheDocument();
   });
 });
