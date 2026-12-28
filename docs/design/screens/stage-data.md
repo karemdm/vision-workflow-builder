@@ -1,6 +1,7 @@
 # Screen spec — Import block screen and the project-wide Data page (tasks, jobs, items, import options, measure set)
 
-Status: **draft for review** (issue #173, pipeline redesign). Prepared with AI assistance; every
+Status: **draft for review** (issue #173, pipeline redesign; design check S1 D3 on 2026-12-28, §14). Prepared
+with AI assistance; every
 decision here needs review before it becomes binding. It refines
 [10-project-pipeline.md](../10-project-pipeline.md) §2.3 (tasks and jobs), §3.2 (Import), §6.3 (delete
 buttons) and §7 (a block opens its own full screen). Decisions 4, 12, 14 and 16 of §0 are binding.
@@ -37,7 +38,8 @@ After three rounds of panel review the pipeline spec was consolidated ([10](../1
 - **Measure set panel** lives on the project-wide Data page (§5.5; [10](../10-project-pipeline.md) §2.9,
   decision 23): set aside images to measure (default 20 %, at least 10 per class, whole videos, from the group
   map), add more later (append-only), list them, and show "40 of 248 labeled". Every other screen shows only a
-  read-only measure-set chip that links here. Slice 2.
+  read-only measure-set chip that links here. The user sets the share when drawing (decision 30); images
+  imported for prediction only never enter it (decision 31). Slice 2.
 - **Video import shows a frame plan** before importing: sampling (by time, default one frame per second, or
   every Nth frame) → number of frames and size per video and in total (10 §2.3).
 - Version 1 is single-user (decision 26): no assignee column or select, no job stage moves; a job has
@@ -114,7 +116,20 @@ Every block screen uses one frame, `frontend/src/stage/BlockFrame.tsx` (12 §4; 
   block. Disabled while a run is active, with the reason. It is the one `RunsTable`; Train and Predict add
   columns to it (12 §1.7).
 - **Stale banner** under the header when the block is stale (Needs a run): "Inputs or settings changed since
-  the last run." + Run block.
+  the last run." followed by the reasons + Run block.
+- **Blocked card** (built in slice 1): a work tab whose upstream block never ran shows "{block} has not run
+  yet. Run it to see this block's data here." + **Run {block}** instead of its body; a tab that needs no input
+  (an editor) is exempt. A block's own refusal (Evaluate with no measure set, Select items with no input linked)
+  is a card the work tab renders itself with the shared `EmptyState`, not a frame change.
+- **Measure-set chip slot** (12 §4, slice 2): the read-only `MeasureSetChip` after the key count, for the blocks
+  whose registry entry asks for it (Annotate, Split, Train, Evaluate, Predict); it folds under the name at
+  640–1023 px.
+- **Slice 1 as built** (`stage/BlockFrame.tsx`, checked 2026-12-28): back link, switcher with `Alt+↑ / Alt+↓`,
+  state chip with the one key count ("{n} items"), the canvas run controls, stale banner, blocked card and tabs
+  ship. Not built yet and needed by slice 2: the ⋯ menu, the human-block controls (Mark done / Reopen in place
+  of Run block), the compact one-row header for Annotate's annotator, the chip slot and a per-block key line
+  (§13 Q8). The Parameters tab is read-only in slice 1 ("Parameters are read-only here for now."); a block
+  whose work tab edits its params sets `ownParameters` (Import, Select items).
 
 Breakpoints of the frame: ≥ 1024 px one header row; 640–1023 the counts move under the name; ≤ 639 the
 header is two rows, tabs scroll with a fade cue (X9), Run sits in the bottom bar.
@@ -175,12 +190,18 @@ page every task of the project (Task filter instead of the scope line).
 
 - **Row menu**: Rename task, Import more into this task (opens Import with the target preset), Move task to
   trash.
-- **Job row**: "Job k" (from 1), item range, progress "{labeled} of {total} labeled" or ✓ Done, **Show
+- **Job row**: "Job k" (from 1), item range, progress "{labeled} of {total} labeled" (images for prediction
+  only are left out of both numbers, decision 31; a job holding only such images shows the badge "For prediction
+  only" instead of progress and no Annotate button) or ✓ Done, **Show
   images** (Images tab filtered), **Annotate** (opens the Annotate block fed by this block at this job;
   disabled with "No Annotate block uses these items yet." and a link "Add one on the canvas"), **Mark job
   done** / **Reopen job**. A job is never removed on its own (it is a slice of its task; its images go
   through the image actions). No stage, no assignee (decision 26).
-- Badges: "Upload cut off" (CL `ui.tasks.incomplete`), "Receiving images", "Video".
+- Badges: "Upload cut off" (CL `ui.tasks.incomplete`), "Receiving images", "Video", and "For prediction only"
+  (every image of the task) or "{n} for prediction only" (some of them; an import into an existing task can mix
+  them, 13 §5.1). Slice 2, with #312.
+- **Slice 1 as built**: job rows still show today's stage, state and filters (`data/JobsSection.tsx`); slice 2
+  replaces them with Mark job done / Reopen job (decision 26, §11).
 
 ### 5.2 Desktop: Images
 
@@ -195,7 +216,12 @@ page every task of the project (Task filter instead of the scope line).
 
 - Tiles: thumbnail first (D1), name on hover/focus and as `alt`, class chip, state mark (✓ complete, half
   circle in progress, empty circle no object; CL), finding chip when curation ran ("Blurry +2", CL
-  `curation-findings-view.js`), "New" badge after an import. Page size = 4 rows × columns (D1).
+  `curation-findings-view.js`), "New" badge after an import, "Measure" chip on a measure image, "For prediction
+  only" mark on such an image (decision 31; icon + word in the tooltip and `alt`). Page size = 4 rows × columns
+  (D1).
+- **Slice 1 as built** (`data/ImagesPage.tsx`): one task at a time in a task picker, because there is no
+  project-wide items route yet. Slice 2 adds that route (the measure-set members grid and Select items need it
+  too), then the Task filter gains All tasks as drawn above.
 - Lightbox: original, "7 of 150", size, Prev/Next, Show labels, primary **Open in Annotate**.
 
 ### 5.3 Desktop: Import tab (one form, two-column with a live plan)
@@ -244,18 +270,33 @@ place that draws, grows and inspects the measure set; every other screen shows o
 │ Tasks  Images  [Measure set]                                                                      │
 │ Measure set v2 · 248 images · 40 of 248 labeled · drawn 24 Dec, seed 7        ● Blind (drawn before the first label)│
 │ ▓▓░░░░░░░░ 40 of 248 labeled         [ Label the measure set ]  (opens Annotate, filter "Measure set")│
-│ [ Add images ]  [ Draw again ] (only while no image of the set is labeled)                          │
+│ [ Add images ]  [ Change share ]  [ Draw again ] (only while no image of the set is labeled)        │
 │ Share 20 % · at least 10 per class · whole videos and groups   Per class: vehicle 120 · person 98 …  │
+│ 32 images for prediction only are never in the set                                                │
 │ Class [Any ▾]  [All|Unlabeled|Labeled]   ┌──┐┌──┐┌──┐┌──┐ …  (members, read-only grid, Measure chip)│
 ```
 
-- **No set yet**: "No measure set yet" + body + **Draw measure set** (share and floor shown, "Preview: 248
-  images from 1,240, 14 groups"). The Import report and the first opening of Annotate offer the same action;
-  skipping it records the set as "not blind" when drawn later.
-- **Draw measure set**, **Add images** and **Draw again** are action rows (decision 25; 11 B12), listed in the
-  Runs and files history. Add images appends from images added since the last version, same share and rules,
+- **No set yet**: "No measure set yet" + body + **Draw measure set**. The draw dialog (decision 30) has a
+  **Share** field (percent, default 20 %, 1–50 %) with the floor shown ("at least 10 per class"), a live preview
+  "248 of 1,240 images, 14 groups", the cost said up front ("You will label about 248 images that only
+  measure.", 10 §2.9) and the note on images for prediction only ("32 images for prediction only are left
+  out.", decision 31). The Import report and the first opening of Annotate link here (this panel, focus on
+  **Draw measure set**; dialogs are never in the URL); skipping it records the set as "not blind" when drawn
+  later.
+- **Change share** (decision 30) opens the same dialog with the current share. A larger share appends images
+  now to reach it and makes a new version; a smaller share removes nothing and applies to images added later
+  (the dialog says which, §13 Q7).
+- **Draw measure set**, **Add images**, **Change share** and **Draw again** are action rows (decision 25; 11
+  B12) with no owning block. The Data page has no Runs and files tab, so the panel ends with a **History**
+  list: the compact `RunsTable` filtered to these actions (version, when, images added, Action chip), also
+  listed in Activity (§13 Q9). Add images appends from images added since the last version, same share and rules,
   and makes measure set v3; Draw again exists only while no image of the set is labeled. Images leave the set
   only by Delete for good, which marks the version "incomplete".
+- **Images for prediction only** (decision 31, `items.predict_only`, #312): never drawn, never added; the
+  draw, Add images and Change share skip them and the panel says how many were left out.
+- **Label the measure set** opens the Annotate block chosen by the rule of
+  [stage-annotate.md](stage-annotate.md) §12 Q8, with the queue filter Measure set; with no Annotate block it is
+  disabled with "No Annotate block uses these items yet." and "Add one on the canvas" (as the job row).
 - **Inspect**: members grid with the Measure chip, filters by class and labeled state, click opens the
   lightbox read-only (labels are edited in Annotate under the blind rule).
 - **Chip target**: the chip reads "Measure set v2 · 40 of 248 labeled" and links to this panel (it shows the
@@ -270,6 +311,7 @@ place that draws, grows and inspects the measure set; every other screen shows o
 | Empty project | One dashed drop zone: "No images yet" / "This project has no images yet. Drop a folder here or choose a folder." + **Import a folder** + docs link (CL `ui.data.empty.*`) |
 | Block never run (Not run yet) | The default tab is Import (the form). Tasks and Images tabs: "This Import block has not run yet." + **Set up the import** (opens the Import tab) |
 | Measure set, none yet | "No measure set yet." + **Draw measure set** (§5.5) |
+| Measure set, nothing to draw | Every image is ignored, trashed or for prediction only: "No image can be measured yet." + Import |
 | Loading | Skeleton rows and tiles (D2, K1), counts never "(0)" (X8) |
 | Importing | Progress card at the top of every tab: phase, source, bar, "{done} of {total} images", ETA when known, **Cancel import** + "Canceling is safe: the images already imported are kept." |
 | Report | 40 px strip: counts with tooltips, **Show the new images**, **Details**, **Hide report**; clean reports become a toast after 10 s (CL) |
@@ -389,6 +431,17 @@ State words come from the one map of 12 §1.6 (`pipeline/blockStates.ts`), not f
 | `data.measure.chip` | Measure set {version} · {labeled} of {total} labeled | Conjunto de medida {version} · {labeled} de {total} rotuladas |
 | `data.measure.classTooSmall` | Class {name} has only {count} images. | A classe {name} tem só {count} imagens. |
 | `data.measure.nothingToAdd` | No new images since the last measure set. | Nenhuma imagem nova desde o último conjunto de medida. |
+| `data.measure.share` | Share | Parcela |
+| `data.measure.shareHelp` | Percent of the images kept to measure; at least {floor} per class. | Porcentagem das imagens guardadas para medir; ao menos {floor} por classe. |
+| `data.measure.cost` | You will label about {count} images that only measure. | Você vai rotular cerca de {count} imagens que só medem. |
+| `data.measure.changeShare` | Change share | Mudar a parcela |
+| `data.measure.shareUp` | Adds about {count} images now and makes measure set v{next}. | Adiciona cerca de {count} imagens agora e cria o conjunto de medida v{next}. |
+| `data.measure.shareDown` | Removes nothing: the new share applies to images added later. | Não remove nada: a nova parcela vale para as imagens adicionadas depois. |
+| `data.measure.predictOnlyOut` | {count, plural, one {# image for prediction only is left out.} other {# images for prediction only are left out.}} | {count, plural, one {# imagem só para predição fica de fora.} other {# imagens só para predição ficam de fora.}} |
+| `data.measure.nothingToDraw` | No image can be measured yet. | Nenhuma imagem pode ser medida ainda. |
+| `data.measure.history` | History | Histórico |
+| `data.predictOnly` | For prediction only | Só para predição |
+| `data.predictOnlySome` | {count, plural, one {# for prediction only} other {# for prediction only}} | {count, plural, one {# só para predição} other {# só para predição}} |
 
 ## 10. Tokens
 
@@ -443,3 +496,45 @@ Slices and PR ids are those of [11-delivery-plan.md](../11-delivery-plan.md); en
 - **Q6** **Yes** (decision 31, 10 §0): Import has a "for prediction only" option, off by default, in What to
   bring (§5.3); those images only receive predictions and stay out of the measure set and out of Annotate's
   queue (13 §5.1).
+
+**Design check S1 D3 (2026-12-28).** Each finding below is fixed in place above; the recommended answers are
+what the spec now says, open to review.
+
+- **Q7** Open question: decision 30 says changing the share makes a new version that only grows; what does a
+  smaller share do? Recommended: it removes nothing (the set only grows) and applies to images added later; a
+  larger share appends now. The dialog says which (`data.measure.shareUp` / `shareDown`).
+- **Q8** Open question: the frame shows one key count rendered as "{n} items"; blocks need their own words
+  ("28 images left", "248 measure images"). Recommended: an optional key-line formatter in the block's
+  registry entry, defaulting to "{n} items"; added once with the other slice 2 frame pieces (§3).
+- **Q9** Open question: the measure-set action rows have no owning block, so no Runs and files tab lists them.
+  Recommended: a History list at the end of the panel (compact `RunsTable` filtered to the measure-set
+  actions) plus Activity; their files are removed like any run's (decision 12).
+- **Q10** Open question: should task and image lists mark images for prediction only (#312 asks the specs)?
+  Recommended: yes: a "For prediction only" badge on the task row (all of it) or "{n} for prediction only"
+  (part of it), a mark on the tile, and job progress counting only the images Annotate receives.
+
+## 14. Design check (S1 D3, 2026-12-28)
+
+Scope: the measure-set panel (§5.5) and the parts of this file that slice 2 builds on (frame §3, Tasks, Images).
+Walked against [12](../12-ui-conventions.md), decisions 23, 30 and 31 and the slice 1 code (`BlockFrame`, tabs,
+canvas, Data page with Tasks and Images, sidebar Canvas · Data · Activity · Project settings), as a newcomer and
+as an expert. AI-assisted; human sign-off is the last item.
+
+- [x] Words of 12 §1: measure set / "conjunto de medida", removal ladder (Ignore, Move to trash, Delete for good),
+      "Mark job done", version names prefixed (measure set v2).
+- [x] State words from 12 §1.6 through `StatusChip`; Blind / Not blind / Incomplete are icon + word.
+- [x] Components of 12 §4: `MeasureSetChip` linking here, `ThumbnailGrid`, `RunsTable` (compact, History),
+      `ImpactDialog`.
+- [x] Routes of 12 §5: `/data/measure-set` added in S2, absent in slice 1 (matches `data/DataTabs.tsx`).
+- [x] Decision 23: one set, append-only, whole videos and groups, Draw again only before the first label.
+- [x] Decision 30: Share field in the draw dialog and Change share (added; Q7).
+- [x] Decision 31: images for prediction only never drawn, counted out of job progress, marked in lists (added;
+      Q10, #312).
+- [x] Fits the slice 1 code: frame pieces as built recorded in §3 with what slice 2 adds; Images one task at a
+      time until the project-wide items route; job rows still on today's stages until S2.
+- [x] Action rows have a visible home (History, Q9).
+- [x] Cost said up front in the draw dialog (10 §2.9, added).
+- [x] en + pt for every new string (share, cost, history, prediction-only badges).
+- [x] Newcomer: one Draw button with the share, the cost and a preview before anything is written.
+- [x] Expert: seed, group count, per-class counts, version history.
+- [ ] Human sign-off by the designer and the UX/UI reviewer.
