@@ -1532,7 +1532,6 @@
       "run_output_not_deletable": "O resultado deste bloco são os dados do projeto, então não dá para apagar aqui. Apague a task na página Dados."
     },
     "title": "Canvas",
-    "purpose": "O mapa do projeto: seus blocos e como se ligam. Adicione blocos, ligue-os e remova-os; as alterações ficam neste navegador até o salvamento chegar.",
     "region": "Canvas do projeto",
     "roleDescription": "canvas do pipeline",
     "cat": {
@@ -1845,6 +1844,35 @@
       "group": "Ações de {block}",
       "connect": "Conectar…",
       "show": "Mostrar no canvas"
+    },
+    "shortcuts": {
+      "rows": {
+        "open": {
+          "keys": "O",
+          "action": "Abrir a tela do bloco em foco",
+          "where": "Bloco"
+        },
+        "next": {
+          "keys": "N",
+          "action": "Ir para os próximos blocos do bloco selecionado (setas movem, Enter adiciona, Esc volta)",
+          "where": "Tela do canvas, fora dos campos"
+        },
+        "runBlock": {
+          "keys": "Ctrl/⌘+Enter",
+          "action": "Executar o bloco selecionado",
+          "where": "Tela do canvas"
+        },
+        "runFrom": {
+          "keys": "Ctrl/⌘+Shift+Enter",
+          "action": "Executar a partir do bloco selecionado",
+          "where": "Tela do canvas"
+        },
+        "runPipeline": {
+          "keys": "Ctrl/⌘+Alt+Enter",
+          "action": "Executar o pipeline",
+          "where": "Tela do canvas"
+        }
+      }
     }
   },
   "firstRun": {

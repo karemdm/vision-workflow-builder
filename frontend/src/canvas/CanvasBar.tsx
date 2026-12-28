@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { LayoutGrid, List, PanelLeftClose, PanelLeftOpen, Redo2, Trash2, Undo2, Workflow } from "lucide-react";
+import { LayoutGrid, List, Redo2, Trash2, Undo2, Workflow } from "lucide-react";
 import { Button } from "../common/ui/Button";
 import { IconButton } from "../common/ui/IconButton";
 import { CanvasHistory, CanvasSaveButton, type CanvasHistoryProps, type CanvasSaveButtonProps } from "./save/CanvasHistory";
@@ -12,9 +12,6 @@ export type PaletteMode = "side" | "drawer" | "none";
 /** Props of {@link CanvasBar}. */
 export interface CanvasBarProps {
   mode: PaletteMode;
-  /** Whether the side palette is open. */
-  paletteOpen: boolean;
-  onTogglePalette: () => void;
   onOpenDrawer: () => void;
   listView: boolean;
   onToggleList: () => void;
@@ -58,22 +55,20 @@ function EditGroup({ editing, onRemove }: { editing: CanvasEditing; onRemove: ()
 }
 
 /**
- * The bar above the canvas (screen spec §4.1): the palette toggle, the view switch, the canvas history menu, the
- * unsaved cue, the edit group and Save. The run controls join it with the run phase.
- * @param props - The palette mode and state, the view switch, the editor, the unsaved state, the history and Save.
+ * The one bar of the canvas page (screen spec §4.1, issue 325): the tablet palette button, the view switch, the canvas
+ * history menu, the unsaved cue, the edit group and Save; the run row sits under it. The side palette has its own
+ * hide button (`CanvasSidePalette`).
+ * @param props - The palette mode, the view switch, the editor, the unsaved state, the history and Save.
  * @returns The bar, or nothing on phones.
  */
 export function CanvasBar(props: CanvasBarProps): ReactNode {
-  const { mode, paletteOpen, onTogglePalette, onOpenDrawer, listView, onToggleList, editing, dirty, onRemove, history, save } = props;
+  const { mode, onOpenDrawer, listView, onToggleList, editing, dirty, onRemove, history, save } = props;
   const { t } = useTranslation();
   if (mode === "none") {
     return null;
   }
   return (
     <div className="canvas-bar">
-      {mode === "side" && (
-        <IconButton label={t(paletteOpen ? "canvas.palette.hide" : "canvas.palette.show")} icon={paletteOpen ? PanelLeftClose : PanelLeftOpen} aria-expanded={paletteOpen} onClick={onTogglePalette} />
-      )}
       {mode === "drawer" && (
         <Button icon={Workflow} onClick={onOpenDrawer}>
           {t("canvas.palette.open")}

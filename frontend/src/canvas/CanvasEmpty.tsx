@@ -6,8 +6,8 @@ import { FirstRunCards, type FirstRunCardsProps } from "./firstRun/FirstRunCards
 
 /** Props of {@link CanvasEmpty}. */
 export interface CanvasEmptyProps {
-  /** Shows the block palette, to see every block. */
-  onBrowse: () => void;
+  /** Shows the block palette, to see every block; absent on a phone, where the palette cannot add (issue 325). */
+  onBrowse?: () => void;
   /** The first-run cards; absent when the canvas cannot be edited. */
   firstRun?: FirstRunCardsProps;
 }
@@ -30,11 +30,13 @@ export function CanvasEmpty({ onBrowse, firstRun }: CanvasEmptyProps): ReactNode
       ) : (
         <FirstRunCards {...firstRun} />
       )}
-      <div className="canvas-empty__actions">
-        <Button variant="secondary" onClick={onBrowse}>
-          {t("canvas.empty.browse")}
-        </Button>
-      </div>
+      {onBrowse !== undefined && (
+        <div className="canvas-empty__actions">
+          <Button variant="secondary" onClick={onBrowse}>
+            {t("canvas.empty.browse")}
+          </Button>
+        </div>
+      )}
     </div>
   );
 }

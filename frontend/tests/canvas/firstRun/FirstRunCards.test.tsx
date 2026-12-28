@@ -11,10 +11,10 @@ import { PIPELINE_BLOCKS } from "../../helpers/pipeline";
 import { projectModel } from "../../helpers/settings";
 
 /** Renders the cards over a project with the given linked models. */
-function renderCards(models: ProjectModel[], options: { catalogue?: readonly PipelineBlockType[]; language?: "en" | "pt" } = {}) {
+function renderCards(models: ProjectModel[], options: { catalogue?: readonly PipelineBlockType[]; language?: "en" | "pt"; phone?: boolean } = {}) {
   installFakeApi((request) => (request.url.pathname === "/api/v1/projects/demo/models" ? models : new Response(null, { status: 404 })));
   const onStart = vi.fn();
-  renderWithProviders(<FirstRunCards projectId="demo" catalogue={options.catalogue ?? PIPELINE_BLOCKS} document={EMPTY_DOCUMENT} onStart={onStart} />, { language: options.language });
+  renderWithProviders(<FirstRunCards projectId="demo" catalogue={options.catalogue ?? PIPELINE_BLOCKS} document={EMPTY_DOCUMENT} onStart={onStart} phone={options.phone} />, { language: options.language });
   return onStart;
 }
 
@@ -24,6 +24,12 @@ describe("FirstRunCards", () => {
     expect(screen.getByRole("heading", { name: "Como você quer começar?" })).toBeInTheDocument();
     expect(screen.getByText("Ou arraste um bloco da paleta. Comece por Importar.")).toBeInTheDocument();
     expect(await screen.findByRole("button", { name: "Importar imagens" })).toBeInTheDocument();
+  });
+
+  it("leaves out the palette hint on a phone", () => {
+    renderCards([], { phone: true });
+    expect(screen.getByRole("heading", { name: "How do you want to start?" })).toBeInTheDocument();
+    expect(screen.queryByText(/Or drag a block/)).not.toBeInTheDocument();
   });
 
   it("starts with an Import block from Import images", async () => {

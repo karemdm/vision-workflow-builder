@@ -14,7 +14,7 @@ const editors: CanvasEditing[] = [];
 function Harness({ opened, ...props }: Partial<CanvasBarProps> & { opened: PipelineDocument }) {
   const editing = useCanvasEditor({ opened, catalogue: PIPELINE_BLOCKS, readOnly: false });
   editors.push(editing);
-  return <CanvasBar mode="side" paletteOpen onTogglePalette={vi.fn()} onOpenDrawer={vi.fn()} listView={false} onToggleList={vi.fn()} editing={editing} dirty={false} onRemove={vi.fn()} {...props} />;
+  return <CanvasBar mode="side" onOpenDrawer={vi.fn()} listView={false} onToggleList={vi.fn()} editing={editing} dirty={false} onRemove={vi.fn()} {...props} />;
 }
 
 /** The editor of the last render. */

@@ -7,9 +7,9 @@ import { Button } from "../common/ui/Button";
 import { EmptyState } from "../common/ui/EmptyState";
 import { PARAMS, parseVersion } from "../graph/viewport";
 import { useProjectId } from "../navigation/useProjectId";
-import { PageHeader } from "../pages/PageHeader";
 import { usePipelineBlocks, usePipelineVersion, usePipelineVersions } from "../pipeline/usePipeline";
 import { usePipelineEvents } from "../pipeline/usePipelineEvents";
+import { useProject } from "../projects/useProjects";
 import { useRunActions } from "../pipeline/useRunActions";
 import { EMPTY_DOCUMENT } from "./canvasEdit";
 import { CanvasShell } from "./CanvasShell";
@@ -108,18 +108,39 @@ function CanvasRegion({ projectId }: { projectId: string }): ReactNode {
 }
 
 /**
+ * The page heading (screen spec §8.1): the project name as the `h1`, read by screen readers and focused on navigation;
+ * the top bar already shows the name, so the page has one bar and no title or purpose line above it (issue 325). It
+ * also sets the document title.
+ * @param props - The project.
+ * @returns The heading.
+ */
+function CanvasHeading({ projectId }: { projectId: string }): ReactNode {
+  const { t } = useTranslation();
+  const name = useProject(projectId).data?.name;
+  const page = t("canvas.title");
+  const appName = t("app.name");
+  useEffect(() => {
+    document.title = [page, name, appName].filter((part) => part !== undefined).join(" · ");
+  }, [page, name, appName]);
+  return (
+    <h1 className="visually-hidden" tabIndex={-1}>
+      {name ?? page}
+    </h1>
+  );
+}
+
+/**
  * The project canvas page (route `/p/:pid/canvas`, screen spec docs/design/screens/project-canvas.md): the latest
  * saved canvas to edit and save, or an older one to read (`v=<n>`), with the registered blocks beside it and the
  * state of every block, or the empty guidance.
  * @returns The screen.
  */
 export function CanvasPage(): ReactNode {
-  const { t } = useTranslation();
   const projectId = useProjectId() ?? "";
   usePipelineEvents(projectId);
   return (
     <div className="page canvas-page">
-      <PageHeader title={t("canvas.title")} purpose={t("canvas.purpose")} />
+      <CanvasHeading projectId={projectId} />
       <CanvasRegion key={projectId} projectId={projectId} />
     </div>
   );

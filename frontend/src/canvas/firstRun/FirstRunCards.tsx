@@ -22,6 +22,8 @@ export interface FirstRunCardsProps {
   document: PipelineDocument;
   /** Puts a card's blocks on the canvas, saves it and opens the block screen. */
   onStart: (start: FirstRunStart) => void;
+  /** On a phone there is no palette to drag from, so the palette hint is left out (issue 325). */
+  phone?: boolean;
 }
 
 /** One card: its i18n key under `firstRun`, icon and action. */
@@ -53,10 +55,10 @@ function Card({ id, icon: Icon, onClick }: CardProps): ReactNode {
 /**
  * The first-run cards. A card whose block is not registered is left out; the model card also needs a model linked to
  * the project (none, or the list not loaded yet, hides it).
- * @param props - The project, the catalogue, the document and the start action.
- * @returns The cards with their title and the palette hint.
+ * @param props - The project, the catalogue, the document, the start action and whether it is a phone.
+ * @returns The cards with their title and, off a phone, the palette hint.
  */
-export function FirstRunCards({ projectId, catalogue, document, onStart }: FirstRunCardsProps): ReactNode {
+export function FirstRunCards({ projectId, catalogue, document, onStart, phone = false }: FirstRunCardsProps): ReactNode {
   const { t } = useTranslation();
   const models = useProjectModels(projectId).data ?? [];
   const [picking, setPicking] = useState(false);
@@ -79,7 +81,7 @@ export function FirstRunCards({ projectId, catalogue, document, onStart }: First
         {importBlock !== undefined && <Card id="import" icon={Images} onClick={() => onStart(importStart(document, catalogue, importBlock))} />}
         {withModel && <Card id="model" icon={Package} onClick={() => setPicking(true)} />}
       </ul>
-      <p className="first-run__hint">{t("firstRun.hint")}</p>
+      {!phone && <p className="first-run__hint">{t("firstRun.hint")}</p>}
       <FirstRunModelPicker open={picking} models={models} onPick={pick} onClose={() => setPicking(false)} />
     </section>
   );

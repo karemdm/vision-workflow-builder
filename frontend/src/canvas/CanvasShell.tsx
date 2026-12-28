@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } from "react";
+import { useMemo, useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 import { ReactFlowProvider } from "@xyflow/react";
 import { Dialog } from "../common/ui/Dialog";
@@ -17,6 +17,7 @@ import { CanvasDraftBanner } from "./CanvasDraftBanner";
 import { withPositions } from "./canvasEdit";
 import { CanvasEmpty } from "./CanvasEmpty";
 import { useFirstRunOpen } from "./firstRun/useFirstRunOpen";
+import { usePhoneStart } from "./firstRun/usePhoneStart";
 import { issuesPerNode } from "./canvasIssues";
 import { CanvasIssueStrip } from "./CanvasIssueStrip";
 import { itemOptions } from "./CanvasItemActions";
@@ -25,6 +26,8 @@ import { CanvasPalette, type CanvasPaletteProps } from "./CanvasPalette";
 import { CanvasPanel } from "./CanvasPanel";
 import { CanvasQuickAdd, type QuickAddRequest } from "./CanvasQuickAdd";
 import { CanvasRun, runShortcut, selectedBlock, useCanvasOpen, useCanvasRun } from "./CanvasRun";
+import { CanvasShortcuts } from "./CanvasShortcuts";
+import { CanvasSidePalette, usePalette } from "./CanvasSidePalette";
 import { graphTitle } from "./canvasText";
 import { CanvasUndoNotice, useUndoNotice } from "./CanvasUndoNotice";
 import { CanvasView } from "./CanvasView";
@@ -72,33 +75,6 @@ function useScreen(): { mode: PaletteMode; phone: boolean } {
 }
 
 /**
- * The palette controls: whether it is open, and the way to open it and move the focus into its search.
- * @param mode - Where the palette is.
- * @returns The open state, a toggle and a "browse" that opens it and focuses the search.
- */
-function usePalette(mode: PaletteMode) {
-  const [open, setOpen] = useState(true);
-  const [drawer, setDrawer] = useState(false);
-  const [focusSearch, setFocusSearch] = useState(false);
-  const searchRef = useRef<HTMLInputElement>(null);
-  useEffect(() => {
-    if (focusSearch && searchRef.current !== null) {
-      searchRef.current.focus();
-      setFocusSearch(false);
-    }
-  }, [focusSearch, open]);
-  const browse = (): void => {
-    if (mode === "side") {
-      setOpen(true);
-      setFocusSearch(true);
-    } else {
-      setDrawer(true);
-    }
-  };
-  return { open, setOpen, drawer, setDrawer, searchRef, browse };
-}
-
-/**
  * Finds the canvas widget inside the screen.
  * @param root - The element around the canvas.
  * @returns The canvas, or null.
@@ -109,15 +85,15 @@ function canvasOf(root: HTMLElement | null): HTMLElement | null {
 
 /**
  * The focus moves of the screen and its keys: Show me and Esc on a chip focus a block; Ctrl/⌘+Z undoes, Ctrl/⌘+Shift+Z
- * and Ctrl+Y redo, Ctrl/⌘+S saves, Ctrl/⌘+Enter runs (with Shift from the block, with Alt the pipeline), and `N`
- * focuses the Next chips of the selected block. Keys in a dialog are left to it.
+ * and Ctrl+Y redo, Ctrl/⌘+S saves, Ctrl/⌘+Enter runs (with Shift from the block, with Alt the pipeline), `N`
+ * focuses the Next chips of the selected block and `?` shows the shortcuts. Keys in a dialog are left to it.
  * @param editing - The canvas editor.
  * @param main - The element around the canvas.
- * @param save - Asks to save the canvas.
- * @param run - Runs a target, or undefined when the canvas cannot run.
+ * @param keys - Asks to save the canvas, shows the shortcuts, and runs a target (undefined when the canvas cannot run).
  * @returns The focus moves and the keydown handler.
  */
-function useShellFocus(editing: CanvasEditing, main: RefObject<HTMLElement | null>, save: () => void, run?: (target: RunTarget) => void) {
+function useShellFocus(editing: CanvasEditing, main: RefObject<HTMLElement | null>, keys: { save: () => void; showShortcuts: () => void; run?: (target: RunTarget) => void }) {
+  const { save, showShortcuts, run } = keys;
   const { t } = useTranslation();
   const focusNode = (id: string): void => {
     const canvas = canvasOf(main.current);
@@ -150,14 +126,10 @@ function useShellFocus(editing: CanvasEditing, main: RefObject<HTMLElement | nul
     if (run !== undefined && runShortcut(event, run, selectedBlock(editing), editing.announce, t)) {
       return;
     }
-    // The shortcuts dialog comes with a later PR: `?` does nothing yet.
-    editorShortcut(event, { undo: editing.undo, redo: editing.redo, showShortcuts: NOTHING, save });
+    editorShortcut(event, { undo: editing.undo, redo: editing.redo, showShortcuts, save });
   };
   return { focusNode, showMe, focusCanvas, removeSelection, onKeyDown };
 }
-
-/** An action the canvas does not have yet. */
-const NOTHING = (): void => undefined;
 
 /**
  * The actions of the Next chips and of quick add filtered to the blocks that can follow a block.
@@ -259,9 +231,12 @@ function useCanvasState({ projectId, document, base, blocks, versions = [], vers
   const run = useCanvasRun({ actions: runs, editing, draft, base });
   const open = useCanvasOpen({ projectId, actions: runs, editing, draft, base });
   const start = useFirstRunOpen(editing, open);
+  // A phone saves a card's blocks at once (issue 325): only on the latest canvas of a project that is not archived.
+  const phoneStart = usePhoneStart({ projectId, actions: phone && !archived && versionsReady && (base === null || base >= newest) ? runActions : undefined, base, draft });
+  const [shortcuts, setShortcuts] = useState(false);
   useNodeParam(editing);
-  const focus = useShellFocus(editing, main, save.request, runs === undefined ? undefined : run);
-  const history = { archived, newest, save, guard, runs, run: runs === undefined ? undefined : run, open, start };
+  const focus = useShellFocus(editing, main, { save: save.request, showShortcuts: () => setShortcuts(true), run: runs === undefined ? undefined : run });
+  const history = { archived, newest, save, guard, runs, run: runs === undefined ? undefined : run, open, start: editing.readOnly ? phoneStart : start, shortcuts, setShortcuts };
   return { main, root, undo, editing, draft, found, counts, quickAdd, setQuickAdd, connectFrom, setConnectFrom, adder, focus, history };
 }
 
@@ -305,6 +280,8 @@ function CanvasBody(props: CanvasShellProps): ReactNode {
   };
   const openQuickAdd = (): void => (editable ? setQuickAdd({ blocks, after: only }) : editing.announce(t(editing.locked ? "canvas.draft.locked" : "canvas.edit.announce.readOnly")));
   const items = itemOptions({ run: history.run, runs: history.runs, onConnect: editable ? setConnectFrom : undefined, toCanvas: listRequested && !phone ? { onToggleList, showMe: focus.showMe } : undefined, panel: mode === "side", phone });
+  // The cards while the canvas can be edited; on a phone, while a card can save its blocks at once.
+  const firstRun = (editable || phone) && history.start !== undefined ? { projectId, catalogue: blocks, document: editing.document, onStart: history.start, phone } : undefined;
   const paletteProps: CanvasPaletteProps = {
     blocks,
     searchRef: palette.searchRef,
@@ -319,8 +296,6 @@ function CanvasBody(props: CanvasShellProps): ReactNode {
         <div ref={root} className="canvas-shell" onKeyDown={focus.onKeyDown}>
           <CanvasBar
             mode={mode}
-            paletteOpen={palette.open}
-            onTogglePalette={() => palette.setOpen(!palette.open)}
             onOpenDrawer={() => palette.setDrawer(true)}
             listView={listView}
             onToggleList={onToggleList}
@@ -335,15 +310,10 @@ function CanvasBody(props: CanvasShellProps): ReactNode {
           {draft.offer !== null && <CanvasDraftBanner draft={draft.offer} onRestore={draft.restore} onDiscard={draft.discard} />}
           <CanvasIssueStrip found={found} onShow={focus.showMe} announce={editing.announce} />
           <div className="canvas-body">
-            {mode === "side" && palette.open && (
-              <aside className="canvas-side">
-                <h2 className="canvas-side__title">{t("canvas.palette.title")}</h2>
-                <CanvasPalette {...paletteProps} />
-              </aside>
-            )}
+            {mode === "side" && <CanvasSidePalette open={palette.open} onOpenChange={palette.setOpen} palette={paletteProps} />}
             <div ref={main} className="canvas-main">
               {editing.document.nodes.length === 0 ? (
-                <CanvasEmpty onBrowse={palette.browse} firstRun={editable ? { projectId, catalogue: blocks, document: editing.document, onStart: history.start } : undefined} />
+                <CanvasEmpty onBrowse={phone ? undefined : palette.browse} firstRun={firstRun} />
               ) : (
                 <CanvasView projectId={projectId} editing={editing} listView={listView} issues={counts} onQuickAdd={openQuickAdd} onDropBlock={adder.drop} onOpen={history.open} viewWritePaused={history.guard.open} items={items} />
               )}
@@ -363,6 +333,7 @@ function CanvasBody(props: CanvasShellProps): ReactNode {
             onCloseConnect={() => setConnectFrom(null)}
             saving={<CanvasSaveDialogs save={history.save} guard={history.guard} next={history.newest + 1} />}
           />
+          <CanvasShortcuts open={history.shortcuts} onClose={() => history.setShortcuts(false)} />
         </div>
       </NextActionsContext.Provider>
     </PortActionsContext.Provider>
