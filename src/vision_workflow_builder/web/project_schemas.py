@@ -5,7 +5,7 @@ from typing import Annotated, Any
 
 from pydantic import Field
 
-from vision_workflow_builder.projects.listing import PipelineWord
+from vision_workflow_builder.pipeline.project_words import PipelineWord
 from vision_workflow_builder.projects.models import MAX_COLOR_LENGTH, MAX_DESCRIPTION_LENGTH, MAX_NAME_LENGTH
 from vision_workflow_builder.storage.pagination import Page
 from vision_workflow_builder.tasks.models import (
@@ -113,6 +113,18 @@ class TrashedProjectResponse(StrictModel):
     description: str | None
     archived: bool
     deleted_at: datetime
+    bytes: int
+
+
+class TrashSummaryResponse(StrictModel):
+    """The whole trash at a glance.
+
+    Attributes:
+        projects: Number of projects in the trash.
+        bytes: Bytes emptying the trash frees.
+    """
+
+    projects: int
     bytes: int
 
 

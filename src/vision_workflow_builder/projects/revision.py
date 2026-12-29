@@ -3,6 +3,7 @@
 from sqlalchemy import update
 from sqlalchemy.orm import Session
 
+from vision_workflow_builder.storage.project_cache import mark_project_changed
 from vision_workflow_builder.storage.project_tables import Project
 
 
@@ -19,3 +20,4 @@ def bump_store_revision(session: Session, project_id: str) -> None:
     session.execute(
         update(Project).where(Project.id == project_id).values(store_revision=Project.store_revision + 1)
     )
+    mark_project_changed(session, project_id)

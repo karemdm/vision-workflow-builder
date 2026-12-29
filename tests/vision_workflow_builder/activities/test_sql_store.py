@@ -3,7 +3,7 @@
 import logging
 from collections.abc import Callable, Iterator
 from concurrent.futures import Future
-from datetime import timedelta
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import pytest
@@ -25,6 +25,7 @@ from vision_workflow_builder.activities.sql_store import (
     SqlEventLog,
     activity_values,
     log_write_failure,
+    prune_events,
     record_to_activity,
 )
 from vision_workflow_builder.storage import migrate
@@ -254,3 +255,24 @@ def test_event_log_drops_entries_when_the_writer_is_far_behind(caplog: pytest.Lo
     assert log.pending == 0 and "3 entries were dropped" in caplog.text
     log.append("activity.log", {}, "a1", None)
     assert log.pending == 1 and len(writer.futures) == 3
+
+
+@pytest.mark.parametrize(
+    ("max_rows", "kept"),
+    [(10, ["new-1", "new-2"]), (1, ["new-2"])],
+)
+def test_prune_events_drops_old_entries_and_keeps_the_newest(
+    session: Session, max_rows: int, kept: list[str]
+) -> None:
+    """Entries older than the age limit go, and beyond the row limit only the newest stay."""
+    now = datetime(2030, 3, 1, tzinfo=UTC)
+    for kind, age in (
+        ("old", timedelta(days=40)),
+        ("new-1", timedelta(days=2)),
+        ("new-2", timedelta(days=1)),
+    ):
+        session.add(Event(kind=kind, payload={}, created_at=now - age))
+        session.flush()
+    deleted = prune_events(session, now, max_rows=max_rows)
+    assert deleted == 3 - len(kept)
+    assert list(session.scalars(select(Event.kind).order_by(Event.id))) == kept

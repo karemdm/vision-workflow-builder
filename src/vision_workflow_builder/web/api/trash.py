@@ -1,4 +1,4 @@
-"""Trash endpoints: list the projects in the trash and empty it (docs/design/13-slice1-contracts.md §7.1).
+"""Trash endpoints: list the projects in the trash, sum it up, empty it (13-slice1-contracts.md §7.1).
 
 The per-project trash endpoints (delete impact, Move to trash, restore, delete for good) live with the
 other project routes in ``web/api/projects.py`` and share ``get_trash`` from here.
@@ -17,7 +17,12 @@ from vision_workflow_builder.web.dependencies import (
     get_database,
     get_settings,
 )
-from vision_workflow_builder.web.project_schemas import Paged, TrashedProjectResponse, page_of
+from vision_workflow_builder.web.project_schemas import (
+    Paged,
+    TrashedProjectResponse,
+    TrashSummaryResponse,
+    page_of,
+)
 
 router = APIRouter(prefix="/api/v1/trash", tags=["trash"])
 Database = Annotated[WorkspaceDatabase, Depends(get_database)]
@@ -66,6 +71,21 @@ def list_trash(
     """
     page = database.read(lambda session: trash.list_trash(session, limit=limit, cursor=cursor))
     return page_of(page, TrashedProjectResponse)
+
+
+@router.get("/summary")
+def trash_summary(database: Database, trash: Trash) -> TrashSummaryResponse:
+    """Count the projects in the trash and add up what emptying it frees, with one aggregate read.
+
+    Args:
+        database: Workspace database.
+        trash: Trash service.
+
+    Returns:
+        The count and the bytes.
+    """
+    summary = database.read(trash.summary)
+    return TrashSummaryResponse.model_validate(summary, from_attributes=True)
 
 
 @router.post("/empty", status_code=204)

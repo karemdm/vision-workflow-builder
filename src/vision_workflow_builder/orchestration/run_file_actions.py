@@ -27,7 +27,7 @@ from vision_workflow_builder.pipeline.run_states import (
 )
 from vision_workflow_builder.pipeline.staleness import PREDICT_BLOCK
 from vision_workflow_builder.projects.service import load_active_project, load_project
-from vision_workflow_builder.storage.project_tables import Item, Task
+from vision_workflow_builder.storage.project_tables import Task
 from vision_workflow_builder.storage.run_tables import BlockRun, BlockRunInput
 
 BLOCK_RUN_ACTIVE = "block_run_active"
@@ -62,7 +62,8 @@ class StorageTotals:
         bytes_input: Cached size of the resolved-input files of every run.
         bytes_output: Cached size of the output files of every run.
         bytes_tmp: Cached size of the temporary files of every run.
-        bytes_items: Size of the item blobs the project's tasks use (one count per distinct blob).
+        bytes_items: Size of the item blobs the project's tasks use: the sum of the tasks' cached
+            ``blob_bytes`` (one count per distinct blob of each task, ``tasks.task_bytes``).
     """
 
     bytes_input: int
@@ -123,7 +124,7 @@ def project_storage(session: Session, project_id: str) -> StorageTotals:
         project_id: Project identifier.
 
     Returns:
-        The totals; run sizes are the cached ones on the rows.
+        The totals, from cached sizes only: the run rows' and the tasks' (no item is read).
 
     Raises:
         ProjectError: With ``project_not_found``.
@@ -136,14 +137,12 @@ def project_storage(session: Session, project_id: str) -> StorageTotals:
             func.coalesce(func.sum(BlockRun.bytes_tmp), 0),
         ).where(BlockRun.project_id == project_id)
     ).one()
-    blobs = (
-        select(Item.blob_hash, func.max(Item.size_bytes).label("size"))
-        .join(Task, Task.id == Item.task_id)
-        .where(Task.project_id == project_id)
-        .group_by(Item.blob_hash)
-        .subquery()
+    items = (
+        session.scalar(
+            select(func.coalesce(func.sum(Task.blob_bytes), 0)).where(Task.project_id == project_id)
+        )
+        or 0
     )
-    items = session.scalar(select(func.coalesce(func.sum(blobs.c.size), 0))) or 0
     return StorageTotals(int(runs[0]), int(runs[1]), int(runs[2]), int(items))
 
 

@@ -9,19 +9,15 @@ from tests.vision_workflow_builder.orchestration.test_fingerprints import IMPORT
 from tests.vision_workflow_builder.storage.test_pipeline_tables import version
 from tests.vision_workflow_builder.storage.test_run_tables import block_run, insert
 
+from vision_workflow_builder.pipeline.project_words import PipelineWord
 from vision_workflow_builder.projects.catalog import ClassCatalog
-from vision_workflow_builder.projects.listing import (
-    PipelineWord,
-    ProjectListing,
-    ProjectStateFilter,
-    pipeline_word,
-)
+from vision_workflow_builder.projects.listing import ProjectListing, ProjectStateFilter
 from vision_workflow_builder.projects.models import ClassSpec
 from vision_workflow_builder.projects.service import ProjectService
 from vision_workflow_builder.projects.trash import TrashPlaces, TrashService
 from vision_workflow_builder.storage.blobs import BlobStore
 from vision_workflow_builder.storage.pagination import InvalidCursorError, InvalidPageRequestError
-from vision_workflow_builder.storage.project_tables import Task
+from vision_workflow_builder.storage.project_tables import ProjectState, Task
 
 LISTING = ProjectListing()
 
@@ -55,28 +51,6 @@ def add_runs(session: Session, clock: FakeClock, project_id: str, *states: str) 
             session,
             block_run(project_id, clock, id=f"{project_id}-{index}", block_id="imp", state=state),
         )
-
-
-@pytest.mark.parametrize(
-    ("states", "word", "running"),
-    [
-        ([], PipelineWord.EMPTY, 0),
-        (["never_run", "never_run"], PipelineWord.NOT_RUN, 0),
-        (["up_to_date", "done"], PipelineWord.UP_TO_DATE, 0),
-        (["up_to_date", "never_run"], PipelineWord.NEEDS_RUN, 0),
-        (["stale"], PipelineWord.NEEDS_RUN, 0),
-        (["cancelled", "up_to_date"], PipelineWord.NEEDS_RUN, 0),
-        (["output_removed"], PipelineWord.NEEDS_RUN, 0),
-        (["waiting_user", "stale"], PipelineWord.WAITING_FOR_YOU, 0),
-        (["running", "queued", "waiting_deps", "stale"], PipelineWord.RUNNING, 3),
-        (["failed", "running"], PipelineWord.FAILED, 1),
-    ],
-)
-def test_pipeline_word_follows_the_precedence_of_home(
-    states: list[str], word: PipelineWord, running: int
-) -> None:
-    """Failed beats running, then waiting, then needs a run, up to date and not run yet."""
-    assert pipeline_word(states) == (word, running)
 
 
 def test_search_matches_name_description_and_id_without_wildcards(session: Session, clock: FakeClock) -> None:
@@ -177,6 +151,22 @@ def test_pipeline_word_filter_follows_include_archived_and_the_search(
     assert names(LISTING.list_summaries(session, state=failed, include_archived=True, text="hid")) == [
         "hidden"
     ]
+
+
+def test_cached_words_are_read_and_only_unknown_words_are_computed(
+    session: Session, clock: FakeClock
+) -> None:
+    """A cached word wins over the blocks (it is not recomputed on read); an unknown one is computed."""
+    service = ProjectService(clock)
+    cached, unknown = service.create(session, "cached").id, service.create(session, "unknown").id
+    session.add(ProjectState(project_id=cached, pipeline_word=PipelineWord.FAILED.value, running_blocks=2))
+    session.add(ProjectState(project_id=unknown, pipeline_word=None, running_blocks=0))
+    session.flush()
+    rows = {item.name: item for item in LISTING.list_summaries(session).items}
+    assert (rows["cached"].pipeline_state, rows["cached"].running_blocks) == (PipelineWord.FAILED, 2)
+    assert rows["unknown"].pipeline_state is PipelineWord.EMPTY
+    assert names(LISTING.list_summaries(session, state=ProjectStateFilter.FAILED)) == ["cached"]
+    assert names(LISTING.list_summaries(session, state=ProjectStateFilter.EMPTY)) == ["unknown"]
 
 
 @pytest.mark.parametrize("sort", ["name", "created_at", "updated_at"])

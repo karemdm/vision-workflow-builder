@@ -16,6 +16,9 @@ class ActivityRecord(TimestampMixin, Base):
         Index(
             "ix_activity_records_queue_status_priority_position", "queue", "status", "priority", "position"
         ),
+        Index("ix_activity_records_created_at_id", "created_at", "id"),
+        Index("ix_activity_records_project_id_created_at_id", "project_id", "created_at", "id"),
+        Index("ix_activity_records_kind_status_created_at", "kind", "status", "created_at"),
     )
 
     id: Mapped[str] = mapped_column(String(64), primary_key=True)
@@ -36,7 +39,12 @@ class Event(CreatedAtMixin, Base):
     """An entry of the append-only event log; ``id`` is monotonic and never reused."""
 
     __tablename__ = "events"
-    __table_args__ = ({"sqlite_autoincrement": True},)
+    __table_args__ = (
+        Index("ix_events_activity_id", "activity_id"),
+        Index("ix_events_project_id", "project_id"),
+        Index("ix_events_created_at", "created_at"),
+        {"sqlite_autoincrement": True},
+    )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     kind: Mapped[str] = mapped_column(String(64), nullable=False)

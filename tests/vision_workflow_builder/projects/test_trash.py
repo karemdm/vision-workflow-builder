@@ -19,12 +19,13 @@ from vision_workflow_builder.projects.service import ProjectService
 from vision_workflow_builder.projects.trash import (
     TrashPlaces,
     TrashService,
+    TrashSummary,
     finish_marked_purges,
     free_name,
 )
 from vision_workflow_builder.storage.blobs import BlobStore
 from vision_workflow_builder.storage.model_tables import ModelRecord
-from vision_workflow_builder.storage.project_tables import Item, Project, Task
+from vision_workflow_builder.storage.project_tables import Item, Project, ProjectState, Task
 from vision_workflow_builder.storage.run_tables import BlockRun
 from vision_workflow_builder.storage.tables import ActivityRecord, Event
 from vision_workflow_builder.tasks.models import ItemKind, ItemSpec, SourceKind
@@ -260,6 +261,40 @@ def test_list_trash_shows_the_last_moved_first_with_sizes(workspace: Workspace, 
     ]
     second_page = workspace.trash.list_trash(session, limit=1, cursor=first_page.next_cursor)
     assert [view.id for view in second_page.items] == [workspace.second] and second_page.next_cursor is None
+
+
+def test_move_to_trash_caches_the_measured_size_and_restore_clears_it(
+    workspace: Workspace, session: Session
+) -> None:
+    """The size a read measured is cached at the move; the list and summary read it, restore forgets it."""
+    measured = workspace.trash.measure(session, workspace.first)
+    assert measured == RUN_FILE_BYTES + ACTIVITY_FILE_BYTES + 3
+    workspace.trash.move_to_trash(session, workspace.first, freed_bytes=1000)
+    workspace.trash.move_to_trash(session, workspace.second)
+    assert session.get_one(ProjectState, workspace.first).trash_bytes == 1000
+    assert {view.id: view.bytes for view in workspace.trash.list_trash(session).items} == {
+        workspace.first: 1000,
+        workspace.second: 0,
+    }
+    assert workspace.trash.summary(session) == TrashSummary(projects=2, bytes=1000)
+    workspace.trash.restore(session, workspace.second)
+    assert session.get_one(ProjectState, workspace.second).trash_bytes is None
+    assert workspace.trash.summary(session) == TrashSummary(projects=1, bytes=1000)
+
+
+def test_projects_trashed_before_the_cache_are_measured_on_the_spot_then_filled(
+    workspace: Workspace, session: Session
+) -> None:
+    """Without a cached size the list and summary measure; the fill after start caches it once."""
+    workspace.trash.move_to_trash(session, workspace.first)
+    session.get_one(ProjectState, workspace.first).trash_bytes = None
+    expected = RUN_FILE_BYTES + ACTIVITY_FILE_BYTES + 3
+    assert [view.bytes for view in workspace.trash.list_trash(session).items] == [expected]
+    assert workspace.trash.summary(session).bytes == expected
+    assert trash_module.fill_missing_trash_bytes(workspace.database, workspace.places) == 1
+    assert session.get_one(ProjectState, workspace.first).trash_bytes == expected
+    assert trash_module.fill_missing_trash_bytes(workspace.database, workspace.places) == 0
+    assert trash_module.store_trash_bytes(session, {workspace.second: 5, "gone": 5}) == 0
 
 
 def test_restore_refuses_a_taken_name_with_a_free_suggestion(workspace: Workspace, session: Session) -> None:

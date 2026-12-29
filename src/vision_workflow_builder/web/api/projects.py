@@ -191,7 +191,8 @@ def move_to_trash(project_id: str, database: Database, trash: Trash) -> ProjectR
     Returns:
         The project.
     """
-    view = database.write(lambda session: trash.move_to_trash(session, project_id))
+    freed = database.read(lambda session: trash.measure(session, project_id))
+    view = database.write(lambda session: trash.move_to_trash(session, project_id, freed))
     return ProjectResponse.model_validate(view, from_attributes=True)
 
 
