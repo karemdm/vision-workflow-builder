@@ -4,10 +4,13 @@ The orchestrator hears the end of each activity through ``OrchestratingEventSink
 sink, wrapped here when the caller did not wrap it) and runs reconcile once the runner has started
 (docs/design/13-slice1-contracts.md §4). Run and canvas changes committed through the database, and the
 start and progress of block runs, are published as live events (``orchestration/live_events.py``, 13 §7.3).
+The cached pipeline word of each project is kept on commit (``orchestration/project_states.py``); at start
+the event log is pruned and a background thread fills the words and trash sizes an upgrade left unknown.
 """
 
 import logging
 import os
+import threading
 from collections.abc import Mapping, Sequence
 from functools import partial
 from pathlib import Path
@@ -24,16 +27,18 @@ from vision_workflow_builder.activities.kinds import (
 )
 from vision_workflow_builder.activities.runner import ActivityRunner, EventSink, RunnerOptions
 from vision_workflow_builder.activities.scheduler import Scheduler
-from vision_workflow_builder.activities.sql_store import SqlActivityStore, SqlEventLog
+from vision_workflow_builder.activities.sql_store import SqlActivityStore, SqlEventLog, prune_events
 from vision_workflow_builder.blocks._registry import block_services
 from vision_workflow_builder.core.config import Settings
 from vision_workflow_builder.core.devices import get_devices
 from vision_workflow_builder.orchestration.event_sink import OrchestratingEventSink
 from vision_workflow_builder.orchestration.live_events import RunEventRecorder
 from vision_workflow_builder.orchestration.orchestrator import Orchestrator
+from vision_workflow_builder.orchestration.project_states import ProjectStateCache, fill_unknown_words
 from vision_workflow_builder.pipeline.launch import BlockService
-from vision_workflow_builder.projects.trash import TrashPlaces, finish_marked_purges
+from vision_workflow_builder.projects.trash import TrashPlaces, fill_missing_trash_bytes, finish_marked_purges
 from vision_workflow_builder.storage import migrate
+from vision_workflow_builder.storage.base import utc_now
 from vision_workflow_builder.storage.blobs import BlobStore
 from vision_workflow_builder.storage.engine import create_session_factory, create_workspace_engine, sqlite_url
 from vision_workflow_builder.storage.writer import WriterQueue
@@ -69,6 +74,24 @@ def worker_environment(environ: dict[str, str] | None = None) -> dict[str, str]:
     existing = variables.get("PYTHONPATH")
     parts = [str(package_parent()), *([existing] if existing else [])]
     return {"PYTHONPATH": os.pathsep.join(parts)}
+
+
+def fill_caches(database: WorkspaceDatabase, places: TrashPlaces, stop: threading.Event) -> None:
+    """Fill the pipeline words and trash sizes an upgrade left unknown (runs on a background thread).
+
+    Args:
+        database: Workspace database.
+        places: Where the projects keep files.
+        stop: Set when the server stops.
+    """
+    try:
+        words = fill_unknown_words(database, stop)
+        sizes = 0 if stop.is_set() else fill_missing_trash_bytes(database, places)
+    except Exception:
+        LOGGER.warning("the project caches could not be filled yet", exc_info=True)
+        return
+    if words or sizes:
+        LOGGER.info("filled %d pipeline words and %d trash sizes", words, sizes)
 
 
 def detected_gpu_indices() -> tuple[int, ...]:
@@ -123,7 +146,10 @@ class WorkspaceRuntime:
         self.orchestrator: Orchestrator | None = None
         self.services: Mapping[str, BlockService] = {}
         self._recorder = RunEventRecorder(self._events)
+        self._state_cache = ProjectStateCache()
         self._watched: sessionmaker[Session] | None = None
+        self._fill_stop = threading.Event()
+        self._filler: threading.Thread | None = None
 
     @property
     def events(self) -> OrchestratingEventSink:
@@ -160,10 +186,14 @@ class WorkspaceRuntime:
         self._engine = create_workspace_engine(self.database_path)
         self.session_factory = create_session_factory(self._engine)
         self._recorder.install(self.session_factory)
+        self._state_cache.install(self.session_factory)
         self._watched = self.session_factory
         self._writer = WriterQueue(self.session_factory)
         self._writer.start()
         self.writer = self._writer
+        pruned = self._writer.submit(partial(prune_events, now=utc_now())).result()
+        if pruned:
+            LOGGER.info("pruned %d old event log entries", pruned)
         self.store = SqlActivityStore(self.session_factory, self._writer)
         gpus = detected_gpu_indices() if self._gpu_indices is None else tuple(self._gpu_indices)
         scheduler = Scheduler(self.store, gpu_indices=gpus)
@@ -182,7 +212,8 @@ class WorkspaceRuntime:
         for kind in (WORKFLOW_RUN_KIND, WORKFLOW_TEST_KIND):
             self.runner.register_finaliser(kind, partial(finalise_workflow_run, self.activities_dir))
         places = TrashPlaces(self.settings.workspace_dir, self.activities_dir, self.blobs)
-        finish_marked_purges(WorkspaceDatabase(self.session_factory, self._writer), places)  # 13 §3
+        database = WorkspaceDatabase(self.session_factory, self._writer)
+        finish_marked_purges(database, places)  # 13 §3
         self.services = {
             **block_services(self.session_factory, self.runner, self.blobs, self.activities_dir),
             **self._block_services,
@@ -202,9 +233,18 @@ class WorkspaceRuntime:
         if recovered:
             LOGGER.warning("%d activities were interrupted by the last shutdown", len(recovered))
         self.orchestrator.reconcile()
+        self._fill_stop.clear()
+        self._filler = threading.Thread(
+            target=fill_caches, args=(database, places, self._fill_stop), name="vwb-cache-fill", daemon=True
+        )
+        self._filler.start()
 
     def stop(self) -> None:
-        """Stop the runner, then the orchestrator (it settles what the stop interrupted), flush the writer."""
+        """Stop the cache filler, the runner, the orchestrator (it settles what stopping cut), the writer."""
+        self._fill_stop.set()
+        if self._filler is not None:
+            self._filler.join()
+            self._filler = None
         if self.runner is not None:
             self.runner.stop()
             self.runner = None
@@ -221,6 +261,7 @@ class WorkspaceRuntime:
             self.writer = None
         if self._watched is not None:
             self._recorder.uninstall(self._watched)
+            self._state_cache.uninstall(self._watched)
             self._watched = None
         if self._engine is not None:
             self._engine.dispose()

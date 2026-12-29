@@ -4,9 +4,10 @@ Contract: docs/design/13-slice1-contracts.md §7.1 (``GET /projects``), screen: 
 
 A page is read with keyset paging (``storage.pagination``), so rows added or removed between two page
 requests never repeat or skip a row. The counts, the classes and the cached bytes of a whole page come
-from three grouped queries, never one query per row. The pipeline state word needs the staleness of every
-block (``orchestration.state.pipeline_state``), so it costs a few queries per project: it is computed for
-the rows of the page only, and for every candidate project only when ``state`` asks for a pipeline word.
+from three grouped queries, never one query per row. The pipeline state word is cached per project
+(``project_states``, kept by ``orchestration.project_states``): the page reads it with one query and a
+pipeline word filter runs in SQL before paging. Only a project whose cached word is still unknown (right
+after the upgrade that added the cache) is computed on the spot.
 Projects in the trash never appear here (they have their own list in ``projects.trash``).
 
 Decisions: ``bytes`` is the cached size of the run files (``block_runs.bytes_*``); the images and videos
@@ -25,11 +26,10 @@ from typing import Any
 from sqlalchemy import Select, func, or_, select
 from sqlalchemy.orm import Session
 
-from vision_workflow_builder.orchestration.state import pipeline_state
-from vision_workflow_builder.pipeline.run_states import BlockRunState
-from vision_workflow_builder.pipeline.staleness import DerivedBlockState
+from vision_workflow_builder.orchestration.project_states import compute_word
+from vision_workflow_builder.pipeline.project_words import PipelineWord
 from vision_workflow_builder.storage.pagination import DEFAULT_LIMIT, Page, paginate
-from vision_workflow_builder.storage.project_tables import Project, ProjectClass, Task
+from vision_workflow_builder.storage.project_tables import Project, ProjectClass, ProjectState, Task
 from vision_workflow_builder.storage.run_tables import BlockRun
 
 SORT_KEYS = {
@@ -38,29 +38,6 @@ SORT_KEYS = {
     "updated_at": Project.updated_at,
 }
 MAX_QUERY_LENGTH = 200
-RUNNING_STATES = frozenset(
-    {BlockRunState.QUEUED.value, BlockRunState.WAITING_DEPS.value, BlockRunState.RUNNING.value}
-)
-NEEDS_RUN_STATES = frozenset(
-    {
-        DerivedBlockState.STALE.value,
-        BlockRunState.CANCELLED.value,
-        BlockRunState.OUTPUT_REMOVED.value,
-    }
-)
-UP_TO_DATE_STATES = frozenset({DerivedBlockState.UP_TO_DATE.value, BlockRunState.DONE.value})
-
-
-class PipelineWord(StrEnum):
-    """The pipeline state of a whole project (home.md §5.2); the order is the order of precedence."""
-
-    FAILED = "failed"
-    RUNNING = "running"
-    WAITING_FOR_YOU = "waiting_for_you"
-    NEEDS_RUN = "needs_run"
-    UP_TO_DATE = "up_to_date"
-    NOT_RUN = "not_run"
-    EMPTY = "empty"
 
 
 class ProjectStateFilter(StrEnum):
@@ -129,34 +106,8 @@ class ProjectSummary:
     bytes: int
 
 
-def pipeline_word(states: Iterable[str]) -> tuple[PipelineWord, int]:
-    """Collapse the states of a project's blocks into the word Home shows.
-
-    Args:
-        states: Block states of the latest canvas (``orchestration.state.BlockStateView.state``).
-
-    Returns:
-        The word and the number of blocks that are queued, waiting or running.
-    """
-    values = list(states)
-    running = sum(state in RUNNING_STATES for state in values)
-    if not values:
-        return PipelineWord.EMPTY, 0
-    if BlockRunState.FAILED.value in values:
-        return PipelineWord.FAILED, running
-    if running:
-        return PipelineWord.RUNNING, running
-    if BlockRunState.WAITING_USER.value in values:
-        return PipelineWord.WAITING_FOR_YOU, 0
-    if all(state == DerivedBlockState.NEVER_RUN.value for state in values):
-        return PipelineWord.NOT_RUN, 0
-    if all(state in UP_TO_DATE_STATES for state in values):
-        return PipelineWord.UP_TO_DATE, 0
-    return PipelineWord.NEEDS_RUN, 0
-
-
 def project_words(session: Session, project_ids: Iterable[str]) -> dict[str, tuple[PipelineWord, int]]:
-    """Read the pipeline word of each project from the state of its blocks.
+    """Compute the pipeline word of each project from the state of its blocks.
 
     Args:
         session: Read session.
@@ -165,10 +116,50 @@ def project_words(session: Session, project_ids: Iterable[str]) -> dict[str, tup
     Returns:
         Project id to its word and running-block count.
     """
-    return {
-        project_id: pipeline_word(view.state for view in pipeline_state(session, project_id).blocks.values())
-        for project_id in project_ids
+    return {project_id: compute_word(session, project_id) for project_id in project_ids}
+
+
+def cached_words(session: Session, project_ids: list[str]) -> dict[str, tuple[PipelineWord, int]]:
+    """Read the cached pipeline words of projects with one query, computing the unknown ones.
+
+    Args:
+        session: Read session.
+        project_ids: Projects of the page.
+
+    Returns:
+        Project id to its word and running-block count.
+    """
+    query = select(ProjectState.project_id, ProjectState.pipeline_word, ProjectState.running_blocks).where(
+        ProjectState.project_id.in_(project_ids), ProjectState.pipeline_word.is_not(None)
+    )
+    words = {
+        project_id: (PipelineWord(word), int(running)) for project_id, word, running in session.execute(query)
     }
+    words.update(
+        project_words(session, [project_id for project_id in project_ids if project_id not in words])
+    )
+    return words
+
+
+def word_filter(session: Session, query: Select[tuple[Project]], word: str) -> Select[tuple[Project]]:
+    """Keep the projects of a query whose pipeline word is ``word``, in SQL, before paging.
+
+    Args:
+        session: Read session.
+        query: The ``select(Project)`` of the search.
+        word: The pipeline word.
+
+    Returns:
+        The narrowed query. A project whose cached word is unknown (right after an upgrade) is computed
+        here, so the filter stays exact while the cache fills.
+    """
+    known = select(ProjectState.project_id).where(ProjectState.pipeline_word.is_not(None))
+    unknown = list(session.scalars(query.with_only_columns(Project.id).where(Project.id.not_in(known))))
+    matched = [
+        project_id for project_id, (value, _) in project_words(session, unknown).items() if value == word
+    ]
+    cached = select(ProjectState.project_id).where(ProjectState.pipeline_word == word)
+    return query.where(or_(Project.id.in_(cached), Project.id.in_(matched)))
 
 
 def search_query(
@@ -277,15 +268,12 @@ def cached_bytes(session: Session, project_ids: list[str]) -> dict[str, int]:
     )
 
 
-def summarise(
-    session: Session, projects: list[Project], words: dict[str, tuple[PipelineWord, int]] | None = None
-) -> list[ProjectSummary]:
+def summarise(session: Session, projects: list[Project]) -> list[ProjectSummary]:
     """Build the summaries of projects with grouped queries.
 
     Args:
         session: Read session.
         projects: Project rows, in the order to return.
-        words: Pipeline words already read; the missing ones are read here.
 
     Returns:
         One summary per project, in the same order.
@@ -294,8 +282,7 @@ def summarise(
     tasks, items = task_counts(session, ids)
     classes = class_counts(session, ids)
     sizes = cached_bytes(session, ids)
-    resolved = dict(words or {})
-    resolved.update(project_words(session, [project_id for project_id in ids if project_id not in resolved]))
+    resolved = cached_words(session, ids)
     return [
         ProjectSummary(
             id=project.id,
@@ -353,11 +340,8 @@ class ProjectListing:
             InvalidCursorError: For a cursor that is malformed or made for another sort.
         """
         query = search_query(state, text, include_archived)
-        words: dict[str, tuple[PipelineWord, int]] = {}
         if state not in LIFECYCLE_FILTERS:
-            words = project_words(session, list(session.scalars(query.with_only_columns(Project.id))))
-            wanted = [project_id for project_id, (word, _) in words.items() if word.value == state.value]
-            query = query.where(Project.id.in_(wanted))
+            query = word_filter(session, query, state.value)
         page = paginate(
             session,
             query,
@@ -368,4 +352,4 @@ class ProjectListing:
             limit=limit,
             cursor=cursor,
         )
-        return replace(page, items=summarise(session, page.items, words))
+        return replace(page, items=summarise(session, page.items))

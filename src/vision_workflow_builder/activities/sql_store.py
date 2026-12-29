@@ -6,15 +6,19 @@ Reads use their own short sessions; every write goes through the storage single 
 Columns of ``activity_records`` hold what the queue sorts and filters on. Fields that have no column
 (resume level, cancel flag, result, error and worker parameters) live in the ``payload`` JSON; the
 boolean ``resumable`` column tells whether the resume level is anything but ``no``.
+
+The event log keeps a bounded history: ``prune_events`` (run at start) drops entries older than
+``EVENT_MAX_AGE`` and all but the newest ``EVENT_MAX_ROWS`` (scale audit 2026-12-29, issue 355).
 """
 
 import logging
 import threading
 from collections.abc import Collection
 from concurrent.futures import Future
+from datetime import datetime, timedelta
 from typing import Any, cast
 
-from sqlalchemy import CursorResult, select, update
+from sqlalchemy import CursorResult, delete, or_, select, update
 from sqlalchemy.orm import InstrumentedAttribute, Session, sessionmaker
 
 from vision_workflow_builder.activities.errors import ActivityError, ActivityErrorCode
@@ -41,6 +45,8 @@ SORTABLE_COLUMNS: dict[str, InstrumentedAttribute[Any]] = {
     "priority": ActivityRecord.priority,
 }
 DEFAULT_SORT = "created_at"
+EVENT_MAX_AGE = timedelta(days=30)
+EVENT_MAX_ROWS = 50_000
 
 
 def activity_values(activity: Activity) -> dict[str, Any]:
@@ -258,6 +264,30 @@ class SqlActivityStore:
             )
             items = [record_to_activity(record) for record in page.items]
         return Page(items, page.next_cursor, page.total, page.total_is_estimate)
+
+
+def prune_events(
+    session: Session, now: datetime, max_age: timedelta = EVENT_MAX_AGE, max_rows: int = EVENT_MAX_ROWS
+) -> int:
+    """Delete event log entries older than ``max_age`` and all but the newest ``max_rows``.
+
+    Args:
+        session: Write session.
+        now: Current time (UTC).
+        max_age: Oldest entry kept.
+        max_rows: Most entries kept; at least 1.
+
+    Returns:
+        The number of entries deleted.
+    """
+    newest_dropped = session.scalar(
+        select(Event.id).order_by(Event.id.desc()).offset(max(1, max_rows)).limit(1)
+    )
+    condition = Event.created_at < now - max_age
+    if newest_dropped is not None:
+        condition = or_(condition, Event.id <= newest_dropped)
+    result = cast(CursorResult[Any], session.execute(delete(Event).where(condition)))
+    return int(result.rowcount or 0)
 
 
 def log_write_failure(future: Future[None]) -> None:

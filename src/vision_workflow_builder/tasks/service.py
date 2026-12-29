@@ -23,6 +23,7 @@ from vision_workflow_builder.tasks.models import (
     VideoSpec,
 )
 from vision_workflow_builder.tasks.splitting import order_items, segment_key, split_into_jobs
+from vision_workflow_builder.tasks.task_bytes import added_blob_bytes, distinct_blob_sizes
 from vision_workflow_builder.tasks.transitions import INITIAL_STATUS
 from vision_workflow_builder.tasks.validation import check_new_task
 from vision_workflow_builder.tasks.views import item_view, job_view, task_view
@@ -123,6 +124,7 @@ class TaskService:
             source_kind=source_kind.value,
             job_size=job_size,
             item_count=len(items),
+            blob_bytes=sum(distinct_blob_sizes(items).values()),
             created_at=now,
             updated_at=now,
         )
@@ -167,6 +169,7 @@ class TaskService:
         video_ids = self._add_videos(session, task.id, videos, now)
         session.flush()
         first_position, first_sequence = end_of_task(session, task.id)
+        task.blob_bytes += added_blob_bytes(session, task.id, distinct_blob_sizes(items))
         jobs = self._add_items_and_jobs(session, task, items, video_ids, now, first_position, first_sequence)
         task.item_count += len(items)
         task.updated_at = now

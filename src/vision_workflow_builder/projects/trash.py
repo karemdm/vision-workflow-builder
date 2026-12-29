@@ -13,6 +13,12 @@ follow by cascade), and remove the marker with the project folder last. A restar
 purge (``finish_marked_purges``) before the runner starts. A purge waits until no activity of the
 workspace is queued or running, since an import stores a blob before its rows list it.
 
+The size a delete for good frees is measured once, when the project is moved to the trash, and cached in
+``project_states.trash_bytes`` (scale audit 2026-12-29, issue 355): the trash list and its summary read
+the cache, so they no longer walk folders per row. A project in the trash cannot run anything, so its
+own files do not change; the cache is cleared on restore. A project trashed before the cache existed is
+measured after start (``fill_missing_trash_bytes``) and, until then, on the spot.
+
 The purge order, the idle rule and the free-name suggestion are adapted from karemdm/continuous-learning
 (Apache-2.0), ``ml/core/purge.py``, ``ml/core/project_trash.py`` and ``archive/importer.py``.
 """
@@ -47,7 +53,8 @@ from vision_workflow_builder.storage.base import utc_now
 from vision_workflow_builder.storage.blobs import BlobStore
 from vision_workflow_builder.storage.model_tables import ModelRecord
 from vision_workflow_builder.storage.pagination import DEFAULT_LIMIT, Page, paginate
-from vision_workflow_builder.storage.project_tables import Item, Project, Task, Video
+from vision_workflow_builder.storage.project_cache import project_state_row
+from vision_workflow_builder.storage.project_tables import Item, Project, ProjectState, Task, Video
 from vision_workflow_builder.storage.run_tables import BlockRun
 from vision_workflow_builder.storage.tables import ActivityRecord, Event
 
@@ -137,6 +144,19 @@ class TrashedProjectView:
     description: str | None
     archived: bool
     deleted_at: datetime
+    bytes: int
+
+
+@dataclass(frozen=True)
+class TrashSummary:
+    """The whole trash at a glance (``GET /trash/summary``).
+
+    Attributes:
+        projects: Number of projects in the trash.
+        bytes: Bytes emptying the trash frees (the cached size of each project).
+    """
+
+    projects: int
     bytes: int
 
 
@@ -323,6 +343,79 @@ def project_bytes(session: Session, places: TrashPlaces, project_id: str) -> int
         folder_bytes(path) for path in activity_folders(places, activity_ids(session, project_id))
     )
     return files + activities + sum(exclusive_blob_sizes(session, project_id).values())
+
+
+def cached_trash_bytes(session: Session, project_ids: list[str] | None = None) -> dict[str, int]:
+    """Read the cached sizes of projects in the trash.
+
+    Args:
+        session: Database session.
+        project_ids: Only these projects; every project in the trash when ``None``.
+
+    Returns:
+        Project id to its cached size; projects without a cached size are missing.
+    """
+    query = (
+        select(ProjectState.project_id, ProjectState.trash_bytes)
+        .join(Project, Project.id == ProjectState.project_id)
+        .where(Project.deleted_at.is_not(None), ProjectState.trash_bytes.is_not(None))
+    )
+    if project_ids is not None:
+        query = query.where(ProjectState.project_id.in_(project_ids))
+    return {project_id: int(value) for project_id, value in session.execute(query)}
+
+
+def unmeasured_trash_ids(session: Session) -> list[str]:
+    """List the projects in the trash without a cached size.
+
+    Args:
+        session: Database session.
+
+    Returns:
+        Project ids, sorted.
+    """
+    measured = select(ProjectState.project_id).where(ProjectState.trash_bytes.is_not(None))
+    query = select(Project.id).where(Project.deleted_at.is_not(None), Project.id.not_in(measured))
+    return list(session.scalars(query.order_by(Project.id)))
+
+
+def store_trash_bytes(session: Session, sizes: dict[str, int]) -> int:
+    """Cache measured sizes of projects that are still in the trash and still unmeasured.
+
+    Args:
+        session: Write session.
+        sizes: Project id to the bytes measured on a read session.
+
+    Returns:
+        The number of sizes stored.
+    """
+    stored = 0
+    for project_id, value in sizes.items():
+        project = session.get(Project, project_id)
+        if project is None or project.deleted_at is None:
+            continue
+        row = project_state_row(session, project_id)
+        if row.trash_bytes is None:
+            row.trash_bytes = value
+            stored += 1
+    return stored
+
+
+def fill_missing_trash_bytes(database: Database, places: TrashPlaces) -> int:
+    """Measure the projects trashed before the size cache existed (run after start).
+
+    Args:
+        database: Workspace database.
+        places: Where the files are.
+
+    Returns:
+        The number of sizes stored.
+    """
+    ids = database.read(unmeasured_trash_ids)
+    sizes = database.read(
+        lambda session: {project_id: project_bytes(session, places, project_id) for project_id in ids}
+    )
+    return database.write(lambda session: store_trash_bytes(session, sizes)) if sizes else 0
 
 
 def free_name(taken: set[str], wanted: str) -> str:
@@ -512,12 +605,30 @@ class TrashService:
             active_activities=active_activity_count(session, project_id),
         )
 
-    def move_to_trash(self, session: Session, project_id: str) -> ProjectView:
+    def measure(self, session: Session, project_id: str) -> int:
+        """Measure what a delete for good of a project frees (read it before ``move_to_trash``).
+
+        Args:
+            session: Read session.
+            project_id: Project id.
+
+        Returns:
+            Bytes of its run files, activity folders and the blobs only it references.
+
+        Raises:
+            ProjectError: With ``PROJECT_NOT_FOUND``.
+        """
+        load_project(session, project_id)
+        return project_bytes(session, self._places, project_id)
+
+    def move_to_trash(self, session: Session, project_id: str, freed_bytes: int | None = None) -> ProjectView:
         """Move a project to the trash (idempotent); it keeps its data and frees its name.
 
         Args:
             session: Write session.
             project_id: Project id.
+            freed_bytes: Its size measured by ``measure`` on a read session, so the writer does not walk
+                folders; measured here when ``None``.
 
         Returns:
             The project.
@@ -535,6 +646,10 @@ class TrashService:
                     f"project {project_id} has a running activity; wait for it or cancel it first",
                     {"project_id": project_id, "count": count},
                 )
+            measured = (
+                project_bytes(session, self._places, project_id) if freed_bytes is None else freed_bytes
+            )
+            project_state_row(session, project_id).trash_bytes = measured
             project.deleted_at = self._clock()
             session.flush()
         return to_view(project)
@@ -561,7 +676,28 @@ class TrashService:
             limit=limit,
             cursor=cursor,
         )
-        return replace(page, items=[self._trashed_view(session, row) for row in page.items])
+        sizes = cached_trash_bytes(session, [row.id for row in page.items])
+        return replace(
+            page, items=[self._trashed_view(session, row, sizes.get(row.id)) for row in page.items]
+        )
+
+    def summary(self, session: Session) -> TrashSummary:
+        """Count the projects in the trash and add up what emptying it frees.
+
+        Args:
+            session: Read session.
+
+        Returns:
+            The count and the bytes, from the cached sizes (a project without one is measured now).
+        """
+        count = count_rows(
+            session, select(func.count()).select_from(Project).where(Project.deleted_at.is_not(None))
+        )
+        total = sum(cached_trash_bytes(session).values())
+        total += sum(
+            project_bytes(session, self._places, project_id) for project_id in unmeasured_trash_ids(session)
+        )
+        return TrashSummary(projects=count, bytes=total)
 
     def restore(self, session: Session, project_id: str, name: str | None = None) -> ProjectView:
         """Bring a project back from the trash (idempotent), under its own name or a new one.
@@ -598,6 +734,7 @@ class TrashService:
                 )
         project.name = wanted
         project.deleted_at = None
+        project_state_row(session, project_id).trash_bytes = None
         project.updated_at = self._clock()
         session.flush()
         return to_view(project)
@@ -637,12 +774,13 @@ class TrashService:
             purge_project(database, self._places, project_id)
         return len(ids)
 
-    def _trashed_view(self, session: Session, project: Project) -> TrashedProjectView:
+    def _trashed_view(self, session: Session, project: Project, cached: int | None) -> TrashedProjectView:
         """Build the view of a project in the trash.
 
         Args:
             session: Read session.
             project: Project row; ``deleted_at`` is set.
+            cached: Its cached size, if any; measured now when ``None``.
 
         Returns:
             The view with its size.
@@ -653,5 +791,5 @@ class TrashService:
             description=project.description,
             archived=project.archived_at is not None,
             deleted_at=cast(datetime, project.deleted_at),
-            bytes=project_bytes(session, self._places, project.id),
+            bytes=project_bytes(session, self._places, project.id) if cached is None else cached,
         )

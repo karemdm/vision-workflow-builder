@@ -1,9 +1,21 @@
-"""Tables of the projects domain: projects, class catalog, tasks, jobs, items, videos and groups."""
+"""Tables of the projects domain: projects, cached project state, classes, tasks, jobs, items, groups."""
 
 from datetime import datetime
 from typing import Any
 
-from sqlalchemy import JSON, Boolean, CheckConstraint, Float, ForeignKey, Index, Integer, String, Text, text
+from sqlalchemy import (
+    JSON,
+    BigInteger,
+    Boolean,
+    CheckConstraint,
+    Float,
+    ForeignKey,
+    Index,
+    Integer,
+    String,
+    Text,
+    text,
+)
 from sqlalchemy.orm import Mapped, mapped_column
 
 from vision_workflow_builder.storage.base import Base, TimestampMixin, UtcDateTime
@@ -39,6 +51,7 @@ class Project(TimestampMixin, Base):
         Index("ix_projects_name_id", "name", "id"),
         Index("ix_projects_created_at_id", "created_at", "id"),
         Index("ix_projects_updated_at_id", "updated_at", "id"),
+        Index("ix_projects_deleted_at_id", "deleted_at", "id"),
         Index(
             "uq_projects_active_name",
             "name",
@@ -54,6 +67,28 @@ class Project(TimestampMixin, Base):
     store_revision: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     archived_at: Mapped[datetime | None] = mapped_column(UtcDateTime(), nullable=True)
     deleted_at: Mapped[datetime | None] = mapped_column(UtcDateTime(), nullable=True)
+
+
+class ProjectState(Base):
+    """What the Home and trash lists read per project without recomputing it (migration 0016).
+
+    ``pipeline_word`` is ``None`` while unknown (before the first computation); readers then compute it.
+    It is kept by ``orchestration.project_states``; ``trash_bytes`` is measured when the project is moved
+    to the trash and cleared when it is restored.
+    """
+
+    __tablename__ = "project_states"
+    __table_args__ = (
+        Index("ix_project_states_pipeline_word", "pipeline_word"),
+        CheckConstraint("running_blocks >= 0", name="running_blocks"),
+    )
+
+    project_id: Mapped[str] = mapped_column(
+        ForeignKey("projects.id", ondelete=CASCADE), primary_key=True, nullable=False
+    )
+    pipeline_word: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    running_blocks: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    trash_bytes: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
 
 
 class ProjectClass(TimestampMixin, Base):
@@ -96,6 +131,8 @@ class Task(TimestampMixin, Base):
     source_kind: Mapped[str] = mapped_column(String(16), nullable=False)
     job_size: Mapped[int] = mapped_column(Integer, nullable=False)
     item_count: Mapped[int] = mapped_column(Integer, nullable=False)
+    blob_bytes: Mapped[int] = mapped_column(BigInteger, nullable=False, default=0)
+    """Size of the distinct blobs its items use (``tasks.task_bytes``, migration 0016)."""
 
 
 class Video(TimestampMixin, Base):

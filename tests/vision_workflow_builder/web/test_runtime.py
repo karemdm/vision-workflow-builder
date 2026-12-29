@@ -4,8 +4,10 @@ import os
 import shutil
 import subprocess
 import sys
+import threading
 import time
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
+from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
@@ -25,8 +27,9 @@ from vision_workflow_builder.orchestration.run_files import mark_purge, project_
 from vision_workflow_builder.pipeline.run_states import INTERRUPTED
 from vision_workflow_builder.storage import migrate
 from vision_workflow_builder.storage.engine import create_session_factory, create_workspace_engine, sqlite_url
-from vision_workflow_builder.storage.project_tables import Project, Task
+from vision_workflow_builder.storage.project_tables import Project, ProjectState, Task
 from vision_workflow_builder.storage.run_tables import BlockRun
+from vision_workflow_builder.storage.tables import Event
 from vision_workflow_builder.storage.writer import WriterQueue
 from vision_workflow_builder.web import runtime as runtime_module
 from vision_workflow_builder.web.broker import EventBroker
@@ -35,6 +38,7 @@ from vision_workflow_builder.web.runtime import (
     DATABASE_FILE_NAME,
     WorkspaceRuntime,
     detected_gpu_indices,
+    fill_caches,
     package_parent,
     worker_environment,
 )
@@ -269,3 +273,77 @@ def test_start_finishes_a_marked_purge_before_the_runner_starts(
         assert not project_dir(tmp_path, project_id).exists()
     finally:
         runtime.stop()
+
+
+def test_start_prunes_events_fills_unknown_caches_and_keeps_the_word_on_commit(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, clock: FakeClock
+) -> None:
+    """Old events go; words and trash sizes an upgrade left unknown are filled; writes keep the word.
+
+    Args:
+        tmp_path: Temporary folder.
+        monkeypatch: Pytest helper.
+        clock: Fake clock.
+    """
+    monkeypatch.setattr(runtime_module, "detected_gpu_indices", lambda: ())
+    migrate.upgrade(sqlite_url(tmp_path / DATABASE_FILE_NAME))
+    engine = create_workspace_engine(tmp_path / DATABASE_FILE_NAME)
+    with create_session_factory(engine)() as session:
+        live = add_project(session, clock, "Live").id
+        trashed = add_project(session, clock, "Gone")
+        trashed.deleted_at = clock()
+        session.add(Event(kind="old", payload={}, created_at=datetime(2000, 1, 1, tzinfo=UTC)))
+        session.commit()
+        trashed_id = trashed.id
+    engine.dispose()
+    runtime = WorkspaceRuntime(Settings(workspace_dir=tmp_path), EventBroker(), options=RunnerOptions())
+    runtime.start()
+    try:
+        assert runtime.session_factory is not None and runtime.writer is not None
+        deadline = time.monotonic() + 60.0
+        while True:
+            with runtime.session_factory() as session:
+                states = {row.project_id: row for row in session.query(ProjectState)}
+            if trashed_id in states or time.monotonic() > deadline:
+                break
+            time.sleep(0.05)
+        assert (states[live].pipeline_word, states[trashed_id].trash_bytes) == ("empty", 0)
+        runtime.writer.submit(lambda session: session.add(block_run(live, clock, block_id="imp"))).result()
+        with runtime.session_factory() as session:
+            assert session.query(Event).filter(Event.kind == "old").count() == 0
+            assert session.get_one(ProjectState, live).pipeline_word == "empty"  # no canvas: nothing runs
+    finally:
+        runtime.stop()
+
+
+class FailingDatabase:
+    """A database whose reads fail, as when the server stops under the filler."""
+
+    def read[T](self, function: Callable[..., T]) -> T:
+        """Fail.
+
+        Args:
+            function: Ignored.
+
+        Raises:
+            RuntimeError: Always.
+        """
+        raise RuntimeError("stopped")
+
+    def write[T](self, function: Callable[..., T]) -> T:
+        """Fail.
+
+        Args:
+            function: Ignored.
+
+        Raises:
+            RuntimeError: Always.
+        """
+        raise RuntimeError("stopped")
+
+
+def test_fill_caches_logs_instead_of_raising(tmp_path: Path, caplog: pytest.LogCaptureFixture) -> None:
+    """A failing fill is logged as a warning; the server keeps running and readers compute meanwhile."""
+    places = runtime_module.TrashPlaces(tmp_path, tmp_path / "activities", runtime_module.BlobStore(tmp_path))
+    fill_caches(FailingDatabase(), places, threading.Event())  # type: ignore[arg-type]
+    assert "could not be filled" in caplog.text

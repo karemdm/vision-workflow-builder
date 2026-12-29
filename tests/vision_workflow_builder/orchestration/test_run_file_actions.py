@@ -240,8 +240,10 @@ def test_dependents_are_listed_once_each(session: Session, seeded: Path) -> None
     assert list_dependents(session, PROJECT, "b3") == []
 
 
-def test_storage_totals_add_the_runs_and_count_each_blob_once(session: Session, seeded: Path) -> None:
-    """Run sizes are summed; items with the same blob count once."""
+def test_storage_totals_add_the_runs_and_count_each_blob_once_per_task(
+    session: Session, seeded: Path
+) -> None:
+    """Run sizes are summed; items with the same blob count once per task (the cached task bytes)."""
     assert project_storage(session, PROJECT).bytes_items == 0
     specs = [ItemSpec(ItemKind.IMAGE, "d" * 64, 10, f"i{index}.png") for index in range(2)]
     specs.append(ItemSpec(ItemKind.IMAGE, "e" * 64, 4, "j.png"))
@@ -253,3 +255,5 @@ def test_storage_totals_add_the_runs_and_count_each_blob_once(session: Session, 
         7,
         14,
     )
+    TaskService().create_task(session, PROJECT, "again", SourceKind.FOLDER, specs[:1])
+    assert project_storage(session, PROJECT).bytes_items == 24

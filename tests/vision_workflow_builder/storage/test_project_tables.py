@@ -227,6 +227,53 @@ def test_r0015_marks_existing_items_for_every_use_and_reverts(tmp_path: Path) ->
     engine.dispose()
 
 
+def test_r0016_backfills_the_caches_and_reverts(tmp_path: Path) -> None:
+    """A project without a canvas is empty, others wait to be computed; task bytes count each blob once."""
+    url = sqlite_url(tmp_path / "db.sqlite")
+    upgrade(url)
+    run_command(url, "downgrade", "0015")
+    engine = create_engine(url, poolclass=NullPool)
+    with engine.begin() as connection:
+        for statement in (
+            "INSERT INTO projects (id, name, created_at, updated_at)"
+            " VALUES ('bare', 'B', 0, 0), ('drawn', 'D', 0, 0)",
+            "INSERT INTO pipeline_versions (id, project_id, number, document, content_hash, created_at)"
+            " VALUES ('v', 'drawn', 1, '{}', 'h', 0)",
+            "INSERT INTO tasks (id, project_id, name, source_kind, job_size, item_count, created_at,"
+            " updated_at) VALUES ('t', 'bare', 'T', 'folder', 50, 3, 0, 0),"
+            " ('e', 'bare', 'E', 'folder', 50, 0, 0, 0)",
+            *(
+                "INSERT INTO items (id, task_id, kind, position, blob_hash, size_bytes, source_name,"
+                f" created_at, updated_at) VALUES ('{name}', 't', 'image', {position}, '{digest}', {size},"
+                " 'a.png', 0, 0)"
+                for name, position, digest, size in (
+                    ("i0", 0, HASH, 10),
+                    ("i1", 1, HASH, 10),
+                    ("i2", 2, "b" * 64, 5),
+                )
+            ),
+        ):
+            connection.execute(text(statement))
+    run_command(url, "upgrade", "head")
+    with engine.connect() as connection:
+        states = connection.execute(
+            text("SELECT project_id, pipeline_word, running_blocks, trash_bytes FROM project_states")
+        )
+        assert sorted(states) == [("bare", "empty", 0, None), ("drawn", None, 0, None)]
+        assert dict(connection.execute(text("SELECT id, blob_bytes FROM tasks")).tuples().all()) == {
+            "t": 15,
+            "e": 0,
+        }
+    run_command(url, "downgrade", "0015")
+    with engine.connect() as connection:
+        assert "project_states" not in table_names(url)
+        assert "blob_bytes" not in {column["name"] for column in inspect(connection).get_columns("tasks")}
+        indexes = {index["name"] for index in inspect(connection).get_indexes("activity_records")}
+        assert indexes == {"ix_activity_records_queue_status_priority_position"}
+        assert connection.execute(text("SELECT count(*) FROM items")).scalar_one() == 3
+    engine.dispose()
+
+
 def test_deleting_a_project_cascades(session: Session, clock: FakeClock) -> None:
     """Deleting a project removes classes, tasks, videos, jobs, items, groups and memberships."""
     project = add_project(session, clock)
@@ -302,6 +349,7 @@ def test_new_tables_are_all_found() -> None:
     """The drift check covers every table of the module, so a new one cannot be missed."""
     assert {
         "projects",
+        "project_states",
         "project_classes",
         "tasks",
         "videos",
