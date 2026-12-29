@@ -51,7 +51,8 @@ interface EditAsGraphProps {
 
 /**
  * Edit as graph: copies the implicit graph into a new item graph draft and opens it, after asking when a draft with
- * changes would be replaced. A refusal of the server the tab already words (a `predict_*` code) adds no sentence.
+ * changes would be replaced (Replace is a danger action: those changes cannot be brought back). A failed load offers
+ * Try again; a refusal of the server the tab already words (a `predict_*` code) adds no sentence.
  * Nothing shows on a phone.
  * @param props - The project, the block, the model, the newest version and the disabled state.
  * @returns The button, its question, or why it is unavailable.
@@ -65,7 +66,14 @@ function EditAsGraphButton({ projectId, blockId, modelId, newest, disabled }: Ed
   }
   if (edit.error !== null) {
     const worded = edit.error instanceof ApiError && edit.error.code.startsWith("predict_");
-    return worded ? null : <p className="data-field__hint">{t(`${W}.editAsGraphFailed`)}</p>;
+    return worded ? null : (
+      <p className="data-field__hint">
+        {t(`${W}.editAsGraphFailed`)}{" "}
+        <button type="button" className="link" disabled={edit.retrying} aria-busy={edit.retrying} onClick={edit.retry}>
+          {t(`${W}.editAsGraphRetry`)}
+        </button>
+      </p>
+    );
   }
   return (
     <>
@@ -78,7 +86,7 @@ function EditAsGraphButton({ projectId, blockId, modelId, newest, disabled }: Ed
         onClose={edit.cancel}
         title={t(`${W}.replaceTitle`)}
         description={t(`${W}.replaceBody`)}
-        primaryAction={{ label: t(`${W}.replace`), onClick: edit.confirm }}
+        primaryAction={{ label: t(`${W}.replace`), variant: "danger", onClick: edit.confirm }}
       />
     </>
   );

@@ -36,12 +36,13 @@ export function versionQuery(current: URLSearchParams, number: number, newest: n
 
 /**
  * An information banner at the top of the editor: icon, sentence and an optional action.
- * @param props - The message and the action.
+ * @param props - The message, the action and its role: a live "status" by default, a "note" when the sentence is
+ *   announced elsewhere.
  * @returns The banner.
  */
-export function EditorBanner({ message, action }: { message: string; action?: ReactNode }): ReactNode {
+export function EditorBanner({ message, action, role = "status" }: { message: string; action?: ReactNode; role?: "status" | "note" }): ReactNode {
   return (
-    <div className="wf-banner" role="status">
+    <div className="wf-banner" role={role}>
       <Info aria-hidden="true" className="wf-banner__icon" />
       <p>{message}</p>
       {action}

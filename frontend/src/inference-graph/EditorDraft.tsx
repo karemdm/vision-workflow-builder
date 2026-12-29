@@ -106,11 +106,12 @@ export interface DraftedEditorOptions {
  * The graph editor with its local draft (screen spec §3.5). While a draft of an earlier visit waits for Restore or
  * Discard the editor is locked: every edit is refused and "Restore or discard your unsaved changes before editing." is
  * announced once (screen spec §6.1.8), so no edit is made that the draft would not keep. While a save is in flight a reload gets the browser's
- * own question (screen spec §3.5). A seed is put on the canvas once the editor can be edited.
+ * own question (screen spec §3.5). A seed is put on the canvas once the editor can be edited; `copied` then stays true
+ * while its changes are unsaved (until the first save, or the edits are undone or discarded).
  * @param options - The opened document, the catalog, the read-only state, the project, the open version and the seed.
- * @returns The editor and the draft controls.
+ * @returns The editor, the draft controls and whether an unsaved copy is on the canvas.
  */
-export function useDraftedEditor(options: DraftedEditorOptions): { editor: GraphEditor; draft: DraftControls } {
+export function useDraftedEditor(options: DraftedEditorOptions): { editor: GraphEditor; draft: DraftControls; copied: boolean } {
   const { initial, blocks, readOnly, projectId, base, seed, onSeeded } = options;
   const saving = useIsMutating({ mutationKey: workflowVersions.saveKey(projectId) }) > 0;
   const { t } = useTranslation();
@@ -120,9 +121,11 @@ export function useDraftedEditor(options: DraftedEditorOptions): { editor: Graph
   const local = useVersionedDraft({ adapter: workflowVersions, projectId, base, opened, document: editor.document, editable: !readOnly, offer, onRestore: editor.restore });
   const guard = useEditorLeaveGuard(local.dirty, local.atRisk || saving);
   const seeded = useRef(false);
+  const [copied, setCopied] = useState(false);
   useEffect(() => {
     if (seed !== undefined && !readOnly && !seeded.current) {
       seeded.current = true;
+      setCopied(true);
       editor.restore(openedDocument(seed, blocks), t(`${K}.draft.copied`));
       onSeeded?.();
     }
@@ -130,7 +133,18 @@ export function useDraftedEditor(options: DraftedEditorOptions): { editor: Graph
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [readOnly]);
   const draft = { offer: offer.draft, restore: local.restore, discard: local.discard, clear: local.clear, startedFrom: local.startedFrom, dirty: local.dirty, guard };
-  return { editor, draft };
+  return { editor, draft, copied: copied && local.dirty };
+}
+
+/**
+ * The note under the editor bar after "Edit as graph" (stage-predict.md §4.1): the copy is on the canvas but not saved.
+ * Its sentence was already announced when the copy was made, so the note is not a live region.
+ * @param props - Whether an unsaved copy is on the canvas.
+ * @returns The note, or nothing.
+ */
+export function CopiedNote({ copied }: { copied: boolean }): ReactNode {
+  const { t } = useTranslation();
+  return copied ? <EditorBanner role="note" message={t(`${K}.draft.copied`)} /> : null;
 }
 
 /**

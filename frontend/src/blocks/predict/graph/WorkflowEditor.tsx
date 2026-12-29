@@ -8,7 +8,7 @@ import { useProjectId } from "../../../navigation/useProjectId";
 import { useArchived } from "../../../inference-graph/useArchived";
 import { BlockPalette, type BlockPaletteProps } from "../../../inference-graph/BlockPalette";
 import type { ConnectTarget } from "../../../graph/react/ConnectDialog";
-import { EditorDraft, focusWorkArea, useDraftedEditor } from "../../../inference-graph/EditorDraft";
+import { CopiedNote, EditorDraft, focusWorkArea, useDraftedEditor } from "../../../inference-graph/EditorDraft";
 import { REGION_ATTRIBUTE, cycleRegion, editorShortcut, focusBlock } from "../../../graph/react/editorKeys";
 import { EditorBanners, PaletteDialogs, PalettePanel, versionQuery } from "../../../inference-graph/EditorPanels";
 import { EditorToolbar, type ToolbarEditing, type ToolbarSave } from "../../../inference-graph/EditorToolbar";
@@ -271,7 +271,7 @@ function EditorBody({ version, versions, blocks, versionsReady = true, seed, onS
   const [connectFrom, setConnectFrom] = useState<ConnectTarget | null>(null);
   const newest = Math.max(version.number, versions[0]?.number ?? 0);
   const readOnly = phone || archived || !versionsReady || version.number < newest;
-  const { editor, draft } = useDraftedEditor({ initial: version.document, blocks, readOnly, projectId, base: baseOf(version.number), seed, onSeeded });
+  const { editor, draft, copied } = useDraftedEditor({ initial: version.document, blocks, readOnly, projectId, base: baseOf(version.number), seed, onSeeded });
   const save = useSaveVersion({ projectId, editor, draft, onArchived, root, number: version.number });
   const { listView, toggleList, openVersion } = useViewParams(phone, newest);
   const closeDialogs = (): void => {
@@ -309,6 +309,7 @@ function EditorBody({ version, versions, blocks, versionsReady = true, seed, onS
           compact={tablet}
           save={toolbarSave(readOnly, draft.dirty, save)}
         />
+        <CopiedNote copied={copied} />
         <div className="wf-editor__body">
           {!phone && !tablet && !readOnly && <PalettePanel palette={<BlockPalette {...paletteProps} />} />}
           <div ref={main} className="wf-editor__main">
@@ -324,8 +325,7 @@ function EditorBody({ version, versions, blocks, versionsReady = true, seed, onS
                 key={`${version.number}-${i18n.language}`}
                 editor={editor}
                 onQuickAdd={openQuickAdd} onDropBlock={adder.drop}
-                onNodeClick={tablet ? panel.reopen : undefined}
-                viewWritePaused={draft.guard.open}
+                onNodeClick={tablet ? panel.reopen : undefined} viewWritePaused={draft.guard.open}
               />
             )}
           </div>

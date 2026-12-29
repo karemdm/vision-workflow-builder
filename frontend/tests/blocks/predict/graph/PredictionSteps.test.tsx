@@ -173,16 +173,20 @@ describe("PredictionSteps opened by Edit as graph", () => {
   it.each([
     ["on top of the latest version", [2, 1], 2, 3],
     ["as the first draft when no version is saved", [], null, 1],
-  ])("opens the copy %s as unsaved changes, once, and saves it on that base", async (_name, list, base, next) => {
+  ])("opens the copy %s as unsaved changes, once, with a note until it is saved on that base", async (_name, list, base, next) => {
     installStepsApi({ versions: list.length === 0 ? {} : { latest: workflowVersion(2) }, list: () => list, save: () => Response.json(workflowVersion(next), { status: 201 }) });
     const router = await openSeeded();
-    expect(await screen.findByText("Copied the steps of the picked model. Save a version to keep them.")).toBeInTheDocument();
+    const copied = "Copied the steps of the picked model. Save a version to keep them.";
+    expect(await screen.findByRole("note")).toHaveTextContent(copied);
+    // Shown in the note and announced once in the editor's live region.
+    expect(screen.getAllByText(copied)).toHaveLength(2);
     expect(Array.from(document.querySelectorAll(".wf-node__title"), (title) => title.textContent)).toEqual(["Class filter", "NMS"]);
     expect(screen.getByText("Unsaved changes")).toBeInTheDocument();
     expect(router.state.location.state).toBeNull();
     await saveVersion(next);
     await waitFor(() => expect(saves()).toHaveLength(1));
     expect(saves()[0]).toMatchObject({ base_number: base, document: { nodes: [{ id: "filter" }, { id: "nms" }] } });
+    await waitFor(() => expect(screen.queryByRole("note")).not.toBeInTheDocument());
   });
 });
 

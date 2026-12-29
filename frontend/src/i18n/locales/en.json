@@ -2122,6 +2122,7 @@
           "implicitLabel": "Steps of the picked model in run order",
           "editAsGraph": "Edit as graph",
           "editAsGraphFailed": "The steps of this model could not be loaded.",
+          "editAsGraphRetry": "Try again",
           "replaceTitle": "Replace the unsaved prediction steps?",
           "replaceBody": "The prediction steps have unsaved changes on this device. Editing this model as a graph replaces them with a copy of its steps.",
           "replace": "Replace",
