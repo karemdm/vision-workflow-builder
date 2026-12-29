@@ -1,0 +1,442 @@
+/* Adapted from karemdm/activelabel (Apache-2.0), src/activelabel/web/static/css/curation.css at commit 90f19f60a, copied unchanged for the VWB redesign mockups. */
+/* Step 3, Curation.
+   The rules sit in the order of the cascade: this file loads after the ones before it in base.html. */
+/* ---- curation ---- */
+.sim, .uniq, .lc, .ts { margin: var(--space-6) 0; padding: var(--space-4); border: 1px solid var(--border-default); border-radius: var(--radius-lg); background: var(--bg-surface); }
+.sim h2, .uniq h2, .lc h2, .ts h2, .sim h3, .uniq h3, .lc h3, .ts h3 { margin: 0 0 var(--space-2); }
+.sim .cur-actions, .uniq .cur-actions, .lc .cur-actions, .ts .cur-actions { margin: var(--space-3) 0; }
+.ts-parts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr)); gap: var(--space-6); }
+.ts-part h3 { margin: var(--space-3) 0 0; font-size: var(--text-sm); }
+.ts-form input[type="text"] { flex: 1 1 240px; min-width: 0; }
+.sim-device { display: inline-flex; gap: var(--space-2); align-items: center; }
+.sim-note { display: flex; gap: var(--space-2); align-items: flex-start; color: var(--warning-text); }
+.sim-note[data-act="ts-unavailable"] { flex-wrap: wrap; align-items: center; }   /* the button keeps one line and drops below the text when the row is short (#2955) */
+.sim-note[data-act="ts-unavailable"] > .ts-why { flex: 1 1 16rem; min-width: 0; }
+.sim-note[data-act="ts-unavailable"] > .btn { flex: none; white-space: nowrap; }
+#sim-fo-failed { flex-wrap: wrap; align-items: center; }   /* the map that did not reach FiftyOne: its button beside the text, below it on a short row (#3453) */
+#sim-fo-failed > .sim-fo-text { flex: 1 1 20rem; min-width: 0; }
+#sim-fo-failed > .btn { flex: none; white-space: nowrap; }
+/* the stage of the map (#1289): the square map | the clusters | the summary, over the whole width */
+.sim-stage { display: grid; grid-template-columns: minmax(300px, 1.5fr) minmax(340px, 1.1fr) minmax(260px, 0.7fr); gap: var(--space-4); align-items: start; margin: var(--space-3) 0; }
+.sim-stage > * { min-width: 0; }
+.sim-stage .sim-mapcol { max-width: calc(100vh - 14rem); width: 100%; }
+.sim-stage .sim-mapbox { max-height: calc(100vh - 14rem); width: 100%; }
+/* three columns: the lists column is as tall as the map (contain: size keeps its content out of the row height), the clusters take what
+   the drawn groups leave and scroll inside, so nothing ends short of or below the map (#2970); the two-column layout below 1440 px undoes it */
+.sim-stage > .sim-fold { align-self: stretch; contain: size; display: flex; flex-direction: column; }
+.sim-fold::details-content { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; }   /* a <details> keeps its children in this box */
+.sim-fold > .sim-lists { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; gap: var(--space-3); }
+.sim-lists > .sim-clusters { flex: 0 1 auto; min-height: 10rem; display: flex; flex-direction: column; }   /* as tall as its rows; a long list shrinks and scrolls inside (#3285) */
+.sim-clusters > .sim-panel-body { flex: 0 1 auto; min-height: 0; display: flex; flex-direction: column; gap: var(--space-2); }
+.sim-clusters .sim-rows { flex: 0 1 auto; min-height: 0; max-height: none; align-content: start; }   /* a few clusters stay together at the top, not spread over a tall column (#3209) */
+.sim-lists > .sim-drawn { flex: 0 1 auto; min-height: 6rem; overflow: auto; }
+.sim-drawn .sim-empty { min-height: 0; }
+.sim-rows-note { margin: var(--space-2) var(--space-3) 0; font-size: var(--text-sm); }
+@media (min-width: 1680px) {   /* a wide screen: the summary gets a wider column */
+  .sim-stage { grid-template-columns: minmax(300px, 1.5fr) minmax(340px, 1fr) minmax(300px, 0.9fr); }
+}
+.sim-map { border: 1px solid var(--border-default); border-radius: var(--radius-sm); background: var(--bg-media); aspect-ratio: 1; }
+.sim-map canvas { display: block; width: 100%; height: 100%; }
+.sim-mapbox { position: relative; }
+.sim-mapcol { display: flex; flex-direction: column; gap: var(--space-2); }   /* the map and, under it, the bar of the selection (#1537) */
+.sim-mapbox canvas:focus-visible { outline: 3px solid var(--border-focus); outline-offset: 2px; }
+/* the tip of the cluster under the pointer (#1289) */
+.sim-tip { position: absolute; z-index: 3; transform: translate(-50%, calc(-100% - 12px)); padding: var(--space-1) var(--space-2); border: 1px solid var(--border-default); border-radius: var(--radius-sm); background: var(--bg-surface); box-shadow: var(--shadow-md); font-size: var(--text-xs); white-space: nowrap; pointer-events: none; }
+.sim-tip[hidden] { display: none; }
+/* the list of the clusters (#1289): one button per row; the cluster picked and the one under the pointer stand out */
+.sim-fold > summary { display: none; } /* the fold is for the narrow screen (map_fold.js) */
+.sim-panel { border: 1px solid var(--border-subtle); border-radius: var(--radius-md); background: var(--bg-surface); min-width: 0; }
+.sim-panel-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); padding: var(--space-2) var(--space-3); border-bottom: 1px solid var(--border-subtle); min-height: 44px; }
+.sim-panel-head h2 { margin: 0; min-width: 0; font-size: var(--text-md); }
+.sim-panel-head .count { color: var(--text-secondary); font-size: var(--text-xs); }
+.sim-panel-body { padding: var(--space-2); }
+.sim-rows { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-1); max-height: 22rem; overflow: auto; }
+.sim-row { display: flex; align-items: center; gap: var(--space-1); border: 1px solid transparent; border-radius: var(--radius-sm); }
+.sim-row:hover { background: var(--bg-hover); }
+.sim-row.is-selected { background: var(--accent-soft); border-color: color-mix(in srgb, var(--accent) 55%, transparent); }
+.sim-row.is-hover { background: var(--bg-hover); border-color: var(--border-default); }
+.sim-row.is-zero .sim-row-main { color: var(--text-tertiary); }
+.sim-row-main { flex: 1 1 auto; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); min-height: var(--control-h); padding: var(--space-1) var(--space-2); border: 0; background: none; color: inherit; font: inherit; font-size: var(--text-sm); text-align: left; cursor: pointer; border-radius: var(--radius-sm); }
+.sim-row-main:focus-visible { outline: 3px solid var(--border-focus); outline-offset: -2px; }
+.sim-row-name { flex: 1 1 7rem; min-width: 0; overflow-wrap: anywhere; font-weight: var(--weight-medium); }
+.sim-row.is-selected .sim-row-name { font-weight: var(--weight-semibold); }
+.sim-row-count { font-family: var(--font-sans); font-size: var(--text-xs); color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+.sim-order { margin-left: auto; }
+.sim-order-select { min-height: var(--control-h); font-size: var(--text-xs); max-width: 11rem; }
+.sim-clusters .sim-row-main { flex-wrap: nowrap; } /* the count never drops to a line of its own (#1739) */
+.sim-clusters .sim-row-name { flex: 1 1 auto; min-width: 9ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; overflow-wrap: normal; }
+.sim-clusters .sim-row-count { flex: none; }
+.sim-clusters .sim-rows { container-type: inline-size; }
+.sim-clusters .sim-row-name { flex: 0 1 auto; }  /* "Cluster N" keeps its 9ch; the class name gets the rest of the row */
+.sim-clusters .sim-row-top { flex: 1 1 auto; max-width: none; }
+@container (max-width: 380px) {  /* a narrow column: the bar alone shows the coverage (its title and the hidden label say it) */
+  .sim-clusters .sim-cov-pct { display: none; }
+  .sim-clusters .sim-cov-bar { width: 36px; }
+}
+.sim-row-top { flex: 0 1 auto; min-width: 0; max-width: 55%; display: inline-flex; justify-content: flex-end; gap: var(--space-1); font-size: var(--text-xs); color: var(--text-secondary); }
+.sim-row-top-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sim-row-top-pct { flex: none; font-family: var(--font-sans); font-variant-numeric: tabular-nums; }
+.sim-row-top.is-mixed .sim-row-top-pct { color: var(--warning-text); }
+.sim-mix-note { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin: var(--space-2) 0 0; font-size: var(--text-xs); color: var(--text-secondary); }
+.sim-mix-note .btn { margin-left: auto; }
+.sim-row-none { color: var(--text-secondary); white-space: nowrap; }
+.sim-cov { flex: none; display: inline-flex; align-items: center; gap: var(--space-1); }
+.sim-cov-bar { width: 48px; height: 6px; border-radius: 3px; background: var(--bg-sunken); border: 1px solid var(--border-default); overflow: hidden; }
+.sim-cov-fill { display: block; height: 100%; background: var(--accent); }
+.sim-cov-pct { min-width: 3ch; text-align: right; font-family: var(--font-sans); font-size: var(--text-xs); color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+.sim-row-thumb { width: 28px; height: 28px; flex: none; border-radius: var(--radius-xs); object-fit: cover; background: var(--bg-media); }
+/* the summary of the cluster picked (#1289) */
+.sim-sum { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-3); padding: var(--space-3); } /* never wider than its column */
+.sim-sum-head { display: flex; align-items: center; gap: var(--space-2); min-width: 0; }
+.sim-sum-head h2 { margin: 0; font-size: var(--text-lg); min-width: 0; overflow-wrap: anywhere; }
+/* the groups drawn on the map (#1290): a square outlined in the color of the group, a state on the row */
+.sim-lists { display: grid; gap: var(--space-3); min-width: 0; }
+.sim-swatch.is-square { border-radius: 2px; background: color-mix(in srgb, var(--c) 22%, transparent); border: 2px solid var(--c); }
+.sim-filter { width: 100%; margin-bottom: var(--space-2); }
+.sim-row .badge { flex: none; display: inline-flex; align-items: center; gap: 2px; }
+.badge.warn { background: var(--warning-soft); color: var(--warning-text); border-color: color-mix(in srgb, var(--warning) 45%, transparent); }
+.sim-sum-head .sim-swatch { width: 14px; height: 14px; }
+.sim-from { display: grid; gap: var(--space-1); margin: 0; padding: 0; list-style: none; font-size: var(--text-sm); }
+.sim-from li { display: flex; align-items: center; gap: var(--space-2); }
+.sim-from .muted { margin-left: auto; }
+.sim-lists[inert] { opacity: 0.55; }
+.sim-drawn .sim-row { flex-wrap: wrap; }
+.sim-drawn .sim-row-main { flex-basis: 0; } /* a long name and the badge shrink: the menu stays on the row (#1354) */
+.sim-drawn .sim-panel-body > .sim-rows:only-child { overflow: visible; max-height: none; } /* few groups: the menus are not cut */
+.sim-rename-box { flex: 1 1 auto; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); padding: 2px var(--space-2); }
+.sim-rename { flex: 1 1 8rem; min-width: 0; }
+.sim-rename-error { flex: 1 1 100%; color: var(--danger-text); font-size: var(--text-xs); }
+.sim-row-colours { flex: 1 1 100%; display: flex; flex-wrap: wrap; gap: var(--space-1); padding: var(--space-1) var(--space-2) var(--space-2); }
+.sim-colour-btn { width: 28px; height: 28px; padding: 0; border-radius: 3px; background: var(--c); border: 2px solid var(--bg-surface); box-shadow: 0 0 0 1px var(--border-default); cursor: pointer; }
+.sim-colour-btn[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--text-primary); }
+.sim-colour-btn:focus-visible { outline: 3px solid var(--border-focus); outline-offset: 2px; }
+/* drawing a group (#1290): an SVG over the canvas with the outlines; while drawing it takes the pointer and the keys */
+.sim-overlay { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: hidden; }   /* zoomed, what is out of the view is cut (#2251) */
+.sim-overlay.is-drawing { pointer-events: auto; cursor: crosshair; }
+.sim-overlay:focus-visible { outline: 3px solid var(--border-focus); outline-offset: 2px; }
+.sim-outline polygon { fill: color-mix(in srgb, var(--c) 8%, transparent); stroke: var(--c); stroke-width: 1.5; }
+.sim-outline.is-picked polygon { fill: color-mix(in srgb, var(--c) 14%, transparent); stroke-width: 3; }
+.sim-outline text, .sim-draft text { fill: var(--text-primary); font-size: 12px; font-weight: 600; paint-order: stroke; stroke: var(--bg-surface); stroke-width: 3px; }
+.sim-draft { --c: var(--accent); } /* the color of the group (map_draw.js) */
+.sim-draft polygon, .sim-draft polyline { fill: color-mix(in srgb, var(--c) 10%, transparent); stroke: var(--c); stroke-width: 2; stroke-dasharray: 6 4; }
+.sim-draft circle { fill: var(--bg-surface); stroke: var(--c); stroke-width: 2; }
+.sim-draft circle.is-first { fill: var(--c); }
+.sim-aim line { stroke: var(--text-primary); stroke-width: 1.5; }
+.sim-draft circle.is-handle { cursor: move; outline: none; }
+.sim-draft circle.is-handle:focus-visible { stroke: var(--border-focus); stroke-width: 4; }
+.sim-draft circle.is-mid { fill: var(--c); stroke: var(--bg-surface); stroke-width: 1.5; opacity: 0.8; cursor: copy; }
+/* what the tool in use says sits above the map, outside it, so the clicks that draw always reach the map (#3344);
+   with nothing to say it takes no room */
+.sim-mode { display: flex; justify-content: center; }
+.sim-mode:has(> :empty) { display: none; }
+.sim-mode-status, .sim-name-form { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); min-width: 0; }
+.sim-mode-status:not(:empty) { pointer-events: auto; max-width: 100%; padding: var(--space-1) var(--space-3); border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent); border-radius: var(--radius-md); background: color-mix(in srgb, var(--accent) 10%, var(--bg-surface)); box-shadow: var(--shadow-sm); }
+/* the zoom of the map (#2251): +, −, Fit and the keys sit in a row under it, at its right end: no point lies under a control (#3641) */
+.sim-zoom { position: relative; align-self: flex-end; z-index: 2; display: flex; gap: var(--space-1); padding: 2px; border: 1px solid var(--border-default); border-radius: var(--radius-sm); background: var(--bg-surface); }
+.sim-keys-panel { position: absolute; right: 0; bottom: calc(100% + var(--space-2)); width: max-content; max-width: 22rem; padding: var(--space-3); border: 1px solid var(--border-default); border-radius: var(--radius-md); background: var(--bg-surface); box-shadow: var(--shadow-md); }
+.sim-keys-panel[hidden] { display: none; }
+.sim-keys-title { margin: 0 0 var(--space-2); font-weight: 600; }
+.sim-keys-panel dl { display: grid; grid-template-columns: auto 1fr; gap: var(--space-1) var(--space-3); margin: 0; font-size: var(--text-sm); }
+.sim-keys-panel dd { margin: 0; color: var(--text-secondary); }
+.sim-mapbox.is-pan canvas { cursor: grab; }
+.sim-mapbox.is-pan canvas:active { cursor: grabbing; }
+.sim-tools-switch .tab { display: inline-flex; align-items: center; gap: var(--space-1); }
+/* the buttons and the count keep their size; the name of the tool (the pressed tool says it too) gives way first */
+.sim-mode-status .btn, .sim-name-form > strong, .sim-name-form .btn { flex: none; white-space: nowrap; }
+.sim-mode-status > strong { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sim-mode-count { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.sim-mode-status > strong + .sim-mode-count { flex-shrink: 0; }
+.sim-keys { display: inline-flex; flex: none; color: var(--text-secondary); cursor: help; }
+.sim-keys:focus-visible { outline: 2px solid var(--border-focus); outline-offset: 2px; border-radius: var(--radius-sm); }
+.sim-name-field { display: inline-flex; align-items: center; gap: var(--space-2); }
+.sim-name-field input { width: 14rem; max-width: 100%; }
+.sim-name-form { flex-wrap: wrap; }   /* the form that names a group may take a second line */
+.sim-name-form .tr-form-error { flex: 1 1 100%; margin: 0; }
+.sim-colours { display: inline-flex; gap: var(--space-1); }
+.sim-colour { position: relative; display: inline-flex; }
+.sim-colour input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.sim-colour span { width: 24px; height: 24px; border-radius: 3px; background: var(--c); border: 2px solid var(--bg-surface); box-shadow: 0 0 0 1px var(--border-default); cursor: pointer; }
+.sim-colour input:checked + span { box-shadow: 0 0 0 2px var(--text-primary); }
+.sim-colour input:focus-visible + span { outline: 3px solid var(--border-focus); outline-offset: 3px; }
+.sim-sum p { margin: 0; }
+.sim-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 6.5rem), 1fr)); gap: var(--space-2); margin: 0; }
+.sim-stat { padding: var(--space-2) var(--space-3); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); background: var(--bg-surface-2); min-width: 0; }
+.sim-stat dt { font-size: var(--text-xs); color: var(--text-secondary); overflow-wrap: break-word; } /* the whole label: it wraps between words, no ellipsis (#1353) */
+.sim-stat dd { margin: 0; font-family: var(--font-sans); font-size: var(--text-lg); font-weight: var(--weight-semibold); font-variant-numeric: tabular-nums; }
+.sim-sum h3 { margin: 0 0 var(--space-1); font-size: var(--text-xs); font-weight: var(--weight-semibold); color: var(--text-secondary); }
+.mix, .sim-values { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.mix li { display: grid; grid-template-columns: minmax(4.5rem, 7rem) minmax(0, 1fr) 3.2rem; gap: var(--space-2); align-items: center; font-size: var(--text-sm); }
+.mix .mix-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mix li:first-child .mix-name { font-weight: var(--weight-semibold); }
+.mix .mix-bar { height: 8px; border-radius: var(--radius-full); background: var(--bg-sunken); overflow: hidden; }
+.mix .mix-bar i { display: block; height: 100%; width: var(--w); background: var(--c); border-radius: var(--radius-full); }
+.mix .mix-pct { font-family: var(--font-sans); font-size: var(--text-xs); text-align: right; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+.mix .mix-none .mix-name { color: var(--text-secondary); font-weight: var(--weight-regular); }
+.mix .mix-none .mix-bar i { background: var(--text-tertiary); }
+.sim-values li { font-size: var(--text-sm); font-variant-numeric: tabular-nums; }
+.sim-values .mix-name { font-weight: var(--weight-semibold); }
+.sim-typical { display: flex; gap: var(--space-3); align-items: center; }
+.sim-typical .thumb-img { width: 96px; height: 96px; flex: none; border-radius: var(--radius-sm); overflow: hidden; border: 1px solid var(--border-default); background: var(--bg-media); padding: 0; cursor: zoom-in; }
+.sim-typical .thumb-img img, .sim-strip img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.sim-typical .thumb-img:focus-visible { outline: 3px solid var(--border-focus); outline-offset: 2px; }
+.sim-typical p { font-size: var(--text-xs); color: var(--text-secondary); min-width: 0; }
+.sim-typical .thumb-name { display: block; font-family: var(--font-sans); color: var(--text-primary); white-space: normal; overflow-wrap: anywhere; }
+.sim-strip { display: grid; grid-template-columns: repeat(auto-fill, minmax(52px, 1fr)); gap: var(--space-1); }
+.sim-strip span { aspect-ratio: 1; border-radius: var(--radius-xs); overflow: hidden; background: var(--bg-media); }
+.sim-swatch { width: 12px; height: 12px; border-radius: 50%; flex: none; }
+.cpair-wrap { position: relative; max-width: 100%; } /* fits the width: no sideways scroll (#1740); positioned for the .sr-only header */
+.cpair-table { width: 100%; table-layout: fixed; }
+.cpair-table th, .cpair-table td { white-space: normal; overflow-wrap: anywhere; }
+.cpair-table thead th:nth-child(2) { width: 40%; text-align: left; }
+.cpair-table thead th:nth-child(5) { width: 8.5rem; }
+.cpair-table .cpair-shares { text-align: left; }
+.cpair-table thead th:first-child { width: 22%; }
+.tr-table.cpair-table th[scope="row"] { max-width: none; overflow: visible; text-overflow: clip; white-space: normal; }   /* the pair names the row: it wraps, it is never cut (the generic row header keeps 16 characters) */
+.cpair-table td .btn { white-space: normal; max-width: 100%; }
+.rg-group { margin: var(--space-3) 0; padding: 0; border: 0; min-width: 0; }   /* the radios have a name, as the models above them (.sim-models) */
+.rg-group legend { padding: 0; margin-bottom: var(--space-1); font-weight: var(--weight-medium); }
+.rg-options { display: grid; gap: var(--space-2); }
+.rg-choice { padding: var(--space-2) var(--space-3); border: 1px solid var(--border-default); border-radius: var(--radius-sm); }
+.rg-field { margin: var(--space-2) 0 0 1.6rem; display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; }
+.rg-field input { width: 6rem; }
+.rg-field .hint { flex-basis: 100%; margin: 0; }
+.uniq-controls { margin: var(--space-3) 0; }
+.uniq-row { display: flex; flex-wrap: wrap; gap: var(--space-4); align-items: center; }
+.uniq-sort { display: inline-flex; gap: var(--space-2); align-items: center; font-weight: 600; }
+.uniq-sort .tr-select { width: auto; }
+.uniq-below { display: inline-flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; }
+.uniq-below label { font-weight: 600; }
+.uniq-below input { width: 5rem; }
+.thumb-uniq { font-size: var(--text-xs); color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+/* video clips (#628) */
+.vclips { margin: var(--space-6) 0; padding: var(--space-4); border: 1px solid var(--border-default); border-radius: var(--radius-lg); background: var(--bg-surface); }
+.vclips h2 { margin: 0 0 var(--space-2); }
+.vclip-distance, .vclip-controls { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; margin: var(--space-2) 0; }
+.vclip-distance label { font-weight: 600; }
+.vclip-distance input { width: 6rem; }
+.vclip-card { margin: var(--space-4) 0 0; padding: var(--space-3); border: 1px solid var(--border-default); border-radius: var(--radius-sm); }
+.vclip-card h3 { margin: 0; overflow-wrap: anywhere; }
+.vclip-stats { margin: var(--space-1) 0 var(--space-2); }
+.vclip-details summary { cursor: pointer; font-weight: 600; min-height: 44px; display: flex; align-items: center; }
+.vstrip { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: stretch; margin: var(--space-2) 0; }
+.vstrip-clip { display: flex; gap: 1px; padding: 2px; border: 1px solid var(--border-default); border-radius: var(--radius-sm); }
+.vcell { width: 8px; height: 28px; background: color-mix(in srgb, var(--accent) calc(var(--u, 0) * 100%), var(--bg-sunken)); }
+.vcell.no-score { background: var(--bg-sunken); outline: 1px solid var(--border-default); outline-offset: -1px; }
+.vcell.has-issue { box-shadow: inset 0 3px 0 var(--warning-text); }
+.vcell.is-excluded { opacity: 0.35; background-image: repeating-linear-gradient(45deg, transparent 0 3px, var(--bg-surface) 3px 5px); }
+.vclip-table { width: 100%; border-collapse: collapse; margin-top: var(--space-2); }
+.vclip-table th, .vclip-table td { padding: var(--space-2); text-align: left; border-bottom: 1px solid var(--border-default); font-variant-numeric: tabular-nums; vertical-align: middle; }
+.vclip-thumb { width: 64px; height: 64px; object-fit: cover; border-radius: var(--radius-sm); background: var(--bg-media); display: block; }
+.vclip-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+/* the scope of the map (#1288): the select of the cluster, the chip of the one in use and how many images are shown */
+.cur-scope { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); margin: var(--space-2) 0; }
+.cur-scope[hidden] { display: none; }
+.cur-tag { display: flex; align-items: center; gap: var(--space-2); margin: var(--space-2) 0; font-size: var(--text-sm); }   /* the tag filter above the grid (#2520) */
+.cur-tag[hidden] { display: none; }
+.cur-scope .scope-total { font-size: var(--text-sm); color: var(--text-secondary); }
+/* the bar of the map: its scope (#1288), on the whole width */
+.sim-tools { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-4); margin: var(--space-3) 0; }
+.sim-tools[hidden] { display: none; }
+/* the task of the map (#1293) beside its scope, in one bar */
+.sim-bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-4); margin: var(--space-3) 0; }
+.sim-bar > .sim-tools { margin: 0; }
+.sim-task[hidden] { display: none; }
+/* the Select all / Clear selection button, at the top of Curation (above the chips) and Explore (above the map) (#3687) */
+.sel-top { margin: var(--space-2) 0; }
+.sel-top:empty { display: none; }
+/* the scope and selection line above the grid of the step (#1293) */
+.sel-line { margin: var(--space-2) 0; font-size: var(--text-sm); }
+.cur-main .toolbar .sel-line { align-self: center; margin: 0 0 0 var(--space-2); }   /* ends the row of the selection buttons (#2636) */
+/* an action that waits for a selection is drawn outlined and faint, not as a gray block (#2636) */
+:is(.cur-main, .exp-browse) .toolbar .btn:not(.primary):disabled, .cur-actions .btn:not(.primary):disabled { background: transparent; }   /* the Explore toolbar and the uniqueness action too: no gray block */
+.step-tabs-actions .cur-scope { margin: 0; }
+.sim-scope { display: inline-flex; align-items: center; gap: var(--space-2); font-weight: var(--weight-semibold); font-size: var(--text-sm); }
+.sim-scope select { min-width: 12rem; max-width: 24rem; text-overflow: ellipsis; }   /* a long group name never widens the bar of the map (#3641) */
+.sim-swatch.is-hollow { background: transparent; box-shadow: inset 0 0 0 2px var(--group-none); }
+.filter-chip .sim-swatch { width: 10px; height: 10px; }
+@media (max-width: 767px) { .sim-bar > * { flex: 1 1 100%; } .sim-bar .sim-scope { display: flex; } .sim-bar .sim-scope select { flex: 1; min-width: 0; max-width: none; } } /* the select of the map takes the whole width (#1363) */
+@media (max-width: 480px) { .cur-scope .sim-scope, .sim-tools .sim-scope, .sim-task, .sim-task .sim-scope { flex: 1 1 100%; } .cur-scope .sim-scope select, .sim-tools .sim-scope select, .sim-task .sim-scope select { flex: 1; min-width: 0; max-width: none; } }
+@media (max-width: 1439px) {   /* with the side menu open a laptop has no room for three columns: the map on top, the clusters and the summary side by side (#1902) */
+  .sim-stage { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .sim-stage .sim-mapcol { grid-column: 1 / -1; max-width: 640px; margin-inline: auto; }
+  .sim-stage .sim-mapbox { max-height: none; }
+  .sim-stage > .sim-fold { align-self: start; contain: none; }
+  .sim-fold::details-content { flex: none; }
+  .sim-fold > .sim-lists { flex: none; }
+  .sim-lists > .sim-clusters { flex: none; }
+  .sim-clusters > .sim-panel-body { flex: none; }
+  .sim-clusters .sim-rows { flex: none; max-height: 22rem; }
+  .sim-lists > .sim-drawn { overflow: visible; }
+}
+@media (min-width: 1280px) and (max-width: 1439px) {   /* a laptop: the map keeps its column and the lists and the summary fill the strip beside it (#3285) */
+  .sim-stage { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); }
+  .sim-stage .sim-mapcol { grid-column: 1; grid-row: 1 / span 2; max-width: none; margin-inline: 0; }
+  .sim-stage > .sim-fold { grid-column: 2; grid-row: 1; }
+  .sim-stage > .sim-panel:last-child { grid-column: 2; grid-row: 2; }
+}
+@media (max-width: 767px) {
+  .sim-stage { grid-template-columns: minmax(0, 1fr); }
+  .sim-stage > .sim-panel:last-child { order: 1; } /* the map, the summary, then the lists folded */
+  .sim-stage > .sim-fold { order: 2; }
+  .sim-fold > summary { display: flex; align-items: center; min-height: 44px; padding: 0 var(--space-3); font-weight: var(--weight-semibold); cursor: pointer; border: 1px solid var(--border-subtle); border-radius: var(--radius-md); background: var(--bg-surface); }
+  .sim-fold[open] > summary { margin-bottom: var(--space-2); }
+  .sim-rows, .sim-clusters .sim-rows { max-height: none; }
+  .mix li { grid-template-columns: minmax(4rem, 6rem) minmax(0, 1fr) 3rem; }
+}
+.cur-notice { margin: var(--space-2) 0; }
+.cur-notice p { margin: 0; }
+.cur-callout-line { align-items: center; flex-wrap: wrap; gap: var(--space-2); margin: 0; padding: var(--space-2) var(--space-3); }
+.cur-callout-line > strong { flex: 1 1 20rem; }
+.cur-callout-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-left: auto; }   /* the buttons end the line, together (#2636) */
+.cur-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; margin: var(--space-2) 0 var(--space-3); }
+.cur-step-actions { justify-content: flex-end; margin: 0; }
+/* the line of the Problems tab (#2275): what was measured at the left, the actions of the analysis at the right */
+.cur-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2) var(--space-4); min-height: var(--control-h); margin: var(--space-2) 0 var(--space-3); }   /* the height of its buttons while they load (#2318) */
+.cur-head .cur-notice { flex: 1 1 auto; margin: 0; }
+.cur-head .cur-step-actions { margin-left: auto; }
+.hists { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: var(--space-4); margin: var(--space-4) 0; }
+.hist { margin: 0; padding: 0.6rem; border: 1px solid var(--border-default); border-radius: var(--radius-sm); background: var(--bg-sunken); }
+.hist svg { display: block; height: 60px; }
+.hist rect { fill: var(--text-secondary); }
+.hist figcaption { font-size: var(--text-sm); margin-bottom: 0.3rem; display: flex; justify-content: space-between; gap: var(--space-2); flex-wrap: wrap; }
+.hist svg line { stroke: var(--border-default); stroke-width: 1; }
+.hist-axis { display: flex; justify-content: space-between; font-size: var(--text-xs); color: var(--text-secondary); border-top: 1px solid var(--border-default); margin-top: 2px; padding-top: 2px; }
+.hist-legend { grid-column: 1 / -1; margin: 0; font-size: var(--text-sm); }
+.issue-chips { display: flex; flex-wrap: wrap; gap: 0.4rem; min-height: var(--control-h-sm); margin: var(--space-2) 0; }   /* its row is there while the summary loads (#2318) */
+/* the checks as the tiles of the Continuous Learning (#3650): low and of one height, an icon, the count, the name and
+   one short line; the whole description and the limits are in the panel of the chosen check under them */
+.issue-chips:has(.cur-tile) { display: grid; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); gap: var(--space-3); margin: var(--space-3) 0; }
+.issue-chips:has(.cur-tile.is-pending) { grid-template-columns: repeat(3, minmax(0, 1fr)); }   /* the six checks before the analysis close their rows: 3 + 3, never 5 + 1 (#3626) */
+.cur-tile { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--space-2) var(--space-3); align-items: center; padding: var(--space-3); text-align: start; font: inherit; background: var(--bg-surface); border: 1px solid var(--border-default); border-radius: var(--radius-md); color: var(--text-primary); cursor: pointer; }
+.cur-tile:hover:not(:disabled) { border-color: var(--border-strong); }
+.cur-tile[aria-checked="true"] { border-color: var(--accent); background: var(--accent-soft); box-shadow: 0 0 0 1px var(--accent); }   /* a soft tint, never an inverted block (#3650) */
+.cur-tile:disabled { cursor: default; }   /* a check that found nothing: it steps back, it is not greyed out */
+.cur-tile-icon { display: grid; place-items: center; inline-size: 2rem; block-size: 2rem; border-radius: var(--radius-sm); background: var(--bg-sunken); color: var(--text-secondary); }
+.cur-tile[data-tone="danger"] .cur-tile-icon { color: var(--danger-text); }
+.cur-tile[data-tone="warn"] .cur-tile-icon { color: var(--warning-text); }
+.cur-tile[data-tone="info"] .cur-tile-icon { color: var(--accent-text); }
+.cur-tile[data-tone="success"] .cur-tile-icon { color: var(--success-text); }
+.cur-tile-text { display: grid; min-inline-size: 0; line-height: 1.25; }
+.cur-tile-count { font-size: var(--text-lg); font-weight: var(--weight-semibold); font-variant-numeric: tabular-nums; }
+.cur-tile-count.is-pending { color: var(--text-secondary); }   /* the dash of a check not measured yet */
+.cur-tile-label { font-size: var(--text-sm); font-weight: var(--weight-medium); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cur-tile-find { font-size: var(--text-xs); color: var(--text-secondary); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.cur-tile.is-empty:not([aria-checked="true"]) .cur-tile-count, .cur-tile.is-empty:not([aria-checked="true"]) .cur-tile-label { color: var(--text-secondary); }   /* found nothing: steps back */
+.cur-tile.is-pending { background: transparent; border-style: dashed; border-color: var(--border-strong); }   /* not measured yet: unlike a check that found 0 */
+.cur-tile.is-pending .cur-tile-label { color: var(--text-secondary); }
+/* a wide window (and a phone): one row of chips, as the Continuous Learning */
+@media (min-width: 1440px), (max-width: 767px) {
+  .issue-chips:has(.cur-tile) { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+  .cur-tile { display: inline-flex; gap: var(--space-2); padding: var(--space-1) var(--space-3) var(--space-1) var(--space-1); border-radius: var(--radius-full); }
+  .cur-tile-icon { inline-size: 1.5rem; block-size: 1.5rem; border-radius: 50%; }
+  .cur-tile-icon svg { inline-size: 14px; block-size: 14px; }
+  .cur-tile-text { display: flex; align-items: baseline; gap: var(--space-2); white-space: nowrap; }
+  .cur-tile-count { font-size: var(--text-md); }
+  .cur-tile-find { display: none; }
+}
+.cur-check-panel { display: grid; gap: var(--space-1); margin: 0 0 var(--space-3); padding: var(--space-3) var(--space-4); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); background: var(--bg-surface); }
+.cur-check-panel p { margin: 0; }
+.cur-check-panel-limits { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-4); font-size: var(--text-sm); }
+.cur-groups { margin: var(--space-3) 0; padding: var(--space-3) var(--space-4); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); background: var(--bg-surface); }
+.cur-groups-head { display: flex; align-items: baseline; gap: var(--space-3); flex-wrap: wrap; margin-bottom: var(--space-2); }
+.cur-groups-head h3 { margin: 0; font-size: var(--text-md); }
+.cur-group-list { list-style: none; margin: 0 0 var(--space-3); padding: 0; }
+.cur-group { padding: var(--space-3) 0; border-bottom: 1px solid var(--border-subtle); }
+.cur-group:last-child { border-bottom: 0; }
+.cur-group-images { display: flex; gap: var(--space-2); overflow-x: auto; }
+.cur-group-image { display: flex; flex-direction: column; align-items: center; gap: var(--space-2); flex: none; margin: 0; }
+.cur-group-open { display: block; padding: 0; border: 0; background: none; border-radius: var(--radius-sm); cursor: pointer; }
+.cur-group-open:focus-visible { outline: 3px solid var(--border-focus); outline-offset: 2px; }
+.cur-group-image img { display: block; width: 120px; height: 120px; object-fit: cover; border-radius: var(--radius-sm); background: var(--bg-sunken); }
+.cur-group-image.is-kept img { box-shadow: 0 0 0 2px var(--success); }
+.cur-group-name { max-width: 120px; overflow-wrap: anywhere; text-align: center; font-family: var(--font-sans); font-size: var(--text-xs); color: var(--text-secondary); }
+.cur-kept-badge { font-size: var(--text-xs); font-weight: var(--weight-medium); color: var(--success-text); padding: 2px var(--space-2); border-radius: var(--radius-sm); background: var(--success-soft); }
+.cur-group-reason { display: flex; align-items: center; gap: var(--space-1); margin: var(--space-2) 0 0; font-size: var(--text-xs); color: var(--text-secondary); }
+/* #1738: the groups of similar images in Explore: the cut-off with its count, a head per group, images that wrap */
+.sim-cutoff { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); margin: var(--space-3) 0; }
+.sim-cutoff input[type=range] { flex: 1 1 16rem; max-width: 32rem; }
+.sim-cutoff-value { min-width: 4rem; font-variant-numeric: tabular-nums; }
+.sim-cutoff .hint { flex-basis: 100%; margin: 0; }
+.sim-group-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); margin-bottom: var(--space-2); }
+.sim-group-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-left: auto; }
+.cur-similar .cur-group-images { flex-wrap: wrap; overflow-x: visible; }
+/* #865, #2251: the folded thresholds above the problems, which take the whole width (one map only, in Explore) */
+.cur-limits { margin-bottom: var(--space-3); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); background: var(--bg-surface); scroll-margin-top: 4rem; }   /* under the bar at the top when "Change thresholds" brings it into view */
+.cur-limits summary { display: flex; align-items: center; padding: var(--space-3) var(--space-4); font-size: var(--text-sm); font-weight: var(--weight-medium); }
+.cur-limits .cur-limits-box { padding: 0 var(--space-4) var(--space-3); }
+.cur-limits .hists { margin-top: 0; }
+@media (max-width: 480px) { .cur-group-image img { width: 88px; height: 88px; } .cur-group-name { max-width: 88px; } }
+.chip-btn { display: inline-flex; align-items: center; gap: 6px; min-height: var(--control-h-sm); padding: 0 10px; border-radius: var(--radius-full); border: 1px solid var(--border-default); background: var(--bg-surface); color: var(--text-secondary); font: inherit; font-size: var(--text-xs); font-weight: var(--weight-medium); cursor: pointer; }
+.chip-btn:hover:not(:disabled) { background: var(--bg-hover); }
+.chip-btn:disabled { color: var(--text-disabled); background: var(--bg-sunken); border-color: var(--border-subtle); cursor: not-allowed; }   /* a filter no image has (count 0) */
+.chip-btn.active:hover:not(:disabled), .chip-btn.active { background: var(--text-primary); color: var(--bg-surface); border-color: var(--text-primary); }
+.chip-btn.active .count { background: transparent; color: var(--bg-surface); border-color: var(--bg-surface); }
+.tabs { display: inline-grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 2px; padding: 2px; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); background: var(--bg-sunken); margin-bottom: var(--space-2); }
+.tab { border: 0; border-radius: var(--radius-xs); background: none; color: var(--text-secondary); font: inherit; font-size: var(--text-sm); padding: 0 var(--space-3); cursor: pointer; font-weight: var(--weight-medium); min-height: calc(var(--control-h) - 6px); }
+.tab.active { background: var(--bg-surface); color: var(--text-primary); box-shadow: var(--shadow-sm); }
+.toolbar { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; margin: var(--space-2) 0; position: sticky; top: var(--topbar-h); background: var(--bg-surface); padding: 0.4rem 0; z-index: 5; }  /* top: the height of the top bar with its 3px band */
+.advanced { margin: 0 0 var(--space-3); border: 1px solid var(--border-default); border-radius: var(--radius-sm); padding: 0.6rem var(--space-4); }
+.th-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: var(--space-3) var(--space-4); margin-top: var(--space-2); }
+.field.inline { margin: 0; }
+.th-count { margin: 0.15rem 0 0; font-size: var(--text-sm); }
+/* ---- the bar of the map and the "Compute map" dialog (#1398) ---- */
+.sim:has(.map-bar) { margin-top: var(--space-4); }
+.map-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2) var(--space-4); margin-bottom: var(--space-3); }
+.map-bar-tools { display: contents; }   /* its controls wrap with the buttons of the end in one flow: two rows at 1024, not three */
+.map-bar-tools .sim-bar { margin: 0; }
+.map-bar-end { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--space-2); margin-left: auto; }
+.sim-progress { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); margin-bottom: var(--space-3); }
+.sim-empty { margin: var(--space-2); display: grid; justify-items: center; align-content: center; min-height: 14rem; text-align: center; }
+.sim-empty .ds-empty { width: min(100%, 44rem); padding: var(--space-4); border: 0; }   /* the card is its frame: no dashed box inside it (#2636) */
+.sim-empty .ds-empty p { max-width: 72ch; }
+.sim-empty .ds-empty .sim-empty-note { max-width: 72ch; margin: var(--space-2) 0 0; font-size: var(--text-xs); }
+dialog.map-compute { max-width: min(480px, calc(100vw - 2rem)); }
+.sim-models { margin: var(--space-3) 0; padding: 0; border: 0; min-width: 0; }
+.sim-models legend { padding: 0; margin-bottom: var(--space-1); font-weight: var(--weight-medium); }
+.sim-model-row > span { display: grid; }
+.sim-model-facts { font-size: var(--text-xs); color: var(--text-secondary); }
+.sim-advanced { margin: var(--space-3) 0 0; }
+.sim-advanced > summary { cursor: pointer; font-weight: var(--weight-medium); min-height: var(--control-h); display: flex; align-items: center; }
+.sim-advanced[open] > summary { margin-bottom: var(--space-2); }
+/* ---- Color by, the outline switch and the legend of the map (#1403) ---- */
+.map-colour { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-4); }
+.map-colour-field, .map-colour-switch { display: inline-flex; align-items: center; gap: var(--space-2); font-size: var(--text-sm); }
+.map-colour-select { min-height: var(--control-h); }
+.map-legend-host { position: absolute; left: var(--space-2); bottom: var(--space-2); z-index: 2; max-width: calc(100% - 2 * var(--space-2)); pointer-events: none; }
+.map-legend { list-style: none; margin: 0; padding: var(--space-1) var(--space-2); display: flex; flex-direction: column; gap: 2px; max-height: 9rem; overflow: hidden; border: 1px solid var(--border-default); border-radius: var(--radius-sm); background: var(--bg-surface); font-size: var(--text-xs); }
+.map-legend[hidden] { display: none; }
+.map-legend li { display: flex; align-items: center; gap: var(--space-2); min-width: 0; }
+.map-legend li > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 767px) { .map-bar-end { margin-left: 0; justify-content: flex-start; } }
+
+/* The bar of the images selected on the map (#1406), under the map so it never covers a point (#1537). */
+.sim-selhost:empty { display: none; }
+.sim-selbar { min-height: 44px; display: flex; align-items: center; gap: var(--space-2); padding: 0 var(--space-2); flex-wrap: wrap; background: var(--bg-surface); border: 1px solid var(--border-default); border-radius: var(--radius-md); box-shadow: var(--shadow-md); }
+.sim-sel-count { font-weight: var(--weight-medium); font-variant-numeric: tabular-nums; white-space: nowrap; margin-right: auto; }
+.sim-selbar .menu-wrap { flex: none; }
+.sim-selbar .menu { top: auto; bottom: calc(100% + 6px); }   /* the bar is under the map: the menu opens upwards over it */
+
+/* The suspicious labels of the label check (#1742): thumbnail and name, labels, score and the decisions. */
+.lcs { margin-top: var(--space-4); }
+.lcs[hidden] { display: none; }
+.lcs-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2) var(--space-4); }
+.lcs-head h4 { margin: 0; }
+.lcs-filters { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); }
+.lcs-level { display: inline-flex; align-items: center; gap: var(--space-2); }
+.lcs-head .ipk-pop { left: auto; right: 0; }   /* the picker ends the row: its list opens towards the page */
+.lcs-image { display: inline-flex; align-items: center; gap: var(--space-2); min-width: 0; }
+.lcs-image img { width: 64px; height: 64px; object-fit: cover; flex: none; border-radius: var(--radius-sm); background: var(--bg-sunken); }
+.lcs-name { overflow-wrap: break-word; white-space: normal; max-width: 24ch; }   /* normal: the cell of the table is nowrap, and the name ran over the label column at 1024 px; it wraps after "/", "_", "-" or "." first (<wbr>), so its end, what tells two images apart, stays whole */
+#lcs-kept[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent-text); border-color: var(--accent); }   /* the kept labels are listed */
+/* under the suspicion, what else listed the image (confident learning, objects): it wraps, the table keeps its width */
+.lcs-score { display: inline-flex; flex-direction: column; align-items: flex-end; gap: var(--space-1); }
+.lcs-reason { white-space: normal; font-size: var(--text-xs); cursor: help; }
+/* long class names wrap in their cells, so the table fits and the thumbnail is never scrolled out of sight (#2305) */
+.lcs-table td[data-col="labels"], .lcs-table td[data-col="suggested"] { white-space: normal; overflow-wrap: anywhere; min-width: 15ch; text-align: left; }   /* "snapdragon" whole, not "snapdrago/n" */
+.lcs-table td[data-col="suggested"] .muted { display: block; }   /* the probability goes under the class */
+.lcs-table .lcs-name { max-width: 18ch; }
+.lcs-pair { display: flex; align-items: center; gap: var(--space-1); margin-top: var(--space-1); font-size: var(--text-xs); }   /* the other image of a near-duplicate pair with another class (#3633) */
+.lcs-pair img { width: 32px; height: 32px; object-fit: cover; flex: none; border-radius: var(--radius-sm); background: var(--bg-sunken); }
+.lcs .dt-wrap { max-height: none; }   /* the page scrolls, not the table: a page of 50 rows in its own scroll box clipped the last row */
+.lcs-actions { display: flex; flex-wrap: nowrap; justify-content: flex-end; gap: var(--space-2); }
+@media (max-width: 1279px) { .lcs-actions { display: grid; grid-template-columns: 1fr 1fr; max-width: 9.5rem; margin-left: auto; } .lcs-actions .btn { width: 100%; justify-content: center; } .lcs-actions [data-act="open"], .lcs-actions [data-act="unkeep"] { grid-column: 1 / -1; } }   /* a laptop: Accept and Keep side by side, Open as wide as both under them, so the table fits without crushing the other columns */

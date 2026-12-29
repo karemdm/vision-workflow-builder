@@ -1,0 +1,284 @@
+/* Adapted from karemdm/activelabel (Apache-2.0), src/activelabel/web/static/css/tasks.css at commit 90f19f60a, copied unchanged for the VWB redesign mockups. */
+/* The tasks and jobs of the Images step.
+   The rules sit in the order of the cascade: this file loads after the ones before it in base.html. */
+/* ---- tasks and jobs (images step) */
+.tasks-wrap { margin: var(--space-2) 0 var(--space-6); }
+.tasks-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); margin-bottom: var(--space-3); }
+.tasks-title { margin: 0; display: inline-flex; align-items: center; gap: var(--space-2); font-size: var(--text-lg); }
+.count-badge { display: inline-flex; align-items: center; justify-content: center; min-width: 1.6rem; height: 1.6rem; padding: 0 var(--space-2); border-radius: var(--radius-full); background: var(--bg-sunken); border: 1px solid var(--border-default); color: var(--text-secondary); font-size: var(--text-sm); font-weight: 600; }
+.icon-btn.small { width: var(--control-h-sm); height: var(--control-h-sm); border-color: transparent; background: transparent; color: var(--text-secondary); }
+.icon-btn.small:hover { background: var(--bg-hover); color: var(--text-primary); }
+.icon-btn.small.danger:hover { background: var(--danger-soft); color: var(--danger-text); }
+.task-title { min-width: 0; border: 0; background: transparent; color: var(--text-primary); font: inherit; font-weight: var(--weight-medium); text-align: left; padding: 0; cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.task-title:hover { color: var(--accent-text); }
+.menu-wrap { position: relative; display: inline-flex; flex: none; }
+.menu { position: absolute; top: calc(100% + 4px); right: 0; z-index: 40; display: flex; flex-direction: column; min-width: min(17rem, calc(100vw - 2rem)); max-width: min(22rem, calc(100vw - 2rem)); padding: 0.25rem; white-space: normal; background: var(--bg-surface); border: 1px solid var(--border-default); border-radius: var(--radius-sm); box-shadow: var(--shadow-lg); }
+.menu.menu-up { top: auto; bottom: calc(100% + 4px); }
+.menu-wrap:has(.add-model-menu) .menu { right: auto; left: 0; }   /* the button is at the left of its page: opened to the right it would cover the sidebar (#2571) */
+.menu .menu-item { display: flex; flex-direction: column; align-items: flex-start; gap: 0.1rem; width: 100%; padding: 0.5rem 0.7rem; border: 0; border-radius: 6px; background: transparent; color: var(--text-primary); font: inherit; font-size: var(--text-sm); text-align: left; text-decoration: none; cursor: pointer; }
+.menu .menu-item:hover, .menu .menu-item:focus-visible { background: var(--bg-hover); }
+.menu .menu-item:focus-visible { outline: 3px solid var(--border-focus); outline-offset: -2px; }
+.menu .menu-label { font-weight: 600; }
+.menu .menu-item.is-danger .menu-label { color: var(--danger-text); }
+.menu .menu-item.is-danger:hover, .menu .menu-item.is-danger:focus-visible { background: var(--danger-soft); }
+.menu .menu-reason { color: var(--text-secondary); font-size: 0.8rem; }
+.menu .menu-head { padding: 0.4rem 0.7rem 0.3rem; color: var(--text-secondary); font-size: 0.8rem; font-weight: 600; }
+.menu .menu-sep { height: 1px; margin: 0.25rem 0; background: var(--border-default); }
+.menu [aria-disabled="true"] { cursor: not-allowed; }
+.menu [aria-disabled="true"] .menu-label { color: var(--text-secondary); font-weight: 500; }
+.menu [aria-disabled="true"]:hover { background: transparent; }
+.task-rename { display: flex; flex-wrap: wrap; gap: 0.4rem; flex: 1 1 100%; align-items: center; contain: inline-size; }   /* the form takes the width of the name column, it never widens it */
+.task-rename .field-error, .task-rename .name-limit { flex: 1 1 100%; margin: 0; }
+.name-limit.is-full { color: var(--warning-text); }
+.tasks-table tr.is-busy > td:not(.dt-menu) { opacity: 0.55; pointer-events: none; }
+.task-rename input { flex: 1 1 12rem; width: auto; min-width: 0; }
+.task-name { display: flex; align-items: center; gap: var(--space-1); min-width: 0; }
+.task-incomplete { display: inline-flex; flex: none; color: var(--warning-text); }
+.task-progress { display: flex; align-items: center; gap: var(--space-2); min-width: 9rem; }
+.task-progress .progress { flex: 1 1 4rem; }
+.task-progress .task-progress-text { flex: 0 0 auto; min-width: 9em; text-align: start; white-space: nowrap; }   /* one width for the text, so every bar of the column has the same length (#2636); beside the bar, as in the Continuous Learning, not pushed to the far end of the cell (#3454) */
+.tasks-table td.dt-menu .menu-wrap { vertical-align: middle; }
+.tasks-table td { overflow: hidden; text-overflow: ellipsis; }
+.tasks-table td.dt-menu { overflow: visible; }   /* the menu of a row opens over the table (#1634) */
+.tasks-table td:first-child { max-width: 28rem; }
+/* from a tablet up the columns are fixed: opening a task to list its jobs must not move them (the width of the job rows used to resize the table); a phone scrolls sideways instead */
+@media (min-width: 768px) {
+  .tasks-table { table-layout: fixed; }
+  .tasks-table th[data-col="images"] { width: 6rem; }
+  .tasks-table th[data-col="jobs"] { width: 4rem; }
+  .tasks-table th[data-col="progress"] { width: 18rem; }
+  .tasks-table th[data-col="video"] { width: 6rem; }   /* without a width the table gave it an equal share and the name was left with 105px at 1280, cut to "Quadros do cl…" */
+  .tasks-table th[data-col="edited"] { width: 12.5rem; }   /* the whole date and time of the last edit ("23 de dez. de 2026, 18:43"), not cut at 1280-1920 (#3536) */
+  .tasks-table th[data-col="annotate"] { width: 7rem; }   /* the button (72px) and the cell padding fit: at 6rem the cell overflowed and drew an ellipsis beside every button */
+  .tasks-table th[data-col="menu"] { width: 44px; }
+}
+@media (min-width: 768px) and (max-width: 1279px) { .tasks-table th[data-col="progress"] { width: 16rem; } }
+@media (min-width: 1280px) and (max-width: 1439px) { .tasks-table th[data-col="progress"] { width: 14rem; } }
+@media (max-width: 1279px) { .tasks-table .dt-secondary { display: none; } }
+/* a narrow window with the menu open: the number of jobs (the jobs are listed under the task) makes room; the written progress stays, it fits at 1024 (the bar alone says nothing) */
+@media (max-width: 1279px) { .tasks-table th:nth-child(3), .tasks-table td:nth-child(3) { display: none; } .tasks-table td:first-child { max-width: 16rem; } }
+/* a phone: name, images, a short bar and the menu fit without scrolling sideways */
+@media (max-width: 767px) {
+  .tasks-table th, .tasks-table td { padding: 0 8px; }
+  .tasks-table th:nth-child(3), .tasks-table td:nth-child(3), .task-progress-text { display: none; }
+  .tasks-table td:first-child { max-width: 9rem; }
+  .task-progress { min-width: 4rem; }
+}
+.task-progress-text { font-family: var(--font-sans); font-size: var(--text-sm); color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+.progress.thin { height: 6px; border: 0; background: var(--border-default); }   /* the track shows in both themes: on the dark page the sunken colour hid it and a full bar read as a short one (#3454) */
+.task-toggle .icon { transition: transform 0.15s; }
+.task-toggle[aria-expanded="true"] .icon { transform: rotate(180deg); }
+.task-toggle-spacer { flex: none; width: var(--control-h-sm); height: var(--control-h-sm); }
+/* the jobs are rows of the table: they keep its columns, the name is indented by the room of the arrow */
+table.dt tr.dt-sub .btn.small { min-height: var(--control-h-sm); }   /* the 36px job rows leave the 34px button no air */
+table.dt tr.dt-sub > td { height: 36px; background: var(--bg-surface-2); font-size: var(--text-sm); }
+table.dt tr.dt-sub td:first-child { max-width: 28rem; }
+.job-name-cell { padding-left: calc(var(--control-h-sm) + var(--space-1)); }
+.job-row { display: inline-flex; flex: none; align-items: baseline; gap: var(--space-2); padding: 0.15rem var(--space-2); border: 1px solid transparent; border-radius: var(--radius-sm); background: transparent; color: var(--text-primary); font: inherit; text-align: left; cursor: pointer; }
+.job-excluded { font-size: var(--text-xs); }
+/* a task whose images all left: the 0 and, under it, how many are excluded (#3464) */
+.task-images-gone { display: inline-flex; flex-direction: column; align-items: flex-end; line-height: 1.25; }
+.job-excluded, .job-who { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }   /* the number and range of the job and its state never shrink: who works on it gives way first, cut with an ellipsis and in full in its tooltip (#3012) */
+.job-row:hover { background: var(--bg-hover); }
+.job-row.is-filtered { background: var(--accent-soft); border-color: var(--accent); }
+.job-name { font-weight: 600; }
+.task-title:focus-visible, .job-row:focus-visible, .task-toggle:focus-visible, .task-filter select:focus-visible, .chip-x:focus-visible { outline: 3px solid var(--border-focus); outline-offset: 2px; }
+
+/* empty state: also a drop zone */
+.empty-tasks { display: flex; flex-direction: column; align-items: center; gap: var(--space-2); padding: 2.5rem var(--space-4); }
+.empty-tasks .drop-title { font-weight: 600; margin: 0 0 var(--space-2); }
+
+/* new task dialog */
+.new-task-dialog { max-width: min(680px, calc(100vw - 1.5rem)); }
+.dlg-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); margin-bottom: var(--space-4); }
+.dlg-head h2 { margin: 0; }
+.new-task-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: 0 1.25rem; align-items: start; }
+.form input[aria-invalid="true"], .dialog input[aria-invalid="true"], .new-task-dialog input[aria-invalid="true"] { border-color: var(--danger-text); outline: 2px solid var(--danger-soft); }
+.new-task-dialog .report { margin-top: 0; }
+.new-task-dialog .report-card { box-shadow: none; }
+.staged { display: flex; flex-direction: column; align-items: center; gap: var(--space-2); padding: var(--space-6); border: 1px dashed var(--border-strong); border-radius: var(--radius-lg); background: var(--bg-surface-2); }
+.staged .icon { color: var(--accent-text); }
+.staged .drop-actions { margin-top: var(--space-1); }
+
+/* grid header: title and filters on one row, controls of the same height */
+.grid-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2) var(--space-4); margin: 0 0 var(--space-3); }
+.grid-head .section-title { margin: 0; }
+.grid-head-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); min-width: 0; }
+.task-filter { margin: 0; }
+/* the task and job pickers above the gallery (#1701) */
+.task-pickers { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: 0; }
+.task-pickers[hidden] { display: none; }
+/* the side filters of the gallery (#863): a sticky panel beside the grid; on a narrow screen behind the Filters button */
+.gf-layout { display: grid; grid-template-columns: 272px minmax(0, 1fr); gap: var(--space-4); align-items: start; }
+.gf-main { min-width: 0; }
+.gf-panel { position: sticky; top: var(--space-4); max-height: calc(100vh - 2 * var(--space-4)); overflow: auto; scrollbar-width: thin; padding: 0; }
+.gf-group { margin: 0; padding: var(--space-3) var(--space-4); border: 0; border-bottom: 1px solid var(--border-subtle); min-width: 0; }
+.gf-group:last-child { border-bottom: 0; }
+.gf-title { float: left; display: flex; align-items: center; width: 100%; min-height: 24px; padding: 0; margin: 0 0 var(--space-1); font-size: var(--text-xs); font-weight: var(--weight-semibold); color: var(--text-secondary); }
+.gf-clear { margin-left: auto; padding: 0; border: 0; background: none; font: inherit; color: var(--accent-text); cursor: pointer; }
+.gf-clear:hover { text-decoration: underline; }
+.gf-title + * { clear: left; }
+.gf-note { margin: 0 0 var(--space-1); font-size: var(--text-xs); }
+/* the box is 16px but each row is 30px high, so the 24px circle around it touches no other target (WCAG 2.5.8) */
+.gf-opt { display: flex; align-items: center; gap: var(--space-2); min-height: 30px; font-size: var(--text-sm); cursor: pointer; border-radius: var(--radius-xs); }
+.gf-opt.is-zero { color: var(--text-tertiary); }
+.gf-label { min-width: 0; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-height: 1.25; overflow-wrap: anywhere; }   /* a long name takes two lines before it is cut (its title has it all) (#2082, #2268) */
+.gf-dot { width: 10px; height: 10px; border-radius: 2px; flex: none; box-shadow: inset 0 0 0 1px var(--class-ring); }
+.gf-dot.is-repeat { border-radius: 50%; }   /* the color repeats from the 13th class: a round chip, readable on both themes (#2082) */
+.gf-count { margin-left: auto; font-family: var(--font-sans); font-size: var(--text-xs); color: var(--text-tertiary); font-variant-numeric: tabular-nums; }
+.gf-dot.is-hollow { background: transparent; box-shadow: inset 0 0 0 2px var(--group-none); }
+/* the clusters of the map (#1288): a list of its own that scrolls when the clusters are many */
+.gf-scroll { max-height: 13.5rem; overflow: auto; margin: 0 calc(-1 * var(--space-1)); padding: 0 var(--space-1); }
+/* the classes (#1679): the list scrolls, the search sits over it, the classes without images fold under one line */
+.gf-classes { max-height: max(18rem, 55vh); overflow: auto; margin: 0 calc(-1 * var(--space-1)); padding: 0 var(--space-1); }
+.gf-class-search { width: 100%; margin: 0 0 var(--space-1); }
+.gf-empty > summary { cursor: pointer; min-height: 30px; display: flex; align-items: center; font-size: var(--text-xs); color: var(--text-tertiary); }
+.gf-more { margin: var(--space-1) 0; }
+.gf-none { margin: var(--space-1) 0; font-size: var(--text-sm); }
+.gf-bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin: 0 0 var(--space-3); }
+.gf-toggle { display: none; }
+.gf-close { display: none; }
+.gf-head, .gf-backdrop { display: none; }   /* the title and the dim layer belong to the drawer of a medium screen */
+.gf-chips { display: flex; flex-wrap: wrap; gap: var(--space-1); margin: 0; padding: 0; list-style: none; }
+.gf-results { font-size: var(--text-sm); }
+.gf-tools { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); margin-left: auto; }
+.gf-size { display: inline-flex; align-items: center; gap: var(--space-1); color: var(--text-secondary); }
+.gf-size[hidden] { display: none; }
+.gf-size input { width: 7rem; accent-color: var(--accent); }
+.gf-size-label { font-size: var(--text-sm); }
+.gf-auto { padding: 0; border: 0; background: none; font: inherit; font-size: var(--text-sm); color: var(--accent-text); cursor: pointer; }
+.gf-auto:hover { text-decoration: underline; }
+.gf-auto[hidden] { display: none; }
+/* the labels over a thumbnail (#863): the layer covers the whole image, cut as the thumbnail cuts it */
+.thumb-btn { position: relative; }
+.thumb-labels { position: absolute; pointer-events: none; }
+/* a card of the gallery: a solid flag when the image has a curation issue, and its labels under the name (#863) */
+.thumb-flag { position: absolute; top: 6px; right: 6px; display: flex; padding: 3px; border-radius: var(--radius-sm); background: var(--warning); color: var(--mark-ink); }
+/* one icon per card (#1335): on hover and focus, or on every card while the grid is filtered by a finding */
+.thumb-flag { opacity: 0; transition: opacity var(--dur-fast) var(--ease-out); }
+.thumb:hover .thumb-flag, .thumb:focus-within .thumb-flag,
+.finding-filtered .thumb-flag { opacity: 1; }
+@media (hover: none) { .thumb-flag { opacity: 1; } }
+/* the state of the image (the count goes under the dots when a narrow card cannot hold both, never cut), a badge on the corner of its thumbnail (as in Continuous Learning) on every page that lists images (#2636) */
+.thumb-info { position: absolute; left: var(--space-1); bottom: var(--space-1); max-width: calc(100% - 2 * var(--space-1)); display: flex; flex-wrap: wrap; align-items: center; gap: 0 0.3rem; padding: 1px var(--space-2); border-radius: var(--radius-xs); background: color-mix(in srgb, var(--bg-surface) 92%, transparent); border: 1px solid var(--border-subtle); font-size: var(--text-xs); line-height: 1.4; color: var(--text-primary); pointer-events: none; overflow: hidden; white-space: nowrap; }
+.thumb-info.is-none { color: var(--text-secondary); }
+.thumb-class { overflow: hidden; text-overflow: ellipsis; }
+.thumb-count, .thumb-more { font-family: var(--font-sans); font-variant-numeric: tabular-nums; white-space: nowrap; }   /* the summary wraps to its own line, never cut (#1682); .thumb-more: the classes past the dots (#1957) */
+.thumb-count.is-suggested { font-style: italic; color: var(--text-tertiary); }   /* pre-annotations waiting for review: not labels yet (#1806) */
+.thumb-count.is-progress { color: var(--warning-text); }   /* shapes not finished in the annotator (#3671) */
+/* the columns (#1395): automatic by width (a thumbnail of 112 px or more, about 8 columns on a 1600 px screen), or the
+   number the person chose with the slider (4 to 12); on a medium screen the filters are a drawer and the columns stay
+   automatic, on a phone there are 3 */
+@media (min-width: 961px) { .gallery-grid.has-cols .thumb-grid { grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); } }
+.thumb-labels .lb-chip { display: none; }
+.thumb-labels .lb-shape { stroke-width: 1.5; }
+.thumb-labels .lb-dot { width: 6px; height: 6px; margin: -3px 0 0 -3px; border-width: 1px; }
+/* the gallery selection (#863): the checkbox shows on hover, on focus and once an image is selected (always on a
+   touch screen); the bar of actions stays at the bottom of the view while the grid scrolls */
+.thumb-check { opacity: 0; transition: opacity var(--dur-fast) var(--ease-out); }
+.thumb:hover .thumb-check, .thumb:focus-within .thumb-check,
+.selecting .thumb-check { opacity: 1; }
+@media (hover: none) { .thumb-check { opacity: 1; } }
+.sel-bar { position: sticky; top: calc(var(--topbar-h) + var(--space-2)); z-index: 5; display: flex; align-items: center; gap: var(--space-2); min-height: 44px; margin-bottom: var(--space-3); padding: 0 var(--space-2); background: var(--bg-surface); border: 1px solid var(--border-strong); border-radius: var(--radius-lg); box-shadow: var(--shadow-lg); }
+.sel-bar[hidden] { display: none; }
+.sel-lead { display: inline-flex; flex: none; align-items: center; gap: var(--space-1); }
+.sel-count { font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.sel-actions { display: flex; flex: 1 1 auto; min-width: 0; align-items: center; flex-wrap: wrap; gap: var(--space-2); }
+.sel-buttons { display: flex; flex: 0 1 auto; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--space-2); margin-left: auto; }
+.sel-buttons > .btn { flex: none; white-space: nowrap; }   /* the buttons keep their label on one line and the group wraps as one (#1635) */
+.no-labels .thumb-labels { display: none; }
+.bulk-class { display: inline-flex; flex: 0 1 auto; min-width: 0; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); }
+.bulk-class select { min-width: 10rem; max-width: 16rem; }
+.sel-bar .bulk-class .ipk-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }   /* named for screen readers: the bar keeps one line (#3569) */
+.sel-bar .bulk-class .ipk-value { max-width: 18ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }   /* a long class name ends in an ellipsis; the list shows it whole */
+.bulk-preview { min-width: 0; flex: 1 1 12rem; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }   /* the sentence wraps, never cut (#1681) */
+.bulk-notice { margin-top: var(--space-3); }
+.bulk-notice[hidden] { display: none; }
+.bulk-conflicts { padding: var(--space-3); background: var(--danger-soft); border: 1px solid var(--danger); border-radius: var(--radius-md); }
+.bulk-conflicts-head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-2); }
+.bulk-conflicts-list { margin: var(--space-2) 0 0; padding-left: var(--space-4); max-height: 12rem; overflow: auto; }
+.bulk-conflict-name { font-weight: 600; overflow-wrap: anywhere; }
+.bulk-toast { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+/* the file name search (#1396): at the top of the filters column on wide screens, in the bar beside Filters on the others */
+.gf-search { position: relative; display: flex; align-items: center; }
+.gf-search .icon { position: absolute; left: var(--space-2); color: var(--text-tertiary); pointer-events: none; }
+.gf-search .gf-search-input { width: 100%; height: var(--control-h); padding: 0 var(--space-2) 0 var(--space-6); }
+.gf-search-panel { padding: var(--space-3) var(--space-4); border-bottom: 1px solid var(--border-subtle); }
+.gf-search-panel .icon { left: calc(var(--space-4) + var(--space-2)); }
+.gf-search-bar { display: none; flex: 0 1 240px; min-width: 140px; }
+@media (min-width: 768px) and (max-width: 1279px) {   /* below 1280 px: with the sidebar open (961 and up) the grid would keep 430 px beside a 272 px filter column */
+  .gf-layout { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .gf-toggle { display: inline-flex; }
+  .gf-search-bar { display: flex; }
+  .gf-search-panel { display: none; }
+  .gf-size { display: none; }
+  .gf-panel { display: none; }
+  .gf-panel.is-open { display: block; position: fixed; z-index: 60; top: 0; bottom: 0; left: 0; width: 300px; max-height: none; border-radius: 0; box-shadow: var(--shadow-lg); }
+  .gf-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4); border-bottom: 1px solid var(--border-subtle); }
+  .gf-title { margin: 0; font-size: var(--text-lg); }
+  .gf-close { display: inline-flex; }
+  .gf-backdrop { display: block; position: fixed; inset: 0; z-index: 59; background: var(--bg-overlay); }
+}
+@media (max-width: 767px) {
+  .gf-layout { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .gf-main { display: contents; }   /* the bar with the Filters button comes first, the panel opens below it */
+  .gf-bar { order: -1; }
+  .gf-toggle { display: inline-flex; }
+  .gf-search-bar { display: flex; flex: 1 1 100%; }
+  .gf-search-panel { display: none; }
+  .gf-panel { display: none; position: static; max-height: none; }
+  .gf-panel.is-open { display: block; margin-bottom: var(--space-3); }
+  .gf-tools { margin-left: 0; }
+  .gf-size { display: none; }
+  .gf-close { display: none; }
+  .gallery-grid .thumb-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .sel-bar { flex-wrap: wrap; padding: var(--space-1) var(--space-2); }
+  .sel-actions { }
+  .bulk-class { }
+}
+.task-filter-row { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; }
+.task-filter .field.inline { margin: 0; display: flex; min-width: 0; max-width: 100%; }
+/* .task-filter select uses the shared select rule. */
+.filter-chip { display: inline-flex; align-items: center; gap: var(--space-1); min-height: var(--control-h-sm); padding: 0 0.4rem 0 0.8rem; border-radius: var(--radius-sm); background: var(--accent-soft); border-color: var(--accent); max-width: 100%; overflow-wrap: anywhere; }
+@media (max-width: 480px) {
+  .task-filter, .task-filter .field.inline { flex: 1 1 100%; }
+  .task-filter select { width: 100%; }
+  .tasks-head .btn { padding: 0.4rem 0.8rem; }
+}
+
+/* state of a job in the linked CVAT project */
+.job-state { flex: none; padding: 0.1rem var(--space-2); border-radius: var(--radius-full); font-size: var(--text-xs); font-weight: 600; white-space: nowrap; background: var(--bg-sunken); color: var(--text-secondary); border: 1px solid var(--border-default); }
+.job-state.state-in_progress { color: var(--text-primary); border-color: var(--text-secondary); }
+.job-state.state-completed { color: var(--success-text); border-color: var(--success-text); }
+.job-state.state-rejected, .job-state.state-removed { color: var(--danger-text); border-color: var(--danger-text); }
+
+/* new task dialog: video tab */
+.nt-modes { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; width: fit-content; margin-bottom: var(--space-4); }
+.nt-video { display: flex; flex-direction: column; gap: var(--space-3); }
+.video-sel { display: flex; flex-direction: column; gap: var(--space-3); }
+.video-info, .video-summary { margin: 0; }
+.video-summary { font-weight: 600; }
+.video-sel .alt { display: block; margin-top: var(--space-1); font-size: var(--text-sm); }
+.video-every-row { display: flex; flex-wrap: wrap; gap: var(--space-3); align-items: center; }
+.video-every-row input { width: 8rem; }
+.video-strip { display: grid; grid-template-columns: repeat(auto-fill, minmax(5.5rem, 1fr)); gap: var(--space-2); margin: 0; }
+.video-strip li { display: flex; flex-direction: column; align-items: center; gap: 0.2rem; font-size: var(--text-xs); }
+.video-strip img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 6px; background: var(--bg-media); }
+.video-run .report-line { margin: 0 0 var(--space-3); }
+.task-video-icon { display: inline-flex; vertical-align: -3px; margin-right: 0.35rem; color: var(--accent-text); }
+/* the search and the progress filter over the table of tasks, and the pager under it (#1701) */
+.tasks-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin: 0 0 var(--space-3); }
+.tasks-toolbar[hidden] { display: none; }
+.tasks-toolbar input[type="search"] { flex: 1 1 280px; max-width: 420px; min-height: var(--control-h); }
+.tasks-body > .pager { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); margin-top: var(--space-3); }
+.pager-range { font-size: var(--text-sm); font-variant-numeric: tabular-nums; }
+.tasks-no-match { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-2); padding: var(--space-4) 0; }
+.job-more-line { display: inline-flex; align-items: center; gap: var(--space-3); padding-left: calc(var(--control-h-sm) + var(--space-1)); }
+.jobs-toolbar { margin: var(--space-1) 0; padding-left: calc(var(--control-h-sm) + var(--space-1)); }
+.jobs-toolbar input[type="search"] { flex: 0 1 200px; }
+.tasks-count { margin: var(--space-2) 0 0; }
+.video-saved { display: flex; flex-direction: column; gap: var(--space-2); }
+.video-saved-title { margin: 0; font-size: var(--text-md); }
+.video-saved-list { display: flex; flex-direction: column; gap: var(--space-2); }
+.video-saved-row { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-2) var(--space-3); border: 1px solid var(--border-default); border-radius: var(--radius-sm); background: var(--bg-surface-2); }
+.video-saved-name { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }

@@ -1,0 +1,710 @@
+/* Adapted from karemdm/activelabel (Apache-2.0), src/activelabel/web/static/css/training.css at commit 90f19f60a, copied unchanged for the VWB redesign mockups. */
+/* Step 5, Training: the runs, the new-run dialog, the detail and the comparison.
+   The rules sit in the order of the cascade: this file loads after the ones before it in base.html. */
+/* ---- step 5: training runs ---- */
+.tr-meta, .tr-facts, .tr-msg { margin: 0; overflow-wrap: anywhere; }
+.tr-noweights { display: flex; gap: 0.4rem; align-items: flex-start; }
+.tr-fail { display: flex; gap: 0.4rem; align-items: flex-start; margin: 0; color: var(--danger-text); overflow-wrap: anywhere; }
+/* warnings of a run (#560): one per line, with the warning color of the icon, the text in the normal color */
+.tr-warnings { list-style: none; margin: 0.25rem 0 0; padding: 0; display: grid; gap: 0.2rem; font-size: var(--text-sm); }
+.tr-warnings li { display: flex; gap: 0.4rem; align-items: flex-start; overflow-wrap: anywhere; }
+.tr-warnings .icon { color: var(--warning-text); flex: none; margin-top: 0.1rem; }
+.tr-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; margin-top: auto; }
+.tr-badge { display: inline-flex; align-items: center; gap: 0.35rem; border: 1px solid var(--border-default); border-radius: var(--radius-full); padding: 0.1rem 0.7rem; font-size: var(--text-sm); font-weight: 700; background: var(--bg-sunken); color: var(--text-secondary); font-family: inherit; }
+.tr-badge.running { color: var(--text-primary); border-color: var(--text-secondary); background: var(--bg-sunken); }
+.tr-badge.done { color: var(--success-text); border-color: var(--success-text); background: var(--success-soft); }
+.tr-badge.failed { color: var(--danger-text); border-color: var(--danger-text); background: var(--danger-soft); }
+button.tr-badge { cursor: pointer; }
+button.tr-badge:hover { filter: brightness(0.96); }
+.tr-badge.alert { color: var(--warning-text); border-color: var(--warning-text); background: var(--warning-soft); }
+.tr-badge.interrupted { color: var(--text-secondary); border-color: var(--border-default); background: var(--bg-sunken); }
+.tr-badge.cancelled { color: var(--warning-text); border-color: var(--warning-text); background: var(--warning-soft); }
+.tr-badge.partial { color: var(--warning-text); border-color: var(--warning-text); background: var(--warning-soft); margin-left: var(--space-2); vertical-align: middle; }
+.tr-dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+.tr-badge.running .tr-dot { animation: tr-pulse 1.2s ease-in-out infinite; }
+@keyframes tr-pulse { 50% { opacity: 0.25; } }
+@media (prefers-reduced-motion: reduce) { .tr-badge.running .tr-dot { animation: none; } }
+.tr-progress { width: 100%; height: 10px; accent-color: var(--accent); }
+/* the runs as a table (#866): a filter by text and tags and the CSV above it */
+/* the notes of a run under its row: what it says while it runs, why it failed, warnings and alerts */
+.rt-notes { display: grid; gap: var(--space-1); }
+.rt-notes > * { margin: 0; }
+.rt-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin: var(--space-3) 0; }
+.rt-toolbar[hidden], .rt-box[hidden] { display: none; }
+.rt-search { flex: 1 1 14rem; max-width: 22rem; }
+.rt-tag-filter { display: flex; flex-wrap: wrap; gap: var(--space-1); }
+.rt-tag-filter:empty { display: none; }
+.rt-gap { flex: 1; }
+.rt-count { font-size: var(--text-sm); }
+.rt-count:empty { display: none; }
+.rt-pager { margin-top: var(--space-2); }
+.rt-pager:empty { display: none; }
+.rt-name { display: flex; flex-wrap: nowrap; align-items: center; gap: var(--space-1); min-width: 9rem; }
+.rt-name strong { max-width: 16rem; white-space: normal; overflow-wrap: anywhere; }   /* a long name wraps in its cell instead of widening the table (#2730) */
+.rt-tags { display: inline-flex; flex-wrap: nowrap; gap: var(--space-1); }
+/* a run over the folds: the mean on validation, then on test under it (#1773) */
+.rt-fold { display: inline-grid; grid-template-columns: auto auto; align-items: center; column-gap: var(--space-1); white-space: nowrap; }
+.rt-fold > svg { grid-column: 2; grid-row: 1 / span 2; }
+.rt-fold-test { grid-column: 1; color: var(--text-secondary); font-size: var(--text-xs); }
+.rt-fold-count { grid-column: 1; font-size: var(--text-xs); }
+.rt-metric { font-size: var(--text-xs); }
+.rt-cmp { display: inline-flex; align-items: center; gap: var(--space-1); }
+.rt-cmp .tr-swatch { margin-right: 0; }
+.rt-cmp .tr-swatch.off { visibility: hidden; }   /* the place of the color of a run not chosen (#2246) */
+.rt-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); gap: var(--space-3); margin: var(--space-3) 0; }
+.rt-stats[hidden] { display: none; }
+.rt-stat { display: grid; gap: 2px; padding: var(--space-3); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); background: var(--bg-surface); min-width: 0; }
+.rt-stat-k { font-size: var(--text-sm); font-weight: var(--weight-medium); color: var(--text-secondary); }
+.rt-stat-v { font-family: var(--font-sans); font-size: var(--text-xl); font-weight: var(--weight-medium); }
+.rt-stat-d { font-size: var(--text-sm); overflow-wrap: anywhere; }
+@media (max-width: 480px) { .rt-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2); } .rt-stat { padding: var(--space-2); } .rt-stat-v { font-size: var(--text-lg); } }
+.rt-open { display: inline-flex; align-items: center; min-width: 24px; min-height: 24px; margin-block: -2px; border: 0; padding: 0; background: none; color: var(--accent-text); font: inherit; font-weight: var(--weight-medium); cursor: pointer; }
+.rt-open:hover { text-decoration: underline; }
+.rt-note { display: inline-block; max-width: 24ch; overflow: hidden; text-overflow: ellipsis; vertical-align: bottom; }
+.rt-status { display: inline-flex; align-items: center; gap: var(--space-2); }
+.rt-progress { width: 5rem; }
+/* the one table of the collections (shell/data_table.js, #1433): a 36 px head on the second surface, rows of 44 px with
+   a hairline and no zebra, numbers on the right in tabular figures, the head in view while the box scrolls */
+.dt-wrap { max-height: 70vh; overflow: auto; border: 1px solid var(--border-subtle); border-radius: var(--radius-md); background: var(--bg-surface); }
+table.dt { width: 100%; border-collapse: collapse; font-size: var(--text-sm); font-variant-numeric: tabular-nums; }
+/* only the cells of the table itself: a table inside a row's detail (the evaluation of a model) keeps its own (#2360) */
+table.dt > :where(thead, tbody) > tr > :where(th, td) { height: 44px; padding: 0 12px; border-bottom: 1px solid var(--border-subtle); text-align: left; white-space: nowrap; }
+table.dt > thead > tr > th { height: 36px; position: sticky; top: 0; z-index: 2; background: var(--bg-surface-2); color: var(--text-secondary); font-size: var(--text-xs); font-weight: var(--weight-medium); }
+table.dt > tbody > tr:last-child > td { border-bottom: 0; }
+table.dt > tbody > tr:hover { background: var(--bg-hover); }
+table.dt tbody tr.is-chosen td { background: var(--accent-soft); }
+table.dt th.num, table.dt td.num { text-align: right; }
+table.dt td.dt-menu { width: 44px; padding: 0; text-align: center; overflow: visible; }
+.tr-table-wrap.dt-wrap { overflow-y: auto; }   /* the plain .tr-table-wrap (hidden, for the short tables) beat .dt-wrap: the 70vh box cut the rows below it with no way to scroll to them */
+.dt-wrap:has(.menu-wrap .menu) { overflow: visible; }   /* a row menu opens over the table: the scrolling box cut it to its first items (#1634) */
+.dt-sort { display: inline-flex; align-items: center; gap: 4px; min-height: 24px; margin-block: -3px; border: 0; padding: 0; background: none; color: inherit; font: inherit; font-weight: var(--weight-medium); cursor: pointer; }
+.dt-sort[data-dir="ascending"] .icon { transform: rotate(180deg); }
+.dt-best { margin-left: 4px; color: var(--warning-text); }
+table.dt tr.dt-detail:hover { background: transparent; }
+table.dt tr.dt-detail > td { height: auto; max-width: 0; padding: var(--space-2) 12px var(--space-3); white-space: normal; background: var(--bg-surface-2); --scroll-cover: var(--bg-surface-2); }   /* the scroll shadow of a table in it (app.css) covers its ends in the color of the panel, not in white (#2361) */   /* max-width 0: the details wrap in the width of the rows, they do not widen the table */
+@media (max-width: 767px) { .dt .dt-secondary { display: none; } }
+.md-phone-only { display: none; }   /* a value the table's own column shows, kept in the detail for the phone (#2087) */
+@media (max-width: 767px) { .md-phone-only { display: inline; } }
+@media (max-width: 767px) {   /* a phone: the runs keep number, status, result and the menu; name, tags and the progress bar are in the details */
+  table.rt-table th, table.rt-table td { padding: 0 4px; }
+  .rt-table .rt-progress { display: none; }
+}
+
+dialog.tr-dialog { max-width: min(1200px, calc(100vw - 1.5rem)); }
+.new-run-dialog > .dialog-body { scrollbar-gutter: stable; }   /* the width does not jump when a family adds a row and a scroll bar (#2521) */
+/* the detail of a run is a wide panel: its charts and tables use the width of the screen (#2273) */
+dialog.tr-run-detail { width: min(1680px, calc(100vw - 1.5rem)); max-width: min(1680px, calc(100vw - 1.5rem)); }
+dialog.new-run-dialog { height: min(46rem, 92vh); }   /* the form and its review share one height: the dialog does not jump between them (#2087) */
+/* the buttons stay at the foot of that height when the review is short: Start sits where Review was */
+.new-run-dialog > .tr-form { display: flex; flex-direction: column; }
+.new-run-dialog > .tr-form > .tr-form-main, .new-run-dialog > .tr-form > .tr-review { flex: 1 0 auto; }
+.tr-form h2, .tr-detail h2 { margin-top: 0; }
+.tr-form-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0 var(--space-6); }
+@media (min-width: 961px) { .tr-form-grid { grid-template-columns: minmax(300px, 420px) minmax(0, 1fr); } }
+.tr-select { width: 100%; }
+/* the size (or variant) of the model (#632): one row of equal buttons, a radio group; on a phone at most four
+   per row (EfficientNet B0-B7 in two rows), never the tall column of .seg. The scale under it names both ends. */
+.tr-sizes { display: grid; grid-template-columns: repeat(var(--n), minmax(44px, 1fr)); border: 1px solid var(--border-default); border-radius: var(--radius-sm); overflow: hidden; background: var(--bg-surface); }
+.field .tr-size, .tr-size { display: flex; align-items: center; justify-content: center; margin: 0; min-height: 44px; padding: 0.35rem 0.5rem; cursor: pointer; font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; box-shadow: -1px 0 0 var(--border-default), 0 -1px 0 var(--border-default); }
+.tr-size:hover { background: var(--accent-soft); }
+.tr-size:has(input:checked) { background: var(--accent); color: var(--text-on-accent); }
+.tr-size:has(input:focus-visible) { outline: 3px solid var(--border-focus); outline-offset: -3px; }
+.tr-size-scale { display: flex; justify-content: space-between; margin: var(--space-1) 0 0; color: var(--text-secondary); font-size: var(--text-xs); }
+.tr-size-facts { margin-top: var(--space-1); }
+.tr-variant-only { margin: 0; font-weight: 600; }
+.tr-model-box { margin: 0 0 var(--space-3); }
+.tr-model-summary { margin: 0; font-weight: 600; }
+@media (max-width: 480px) { .tr-sizes { grid-template-columns: repeat(var(--n-phone), minmax(44px, 1fr)); } }
+.tr-seg { width: 100%; max-width: 100%; display: grid; grid-auto-flow: row; grid-template-columns: repeat(auto-fit, minmax(min(100%, 7rem), 1fr)); }   /* three or four options share one row: no lone "Do zero" under the others */
+.tr-seg .seg-opt { white-space: normal; }
+.tr-params { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 0 var(--space-4); align-items: start; }
+.tr-param { margin-bottom: 0.9rem; }
+.tr-param .hint { font-size: var(--text-sm); margin-top: var(--space-1); }
+.tr-err { margin: var(--space-1) 0 0; color: var(--danger-text); font-size: var(--text-sm); font-weight: 600; }
+.tr-err:empty { display: none; }
+.tr-checks { display: flex; flex-wrap: wrap; gap: 0.2rem var(--space-4); }
+.tr-adv { border: 1px solid var(--border-default); border-radius: var(--radius-sm); padding: var(--space-2) var(--space-4); margin-top: var(--space-2); }
+.tr-adv > summary { cursor: pointer; display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-3); min-height: var(--control-h); padding: var(--space-1) 0; }
+.tr-adv > summary:focus-visible { outline: 3px solid var(--border-focus); outline-offset: 2px; }
+.tr-adv[open] > summary { margin-bottom: var(--space-3); }
+.tr-adv-line { font-size: var(--text-sm); overflow-wrap: anywhere; }
+.tr-more { margin: var(--space-2) 0 var(--space-4); }
+/* training dialog: augmentation techniques (a full-width block under the augmentation level) */
+.tr-aug { grid-column: 1 / -1; margin: 0 0 0.9rem; padding: var(--space-3) var(--space-4); border: 1px solid var(--border-default); border-radius: var(--radius-lg); }
+.tr-aug legend { font-weight: 600; padding: 0 var(--space-1); }
+.tr-aug-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); gap: var(--space-2) var(--space-4); }
+.tr-aug-item .hint { margin: 0 0 var(--space-1) 26px; font-size: var(--text-sm); }
+.tr-aug-set { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-left: 26px; }
+.tr-aug .tr-aug-set-item { display: flex; flex-direction: column; gap: 2px; margin: 0; font-size: var(--text-sm); }   /* .field label (display: block) would win without .tr-aug */
+.tr-aug .tr-aug-set-item.wide { flex-basis: 100%; }
+.tr-aug .tr-aug-set-item input.tr-aug-num { width: 7rem; }
+.tr-aug .tr-aug-set-item input.tr-aug-pairs { width: 100%; max-width: 16rem; }
+.tr-aug-preview { margin-top: var(--space-3); padding-top: var(--space-3); border-top: 1px solid var(--border-default); }   /* #966 */
+.tr-aug-preview-bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.tr-aug-preview-bar strong { margin-right: auto; }
+.tr-aug-strip { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 120px), 1fr)); gap: var(--space-2); }
+.tr-aug-shot { margin: 0; display: flex; flex-direction: column; gap: 2px; font-size: var(--text-sm); }
+.tr-aug-shot img { width: 100%; height: auto; border-radius: var(--radius-md); border: 1px solid var(--border-default); background: var(--bg-surface); }
+@media (max-width: 480px) { .tr-aug { padding: var(--space-2) var(--space-3); } }   /* phone (#524): more room for the list inside the dialog */
+.tr-aug .tr-aug-set-item .hint { margin: var(--space-1) 0 0; }
+
+/* project dialog: keypoint names, left/right pairs and skeleton lines (#315) */
+.kp-grid { display: grid; gap: var(--space-4); }
+@media (min-width: 961px) { .kp-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); align-items: start; } }
+.kp-editor textarea { width: 100%; }
+.kp-details { display: grid; gap: var(--space-4); }
+@media (min-width: 961px) { .kp-details { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; } }
+.kp-block h4 { margin: 0 0 var(--space-1); }
+.kp-rows { list-style: none; margin: var(--space-2) 0; padding: 0; display: grid; gap: var(--space-2); }
+.kp-row { display: flex; align-items: center; gap: var(--space-2); min-width: 0; }
+.kp-row select { flex: 1 1 0; min-width: 0; }
+.kp-between { color: var(--text-secondary); }
+.kp-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.kp-none { margin-top: var(--space-2); }
+.kp-state, .tr-aug-warn { color: var(--warning-text); }
+/* label attributes of the project dialog (#702): one row per attribute, wrapping on a narrow screen */
+.attr-rows { list-style: none; margin: var(--space-2) 0; padding: 0; display: grid; gap: var(--space-3); }
+.attr-row { display: grid; gap: var(--space-2); padding-bottom: var(--space-2); border-bottom: 1px solid var(--border-default); }
+.attr-main { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); min-width: 0; }
+.attr-main > input[type="text"], .attr-main > input[type="number"], .attr-main > select { flex: 1 1 10rem; min-width: 0; }
+.attr-more { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--space-2) var(--space-4); }
+.attr-classes { flex: 1 1 16rem; min-width: 0; }
+.attr-classes summary { cursor: pointer; overflow-wrap: anywhere; }
+.attr-class-list { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-3); }
+.tr-more summary { cursor: pointer; font-weight: 600; margin-bottom: var(--space-3); }
+.tr-more summary:focus-visible { outline: 3px solid var(--border-focus); outline-offset: 2px; }
+.tr-combos { margin: 0.4rem 0 0; font-weight: 700; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.tr-combos.ok { color: var(--success-text); }
+.tr-combos.bad { color: var(--danger-text); }
+.tr-combos.warn { color: var(--warning-text); }
+.tr-estimate { margin: var(--space-1) 0 0; }
+/* random search (#968): trials and seed side by side, a number field with its list or range choice, the drawn list */
+.tr-search { margin-top: var(--space-3); }
+.tr-search-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 140px), 1fr)); gap: 0 var(--space-4); }
+.tr-search-row .field { margin-bottom: 0; }
+.tr-range { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.tr-range input { flex: 1 1 8rem; min-width: 0; }
+.tr-range .tr-scale { flex: 0 1 auto; width: auto; }
+.tr-drawn { margin-top: var(--space-2); font-size: var(--text-sm); }
+.tr-drawn > summary { cursor: pointer; font-weight: 600; }
+.tr-drawn > summary:focus-visible { outline: 3px solid var(--border-focus); outline-offset: 2px; }
+.tr-drawn-list { margin: var(--space-1) 0 0; padding-left: 1.5rem; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+/* models and sizes compared in a grid (#730): one row per architecture, one box per size */
+.tr-cmp-rows { display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-1); }   /* no scroll of its own: the dialog scrolls, once (#3178) */
+.tr-cmp-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.tr-cmp-arch { flex: 0 0 8.5rem; font-weight: 600; overflow-wrap: anywhere; }
+.tr-cmp .tr-cmp-box { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; padding: 0 0.8rem; margin: 0; position: relative; line-height: 1.2; text-align: center; border: 1px solid var(--border-default); border-radius: var(--radius-sm); background: var(--bg-surface); font-weight: 600; cursor: pointer; }
+.tr-cmp .tr-cmp-box:hover { background: var(--bg-hover); }
+.tr-cmp .tr-cmp-box:has(input:checked) { border-color: var(--accent); background: var(--accent-soft); box-shadow: inset 0 0 0 1px var(--accent); }
+.tr-cmp .tr-cmp-box:has(input:focus-visible) { outline: 3px solid var(--border-focus); outline-offset: 2px; }
+.tr-cmp .tr-cmp-box.primary { cursor: default; }
+.tr-cmp-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); margin-top: var(--space-2); }
+.tr-cmp-count { margin: 0; font-weight: 600; }
+@media (max-width: 767px) { .tr-cmp-arch { flex-basis: 100%; } }
+.tr-form-error { margin: var(--space-2) 0 0; padding: 0.6rem 0.8rem; border: 1px solid var(--danger-text); border-radius: var(--radius-sm); background: var(--danger-soft); color: var(--danger-text); font-weight: 600; overflow-wrap: anywhere; }
+.form-actions > .tr-count-foot { flex: 1 0 100%; margin: 0; }
+.form-actions > .tr-blocked, .form-actions > .tr-form-error { flex: 1 0 100%; margin: 0; }   /* #1090: the refusal of Start sits above the buttons, in view */
+.dialog-body .form-actions > .danger-outline:first-child { margin-right: auto; }   /* #635: why Start is off, above the buttons that stay in view */
+
+.tr-detail-head { display: flex; align-items: center; gap: var(--space-3); flex-wrap: wrap; }
+.tr-detail-head h2 { margin: 0; }
+.tr-detail-head .icon-btn { margin-left: auto; }
+.tr-detail-head .tr-detail-actions { margin: 0; }
+.tr-section { margin-top: 1.25rem; }
+.rl-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); flex-wrap: wrap; }
+.rl-head .section-title { margin: 0; }
+.rl > .rl-head { margin-bottom: var(--space-3); }
+.rl-note { font-weight: 400; white-space: pre-line; overflow-wrap: anywhere; }
+.rl-form .field { margin-bottom: var(--space-3); }
+.rl-help { margin: var(--space-1) 0 0; font-size: var(--text-sm); }
+.rl-actions { display: flex; justify-content: flex-end; gap: var(--space-2); }
+.rl .tr-form-error { display: flex; align-items: center; gap: var(--space-2); margin: 0 0 var(--space-3); }
+.rl .tr-form-error[hidden] { display: none; }
+.tr-live { margin-top: var(--space-3); display: grid; gap: 0.4rem; }
+.tr-live-line { margin: 0; }
+.tr-dl { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); gap: 0.6rem 1.25rem; margin: 0 0 var(--space-3); }
+.tr-kv { min-width: 0; }
+.tr-kv.wide { grid-column: 1 / -1; }
+.tr-kv dd.tr-pkgs { font-weight: 400; }
+.tr-kv dt { color: var(--text-secondary); font-size: var(--text-sm); }
+.tr-kv dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+.tr-subtitle { margin: var(--space-3) 0 var(--space-2); font-size: var(--text-sm); color: var(--text-secondary); font-weight: 600; }
+.tr-repeat-note { display: flex; gap: 0.4rem; align-items: flex-start; margin: 0 0 var(--space-3); }
+.tr-chips { list-style: none; margin: 0 0 var(--space-3); padding: 0; display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.tr-chips li { border: 1px solid var(--border-default); border-radius: var(--radius-full); padding: 0.1rem 0.7rem; font-size: var(--text-sm); font-weight: 600; font-variant-numeric: tabular-nums; }
+.tr-chips li.grid { border-color: var(--accent); background: var(--accent-soft); }
+.tr-yaml summary { cursor: pointer; font-weight: 600; }
+.tr-yaml summary:focus-visible { outline: 3px solid var(--border-focus); outline-offset: 2px; }
+.tr-yaml-bar { margin: var(--space-2) 0; }
+.tr-pre { margin: 0; padding: var(--space-3); max-height: 320px; overflow: auto; background: var(--bg-sunken); border: 1px solid var(--border-default); border-radius: var(--radius-sm); font-size: var(--text-sm); }
+
+/* the charts: one column, two from 768 px (an odd last chart takes the row), exactly three or six are three across from 1280 px */
+.tr-charts { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); }
+@media (min-width: 768px) { .tr-charts { grid-template-columns: repeat(2, minmax(0, 1fr)); } .tr-charts > :last-child:nth-child(odd) { grid-column: 1 / -1; } }
+@media (min-width: 1280px) {
+  .tr-charts:has(> :nth-child(3)):not(:has(> :nth-child(4))), .tr-charts:has(> :nth-child(6)):not(:has(> :nth-child(7))) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .tr-charts:has(> :nth-child(3)):not(:has(> :nth-child(4))) > :last-child { grid-column: auto; }
+}
+.tr-chart { margin: 0; padding: var(--space-3); border: 1px solid var(--border-default); border-radius: var(--radius-lg); min-width: 0; }
+.tr-chart figcaption { margin-bottom: var(--space-1); }
+.tr-svg { display: block; width: 100%; height: auto; }
+.tr-charts .tr-svg { max-height: 250px; }   /* an odd last chart takes the row: its drawing keeps the height (and the text size) of the others, centred */
+.tr-grid { stroke: var(--border-default); stroke-width: 1; }
+.tr-axis { fill: var(--text-secondary); font-size: var(--text-xs); font-variant-numeric: tabular-nums; }
+/* curves: train solid in the accent, validation dashed and neutral, best epoch a dotted neutral rule */
+.tr-best { stroke: var(--text-primary); stroke-width: 1.2; stroke-dasharray: 2 3; }
+.tr-line { stroke-width: 2.2; stroke-linejoin: round; stroke-linecap: round; }
+.tr-line.s1 { stroke: var(--accent); }
+.tr-line.s2 { stroke: var(--text-secondary); stroke-dasharray: 6 3; }
+.tr-swatch.s1 { background: var(--accent); }
+.tr-swatch.s2 { background: var(--text-secondary); }
+.tr-pt.s1 { fill: var(--accent); }
+.tr-pt.s2 { fill: var(--text-secondary); }
+.tr-legend { list-style: none; margin: var(--space-1) 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.2rem var(--space-4); font-size: var(--text-sm); }
+.tr-swatch { display: inline-block; width: 14px; height: 4px; border-radius: 2px; margin-right: 0.35rem; vertical-align: middle; }
+.tr-swatch.best { background: var(--text-primary); height: 10px; width: 2px; border-radius: 0; }
+/* precision x recall and F1 x confidence curves of a part of the results (#322) */
+.tr-curve-pick { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin: var(--space-2) 0 var(--space-3); }
+.tr-curve-table { margin-top: var(--space-2); }
+.tr-curve-table summary { cursor: pointer; }
+.tr-curve-table summary:focus-visible { outline: 3px solid var(--border-focus); outline-offset: 2px; }
+/* regression run (#713): predicted x actual chart (dots over the dotted line of a perfect prediction) and the epoch points above the scale */
+circle.tr-dot { fill: var(--accent); fill-opacity: 0.55; stroke: var(--bg-surface); stroke-width: 0.5; }
+.tr-ident { stroke: var(--text-primary); stroke-width: 1.2; stroke-dasharray: 4 4; }
+.tr-swatch.dot { width: 9px; height: 9px; border-radius: 50%; background: var(--accent); opacity: 0.7; }
+.tr-swatch.ident { background: none; border-top: 2px dashed var(--text-primary); height: 0; }
+.tr-pt.cut { fill: var(--bg-surface); stroke: var(--accent); stroke-width: 1.6; }
+.tr-cut-note { color: var(--text-secondary); }
+.tr-plot { position: relative; }
+.tr-line.r1 { stroke: var(--series-1); } .tr-line.r2 { stroke: var(--series-3); } .tr-line.r3 { stroke: var(--series-7); }
+.tr-pt.r1, .tr-mark.r1, .tr-end.r1 { fill: var(--series-1); }
+.tr-pt.r2, .tr-mark.r2, .tr-end.r2 { fill: var(--series-3); }
+.tr-pt.r3, .tr-mark.r3, .tr-end.r3 { fill: var(--series-7); }
+.tr-swatch.r1 { background: var(--series-1); } .tr-swatch.r2 { background: var(--series-3); } .tr-swatch.r3 { background: var(--series-7); }
+.tr-svg:focus-visible { outline: 3px solid var(--border-focus); outline-offset: 2px; border-radius: var(--radius-sm); }
+.tr-cross { stroke: var(--text-tertiary); stroke-width: 1; stroke-dasharray: 3 3; }
+.tr-mark { stroke: var(--bg-surface); stroke-width: 2; }
+.tr-mark.s1 { fill: var(--accent); }
+.tr-mark.s2 { fill: var(--text-secondary); }
+.tr-end { font-size: var(--text-xs); font-weight: var(--weight-medium); }
+.tr-end.s1 { fill: var(--accent-text); }
+.tr-end.s2 { fill: var(--text-secondary); }
+.tr-tip { position: absolute; top: var(--space-1); transform: translateX(12px); z-index: 2; display: grid; gap: 2px; min-width: 9rem; padding: var(--space-2) var(--space-3); border: 1px solid var(--border-default); border-radius: var(--radius-md); background: var(--bg-surface); box-shadow: var(--shadow-md); font-size: var(--text-sm); pointer-events: none; white-space: nowrap; }
+.tr-tip[hidden] { display: none; }
+.tr-tip.flip { transform: translateX(calc(-100% - 12px)); }
+.tr-tip b { font-family: var(--font-sans); font-weight: var(--weight-medium); }
+.tr-scatters { margin-top: var(--space-3); }
+
+.tr-stats { display: flex; flex-wrap: wrap; gap: 0.6rem; margin: var(--space-3) 0; }   /* the cards keep their size and sit side by side, without empty tracks (#2273) */
+.tr-stats > .tr-stat { flex: 1 1 120px; max-width: 180px; min-width: 0; }   /* four cards share a row at 1024 px (not 3 + 1), each up to 180 px wide */
+.tr-stat { border: 1px solid var(--border-default); border-radius: var(--radius-lg); padding: var(--space-2) var(--space-3); }
+.tr-stat dt { color: var(--text-secondary); font-size: var(--text-sm); }
+.tr-stat dd { margin: 0; font-family: var(--font-sans); font-size: 26px; line-height: 1.1; font-weight: 700; font-variant-numeric: tabular-nums; }
+/* the 95 % interval of the test metric under its value (#964) */
+.tr-stat .tr-stat-ci, .md-table .cmp-ci { display: block; font-size: var(--text-xs); font-weight: 400; color: var(--text-secondary); }
+.tr-stat .tr-stat-ci { white-space: nowrap; }
+.tr-block { margin-top: var(--space-4); min-width: 0; }
+.tr-block h4 { margin: 0 0 0.3rem; }
+.tr-note { margin: 0 0 var(--space-2); font-size: var(--text-sm); }
+.tr-table-wrap { position: relative; overflow-x: auto; overflow-y: hidden; max-width: 100%; } /* positioned so a .sr-only cell of the table is clipped by the wrap, not the page (#1542); no vertical scrollbar from the 1 px that cell leaves below the last row */
+.tr-table { border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: var(--text-sm); }
+.tr-table th, .tr-table td { padding: 0.3rem 0.6rem; border-bottom: 1px solid var(--border-default); text-align: right; white-space: nowrap; }
+.tr-table th[scope="row"], .tr-table thead th:first-child { text-align: left; }
+/* the columns that fold away when the table is wider than its box are named in data-fold by fitRunColumns (runs_table.js): the
+   box is measured, not the window, so the side menu, the language and a long name or a progress bar are all counted (#2730) */
+.rt-table[data-fold~="created"] :is(th, td)[data-col="created"], .rt-table[data-fold~="note"] :is(th, td)[data-col="note"], .rt-table[data-fold~="name"] :is(th, td)[data-col="name"],
+.rt-table[data-fold~="duration"] :is(th, td)[data-col="duration"], .rt-table[data-fold~="version"] :is(th, td)[data-col="version"] { display: none; }
+@media (max-width: 1439px) { table.rt-table > :where(thead, tbody) > tr > :where(th, td) { padding: 0 8px; } .rt-table td[data-col="model"] { white-space: normal; max-width: 15rem; } }
+@media (min-width: 1280px) and (max-width: 1439px) { .rt-table td[data-col="model"] { min-width: 8.5rem; } }   /* two lines for "MobileNet V3 Small (torchvision)", not three (#3267); at 1024 px the room goes to the duration and the version */   /* the model name wraps (the full name fits one line, #3267): at 1024 and 1280 px the table was 50-80 px wider than its box and cut "Salvar como modelo" and the menu of the row */
+/* the cells that can grow wide fold onto a second line when their column is narrow, so a running run (badge and progress bar) or a run over
+   the folds (mean, count and test) fits the box too, not only a table of finished runs (#2730) */
+.rt-table .rt-status { flex-wrap: wrap; row-gap: 2px; }
+.rt-table .rt-fold { white-space: normal; }
+/* a phone: the model and the saved-model column (the one before the menu) fold away; the save button is in the menu */
+@media (max-width: 767px) {
+  .rt-table :is(th, td):nth-last-child(2), .rt-table :is(th, td)[data-col="model"] { display: none; }
+  table.rt-table thead th { white-space: normal; }
+}
+.tr-table th[scope="row"], .tr-confusion thead th { max-width: 16ch; overflow: hidden; text-overflow: ellipsis; }
+.tr-confusion thead th.corner { max-width: none; overflow: visible; text-overflow: clip; white-space: normal; }   /* "Actual / Predicted" wraps in two lines instead of being cut (#3263) */
+.tr-by-size .tr-table th[scope="row"] { max-width: none; overflow: visible; }   /* "Tiny (under 1%)" is a text of the app, not a class name: never cut it */
+.tr-confusion td, .tr-confusion th { text-align: center; }
+.tr-confusion th[scope="row"] { text-align: left; }
+/* #2304: the classes of a large matrix are chosen; the pairs the model mixes up most are listed under it */
+.tr-confusion-pick { margin: var(--space-2) 0; }
+.tr-confusion-pick summary { cursor: pointer; font-weight: 600; }
+.tr-confusion-classes { display: grid; grid-template-columns: repeat(auto-fill, minmax(14ch, 1fr)); gap: var(--space-1) var(--space-3); max-height: 14rem; overflow: auto; padding: var(--space-2) 0; }
+.tr-confusion-classes label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tr-confused { margin-top: var(--space-3); }
+.tr-confused h5 { margin: 0 0 var(--space-1); font-size: var(--text-sm); }
+.tr-confused-list { margin: 0; padding-left: 1.5rem; columns: 2 24ch; }
+.tr-confused-pair { font-weight: 600; }
+/* errors in the danger color, hits in the success one: a full cell off the diagonal reads as a problem (#2360) */
+.tr-cell { background: color-mix(in srgb, var(--danger) var(--share, 0%), var(--bg-surface)); color: light-dark(var(--text-primary), var(--gray-0)); }   /* white in the dark theme: the light text fell to 4.4:1 on the green at 55% */
+.tr-cell.diag { font-weight: 700; background: color-mix(in srgb, var(--success) var(--share, 0%), var(--bg-surface)); }
+.tr-cell.zero { color: var(--text-secondary); }
+@media (max-width: 480px) { .tr-actions .btn.small { flex: 1 1 auto; } }
+
+/* grid search / all folds: the trainings of a run */
+.tr-rank td.num { text-align: right; white-space: nowrap; }
+.tr-rank tr.best th, .tr-rank tr.best td { background: var(--accent-soft); font-weight: 700; }
+.tr-rank tr.current th, .tr-rank tr.current td { background: var(--accent-soft); }
+.tr-fail-note { color: var(--danger-text); font-size: var(--text-sm); font-weight: 400; }
+.tr-viewing { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; margin: 0 0 var(--space-2); color: var(--text-secondary); }
+.tr-viewing span { color: var(--text-primary); }
+
+/* step 6: saved models */
+.md-current svg { color: var(--success-text); }
+/* the evaluation of a model (#611): a card with a result takes the whole row; the class table and the matrix side by side */
+.md-detail { display: flex; flex-direction: column; gap: var(--space-2); min-width: 0; }
+.md-compare { --scroll-cover: var(--bg-canvas); }   /* the comparison lies on the page, not in a card: its scroll shadow covers in the page color (#2361) */
+.md-name { display: flex; align-items: center; gap: var(--space-1); }
+.md-name-cell { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }   /* the maps' state under the name: the columns keep their width while it changes (Maps 3/8, ready) */
+.tr-badge.small.md-maps { padding: 0 var(--space-2); font-size: var(--text-xs); white-space: nowrap; }   /* the heat maps' job, on the row (#2362) */
+.md-arch-cell { display: block; overflow-wrap: anywhere; white-space: normal; }   /* the architecture wraps first when the box is short: the table fits at 1024 px and the row menu is never cut (#2922) */
+table.dt tr.is-current > td:first-child { box-shadow: inset 2px 0 0 var(--accent); }
+.models-table td.dt-menu .menu-wrap { vertical-align: middle; }
+/* the search of a long list of models and what it found (#1765) */
+.md-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin: 0 0 var(--space-3); }
+.md-toolbar[hidden] { display: none; }
+.md-toolbar input[type="search"] { flex: 1 1 280px; max-width: 420px; min-height: var(--control-h); }
+.md-found { margin: var(--space-2) 0; }
+/* a laptop keeps the kind and the test result (#1766); the size and the date wait for a wider screen: with every
+   column the table needs about 1020 px, more than a 1280 px window leaves beside the menu (the runs table folds at the same width) */
+@media (max-width: 1439px) {
+  .models-table [data-col="size"], .models-table [data-col="created"] { display: none; }
+  .models-table th[data-col="metric"], .models-table th[data-col="metric"] .dt-sort { white-space: normal; }
+}
+@media (max-width: 960px) { .models-table .dt-secondary { display: none; } }
+@media (min-width: 1280px) { .models-table [data-col="number"] { min-width: 9rem; } }   /* room for "Maps failed" under the name: the other columns stay where they are while the maps' state changes */
+/* the page already scrolls: the models table grows with its rows, and with the evaluation of a model open, instead of scrolling inside */
+.dt-wrap:has(.models-table) { max-height: none; }
+.dt-wrap:has(.tasks-table) { max-height: none; }   /* a page of 50 tasks scrolls with the page, as the versions, the models and the projects do: no box that cuts the rows and the row menu (#1634) */
+@media (max-width: 767px) {   /* a phone: name, result, Current or its button, and the menu */
+  table.models-table > :where(thead, tbody) > tr > :where(th, td) { padding: 0 4px; }
+  .models-table .md-current { font-size: 0; gap: 0; padding-inline: var(--space-1); }   /* the star alone; the word stays for screen readers */
+  .models-table [data-act="current"] { display: none; }   /* "Make current" is in the menu of the row */
+  table.models-table > tbody > tr > td:first-child { width: 36px; }
+  table.models-table > :where(thead, tbody) > tr > :nth-child(4) { display: none; }   /* not the 4th column of an evaluation's table */
+}
+.md-eval { display: flex; flex-direction: column; gap: var(--space-2); margin-top: var(--space-2); padding-top: var(--space-3); border-top: 1px solid var(--border-default); min-width: 0; }
+.md-eval h4 { margin: 0; }
+.md-eval p { margin: 0; }
+.md-eval-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: var(--space-4) var(--space-6); align-items: start; }
+.md-eval-scroll { max-height: 18rem; overflow: auto; }
+.md-eval-grid .tr-table { width: 100%; }   /* the tables use the width of their column, not 40% of it (#2360) */
+.md-eval-few { display: flex; gap: var(--space-1); align-items: flex-start; }
+.md-eval-few .icon { color: var(--warning-text); flex: none; margin-top: 0.15rem; }
+.md-eval-actions { margin-top: var(--space-1); }
+.md-eval-thumb { display: block; width: 48px; height: 48px; object-fit: cover; border-radius: var(--radius-sm); }
+.md-eval-parts, .md-eval-tta { display: flex; flex-direction: column; gap: var(--space-1); margin: 0; padding: 0; border: 0; min-width: 0; }
+:is(.md-eval-parts, .md-eval-tta) legend { padding: 0; margin-bottom: var(--space-1); font-weight: 600; }
+.md-eval-tta { margin-top: var(--space-3); }   /* a group of its own, apart from the parts (#2360) */
+.md-note { display: flex; align-items: center; gap: 0.35rem; margin: var(--space-1) 0 var(--space-2); min-width: 0; }
+.md-note > span { overflow-wrap: anywhere; }
+.md-export { display: inline-flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; }
+.md-export.busy { color: var(--text-secondary); font-size: var(--text-sm); }
+.tr-saved { text-decoration: none; }
+.md-table td.num { text-align: right; white-space: nowrap; }
+.md-table th[scope="row"] { max-width: 28ch; white-space: normal; }
+.md-table td.best { font-weight: 700; background: var(--accent-soft); }
+.md-table th .md-arch, .md-table th .cmp-fold-tag { display: block; font-weight: 400; font-size: var(--text-xs); color: var(--text-secondary); }
+.md-table tr.sub th { font-weight: 400; color: var(--text-secondary); }
+.md-compare .md-table { width: 100%; }
+.md-table tr.cmp-group th { text-align: left; background: var(--bg-sunken); font-size: var(--text-xs); font-weight: 600; color: var(--text-secondary); }
+/* choosing what to compare (#214): the checkbox of a card and the bar above the list */
+.cmp-check { display: inline-flex; align-items: center; gap: 0.35rem; font-size: var(--text-xs); color: var(--text-secondary); cursor: pointer; }
+.cmp-check input { width: 1.5rem; height: 1.5rem; margin: 0; cursor: pointer; }
+.cmp-bar { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-2) var(--space-4); margin: 0 0 var(--space-3); padding: var(--space-2) var(--space-3); border: 1px solid var(--border-default); border-radius: var(--radius-lg); background: var(--bg-surface); }
+.cmp-bar .cmp-check { font-size: inherit; color: inherit; }
+.cmp-bar .cmp-clear { margin-left: auto; }   /* at the end: the text before it changes length with the choice (#2246) */
+.cmp-count { display: inline-flex; align-items: center; gap: 0.35rem; color: var(--text-secondary); }
+.cmp-zero { margin-top: var(--space-2); }
+.cmp-zero summary { cursor: pointer; color: var(--text-secondary); }
+/* the configuration fields of the compared columns (#958): only those that differ, until "show all" */
+.cmp-config { margin-top: var(--space-4); }
+.cmp-config-bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-4); margin-bottom: var(--space-2); }
+.cmp-config-title { margin: 0; font-size: var(--text-lg); }   /* the size of the other titles of the comparison (#2365) */
+.cmp-config-bar .cmp-check { min-height: 44px; font-size: inherit; color: inherit; }
+.cmp-config-table th[scope="col"], .cmp-config-table td { text-align: left; overflow-wrap: anywhere; }
+.md-star { color: var(--accent-text); margin-left: var(--space-1); vertical-align: middle; }
+.md-mapping { margin: var(--space-1) 0 var(--space-2); overflow-wrap: anywhere; }
+.md-mapping > summary, .md-map > summary { cursor: pointer; min-height: var(--control-h); display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-1) var(--space-3); }
+.md-mapping > summary:focus-visible, .md-map > summary:focus-visible { outline: 3px solid var(--border-focus); outline-offset: 2px; }
+.md-mapping > p { margin: 0 0 var(--space-2); font-size: var(--text-sm); }
+.md-map { border: 1px solid var(--border-default); border-radius: var(--radius-sm); padding: 0 var(--space-3); }
+.md-map[open] { padding-bottom: var(--space-3); }
+.md-map-review { color: var(--accent-text); font-weight: 600; font-size: var(--text-sm); }
+.md-formats { display: grid; gap: 0.35rem; border: 0; padding: 0; margin: 0 0 var(--space-3); }
+.md-formats legend { font-weight: 600; margin-bottom: var(--space-1); }
+
+/* tabs inside a step: one subject per tab */
+/* the overview of a project (#861): the one way on, then the checklist of a new project and the cards with data */
+.overview { display: flex; flex-direction: column; gap: var(--space-4); }
+.ov-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); }
+.ov-head .btn .icon, .step-primary .btn .icon { transform: rotate(-90deg); }
+.ov-desc { flex: 1; min-width: 0; margin: 0; font-size: 13px; color: var(--text-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ov-head .btn.primary { margin-left: auto; }
+.ov-checklist { padding: var(--space-3) var(--space-4); }
+.ov-check-title { margin: 0 0 var(--space-2); font-size: var(--text-md); font-weight: var(--weight-semibold); }
+.ov-checks { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
+.ov-check { display: flex; align-items: center; gap: var(--space-3); min-height: 56px; padding: var(--space-2) 0; }
+.ov-check + .ov-check { border-top: 1px solid var(--border-subtle); }
+.ov-mark { flex: none; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; border: 1.5px solid var(--border-strong); color: var(--text-secondary); font: var(--weight-semibold) var(--text-2xs)/1 var(--font-sans); }
+.ov-check.is-done .ov-mark { background: var(--accent); border-color: var(--accent); color: var(--text-on-accent); }
+.ov-check.is-current .ov-mark { border-color: var(--accent); color: var(--accent-text); }
+.ov-check-text { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+.ov-check-hint { font-size: var(--text-xs); color: var(--text-secondary); }
+.ov-check-act { display: flex; align-items: center; gap: var(--space-3); flex: none; }
+.ov-check-link { font-size: var(--text-sm); }
+.ov-cards:empty { display: none; }
+.ov-cards { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); align-items: start; }   /* each column as tall as its cards: no card stretched with an empty area (#2636) */
+.ov-col { display: flex; flex-direction: column; gap: var(--space-4); min-width: 0; }
+@media (min-width: 961px) {   /* the data on the wider left, the short lists of the steps stacked on the right */
+  .ov-cards:has(> .ov-col-main + .ov-col) { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
+}
+.ov-card { display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; }
+.ov-card-h { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-2); }
+.ov-card-t { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-1); min-width: 0; }
+.ov-card-t h2 { margin: 0; font-size: var(--text-md); font-weight: var(--weight-semibold); }
+.ov-card-h .btn .icon { transform: rotate(-90deg); }
+.ov-card-h .btn { flex: none; white-space: nowrap; }
+.ov-stats:has(> :nth-child(4)) { grid-template-columns: repeat(2, minmax(0, 1fr)); }   /* four numbers are two and two, not three and one alone */
+.ov-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: var(--space-3); padding-bottom: var(--space-3); border-bottom: 1px solid var(--border-subtle); }
+.ov-stat { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.ov-stat-l { font-size: var(--text-xs); color: var(--text-secondary); }
+.ov-stat-v { font: var(--weight-semibold) var(--text-xl)/1.2 var(--font-sans); font-variant-numeric: tabular-nums; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ov-stat-name { font-family: var(--font-sans); }   /* a class name is a word, not a number */
+.ov-stat-d { font-size: var(--text-xs); color: var(--text-secondary); }
+.ov-bars { margin: 0; }
+.ov-bars figcaption { font-size: var(--text-sm); }
+.ov-more { margin: 0; font-size: var(--text-xs); }
+.ov-target { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 2px var(--space-3); padding: var(--space-2) 0; }   /* the target's name and numbers on the left, its histogram on the right */
+.ov-target + .ov-target { border-top: 1px solid var(--border-subtle); }
+.ov-target-name { grid-column: 1; font-weight: var(--weight-semibold); font-size: var(--text-sm); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ov-target-figures { grid-column: 1; font-size: var(--text-xs); color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+.ov-target .tg-hist { grid-column: 2; grid-row: 1 / span 2; min-width: 6rem; height: 2.2rem; }
+.ov-target-gap { grid-column: 1 / -1; font-size: var(--text-xs); }
+.ov-list { list-style: none; margin: 0; padding: 0; }
+.ov-list li { display: flex; justify-content: space-between; gap: var(--space-3); padding: var(--space-2) 0; font-size: var(--text-sm); }
+.ov-list li + li { border-top: 1px solid var(--border-subtle); }
+.ov-n { font-family: var(--font-sans); font-variant-numeric: tabular-nums; }
+.ov-rows li { align-items: center; justify-content: flex-start; flex-wrap: wrap; }
+.ov-key { font: var(--weight-semibold) var(--text-sm)/1.4 var(--font-sans); }
+.ov-sub { color: var(--text-secondary); font-size: var(--text-xs); }
+.ov-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ov-split { flex: 1 1 8rem; height: 8px; margin-left: auto; }
+.ov-legend { font-size: var(--text-xs); color: var(--text-secondary); }
+.ov-rows .ov-n { margin-left: auto; }
+.ov-models .ov-name, .ov-training .ov-name { order: 9; flex-basis: 100%; }   /* the name on its own line: a narrow card keeps it whole */
+.ov-curve { margin: var(--space-3) 0 0; }
+.ov-spark { display: block; width: 100%; height: 40px; overflow: visible; }
+.ov-spark polyline, .ov-spark path { fill: none; stroke: var(--accent); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+.ov-spark .ov-spark-end { stroke-width: 6; stroke-linecap: round; }
+.ov-act-name { font-weight: 500; }
+.ov-rows .ov-when { margin-left: auto; }
+@media (max-width: 480px) {
+  .ov-head .btn.primary { flex: 1; justify-content: center; }
+  .ov-check { flex-wrap: wrap; }
+  .ov-check-text { flex-basis: calc(100% - 40px); }
+  .ov-check-act { flex-basis: 100%; padding-left: 36px; }
+  .ov-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+.step-tabs-row { display: flex; align-items: flex-start; gap: var(--space-3); border-bottom: 1px solid var(--border-default); margin: var(--space-1) 0 var(--space-4); }
+.step-tabs-row > .step-tabs { flex: 1; min-width: 0; margin: 0; border-bottom: 0; }
+.step-tabs-actions { flex: none; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--space-2); padding-bottom: var(--space-2); }
+.step-tabs { display: flex; gap: var(--space-1); border-bottom: 1px solid var(--border-default); margin: var(--space-1) 0 var(--space-4); overflow-x: auto; overflow-y: hidden; scrollbar-width: thin; }
+.tasks-head:has(.tasks-title.sr-only) { justify-content: flex-end; }
+.step-tab { display: inline-flex; align-items: center; gap: 0.4rem; min-height: var(--control-h-lg); padding: 0 var(--space-3); margin-bottom: -1px; border: 0; border-bottom: 2px solid transparent; background: none; color: var(--text-secondary); font: inherit; font-size: var(--text-sm); font-weight: var(--weight-medium); white-space: nowrap; cursor: pointer; }
+.step-tab:hover { color: var(--text-primary); }
+.step-tab[aria-selected="true"] { color: var(--text-primary); border-bottom-color: var(--accent); }
+.step-tab[aria-selected="true"] .step-tab-count { background: var(--accent-soft); color: var(--accent-text); border-color: transparent; }
+.step-tab:focus-visible { outline: 3px solid var(--border-focus); outline-offset: -3px; border-radius: 6px; }
+.step-tab-count { font-size: var(--text-2xs); font-weight: var(--weight-medium); padding: 3px 5px; line-height: 1; border-radius: var(--radius-xs); border: 1px solid transparent; background: var(--bg-sunken); color: var(--text-secondary); }
+.step-tab-pane > .annot-section { border-top: 0; margin-top: 0; padding-top: 0; }
+/* tabs in labeled groups (#867): the groups wrap instead of scrolling, so the open tab is always in view */
+.step-tabs.is-grouped { flex-wrap: wrap; align-items: flex-end; gap: 0 var(--space-5); overflow: visible; background: none; }
+.step-tab-group { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1); }
+.step-tab-group + .step-tab-group { padding-left: var(--space-5); border-left: 1px solid var(--border-default); }
+.step-tab-group-label { padding-right: var(--space-1); font-size: var(--text-2xs); font-weight: var(--weight-semibold); color: var(--text-tertiary); }
+@media (max-width: 480px) {
+  /* one group per row, the tabs as pills: nothing scrolls and the open tab keeps its mark */
+  .step-tabs.is-grouped { flex-direction: column; align-items: stretch; gap: var(--space-2); padding-bottom: var(--space-3); }
+  .step-tab-group + .step-tab-group { padding-left: 0; border-left: 0; }
+  .step-tab-group-label { flex-basis: 100%; }
+  .step-tabs.is-grouped .step-tab { margin-bottom: 0; border-bottom: 0; border-radius: var(--radius-sm); }
+  .step-tabs.is-grouped .step-tab[aria-selected="true"] { background: var(--accent-soft); color: var(--accent-text); }
+}
+
+/* pre-annotation (a tab of Anotações): form, to review, history */
+.pre-section { margin: 0 0 1.75rem; }
+.pre-section > h3 { margin: 0 0 var(--space-1); font-size: var(--text-lg); }
+.pre-section > .muted { margin: 0 0 var(--space-3); }
+.pre-section.card { margin-bottom: var(--space-4); }
+.pre-section.card > :last-child { margin-bottom: 0; }
+.pre-form { display: grid; grid-template-columns: minmax(200px, 1.2fr) minmax(260px, 1.3fr) auto minmax(140px, 0.5fr); gap: var(--space-3) var(--space-4); align-items: start; }
+@media (max-width: 1439px) { .pre-form { grid-template-columns: minmax(0, 1.4fr) auto minmax(0, 1fr); } .pre-form > .field:first-child { grid-column: 1 / -1; } }   /* the model has the first row to itself, so its name ("m1 (Current) · MobileNet V3 Small (torchvision)") is not cut; task and images, then the device, go below (#2770, #3268) */
+@media (max-width: 960px) { .pre-form { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); } }
+.pre-note { display: inline-flex; align-items: center; gap: 0.4rem; margin: 0; }
+.pre-note.warn { color: var(--warning-text); }
+.pre-note.ok { color: var(--success-text); }
+.pre-outcome { display: grid; gap: var(--space-1); }
+.pre-form .field { margin: 0; }
+.pre-form select, .pre-form input[type="number"] { width: 100%; }
+.pre-form .field > .muted, .pre-form .field > .hint { min-height: 2.6em; }   /* notes under the fields take the same room (#2281) */
+.pre-scope { border: 0; padding: 0; min-width: 0; }
+.pre-scope .seg { display: flex; flex-wrap: wrap; width: fit-content; max-width: 100%; }   /* the two scopes sit in one row when they fit and stack, as wide as the longest, when not */
+.pre-scope .seg-opt { flex: 1 1 auto; white-space: nowrap; }
+.pre-scope .seg-opt.is-disabled:not(:has(input:checked)) { cursor: not-allowed; opacity: 0.6; }   /* nothing to pre-annotate in this scope */
+.pre-scope .seg-opt .count { margin-left: 0.35rem; }
+.pre-actions { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-3); margin-top: 0.9rem; }
+.pre-live { display: inline-flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; color: var(--text-secondary); }
+.pre-live .tr-progress { width: 160px; }
+.pre-review { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); }
+.pre-row { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); flex-wrap: wrap; padding: 0.6rem 0.8rem; border: 1px solid var(--border-default); border-radius: var(--radius-lg); background: var(--bg-surface); }
+.pre-row-text { display: flex; flex-direction: column; min-width: 0; }
+.pre-row-actions { display: flex; flex-wrap: nowrap; gap: 0.4rem; align-items: center; }   /* the buttons share one width, the menu keeps its own (#2281); the menu stays on the line of the buttons, the row wraps as a whole */
+@media (max-width: 767px) { .pre-row-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)) auto; } .pre-row-actions > .btn { white-space: normal; } }   /* a phone: the buttons share the width and the menu stays beside them, never alone on a line (#3268) */
+.pre-row-actions > .btn { flex: 1 1 9rem; justify-content: center; white-space: nowrap; }
+.pre-row-actions .menu-wrap { flex: none; }
+.pre-history > summary { cursor: pointer; font-weight: 600; margin-bottom: var(--space-2); }
+.pre-fail { color: var(--danger-text); }
+.pre-table td:last-child { white-space: nowrap; text-align: right; }
+.pre-wrap { display: block; min-width: 10rem; max-width: 28rem; white-space: normal; padding: var(--space-1) 0; }
+.pre-table td[data-col="model"], .pre-table td[data-col="task"] { white-space: normal; min-width: 6rem; }   /* the model and the task fold into two lines before the table scrolls sideways (#3387) */
+@media (max-width: 1439px) { .pre-wrap { min-width: 8rem; } }
+@media (max-width: 1279px) { .pre-table .dt-secondary { display: none; } }
+@media (max-width: 1439px) { .pre-table [data-col="device"] { display: none; } }   /* at 1280 px the history fits the card without its device column (#3255) */
+/* Next images (active learning, #149): the form takes the width of its fields, the scores sit under the names */
+.al-form { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+.al-form input[type="number"] { max-width: 12rem; }   /* a count of images, not a box as wide as the column of a select */
+.al-result { margin-top: var(--space-4); }
+.al-score { font-size: var(--text-xs); color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+.al-delta.up { color: var(--success-text); }
+.al-delta.down { color: var(--danger-text); }
+/* a button inside a drop zone keeps its own icon color (it was blue on blue) */
+.dropzone .btn .icon { color: inherit; }
+.md-always { display: flex; align-items: center; gap: 0.4rem; margin: 0; }
+.md-always .icon { color: var(--success-text); }
+
+/* step 6: public pretrained models */
+.md-head-actions { display: flex; gap: var(--space-2); flex-wrap: wrap; }
+/* the kind of a model (#867): trained here, public or own, as a chip next to its number */
+.md-kind { display: inline-flex; align-items: center; min-height: 20px; padding: 0 7px; border-radius: var(--radius-xs); font-size: var(--text-xs); font-weight: var(--weight-semibold); background: var(--bg-sunken); color: var(--text-secondary); }
+.md-kind.kind-trained { background: var(--accent-soft); color: var(--accent-text); }
+.md-detail .tr-facts { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 0.25rem; color: var(--text-secondary); }
+.md-detail .tr-facts strong { font-weight: var(--weight-medium); color: var(--text-primary); }
+.md-part-name { font-weight: 400; }
+.md-metric-v { font-size: var(--text-xl); font-weight: var(--weight-semibold); font-variant-numeric: tabular-nums; }
+.md-public-list { display: grid; gap: 0.4rem; }
+.field .md-public-choice, .md-public-choice { display: flex; font-weight: 400; gap: 0.6rem; align-items: flex-start; padding: 0.55rem 0.7rem; border: 1px solid var(--border-default); border-radius: var(--radius-lg); cursor: pointer; }
+.md-public-choice.selected { border-color: var(--accent); background: var(--accent-soft); }
+.md-public-text { display: flex; flex-direction: column; gap: 0.1rem; }
+.md-map-rows { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: var(--space-3) var(--space-6); }
+/* a class, then its categories as chips and the list that adds one (#650); on a phone the class goes above */
+.md-map-row { display: grid; grid-template-columns: minmax(6rem, 9rem) minmax(0, 1fr); gap: var(--space-2) var(--space-3); align-items: start; padding-top: var(--space-2); border-top: 1px solid var(--border-default); }
+.md-map-row > label { padding-top: 0.55rem; }
+.md-map-cell { display: grid; gap: var(--space-2); min-width: 0; }
+.md-map-chipline { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; }
+.md-map-chips { margin: 0; }
+.md-map-none { margin: 0; font-size: var(--text-sm); }
+.md-map-tools { display: flex; gap: var(--space-2); align-items: center; min-width: 0; }
+.md-map-tools .md-map-add { flex: 1 1 auto; min-width: 0; }
+.md-map-addbtn, .md-map-clear { flex: none; }
+.md-map-search { width: 100%; min-width: 0; }
+@media (max-width: 480px) { .md-map-row { grid-template-columns: minmax(0, 1fr); } .md-map-row > label { padding-top: 0; } }
+/* own models (#728): the input settings side by side, the ways to send a model, the line of its check */
+.md-own-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: var(--space-2) var(--space-3); }
+.md-own-grid > .field { margin: 0; }
+.md-own-ways { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); }
+.md-own-check { margin: var(--space-1) 0; }
+.md-own-check .icon { vertical-align: -0.15em; }
+.md-map-row label { font-weight: 600; overflow-wrap: anywhere; }
+.md-public-choice input { margin-top: var(--space-1); flex: none; }
+
+.ds-shared { display: flex; align-items: flex-start; gap: var(--space-2); margin: var(--space-2) 0; padding: var(--space-2); border: 2px solid var(--warning-text); border-radius: var(--radius-lg); color: var(--warning-text); font-size: var(--text-sm); }
+.ds-gap-off { display: flex; align-items: flex-start; gap: var(--space-1); margin: var(--space-1) 0; color: var(--warning-text); font-size: var(--text-sm); }
+.ds-gap-off[hidden], .ds-gap-field[hidden] { display: none; }
+.ds-group-folder, .ds-group-csv { margin-top: var(--space-3); }
+.ds-group-folder[hidden], .ds-group-csv[hidden] { display: none; }
+/* leaks between the parts (#609): the alert, and the pairs side by side in their dialog */
+.leak-alert p { margin: 0 0 var(--space-1); }
+.leak-between { margin: 0 0 var(--space-2); padding-left: var(--space-4); }
+.leak-none p { margin: 0; }
+.leak-pairs { list-style: none; margin: var(--space-2) 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr)); gap: var(--space-3); }
+.leak-pair { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-2); padding: var(--space-2); border: 1px solid var(--border-default); border-radius: var(--radius-lg); }
+.leak-pair figure { margin: 0; min-width: 0; }
+.leak-pair img { display: block; width: 100%; height: auto; aspect-ratio: 1; object-fit: contain; background: var(--bg-media); border-radius: var(--radius-sm); }
+.leak-pair figcaption { font-size: var(--text-sm); overflow-wrap: anywhere; }
+.leak-kind { grid-column: 1 / -1; margin: 0; font-size: var(--text-sm); }
+
+/* phones and small tablets: every target is at least 44x44 px (#334), not only 44 px high. Kept last so it
+   wins over the fixed sizes above; the look on a desktop does not change. */
+@media (max-width: 767px) {
+  .icon-btn, .icon-btn.small, .lb-nav, .pager .btn, .lang-switch a, .lb-zoom-bar .btn { min-width: 44px; min-height: 44px; }
+  .ipk-btn, .ipk-option, .pl-search input, .rt-search, .rt-status-filter { min-height: 44px; }
+  .icon-btn, .icon-btn.small { width: 44px; height: 44px; }
+  .lang-switch a { justify-content: center; }
+  .brand, .crumbs a { display: inline-flex; align-items: center; min-height: 44px; min-width: 44px; }
+  .step-tab, .task-title, .job-row { min-height: 44px; }
+  summary { min-height: 44px; padding-top: 0.6rem; padding-bottom: 0.6rem; }
+  /* the checkbox stays 22px; the box around it is the 44px target */
+  .thumb-check { padding: 10px; top: 0; left: 0; border-radius: 0 0 var(--radius-sm) 0; }
+  /* the remove-class X: a 44px target that overlaps the chip's padding, so the chip keeps its size */
+  .chip-x { padding: 16px; margin: -14px -10px -14px -12px; }
+}
+.tr-review-table th[scope="row"], .tr-review-table .tr-review-model { text-align: left; }
+/* the review uses the dialog's width and shows the whole model name, wrapped (#1904) */
+.tr-review-table { width: 100%; }
+.tr-review-facts { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: var(--space-1) var(--space-4); margin: 0 0 var(--space-3); }
+.tr-review-facts dt { color: var(--text-secondary); }
+.tr-review-facts dd { margin: 0; }
+.tr-review-table th[scope="row"], .tr-review-table .tr-review-model { max-width: none; overflow: visible; text-overflow: clip; white-space: normal; min-width: 12ch; }
+/* paired comparison of two replicas runs (#965) */
+.pc-panel { margin-top: var(--space-4); }
+.pc-panel .tr-warnings { margin: var(--space-2) 0; }
+/* the difference of each column with the first on the same test images (#2814) */
+.cmpd-list { list-style: none; margin: var(--space-2) 0 0; padding: 0; display: grid; gap: var(--space-3); }
+.cmpd-verdict { display: flex; align-items: baseline; gap: var(--space-2); margin: 0; }
+.cmpd-verdict .icon { flex: none; align-self: center; }
+.cmpd-better .icon { color: var(--success, var(--text-primary)); }
+.cmpd-worse .icon { color: var(--warning, var(--text-primary)); }
+.cmpd-detail { margin: var(--space-1) 0 0 calc(14px + var(--space-2)); }
+.pc-significant td:last-child { font-weight: 600; }
+
+/* Grad-CAM heat maps */
+.gc-fields { display: flex; flex-wrap: wrap; gap: var(--space-3); align-items: end; }
+.gc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: var(--space-3); }   /* two maps a row in the narrow dialog (#2957) */
+.gc-figure { margin: 0; display: flex; flex-direction: column; gap: var(--space-1); }
+.gc-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-1); }   /* a lone map is as big as each of a pair (#2362) */
+.gc-pair:has(> :only-child) { grid-template-columns: minmax(0, 1fr); }   /* a right answer: one map, one column of the grid... */
+.gc-figure:has(.gc-pair > :nth-child(2)) { grid-column: 1 / -1; }   /* ...a wrong one: its two maps take the row, each as big as a lone map (#2957) */
+.gc-shot { margin: 0; display: flex; flex-direction: column; gap: 2px; font-size: var(--text-sm, 0.85rem); }
+.gc-shot img { width: 100%; max-width: 100%; height: auto; aspect-ratio: 1; object-fit: contain; background: var(--bg-surface-2); border-radius: var(--radius-sm, 4px); }
+/* the colors of the maps, cold to hot, as the server paints them (#2362) */
+.gc-legend { display: flex; align-items: center; gap: var(--space-2); margin-bottom: var(--space-3); font-size: var(--text-sm, 0.85rem); }
+.gc-scale { flex: 0 1 12rem; height: 0.6rem; border-radius: 999px; background: linear-gradient(90deg, var(--heat-0), var(--heat-1) 12.5%, var(--heat-2) 37.5%, var(--heat-3) 62.5%, var(--heat-4) 87.5%, var(--heat-5)); }
+.gc-figure figcaption { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1); }
+.gc-figure figcaption .link-btn { margin-top: 0; min-height: 0; padding: 0; }   /* the image's name opens it in the grid (#1763) */
+.pre-log { max-height: 60vh; overflow: auto; margin: 0; padding: var(--space-3); background: var(--bg-sunken); border-radius: var(--radius-sm); font-size: var(--text-xs); white-space: pre-wrap; overflow-wrap: anywhere; }
+
+/* the model column: the save button and the link to the model take one width, so the column reads as one (#2272) */
+.rt-table td[data-col="saved"] .btn { min-width: 11rem; justify-content: center; }
+/* a small laptop: a run being trained (its progress bar) still fits without scrolling sideways */
+@media (max-width: 1279px) {
+  table.rt-table.dt :is(th, td) { padding-left: 6px; padding-right: 6px; }
+  .rt-table td[data-col="saved"] .btn { min-width: 0; }   /* the button takes its own width: its room goes to the model name, two lines instead of three (#3267) */
+}
+@media (max-width: 1279px) { table.rt-table.dt :is(th, td) { padding-left: 4px; padding-right: 4px; } .rt-table td[data-col="model"] { min-width: 7.6rem; } }
+.rt-status { display: inline-flex; align-items: center; gap: var(--space-2); white-space: nowrap; }   /* the status and the badge of its alerts (#3542) */
+.rt-alerts { margin: 0; }
+/* the runs table keeps its column widths when a run joins, the alert chip sits next to the status (#2521) */
+.rt-table th[data-col="status"], .rt-table td[data-col="status"] { min-width: 9rem; }
+.rt-table th[data-col="best"], .rt-table td[data-col="best"] { min-width: 7rem; }
+@media (max-width: 1279px) {   /* at 1024 px the columns added up to 28 px more than the box: the table scrolled and cut the row menu */
+  .rt-table th[data-col="status"], .rt-table td[data-col="status"] { min-width: 8rem; }
+  .rt-table th[data-col="best"], .rt-table td[data-col="best"] { min-width: 5.5rem; }
+}
+
+.rt-model { display: inline-flex; align-items: baseline; gap: 0.35rem; }
+.rt-warn { display: inline-flex; flex: none; color: var(--warning-text); cursor: help; align-self: center; }   /* the warning of a run beside its model, its text the tooltip (#3340) */

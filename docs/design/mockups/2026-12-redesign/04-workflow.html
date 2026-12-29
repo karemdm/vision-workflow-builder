@@ -1,0 +1,278 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>04 Workflow · Mockups VWB</title>
+<!-- Styles adapted from karemdm/activelabel (Apache-2.0): css/activelabel/*.css; VWB layer: mockup.css -->
+<link rel="stylesheet" href="css/activelabel/tokens.css">
+<link rel="stylesheet" href="css/activelabel/shell.css">
+<link rel="stylesheet" href="css/activelabel/components.css">
+<link rel="stylesheet" href="css/activelabel/projects.css">
+<link rel="stylesheet" href="css/activelabel/project.css">
+<link rel="stylesheet" href="css/activelabel/gallery.css">
+<link rel="stylesheet" href="css/activelabel/curation.css">
+<link rel="stylesheet" href="css/activelabel/jobs.css">
+<link rel="stylesheet" href="css/activelabel/dialogs.css">
+<link rel="stylesheet" href="css/activelabel/tasks.css">
+<link rel="stylesheet" href="css/activelabel/training.css">
+<link rel="stylesheet" href="css/activelabel/activity.css">
+<link rel="stylesheet" href="mockup.css">
+<style>
+  .wf-head .step-head { margin: 0; }
+  .wf-tools .mk-grow { flex: 1; }
+  .wf-insp-k { margin: 0 0 2px; }
+  .wf-insp-sec { margin: var(--space-4) 0 var(--space-1); font-size: var(--text-xs); font-weight: var(--weight-semibold); color: var(--text-secondary); }
+  .wf-list-actions { text-align: right; }
+  .wf-phone-note { margin-bottom: var(--space-3); }
+  .wf-legend { right: auto; left: 180px; }   /* bottom left, beside the zoom: the toasts own the bottom right */
+</style>
+<script src="mockup.js"></script>
+<script>
+  /* The sample workflow v13 as data: the two canvas frames draw it, so they always match. Coordinates are logical px at 100%. */
+  const ST = {
+    up: ['st-up-to-date', 'Atualizado', 'check'], run: ['st-running', 'Executando', ''], you: ['st-waiting-user', 'Aguardando você', 'hand'],
+    never: ['st-never-run', 'Ainda não executado', 'clock'], failed: ['st-failed', 'Falhou', 'error'],
+  };
+  const NODES = [
+    { id: 'imp', x: 20, y: 140, step: 'Dados', icon: 'upload', name: 'Imagens da linha', fact: '12.480 imagens · 3 tasks', st: 'up' },
+    { id: 'cur', x: 210, y: 140, step: 'Curadoria', icon: 'filter', name: 'Duplicatas e borrões', fact: '37 achados para decidir', st: 'you' },
+    { id: 'ann', x: 400, y: 140, step: 'Anotar', icon: 'edit', name: 'Anotar e pré-anotar', fact: '68% · 112 sugestões', st: 'you' },
+    { id: 'yolo', x: 590, y: 40, step: 'Treinar', icon: 'chart', name: 'YOLO11s · peças', fact: 'run 5 · época 31 de 50', st: 'run' },
+    { id: 'conv', x: 590, y: 250, step: 'Treinar', icon: 'chart', name: 'ConvNeXt-T · defeitos', fact: 'versão m2 · top-1 0,948', st: 'up' },
+    { id: 'eval', x: 780, y: 40, step: 'Avaliar', icon: 'target', name: 'Avaliar YOLO11s', fact: 'm4 no teste do split v3', st: 'never', cls: 'is-new' },
+    { id: 'pred', x: 970, y: 40, step: 'Predizer', icon: 'scan', name: 'Lote de dezembro', fact: '1.032 de 4.800 imagens', st: 'failed', cls: 'is-failed' },
+    { id: 'sli', x: 210, y: 440, step: 'Predizer · fatiar', icon: 'slice', name: 'Fatiar em 640 px', fact: 'sobreposição de 20%', st: 'up', group: 1 },
+    { id: 'det', x: 400, y: 440, step: 'Predizer · detectar', icon: 'detection', name: 'Detectar peças', fact: 'YOLO11s m4 · conf. 0,25', st: 'up', group: 1 },
+    { id: 'crop', x: 590, y: 440, step: 'Predizer · recortar', icon: 'crop', name: 'Recortar caixas', fact: 'margem de 8 px', st: 'up', group: 1 },
+    { id: 'cls', x: 780, y: 440, step: 'Predizer · classificar', icon: 'classification', name: 'Classificar defeitos', fact: 'ConvNeXt-T m2', st: 'up', group: 1 },
+    { id: 'rep', x: 970, y: 440, step: 'Predizer · relatório', icon: 'report', name: 'Relatório por região', fact: '4 regiões · CSV e JSON', st: 'up', group: 1 },
+  ];
+  /* routes: orthogonal points from the measured boxes (b.x, b.y, b.r right, b.b bottom, b.cx, b.cy) */
+  const EDGES = [
+    ['imp', 'cur', 'data', (a, b) => [[a.r, a.cy], [b.x, b.cy]]],
+    ['cur', 'ann', 'data', (a, b) => [[a.r, a.cy], [b.x, b.cy]]],
+    ['ann', 'yolo', 'data', (a, b) => [[a.r, a.cy], [a.r + 13, a.cy], [a.r + 13, b.cy], [b.x, b.cy]]],
+    ['ann', 'conv', 'data', (a, b) => [[a.r, a.cy], [a.r + 13, a.cy], [a.r + 13, b.cy], [b.x, b.cy]]],
+    ['yolo', 'eval', 'model', (a, b) => [[a.r, a.cy], [b.x, b.cy]]],
+    ['yolo', 'pred', 'model', (a, b) => [[a.cx, a.y], [a.cx, 28], [b.x - 13, 28], [b.x - 13, b.cy], [b.x, b.cy]]],
+    ['imp', 'pred', 'data', (a, b) => [[a.cx, a.y], [a.cx, 14], [b.cx, 14], [b.cx, b.y]]],
+    ['imp', 'sli', 'data', (a, b) => [[a.cx, a.b], [a.cx, b.cy], [b.x, b.cy]]],
+    ['sli', 'det', 'data', (a, b) => [[a.r, a.cy], [b.x, b.cy]]],
+    ['det', 'crop', 'data', (a, b) => [[a.r, a.cy], [b.x, b.cy]]],
+    ['crop', 'cls', 'data', (a, b) => [[a.r, a.cy], [b.x, b.cy]]],
+    ['cls', 'rep', 'data', (a, b) => [[a.r, a.cy], [b.x, b.cy]]],
+    ['yolo', 'det', 'model', (a, b) => [[a.r, a.b - 18], [a.r + 12, a.b - 18], [a.r + 12, 398], [b.cx, 398], [b.cx, b.y]]],
+    ['conv', 'cls', 'model', (a, b) => [[a.cx, a.b], [a.cx, 380], [b.cx, 380], [b.cx, b.y]]],
+  ];
+  window.mkAfterRender = function () {
+    document.querySelectorAll('[data-wf]').forEach((layer) => {
+      const sel = layer.dataset.selected || '';
+      const icon = window.mkIcon;
+      layer.innerHTML = NODES.map((n) => {
+        const s = ST[n.st];
+        const cls = ['wf-node', n.cls || '', n.id === sel ? 'is-selected' : ''].join(' ').trim();
+        return `<div class="${cls}" data-id="${n.id}" style="left:${n.x}px;top:${n.y}px" tabindex="0" aria-label="${n.step}: ${n.name}, ${s[1]}">`
+          + `<span class="wf-k">${icon(n.icon, 13)}${n.step}<span class="wf-more">${icon('more', 16)}</span></span>`
+          + `<p class="wf-name">${n.name}</p><span class="wf-fact">${n.fact}</span>`
+          + `<span class="st-chip ${s[0]}">${s[2] ? icon(s[2], 13) : ''}${s[1]}</span></div>`;
+      }).join('');
+      const box = {};
+      layer.querySelectorAll('.wf-node').forEach((el) => {
+        const x = el.offsetLeft, y = el.offsetTop, w = el.offsetWidth, h = el.offsetHeight;
+        box[el.dataset.id] = { x, y, w, h, r: x + w, b: y + h, cx: x + w / 2, cy: y + h / 2 };
+      });
+      // the cascade group: a dashed box around its blocks, named, with a link to its line in the sidebar
+      const g = NODES.filter((n) => n.group).map((n) => box[n.id]);
+      const gx = Math.min(...g.map((b) => b.x)) - 16, gy = Math.min(...g.map((b) => b.y)) - 22;
+      const gr = Math.max(...g.map((b) => b.r)) + 16, gb = Math.max(...g.map((b) => b.b)) + 14;
+      layer.insertAdjacentHTML('afterbegin', `<div class="wf-group" style="left:${gx}px;top:${gy}px;width:${gr - gx}px;height:${gb - gy}px"><span class="wf-group-label">Grupo · Cascata · painéis <a href="#">abrir em Predizer</a></span></div>`);
+      const paths = EDGES.map(([f, t, kind, route]) => {
+        const pts = route(box[f], box[t]);
+        const hot = sel && (f === sel || t === sel);
+        const d = pts.map((p, i) => `${i ? 'L' : 'M'}${p[0]} ${p[1]}`).join(' ');
+        const end = pts[pts.length - 1];
+        const c = [kind === 'model' ? 'is-model' : '', hot ? 'is-hot' : ''].join(' ').trim();
+        return `<path class="${c}" d="${d}"/><circle class="${kind === 'model' ? 'is-model' : ''}" cx="${end[0]}" cy="${end[1]}" r="3.5"/>`;
+      }).join('');
+      layer.insertAdjacentHTML('afterbegin', `<svg class="wf-edges" width="1160" height="600" viewBox="0 0 1160 600" aria-hidden="true">${paths}</svg>`);
+      layer.style.width = '1160px';
+      layer.style.height = '600px';
+      if (layer.dataset.scale) layer.style.transform = `scale(${layer.dataset.scale})`;
+    });
+  };
+</script>
+</head>
+<body data-title="04 · Workflow (canvas no shell novo)" data-lead="O canvas do projeto dentro do shell do D1, depois de adicionar o bloco Avaliar (workflow v13, 12 blocos). Cada bloco diz o passo a que pertence; o grupo da cascata (fatiar, detectar, recortar, classificar, relatório por região) é uma linha de Predizer na sidebar. Linhas cheias levam dados; tracejadas levam um modelo.">
+
+<template class="mk-frame" id="canvas" data-w="1440" data-h="900" data-shell="project" data-phase="after" data-current="workflow" data-crumb="Workflow"
+  data-title="Canvas, sem seleção · desktop 1440" data-desc="Os estados de bloco do VWB como chip com ícone e palavra. O aviso confirma o bloco novo e oferece Desfazer. O botão Continuar leva ao que falta: executar o bloco novo.">
+<main class="page wf-page" id="main">
+  <div class="wf-head">
+    <div class="step-head">
+      <div class="step-title-row">
+        <h1>Workflow</h1>
+        <span class="step-summary">v13 · 12 blocos · salvo há 1 min · 1 rodando · 1 com erro</span>
+        <div class="step-primary"><a class="btn primary" href="#"><span data-icon="play" data-size="16"></span>Continuar: executar Avaliar YOLO11s</a></div>
+      </div>
+    </div>
+    <div class="wf-tools">
+      <div class="tabs" role="tablist" aria-label="Vista"><button type="button" class="tab active" role="tab" aria-selected="true">Canvas</button><button type="button" class="tab" role="tab" aria-selected="false">Lista</button></div>
+      <span class="mk-vsep" aria-hidden="true"></span>
+      <a class="btn small" href="#"><span data-icon="plus" data-size="16"></span>Adicionar bloco</a>
+      <button type="button" class="icon-btn" aria-label="Desfazer"><span data-icon="undo" data-size="18"></span></button>
+      <button type="button" class="icon-btn" aria-label="Refazer" disabled><span data-icon="redo" data-size="18"></span></button>
+      <a class="btn small" href="#"><span data-icon="grid" data-size="16"></span>Organizar</a>
+      <span class="mk-grow"></span>
+      <a class="btn small" href="#"><span data-icon="clock" data-size="16"></span>Histórico de versões</a>
+    </div>
+  </div>
+  <div class="wf-body">
+    <div class="wf-canvas" aria-label="Canvas do workflow">
+      <div class="wf-layer" data-wf style="left:16px;top:20px"></div>
+      <div class="wf-zoom"><button type="button" class="icon-btn" aria-label="Diminuir"><span data-icon="minus" data-size="16"></span></button><span>100%</span><button type="button" class="icon-btn" aria-label="Aumentar"><span data-icon="plus" data-size="16"></span></button><button type="button" class="icon-btn" aria-label="Caber na tela"><span data-icon="fit" data-size="16"></span></button></div>
+      <div class="wf-legend"><span><i></i>dados</span><span><i class="is-model"></i>modelo</span><span>Clique num bloco para ver detalhes; duplo clique abre a tela dele</span></div>
+    </div>
+  </div>
+</main>
+<div class="toasts" data-overlay>
+  <div class="toast toast-success" role="status">
+    <span data-icon="check" data-size="18"></span>
+    <div class="toast-text toast-lines"><span><strong>Bloco Avaliar adicionado.</strong> O workflow agora é a v13.</span>
+      <div class="toast-actions"><button type="button" class="btn small">Desfazer</button><button type="button" class="btn small">Executar agora</button></div></div>
+    <button type="button" class="icon-btn" aria-label="Fechar aviso"><span data-icon="close" data-size="16"></span></button>
+  </div>
+</div>
+</template>
+
+<template class="mk-frame" id="canvas-selected" data-w="1440" data-h="900" data-shell="project" data-phase="after" data-current="workflow" data-crumb="Workflow"
+  data-title="Bloco selecionado, com o painel · desktop 1440" data-desc="Selecionar um bloco abre o painel à direita: de que passo ele é, Abrir em Treinar (a tela completa do bloco), entradas e saídas com os blocos ligados e ações. As ligações do bloco ficam em destaque. Zoom em 72% para caber com o painel.">
+<main class="page wf-page" id="main">
+  <div class="wf-head">
+    <div class="step-head">
+      <div class="step-title-row">
+        <h1>Workflow</h1>
+        <span class="step-summary">v13 · 12 blocos · salvo há 1 min · 1 rodando · 1 com erro</span>
+        <div class="step-primary"><a class="btn primary" href="#"><span data-icon="play" data-size="16"></span>Continuar: executar Avaliar YOLO11s</a></div>
+      </div>
+    </div>
+    <div class="wf-tools">
+      <div class="tabs" role="tablist" aria-label="Vista"><button type="button" class="tab active" role="tab" aria-selected="true">Canvas</button><button type="button" class="tab" role="tab" aria-selected="false">Lista</button></div>
+      <span class="mk-vsep" aria-hidden="true"></span>
+      <a class="btn small" href="#"><span data-icon="plus" data-size="16"></span>Adicionar bloco</a>
+      <button type="button" class="icon-btn" aria-label="Desfazer"><span data-icon="undo" data-size="18"></span></button>
+      <button type="button" class="icon-btn" aria-label="Refazer" disabled><span data-icon="redo" data-size="18"></span></button>
+      <a class="btn small" href="#"><span data-icon="grid" data-size="16"></span>Organizar</a>
+      <span class="mk-grow"></span>
+      <a class="btn small" href="#"><span data-icon="clock" data-size="16"></span>Histórico de versões</a>
+    </div>
+  </div>
+  <div class="wf-body">
+    <div class="wf-canvas" aria-label="Canvas do workflow">
+      <div class="wf-layer" data-wf data-selected="yolo" data-scale="0.72" style="left:12px;top:16px"></div>
+      <div class="wf-zoom"><button type="button" class="icon-btn" aria-label="Diminuir"><span data-icon="minus" data-size="16"></span></button><span>72%</span><button type="button" class="icon-btn" aria-label="Aumentar"><span data-icon="plus" data-size="16"></span></button><button type="button" class="icon-btn" aria-label="Caber na tela"><span data-icon="fit" data-size="16"></span></button></div>
+    </div>
+    <aside class="wf-inspector" aria-labelledby="insp-h">
+      <div class="wf-insp-head">
+        <div>
+          <p class="mk-kicker wf-insp-k"><span data-icon="chart" data-size="16"></span>Bloco do passo Treinar</p>
+          <h2 id="insp-h">YOLO11s · peças</h2>
+        </div>
+        <button type="button" class="icon-btn" aria-label="Fechar o painel"><span data-icon="close" data-size="18"></span></button>
+      </div>
+      <span class="st-chip st-running">Executando · run 5, época 31 de 50</span>
+      <div class="wf-open">
+        <p>Runs, curvas, versões e divisão deste bloco ficam na tela dele, no passo Treinar.</p>
+        <a class="btn primary" href="#">Abrir em Treinar <span data-icon="right" data-size="16"></span></a>
+      </div>
+      <h3 class="wf-insp-sec">Entra</h3>
+      <ul class="wf-ports">
+        <li><span>imagens anotadas</span><span>de Anotar e pré-anotar</span></li>
+      </ul>
+      <h3 class="wf-insp-sec">Sai</h3>
+      <ul class="wf-ports">
+        <li><span>modelo · m4 (Atual)</span><span>para Avaliar YOLO11s, Lote de dezembro e Detectar peças</span></li>
+        <li><span>divisão · split v3</span><span>usada por Avaliar</span></li>
+      </ul>
+      <h3 class="wf-insp-sec">Configuração</h3>
+      <ul class="wf-ports">
+        <li><span>Arquitetura</span><span>YOLO11s · 640 px</span></li>
+        <li><span>Épocas</span><span>50, para cedo após 10 sem melhora</span></li>
+      </ul>
+      <div class="wf-insp-actions">
+        <button type="button" class="btn small" disabled><span data-icon="play" data-size="14"></span>Executar</button>
+        <a class="btn small" href="#"><span data-icon="copy" data-size="14"></span>Duplicar</a>
+        <a class="btn small danger" href="#"><span data-icon="trash" data-size="14"></span>Remover</a>
+      </div>
+      <p class="mk-because"><span data-icon="info" data-size="16"></span>Executar volta quando o run 5 terminar. Remover tira o bloco do workflow numa versão nova; dá para desfazer.</p>
+    </aside>
+  </div>
+</main>
+</template>
+
+<template class="mk-frame" id="list-view" data-w="1440" data-h="900" data-shell="project" data-phase="after" data-current="workflow" data-crumb="Workflow"
+  data-title="Vista em lista · desktop 1440" data-desc="O mesmo workflow como tabela, em ordem de execução: passo, estado, de onde vêm os dados e um link para a tela de cada bloco. Útil com muitos blocos e com leitor de tela.">
+<main class="page wf-page" id="main">
+  <div class="wf-head">
+    <div class="step-head">
+      <div class="step-title-row">
+        <h1>Workflow</h1>
+        <span class="step-summary">v13 · 12 blocos · salvo há 1 min · 1 rodando · 1 com erro</span>
+        <div class="step-primary"><a class="btn primary" href="#"><span data-icon="play" data-size="16"></span>Continuar: executar Avaliar YOLO11s</a></div>
+      </div>
+    </div>
+    <div class="wf-tools">
+      <div class="tabs" role="tablist" aria-label="Vista"><button type="button" class="tab" role="tab" aria-selected="false">Canvas</button><button type="button" class="tab active" role="tab" aria-selected="true">Lista</button></div>
+      <span class="mk-vsep" aria-hidden="true"></span>
+      <a class="btn small" href="#"><span data-icon="plus" data-size="16"></span>Adicionar bloco</a>
+      <span class="mk-grow"></span>
+      <a class="btn small" href="#"><span data-icon="clock" data-size="16"></span>Histórico de versões</a>
+    </div>
+  </div>
+  <div class="wf-list">
+    <div class="dt-wrap">
+      <table class="dt">
+        <caption class="sr-only">Blocos do workflow v13, em ordem de execução</caption>
+        <thead><tr><th scope="col">#</th><th scope="col">Bloco</th><th scope="col">Estado</th><th scope="col">Recebe de</th><th scope="col">Última execução</th><th scope="col"><span class="sr-only">Abrir</span></th></tr></thead>
+        <tbody>
+          <tr><td>1</td><td><div class="mk-cell-name"><span class="wf-k">Dados</span><strong>Imagens da linha</strong></div></td><td><span class="st-chip st-up-to-date"><span data-icon="check" data-size="13"></span>Atualizado</span></td><td class="mk-sec">—</td><td>ontem, 16:20</td><td class="wf-list-actions"><a class="mk-link" href="#">Abrir em Dados</a></td></tr>
+          <tr><td>2</td><td><div class="mk-cell-name"><span class="wf-k">Curadoria</span><strong>Duplicatas e borrões</strong></div></td><td><span class="st-chip st-waiting-user"><span data-icon="hand" data-size="13"></span>Aguardando você</span></td><td>Imagens da linha</td><td>ontem, 16:31 · 37 achados</td><td class="wf-list-actions"><a class="mk-link" href="#">Abrir em Curadoria</a></td></tr>
+          <tr><td>3</td><td><div class="mk-cell-name"><span class="wf-k">Anotar</span><strong>Anotar e pré-anotar</strong></div></td><td><span class="st-chip st-waiting-user"><span data-icon="hand" data-size="13"></span>Aguardando você</span></td><td>Duplicatas e borrões</td><td>hoje, 07:55 · 112 sugestões</td><td class="wf-list-actions"><a class="mk-link" href="#">Abrir em Anotar</a></td></tr>
+          <tr><td>4</td><td><div class="mk-cell-name"><span class="wf-k">Treinar</span><strong>YOLO11s · peças</strong></div></td><td><span class="st-chip st-running">Executando · 62%</span></td><td>Anotar e pré-anotar</td><td>agora · run 5</td><td class="wf-list-actions"><a class="mk-link" href="#">Abrir em Treinar</a></td></tr>
+          <tr><td>5</td><td><div class="mk-cell-name"><span class="wf-k">Treinar</span><strong>ConvNeXt-T · defeitos</strong></div></td><td><span class="st-chip st-up-to-date"><span data-icon="check" data-size="13"></span>Atualizado</span></td><td>Anotar e pré-anotar</td><td>ontem, 11:20 · m2</td><td class="wf-list-actions"><a class="mk-link" href="#">Abrir em Treinar</a></td></tr>
+          <tr><td>6</td><td><div class="mk-cell-name"><span class="wf-k">Avaliar · bloco novo</span><strong>Avaliar YOLO11s</strong></div></td><td><span class="st-chip st-never-run"><span data-icon="clock" data-size="13"></span>Ainda não executado</span></td><td>YOLO11s · peças (modelo e split)</td><td class="mk-sec">—</td><td class="wf-list-actions"><a class="mk-link" href="#">Abrir em Avaliar</a></td></tr>
+          <tr><td>7</td><td><div class="mk-cell-name"><span class="wf-k">Predizer</span><strong>Lote de dezembro</strong></div></td><td><span class="st-chip st-failed"><span data-icon="error" data-size="13"></span>Falhou</span></td><td>Imagens da linha; modelo de YOLO11s</td><td>há 40 min · 1.032 de 4.800</td><td class="wf-list-actions"><a class="mk-link" href="#">Abrir em Predizer</a></td></tr>
+          <tr class="is-group"><td></td><td colspan="5">Grupo · Cascata · painéis — 5 blocos, uma linha de Predizer na sidebar</td></tr>
+          <tr class="is-in-group"><td>8</td><td><div class="mk-cell-name"><span class="wf-k">Predizer · fatiar</span><strong>Fatiar em 640 px</strong></div></td><td><span class="st-chip st-up-to-date"><span data-icon="check" data-size="13"></span>Atualizado</span></td><td>Imagens da linha</td><td>hoje, 06:00</td><td class="wf-list-actions"><a class="mk-link" href="#">Abrir em Predizer</a></td></tr>
+          <tr class="is-in-group"><td>9</td><td><div class="mk-cell-name"><span class="wf-k">Predizer · detectar</span><strong>Detectar peças</strong></div></td><td><span class="st-chip st-up-to-date"><span data-icon="check" data-size="13"></span>Atualizado</span></td><td>Fatiar em 640 px; modelo de YOLO11s</td><td>hoje, 06:04</td><td class="wf-list-actions"><a class="mk-link" href="#">Abrir em Predizer</a></td></tr>
+          <tr class="is-in-group"><td>10</td><td><div class="mk-cell-name"><span class="wf-k">Predizer · recortar</span><strong>Recortar caixas</strong></div></td><td><span class="st-chip st-up-to-date"><span data-icon="check" data-size="13"></span>Atualizado</span></td><td>Detectar peças</td><td>hoje, 06:05</td><td class="wf-list-actions"><a class="mk-link" href="#">Abrir em Predizer</a></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="hint">Mais 2 blocos do grupo abaixo (Classificar defeitos, Relatório por região).</p>
+  </div>
+</main>
+</template>
+
+<template class="mk-frame" id="phone-list" data-w="375" data-h="812" data-shell="project" data-phase="after" data-current="workflow" data-crumb="Workflow"
+  data-title="Workflow · celular 375" data-desc="No celular o workflow é uma lista só de leitura, na ordem de execução, com o estado de cada bloco e o caminho para a tela dele.">
+<main class="page" id="main">
+  <div class="step-head">
+    <div class="step-title-row"><h1>Workflow</h1></div>
+    <p class="mk-xs mk-sec mk-mb0" style="margin-top:4px">v13 · 12 blocos · 1 rodando · 1 com erro</p>
+  </div>
+  <div class="callout wf-phone-note"><span data-icon="info" data-size="18"></span><p class="mk-mb0 mk-small">Para mudar blocos e ligações, abra no computador. Aqui dá para ver, executar e abrir cada bloco.</p></div>
+  <ol class="wf-cards">
+    <li class="card wf-card"><span class="wf-n">4</span><span class="wf-k">Treinar</span><a class="btn small" href="#">Abrir</a><span class="wf-name">YOLO11s · peças</span><span class="st-chip st-running">Executando · 62%</span></li>
+    <li class="card wf-card"><span class="wf-n">6</span><span class="wf-k">Avaliar</span><a class="btn small" href="#">Abrir</a><span class="wf-name">Avaliar YOLO11s</span><span class="st-chip st-never-run"><span data-icon="clock" data-size="13"></span>Ainda não executado</span></li>
+    <li class="card wf-card"><span class="wf-n">7</span><span class="wf-k">Predizer</span><a class="btn small" href="#">Abrir</a><span class="wf-name">Lote de dezembro</span><span class="st-chip st-failed"><span data-icon="error" data-size="13"></span>Falhou</span></li>
+    <li class="card wf-card"><span class="wf-n">1</span><span class="wf-k">Dados</span><a class="btn small" href="#">Abrir</a><span class="wf-name">Imagens da linha</span><span class="st-chip st-up-to-date"><span data-icon="check" data-size="13"></span>Atualizado</span></li>
+    <li class="card wf-card"><span class="wf-n">2</span><span class="wf-k">Curadoria</span><a class="btn small" href="#">Abrir</a><span class="wf-name">Duplicatas e borrões</span><span class="st-chip st-waiting-user"><span data-icon="hand" data-size="13"></span>Aguardando você</span></li>
+  </ol>
+  <p class="hint">Primeiro o que está rodando, novo ou com erro; depois os outros 9 blocos.</p>
+</main>
+</template>
+
+</body>
+</html>
