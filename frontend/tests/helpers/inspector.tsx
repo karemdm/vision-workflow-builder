@@ -123,6 +123,8 @@ export interface InspectorOptions {
   focusNode?: string;
   onClose?: () => void;
   onFocused?: () => void;
+  /** The open version's number (3 by default; 0 for an unsaved first draft). */
+  version?: number;
 }
 
 /** The inspector with its own editor, as the editor page builds it. */
@@ -141,7 +143,7 @@ function InspectorHarness({ document, options }: { document: WorkflowDocument; o
     <Inspector
       editor={editor}
       blocks={options.catalog ?? BUILTINS}
-      version={workflowVersion(3, document)}
+      version={workflowVersion(options.version ?? 3, document)}
       projectId="demo"
       issues={options.issues ?? []}
       focusNode={options.focusNode}

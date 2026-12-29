@@ -14,7 +14,7 @@ const BAR_CLASSES: EntryClasses = { entry: "bottombar__item", icon: "bottombar__
 
 /**
  * The phone bottom bar (below 640 px): Canvas, Data, Activity and Project settings, every entry of `PROJECT_NAV`, as
- * four 44 px targets.
+ * four 44 px targets. An entry with a short label shows it (pt "Configurações"), keeping its full name for screen readers.
  *
  * "More" returns only when a fifth entry arrives and no longer fits; it must never repeat an entry already on the bar.
  * @param props - The project id.
@@ -26,7 +26,7 @@ export function BottomBar({ projectId }: BottomBarProps): ReactNode {
   return (
     <nav aria-label={t("nav.bottom")} className="bottombar">
       {PROJECT_NAV.map((item) => (
-        <ProjectNavEntry key={item.id} item={item} current={item.id === current} projectId={projectId} collapsed={false} classes={BAR_CLASSES} />
+        <ProjectNavEntry key={item.id} item={item} current={item.id === current} projectId={projectId} collapsed={false} classes={BAR_CLASSES} short />
       ))}
     </nav>
   );

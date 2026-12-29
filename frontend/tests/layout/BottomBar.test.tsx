@@ -24,4 +24,18 @@ describe("BottomBar", () => {
     expect(nav.children).toHaveLength(4);
     expect(screen.queryByRole("button", { name: "More" })).toBeNull();
   });
+
+  it.each([
+    ["en", "Settings", "Project settings"],
+    ["pt", "Configurações", "Configurações do projeto"],
+  ] as const)("shows the short settings label in %s and keeps the full name", (language, shown, name) => {
+    renderInRouter(
+      <ActivityDrawerContext.Provider value={{ openActivity: vi.fn() }}>
+        <BottomBar projectId="demo" />
+      </ActivityDrawerContext.Provider>,
+      { path: "/p/demo/canvas", language },
+    );
+    const link = screen.getByRole("link", { name });
+    expect(link).toHaveTextContent(new RegExp(`^${shown}$`));
+  });
 });

@@ -1,1 +1,2 @@
 On a phone, the Predict Parameters tab is read-only and no longer offers Edit as graph, which could delete unsaved prediction steps. After Edit as graph, a note under the editor bar says the copy is not saved yet; a failed load offers Try again, and replacing unsaved steps asks with a danger button, Cancel first.
+On the canvas, ? now opens the shortcuts from anywhere on the page, an unsaved first draft of the prediction steps says Not saved yet instead of Version 0, and the phone bottom bar shows a short Settings label.

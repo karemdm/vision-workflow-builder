@@ -24,7 +24,8 @@
     "expand": "Expand sidebar",
     "canvas": "Canvas",
     "data": "Data",
-    "settings": "Project settings"
+    "settings": "Project settings",
+    "settingsShort": "Settings"
   },
   "topbar": {
     "switchProject": "Switch project",

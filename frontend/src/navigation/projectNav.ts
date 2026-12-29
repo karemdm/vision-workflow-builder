@@ -13,6 +13,8 @@ export interface ProjectNavItem {
   icon: LucideIcon;
   /** The i18n key of its label. */
   labelKey: string;
+  /** The i18n key of a shorter label for the narrow phone bottom bar, when the label does not fit there. */
+  shortLabelKey?: string;
   /** The first path segments inside `/p/:pid` it is current on, child routes included; empty for Activity. */
   segments: readonly string[];
 }
@@ -22,7 +24,7 @@ export const PROJECT_NAV: readonly ProjectNavItem[] = [
   { id: "canvas", icon: Workflow, labelKey: "nav.canvas", segments: ["canvas", "blocks"] },
   { id: "data", icon: Database, labelKey: "nav.data", segments: ["data"] },
   { id: "activity", icon: Activity, labelKey: "activity.title", segments: [] },
-  { id: "settings", icon: Settings, labelKey: "nav.settings", segments: ["settings"] },
+  { id: "settings", icon: Settings, labelKey: "nav.settings", shortLabelKey: "nav.settingsShort", segments: ["settings"] },
 ];
 
 /**

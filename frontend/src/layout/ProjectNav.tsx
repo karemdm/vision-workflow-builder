@@ -29,25 +29,28 @@ export interface ProjectNavEntryProps extends ProjectNavProps, TooltipTriggerPro
   current: boolean;
   /** Its class names; the list ones by default, the bottom bar has its own. */
   classes?: EntryClasses;
+  /** Shows the entry's short label (the phone bottom bar); its full label stays the accessible name. */
+  short?: boolean;
 }
 
 /**
  * One entry: a link to its page, or for Activity a button that opens the Activity drawer.
- * @param props - The entry, whether it is current, the project, the collapsed state, its classes and the tooltip
- *   trigger props.
+ * @param props - The entry, whether it is current, the project, the collapsed state, its classes, the short label flag
+ *   and the tooltip trigger props.
  * @returns The link or the button.
  */
 export function ProjectNavEntry(props: ProjectNavEntryProps): ReactNode {
-  const { item, current, projectId, collapsed, onNavigate, classes = LIST_CLASSES, ...trigger } = props;
+  const { item, current, projectId, collapsed, onNavigate, classes = LIST_CLASSES, short = false, ...trigger } = props;
   const { t } = useTranslation();
   const { openActivity } = useActivityDrawer();
   const Icon = item.icon;
   const label = t(item.labelKey);
-  const shared = { ...trigger, className: classes.entry, "aria-label": collapsed ? label : undefined };
+  const shown = short && item.shortLabelKey !== undefined ? t(item.shortLabelKey) : label;
+  const shared = { ...trigger, className: classes.entry, "aria-label": collapsed || shown !== label ? label : undefined };
   const content = (
     <>
       <Icon aria-hidden="true" className={classes.icon} />
-      {!collapsed && <span>{label}</span>}
+      {!collapsed && <span>{shown}</span>}
     </>
   );
   if (item.id === "activity") {

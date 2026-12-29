@@ -108,9 +108,13 @@ describe("CanvasShell on a desktop", () => {
 });
 
 describe("CanvasShell keys", () => {
-  it("shows the keyboard shortcuts of the canvas with ?", async () => {
+  it.each([
+    ["the canvas", () => screen.getByRole("application", { name: "Project canvas" })],
+    ["the page outside the screen", () => document.body],
+  ])("shows the keyboard shortcuts of the canvas with ? from %s", async (_place, target) => {
     renderShell("desktop", IMPORT_PREDICT);
-    fireEvent.keyDown(await screen.findByRole("application", { name: "Project canvas" }), { key: "?" });
+    await screen.findByRole("application", { name: "Project canvas" });
+    fireEvent.keyDown(target(), { key: "?" });
     const dialog = screen.getByRole("dialog", { name: "Keyboard shortcuts" });
     expect(within(dialog).getByRole("rowheader", { name: "Ctrl/⌘+Alt+Enter" }).closest("tr")).toHaveTextContent("Run the pipeline");
   });
