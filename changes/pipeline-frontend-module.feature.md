@@ -1,1 +1,0 @@
-The frontend gains a pipeline module that loads the canvas block catalogue, saved canvas versions, validation and block states, and one state chip that shows every block state with an icon and a word.

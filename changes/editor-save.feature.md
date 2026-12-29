@@ -1,1 +1,0 @@
-The workflow editor saves versions: Save version (or Ctrl/⌘+S) checks the graph, opens the save dialog (`?dialog=save`) with an optional note, sends the version the draft started from and clears the local draft; a version saved meanwhile opens the conflict dialog, which saves the draft on top of it.

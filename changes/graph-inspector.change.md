@@ -1,1 +1,0 @@
-The generic inspector pieces (params-schema reader, number and bound helpers, field frame) move to `graph/inspector/`, and the fallback block form uses the same params-schema reader as the workflow inspector.

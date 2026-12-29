@@ -1,1 +1,0 @@
-The editor names and explains every built-in block (Input, Slice, Stitch, Crop, Attach labels, Class filter, Score and size filter, NMS, Condition, Output, Detect) in English and Portuguese, has messages for duplicate connections and for too many blocks of one type, and refuses a second Input: its palette row and quick add result are disabled and say why.

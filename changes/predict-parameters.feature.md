@@ -1,1 +1,0 @@
-Add the Predict block's Parameters tab: pick one of the project's models (or add one from the workspace, or import a file), choose between the model's implicit graph and a saved item graph version, and see why a run would be refused before pressing Run block. The old New prediction form is gone, and run links open the block's Prediction steps tab.

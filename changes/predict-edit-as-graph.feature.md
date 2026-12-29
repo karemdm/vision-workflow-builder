@@ -1,1 +1,0 @@
-Predict "Edit as graph" now copies the implicit graph of the picked model (read from the new `GET /projects/{pid}/models/{mid}/implicit-graph`) into an unsaved item graph draft in Prediction steps, asks before it replaces a draft with changes, and switches What runs to the item graph once a version is saved.

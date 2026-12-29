@@ -1,1 +1,0 @@
-Add the Import block's "for prediction only" option (off by default): its images are marked on each item (`items.predict_only`, migration 0015) so they only receive predictions and stay out of the measure set and out of Annotate's queue; the What to bring step offers it and Check repeats it.

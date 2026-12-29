@@ -1,1 +1,0 @@
-Add the Zero-shot detect block (`zero_shot_detect@1`): text prompts find objects with an imported OWL-ViT / OWLv2 ONNX model on the CPU, its prompts chosen from the vocabulary baked into the export (see `docs/dev/ZERO_SHOT_MODELS.md`).

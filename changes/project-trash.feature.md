@@ -1,1 +1,0 @@
-Projects can be moved to the trash, restored (with a free name proposed when the old one is taken), deleted for good one by one or by emptying the trash; a delete for good that a crash interrupted is finished at the next start.

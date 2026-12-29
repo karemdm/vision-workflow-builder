@@ -1,1 +1,0 @@
-The pure graph code (undo history, placement, viewport, tidy-up layout and the shared graph types with `GraphAdapter`) moved from `frontend/src/workflow/` to `frontend/src/graph/`, and the workflow editor now makes its edits through a `workflowAdapter`.

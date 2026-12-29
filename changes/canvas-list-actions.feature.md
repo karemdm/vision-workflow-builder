@@ -1,1 +1,0 @@
-The canvas list view gives each block the canvas actions (Open, Run block, Run from here, Last run, Connect…, Remove and Show on canvas), and phone rows get a ⋯ menu with Run block, Run from here, Stop… and a Last run sheet, all from one shared block action list.

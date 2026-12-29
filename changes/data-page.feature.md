@@ -1,1 +1,0 @@
-The project-wide Data page now has Tasks and Images tabs at `/p/:pid/data/tasks` and `/p/:pid/data/images` (`/p/:pid/data` opens Tasks; the task detail keeps its URL), with Show images per task and an Import button that opens an Import block.

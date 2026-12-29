@@ -1,1 +1,0 @@
-The code gains empty homes for the project canvas (shared helpers, the pipeline core, orchestration and blocks) with layer rules that keep the pipeline core pure; the API routers are now mounted from one list. Nothing changes for users yet.

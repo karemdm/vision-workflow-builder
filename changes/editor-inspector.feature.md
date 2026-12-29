@@ -1,1 +1,0 @@
-The workflow editor has a block inspector: select a block to change its parameters in a form built from the block's schema, with units, defaults, server-check messages placed on each field, and undo for every change.

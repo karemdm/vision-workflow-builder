@@ -1,1 +1,0 @@
-The design of the Predict (batch) page is written down in `docs/design/screens/predict.md`: starting a prediction on a task, a job or chosen items, watching results arrive, stopping and continuing, each image with its regions and the per-region report, the exports, the English and Portuguese texts, the backend pieces it needs and the open questions.
