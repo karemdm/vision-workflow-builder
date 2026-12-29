@@ -5,6 +5,7 @@
  * model for the block. A picked model the project no longer uses stays in the select as missing.
  */
 import { useId, useState, type ReactNode } from "react";
+import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import { FolderInput, Library } from "lucide-react";
 import { Button } from "../../../common/ui/Button";
@@ -37,13 +38,16 @@ export interface ModelFieldProps {
 }
 
 /**
- * The option text of a model: its name and its task.
+ * Names a model by its name and its task, translated when the task is a known one (the select's option text, and the
+ * read-only Model on a phone).
  * @param model - The model.
- * @param task - The translated task.
+ * @param t - The translation function.
+ * @param exists - Tells whether a translation key exists.
  * @returns The text.
  */
-function optionText(model: ProjectModel, task: string): string {
-  return `${model.name} · ${task}`;
+export function modelText(model: ProjectModel, t: TFunction, exists: (key: string) => boolean): string {
+  const key = `settings.models.tasks.${model.task}`;
+  return `${model.name} · ${exists(key) ? t(key) : model.task}`;
 }
 
 /**
@@ -57,7 +61,6 @@ export function ModelField({ projectId, models, failed, onRetry, value, classes,
   const id = useId();
   const [panel, setPanel] = useState<Panel>(null);
   const model = models?.find((entry) => entry.id === value);
-  const task = (name: string): string => (i18n.exists(`settings.models.tasks.${name}`) ? t(`settings.models.tasks.${name}`) : name);
   const picked = (added: ProjectModel, message: string): void => {
     onChange(added.id);
     setPanel(null);
@@ -80,7 +83,7 @@ export function ModelField({ projectId, models, failed, onRetry, value, classes,
         {value !== null && models !== undefined && model === undefined && <option value={value}>{t(`${M}.missing`, { id: value })}</option>}
         {models?.map((entry) => (
           <option key={entry.id} value={entry.id}>
-            {optionText(entry, task(entry.task))}
+            {modelText(entry, t, (key) => i18n.exists(key))}
           </option>
         ))}
       </select>

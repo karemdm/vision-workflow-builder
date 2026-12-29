@@ -101,6 +101,36 @@
   gap: var(--space-3);
 }
 
+/* Phone: the read-only values (stage-predict section 4.6), each label above its value. */
+.predict-params__values {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  margin: 0;
+}
+
+.predict-params__value {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.predict-params__value dt {
+  font-weight: var(--weight-medium);
+}
+
+.predict-params__value dd {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.predict-params__value p {
+  margin: 0;
+}
+
 /* Phone: the run button takes the whole width. */
 @media (max-width: 639px) {
   .predict-params__actions > .btn {
