@@ -445,6 +445,7 @@ every new code gets a row in the status table of `core/errors.py`.
 | GET `/projects/{pid}/models` | — | linked models | — | B13 |
 | PUT `/projects/{pid}/models/{model_id}` | — | 201 link (200 if present) | 404 `model_not_found` | B13 |
 | DELETE `/projects/{pid}/models/{model_id}` | — | 204 | 409 `model_in_use` `{blocks}` | B13 |
+| GET `/projects/{pid}/models/{model_id}/implicit-graph` | — | `{document, content_hash, dropped_classes}`: the graph Predict runs with this model ("Edit as graph") | 422 `predict_no_model`, `predict_needs_graph`, `predict_no_class_match` | issue 308 |
 | POST `/models/import` | `project_id` query (optional) | model; links it when given | existing | B13 |
 
 **State payload (B8a, settled).** `version_number` is the latest canvas version (null before the first
