@@ -2,9 +2,10 @@
 
 The worker never opens the database and does not write the blob store (both belong to the server,
 see docs/design/03-architecture.md). It reads the source, computes SHA-256 and perceptual hashes,
-saves video frames under ``<activity folder>/staging`` and writes ``import_manifest.json``. Its
+saves video frames under ``<activity folder>/staging`` and writes ``import_manifest.json``. The images of a
+folder are hashed on a few threads (``media/parallel.py``) and taken back in folder order. Its
 ``result`` message is small (counts and a sample of skipped files); the server reads the manifest,
-copies the files into the blob store and commits the task in one transaction.
+copies the files into the blob store and commits the task in chunks (``tasks/import_apply.py``).
 
 Parameters (``spec.json`` -> ``params``): ``path`` (a folder of images or one video file), ``name``,
 ``job_size``, ``recursive`` (folders), ``target_fps`` (default 1.0), ``every_nth`` (replaces the fps
@@ -18,13 +19,16 @@ import json
 import os
 import shutil
 import sys
+import time
 from collections.abc import Sequence
+from contextlib import closing
 from pathlib import Path
 from typing import Any, TextIO
 
 from vision_workflow_builder.media.errors import MediaError
 from vision_workflow_builder.media.formats import MediaKind, classify_path
 from vision_workflow_builder.media.frames import FrameFormat, SamplingPolicy, iter_frames, save_frame
+from vision_workflow_builder.media.parallel import ordered_map
 from vision_workflow_builder.media.probe import probe_video
 from vision_workflow_builder.media.similarity import dhash, group_near_duplicates
 from vision_workflow_builder.workers.emit import (
@@ -50,6 +54,8 @@ DEFAULT_NEAR_DUPLICATE_DISTANCE = 4
 DEFAULT_JOB_SIZE = 50
 SKIPPED_SAMPLE = 20
 HEARTBEAT_SECONDS = 1.0
+PROGRESS_SECONDS = 0.25
+"""Least time between two progress lines of a folder scan (the runner keeps at most two per second)."""
 
 
 class ImportFailedError(Exception):
@@ -66,8 +72,28 @@ class ImportFailedError(Exception):
         self.code = code
 
 
+def scan_file(path: Path) -> tuple[int, str, int] | OSError:
+    """Hash one image (runs on a thread of the scan pool).
+
+    Args:
+        path: Image file.
+
+    Returns:
+        Its perceptual hash, SHA-256 and size, or the error that makes it unreadable.
+    """
+    try:
+        perceptual = hash_image(path)
+        digest, size = sha256_file(path)
+    except OSError as error:
+        return error
+    return perceptual, digest, size
+
+
 def import_images(folder: Path, params: dict[str, Any], emitter: Emitter, activity_dir: Path) -> ImportBatch:
     """Scan a folder: hash every readable image and skip the corrupt ones.
+
+    The files are hashed on a few threads and taken back in folder order; progress is sent at most every
+    ``PROGRESS_SECONDS`` and after the last file.
 
     Args:
         folder: Folder of images.
@@ -80,27 +106,29 @@ def import_images(folder: Path, params: dict[str, Any], emitter: Emitter, activi
     """
     batch = ImportBatch()
     files = list_folder(folder, bool(params.get("recursive", True)), batch)
-    for position, path in enumerate(files):
-        if cancel_requested(activity_dir):
-            break
-        try:
-            perceptual = hash_image(path)
-            digest, size = sha256_file(path)
-        except OSError as error:
-            batch.skip(path, "corrupt", str(error)[:200])
-        else:
-            batch.items.append(
-                item_entry(
-                    path,
-                    digest,
-                    size,
-                    path.relative_to(folder).as_posix(),
-                    staged=False,
-                    source_path=str(path),
+    last_report = 0.0
+    scanned = ordered_map(scan_file, files, should_stop=lambda: cancel_requested(activity_dir))
+    with closing(scanned) as results:
+        for position, (path, outcome) in enumerate(zip(files, results, strict=False)):
+            if isinstance(outcome, OSError):
+                batch.skip(path, "corrupt", str(outcome)[:200])
+            else:
+                perceptual, digest, size = outcome
+                batch.items.append(
+                    item_entry(
+                        path,
+                        digest,
+                        size,
+                        path.relative_to(folder).as_posix(),
+                        staged=False,
+                        source_path=str(path),
+                    )
                 )
-            )
-            batch.hashes.append(perceptual)
-        emitter.progress((position + 1) / len(files), f"Image {position + 1} of {len(files)}")
+                batch.hashes.append(perceptual)
+            now = time.monotonic()
+            if now - last_report >= PROGRESS_SECONDS or position + 1 == len(files):
+                last_report = now
+                emitter.progress((position + 1) / len(files), f"Image {position + 1} of {len(files)}")
     return batch
 
 

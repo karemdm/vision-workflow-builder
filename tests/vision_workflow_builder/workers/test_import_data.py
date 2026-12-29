@@ -12,6 +12,7 @@ from tests.vision_workflow_builder.media.conftest import write_image
 from tests.vision_workflow_builder.workers.conftest import ACTIVITY_ID, result_of, run_import_worker, types_of
 
 from vision_workflow_builder.activities.protocol import MessageType
+from vision_workflow_builder.media import parallel
 from vision_workflow_builder.media.errors import MediaError, MediaErrorCode
 from vision_workflow_builder.workers import import_data
 from vision_workflow_builder.workers.emit import CANCEL_FILE_NAME
@@ -121,8 +122,10 @@ def test_still_video_frames_form_one_near_duplicate_group(
 def test_cancel_during_folder_scan_leaves_no_result(
     tmp_path: Path, photos: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """A cancel that appears mid-run stops the worker without a manifest, result or done."""
+    """A cancel that appears mid-run stops the scan threads early, without a manifest, result or done."""
     activity = tmp_path / "act"
+    monkeypatch.setattr(parallel, "MAX_WORKERS", 1)
+    monkeypatch.setattr(parallel, "AHEAD_PER_WORKER", 1)
     original = import_data.hash_image
     calls: list[Path] = []
 
@@ -134,7 +137,7 @@ def test_cancel_during_folder_scan_leaves_no_result(
 
     monkeypatch.setattr(import_data, "hash_image", hash_then_cancel)
     code, messages = run_import_worker(activity, {"path": str(photos)})
-    assert code == 0 and len(calls) == 2
+    assert code == 0 and 2 <= len(calls) <= 3 < 5  # 5 image files; one may already be running
     assert MessageType.RESULT not in types_of(messages) and MessageType.DONE not in types_of(messages)
     assert not (activity / MANIFEST_NAME).exists()
 
