@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>03 Início · Mockups VWB</title>
+<!-- Styles adapted from karemdm/activelabel (Apache-2.0): css/activelabel/*.css; VWB layer: mockup.css -->
+<link rel="stylesheet" href="css/activelabel/tokens.css">
+<link rel="stylesheet" href="css/activelabel/shell.css">
+<link rel="stylesheet" href="css/activelabel/components.css">
+<link rel="stylesheet" href="css/activelabel/projects.css">
+<link rel="stylesheet" href="css/activelabel/project.css">
+<link rel="stylesheet" href="css/activelabel/gallery.css">
+<link rel="stylesheet" href="css/activelabel/curation.css">
+<link rel="stylesheet" href="css/activelabel/jobs.css">
+<link rel="stylesheet" href="css/activelabel/dialogs.css">
+<link rel="stylesheet" href="css/activelabel/tasks.css">
+<link rel="stylesheet" href="css/activelabel/training.css">
+<link rel="stylesheet" href="css/activelabel/activity.css">
+<link rel="stylesheet" href="mockup.css">
+<style>
+  .s3-hero { max-width: 1040px; margin: var(--space-6) auto 0; }
+  .s3-hero h1 { margin: 0 0 var(--space-2); font-size: 28px; }
+  .s3-hero > p { margin: 0; color: var(--text-secondary); font-size: var(--text-md); }
+  .s3-alt { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); align-items: center; margin-top: var(--space-5); padding-top: var(--space-4); border-top: 1px solid var(--border-subtle); color: var(--text-secondary); font-size: var(--text-sm); }
+  .s3-filters { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; margin-bottom: var(--space-3); }
+  .s3-filters .pl-chips { order: 0; flex: none; flex-wrap: wrap; }
+  .s3-filters .mk-vsep { width: 1px; height: 22px; background: var(--border-default); margin: 0 var(--space-1); }
+  .s3-topline { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); margin-bottom: var(--space-2); font-size: var(--text-sm); color: var(--text-secondary); }
+  .s3-topline .mk-pager { margin: 0; }
+  .s3-sum { color: var(--text-secondary); font-size: var(--text-sm); font-weight: var(--weight-regular); margin-left: var(--space-2); }
+  .pt-table td.num, .pt-table th.num { text-align: right; }
+  @media (min-width: 768px) { .pt-table th:nth-child(4) { width: 92px; } .pt-table th:nth-child(7) { width: 176px; } .pt-table th:nth-child(8) { width: 150px; } }
+  .s3-phone-recents .mk-recent { padding: var(--space-3); }
+</style>
+<script src="mockup.js"></script>
+<script>
+  /* the 5,000-project frame: 50 rows drawn from a fixed list, so every load looks the same */
+  window.mkAfterRender = function (id) {
+    const body = document.getElementById('many');
+    if (!body) return;
+    const names = ['Linha de envase', 'Solda MIG', 'Rótulos de frasco', 'Parafusos M6', 'Placas de circuito', 'Grãos de café', 'Painéis solares', 'Pastilhas de freio', 'Tampas de garrafa', 'Folhas de soja', 'Chapas laminadas', 'Conectores USB'];
+    const types = [['Detecção', 'detection'], ['Classificação', 'classification'], ['Segmentação', 'segmentation']];
+    const states = [['st-up-to-date', 'Atualizado', 'check'], ['st-running', 'Executando', ''], ['st-waiting-user', 'Aguardando você', 'hand'], ['st-stale', 'Precisa executar', 'refresh'], ['st-failed', 'Falhou', 'error']];
+    const nexts = ['Revisar sugestões', 'Treinar de novo', 'Decidir achados', 'Anotar 240 imagens', 'Ver o erro', 'Predizer lote novo'];
+    const when = ['há 4 min', 'há 12 min', 'há 38 min', 'há 1 h', 'há 2 h', 'há 3 h', 'hoje, 08:10', 'ontem', 'ontem', '27 dez', '26 dez', '23 dez'];
+    let rows = '';
+    for (let i = 0; i < 50; i++) {
+      const n = names[(i * 5) % names.length] + ' ' + String(4999 - i * 7).padStart(4, '0');
+      const t = types[(i * 7) % 3];
+      const s = states[[0, 1, 0, 2, 0, 3, 0, 0, 4, 0, 2, 0][i % 12]];
+      const imgs = ((i * 7919) % 48000 + 600).toLocaleString('pt-BR');
+      const pct = (i * 37) % 101;
+      rows += `<tr><td><div class="pt-name"><a class="pt-link" href="#">${n}</a><span class="pt-sub">${t[0]} · ${imgs} imagens</span></div></td>`
+        + `<td><span class="badge task-badge task-${t[1]}">${window.mkIcon(t[1], 14)}${t[0]}</span></td><td></td>`
+        + `<td class="num">${pct}%</td><td class="num">${imgs}</td><td><span class="pt-next">${nexts[i % nexts.length]}</span></td>`
+        + `<td><span class="st-chip ${s[0]}">${s[2] ? window.mkIcon(s[2], 13) : ''}${s[1]}</span></td>`
+        + `<td><span class="pt-updated">${when[Math.min(i, when.length - 1)]}</span></td>`
+        + `<td><button type="button" class="icon-btn pt-menu" aria-label="Ações de ${n}">${window.mkIcon('more', 18)}</button></td></tr>`;
+    }
+    body.innerHTML = rows;
+  };
+</script>
+</head>
+<body data-title="03 · Início (lista de projetos)" data-lead="A página Projetos em três tamanhos de conta (D3): nenhum projeto (boas-vindas em 3 passos), poucos projetos (faixa Continuar de onde parou e a tabela) e 5.000 projetos (busca no servidor, chips com contagem, 50 por página e Ir para a página). Colunas: nome, tipo, anotadas, imagens, próximo passo, estado e última atividade.">
+
+<template class="mk-frame" id="home-empty" data-idle data-w="1440" data-h="900" data-shell="global" data-current="projects" data-crumb="Projetos"
+  data-title="Nenhum projeto (primeiro uso) · desktop 1440" data-desc="Os 3 passos do continuous-learning: o primeiro está ativo, os outros mostram o que vem depois. Duas saídas: criar um projeto ou abrir um projeto de exemplo pronto para explorar.">
+<main class="page" id="main">
+  <div class="s3-hero">
+    <h1>Bem-vindo ao Vision Workflow Builder</h1>
+    <p>Monte o caminho das suas imagens em blocos: importar, curar, anotar, treinar, avaliar e predizer. Tudo roda neste computador.</p>
+    <div class="mk-steps3">
+      <section class="card mk-step3 is-next" aria-labelledby="st1">
+        <span class="mk-step3-n">1</span>
+        <h3 id="st1">Crie um projeto</h3>
+        <p>Dê um nome e escolha o tipo: detecção, classificação ou segmentação. Dá para ter mais de um tipo no mesmo projeto.</p>
+        <a class="btn primary" href="#"><span data-icon="plus" data-size="16"></span>Novo projeto</a>
+        <a class="btn" href="#"><span data-icon="play" data-size="16"></span>Experimentar com dados de exemplo</a>
+      </section>
+      <section class="card mk-step3 is-later" aria-labelledby="st2">
+        <span class="mk-step3-n">2</span>
+        <h3 id="st2">Traga as imagens</h3>
+        <p>Pastas, vídeo ou um conjunto já rotulado (COCO, YOLO, VOC ou CVAT). As imagens não saem deste computador.</p>
+        <p class="mk-because mk-mt0"><span data-icon="info" data-size="16"></span>Disponível depois de criar o projeto.</p>
+      </section>
+      <section class="card mk-step3 is-later" aria-labelledby="st3">
+        <span class="mk-step3-n">3</span>
+        <h3 id="st3">Siga o próximo passo</h3>
+        <p>A Visão geral do projeto sempre mostra um botão Continuar com o que mais ajuda agora.</p>
+        <p class="mk-because mk-mt0"><span data-icon="info" data-size="16"></span>Disponível depois de importar.</p>
+      </section>
+    </div>
+    <div class="s3-alt">
+      <span>Já tem um projeto exportado?</span><a class="mk-link" href="#"><span data-icon="upload" data-size="16"></span> Importar pacote (.zip)</a>
+      <span class="mk-sep-dot"></span><a class="mk-link" href="#"><span data-icon="help" data-size="16"></span> Como funciona, em 2 minutos</a>
+    </div>
+  </div>
+</main>
+</template>
+
+<template class="mk-frame" id="home-few" data-w="1440" data-h="900" data-shell="global" data-current="projects" data-crumb="Projetos"
+  data-title="5 projetos · desktop 1440" data-desc="Continuar de onde parou: os 3 projetos mexidos por último, cada um com seu próximo passo. Embaixo, a tabela com todos, já em ordem de última atividade.">
+<main class="page" id="main">
+  <div class="page-head">
+    <h1>Projetos</h1>
+    <div class="head-actions"><a class="btn" href="#"><span data-icon="upload" data-size="16"></span>Importar pacote</a> <a class="btn primary" href="#"><span data-icon="plus" data-size="16"></span>Novo projeto</a></div>
+  </div>
+  <div class="mk-section-h"><h2>Continuar de onde parou</h2></div>
+  <ul class="mk-recents">
+    <li class="card mk-recent">
+      <div class="mk-recent-top"><a class="mk-recent-name" href="#">Inspeção de peças</a><span class="st-chip st-running">Executando</span></div>
+      <span class="mk-recent-where">Detecção + Classificação · 12.480 imagens · 68% · há 4 min</span>
+      <span class="mk-recent-next">Continuar: revisar 112 sugestões <span data-icon="right" data-size="16"></span></span>
+    </li>
+    <li class="card mk-recent">
+      <div class="mk-recent-top"><a class="mk-recent-name" href="#">Defeitos em solda</a><span class="st-chip st-failed"><span data-icon="error" data-size="13"></span>Falhou</span></div>
+      <span class="mk-recent-where">Detecção · 3.210 imagens · 92% anotadas · há 1 h</span>
+      <span class="mk-recent-next">Continuar: ver por que o treino falhou <span data-icon="right" data-size="16"></span></span>
+    </li>
+    <li class="card mk-recent">
+      <div class="mk-recent-top"><a class="mk-recent-name" href="#">Folhas de soja</a><span class="st-chip st-waiting-user"><span data-icon="hand" data-size="13"></span>Aguardando você</span></div>
+      <span class="mk-recent-where">Segmentação · 1.904 imagens · 41% anotadas · ontem</span>
+      <span class="mk-recent-next">Continuar: decidir 18 achados <span data-icon="right" data-size="16"></span></span>
+    </li>
+  </ul>
+
+  <div class="pl-toolbar">
+    <label class="pl-search" for="q1"><span data-icon="search" data-size="16"></span><span class="sr-only">Buscar projetos</span><input id="q1" type="search" placeholder="Buscar por nome ou classe"></label>
+    <div class="pl-chips" role="group" aria-label="Tipo">
+      <button type="button" class="chip-btn active" aria-pressed="true">Todos <span class="count">5</span></button>
+      <button type="button" class="chip-btn" aria-pressed="false">Detecção <span class="count">3</span></button>
+      <button type="button" class="chip-btn" aria-pressed="false">Classificação <span class="count">2</span></button>
+      <button type="button" class="chip-btn" aria-pressed="false">Segmentação <span class="count">1</span></button>
+    </div>
+    <label class="pl-sort" for="sort1">Ordem <select id="sort1"><option>Última atividade</option><option>Nome</option><option>Criação</option></select></label>
+  </div>
+  <div class="pt-panel"><div class="tr-table-wrap dt-wrap">
+    <table class="tr-table dt pt-table">
+      <caption class="sr-only">Projetos</caption>
+      <thead><tr><th scope="col">Nome</th><th scope="col">Tipo</th><th scope="col">Classes</th><th scope="col" class="num">Anotadas</th><th scope="col" class="num">Imagens</th><th scope="col">Próximo passo</th><th scope="col">Estado</th><th scope="col">Última atividade</th><th scope="col"><span class="sr-only">Ações</span></th></tr></thead>
+      <tbody>
+        <tr><td><div class="pt-name"><a class="pt-link" href="#">Inspeção de peças</a></div></td><td><span class="badge task-badge task-detection"><span data-icon="detection" data-size="14"></span>Detecção +1</span></td><td></td><td class="num">68%</td><td class="num">12.480</td><td><span class="pt-next">Revisar 112 sugestões</span></td><td><span class="st-chip st-running">Executando</span></td><td><span class="pt-updated">há 4 min</span></td><td><button type="button" class="icon-btn pt-menu" aria-label="Ações de Inspeção de peças"><span data-icon="more" data-size="18"></span></button></td></tr>
+        <tr><td><div class="pt-name"><a class="pt-link" href="#">Defeitos em solda</a></div></td><td><span class="badge task-badge task-detection"><span data-icon="detection" data-size="14"></span>Detecção</span></td><td></td><td class="num">92%</td><td class="num">3.210</td><td><span class="pt-next">Ver o erro do treino</span></td><td><span class="st-chip st-failed"><span data-icon="error" data-size="13"></span>Falhou</span></td><td><span class="pt-updated">há 1 h</span></td><td><button type="button" class="icon-btn pt-menu" aria-label="Ações de Defeitos em solda"><span data-icon="more" data-size="18"></span></button></td></tr>
+        <tr><td><div class="pt-name"><a class="pt-link" href="#">Folhas de soja</a></div></td><td><span class="badge task-badge task-segmentation"><span data-icon="segmentation" data-size="14"></span>Segmentação</span></td><td></td><td class="num">41%</td><td class="num">1.904</td><td><span class="pt-next">Decidir 18 achados</span></td><td><span class="st-chip st-waiting-user"><span data-icon="hand" data-size="13"></span>Aguardando você</span></td><td><span class="pt-updated">ontem</span></td><td><button type="button" class="icon-btn pt-menu" aria-label="Ações de Folhas de soja"><span data-icon="more" data-size="18"></span></button></td></tr>
+        <tr><td><div class="pt-name"><a class="pt-link" href="#">Contagem de garrafas</a></div></td><td><span class="badge task-badge task-detection"><span data-icon="detection" data-size="14"></span>Detecção</span></td><td></td><td class="num">100%</td><td class="num">860</td><td><span class="pt-next">Predizer o lote novo</span></td><td><span class="st-chip st-stale"><span data-icon="refresh" data-size="13"></span>Precisa executar</span></td><td><span class="pt-updated">26 dez</span></td><td><button type="button" class="icon-btn pt-menu" aria-label="Ações de Contagem de garrafas"><span data-icon="more" data-size="18"></span></button></td></tr>
+        <tr><td><div class="pt-name"><a class="pt-link" href="#">Placas de circuito</a></div></td><td><span class="badge task-badge task-classification"><span data-icon="classification" data-size="14"></span>Classificação</span></td><td></td><td class="num">100%</td><td class="num">5.020</td><td><span class="pt-next">Nada pendente</span></td><td><span class="st-chip st-up-to-date"><span data-icon="check" data-size="13"></span>Atualizado</span></td><td><span class="pt-updated">18 dez</span></td><td><button type="button" class="icon-btn pt-menu" aria-label="Ações de Placas de circuito"><span data-icon="more" data-size="18"></span></button></td></tr>
+      </tbody>
+    </table>
+  </div></div>
+</main>
+</template>
+
+<template class="mk-frame" id="home-many" data-w="1440" data-h="900" data-shell="global" data-current="projects" data-crumb="Projetos"
+  data-title="5.000 projetos · desktop 1440" data-desc="A busca e os chips consultam o servidor; cada chip diz quantos projetos passam. 50 por página, com o pager em cima e embaixo e um campo Ir para a página.">
+<main class="page" id="main">
+  <div class="page-head">
+    <h1>Projetos <span class="s3-sum">5.000 projetos · 318 arquivados</span></h1>
+    <div class="head-actions"><a class="btn" href="#"><span data-icon="upload" data-size="16"></span>Importar pacote</a> <a class="btn primary" href="#"><span data-icon="plus" data-size="16"></span>Novo projeto</a></div>
+  </div>
+  <div class="pl-toolbar">
+    <label class="pl-search" for="q2"><span data-icon="search" data-size="16"></span><span class="sr-only">Buscar projetos</span><input id="q2" type="search" placeholder="Buscar em 5.000 projetos por nome ou classe"></label>
+    <label class="pl-sort" for="sort2">Ordem <select id="sort2"><option>Última atividade</option><option>Nome</option><option>Imagens</option><option>Criação</option></select></label>
+  </div>
+  <div class="s3-filters">
+    <div class="pl-chips" role="group" aria-label="Tipo" style="flex:none">
+      <button type="button" class="chip-btn active" aria-pressed="true">Todos <span class="count">5.000</span></button>
+      <button type="button" class="chip-btn" aria-pressed="false">Detecção <span class="count">2.912</span></button>
+      <button type="button" class="chip-btn" aria-pressed="false">Classificação <span class="count">1.204</span></button>
+      <button type="button" class="chip-btn" aria-pressed="false">Segmentação <span class="count">884</span></button>
+    </div>
+    <span class="mk-vsep" aria-hidden="true"></span>
+    <div class="pl-chips" role="group" aria-label="Estado" style="flex:none">
+      <button type="button" class="chip-btn" aria-pressed="false">Executando <span class="count">12</span></button>
+      <button type="button" class="chip-btn" aria-pressed="false">Com erro <span class="count">7</span></button>
+      <button type="button" class="chip-btn" aria-pressed="false">Aguardando você <span class="count">41</span></button>
+      <button type="button" class="chip-btn" aria-pressed="false">Arquivados <span class="count">318</span></button>
+    </div>
+  </div>
+  <div class="s3-topline">
+    <span>1–50 de 5.000 · ordem: última atividade</span>
+    <nav class="mk-pager" aria-label="Páginas">
+      <div class="mk-pages">
+        <button type="button" class="mk-page" disabled aria-label="Página anterior"><span data-icon="left" data-size="16"></span></button>
+        <a class="mk-page" href="#" aria-current="page">1</a><a class="mk-page" href="#">2</a><a class="mk-page" href="#">3</a><span class="mk-page is-gap">…</span><a class="mk-page" href="#">100</a>
+        <a class="mk-page" href="#" aria-label="Próxima página"><span data-icon="right" data-size="16"></span></a>
+      </div>
+      <label class="mk-jump" for="jump1">Ir para a página <input id="jump1" type="number" min="1" max="100" placeholder="1–100"><button type="button" class="btn small">Ir</button></label>
+    </nav>
+  </div>
+  <div class="pt-panel"><div class="tr-table-wrap dt-wrap">
+    <table class="tr-table dt pt-table">
+      <caption class="sr-only">Projetos, página 1 de 100</caption>
+      <thead><tr><th scope="col">Nome</th><th scope="col">Tipo</th><th scope="col">Classes</th><th scope="col" class="num">Anotadas</th><th scope="col" class="num">Imagens</th><th scope="col">Próximo passo</th><th scope="col">Estado</th><th scope="col">Última atividade</th><th scope="col"><span class="sr-only">Ações</span></th></tr></thead>
+      <tbody id="many"></tbody>
+    </table>
+  </div></div>
+  <nav class="mk-pager" aria-label="Páginas, embaixo">
+    <span>1–50 de 5.000</span>
+    <div class="mk-pages"><button type="button" class="mk-page" disabled aria-label="Página anterior"><span data-icon="left" data-size="16"></span></button><a class="mk-page" href="#" aria-current="page">1</a><a class="mk-page" href="#">2</a><a class="mk-page" href="#">3</a><span class="mk-page is-gap">…</span><a class="mk-page" href="#">100</a><a class="mk-page" href="#" aria-label="Próxima página"><span data-icon="right" data-size="16"></span></a></div>
+  </nav>
+</main>
+</template>
+
+<template class="mk-frame" id="home-few-phone" data-w="375" data-h="812" data-shell="global" data-current="projects" data-crumb="Projetos"
+  data-title="5 projetos · celular 375" data-desc="Uma coluna: o projeto mais recente com Continuar, e a tabela vira uma lista de nome e tipo. Barra de baixo global: Projetos, Atividades, Configurações.">
+<main class="page" id="main">
+  <div class="page-head">
+    <h1>Projetos</h1>
+    <div class="head-actions"><a class="btn primary" href="#"><span data-icon="plus" data-size="16"></span>Novo</a></div>
+  </div>
+  <div class="mk-section-h"><h2>Continuar de onde parou</h2></div>
+  <ul class="mk-recents s3-phone-recents">
+    <li class="card mk-recent">
+      <div class="mk-recent-top"><a class="mk-recent-name" href="#">Inspeção de peças</a><span class="st-chip st-running">Executando</span></div>
+      <span class="mk-recent-where">12.480 imagens · 68% anotadas · há 4 min</span>
+      <span class="mk-recent-next">Continuar: revisar 112 sugestões <span data-icon="right" data-size="16"></span></span>
+    </li>
+  </ul>
+  <div class="pl-toolbar">
+    <label class="pl-search" for="q3"><span data-icon="search" data-size="16"></span><span class="sr-only">Buscar projetos</span><input id="q3" type="search" placeholder="Buscar projetos"></label>
+    <div class="pl-chips" role="group" aria-label="Tipo">
+      <button type="button" class="chip-btn active" aria-pressed="true">Todos <span class="count">5</span></button>
+      <button type="button" class="chip-btn" aria-pressed="false">Detecção <span class="count">3</span></button>
+      <button type="button" class="chip-btn" aria-pressed="false">Classificação <span class="count">2</span></button>
+      <button type="button" class="chip-btn" aria-pressed="false">Segmentação <span class="count">1</span></button>
+    </div>
+  </div>
+  <div class="pt-panel"><div class="tr-table-wrap dt-wrap">
+    <table class="tr-table dt pt-table">
+      <caption class="sr-only">Projetos</caption>
+      <thead><tr><th scope="col">Nome</th><th scope="col">Tipo</th><th scope="col">Classes</th><th scope="col">Anotadas</th><th scope="col">Imagens</th><th scope="col">Próximo passo</th><th scope="col">Estado</th><th scope="col">Última atividade</th><th scope="col"><span class="sr-only">Ações</span></th></tr></thead>
+      <tbody>
+        <tr><td><div class="pt-name"><a class="pt-link" href="#">Defeitos em solda</a><span class="pt-sub">Falhou · ver o erro do treino · há 1 h</span></div></td><td><span class="badge task-badge task-detection"><span data-icon="detection" data-size="14"></span>Detecção</span></td><td></td><td>92%</td><td>3.210</td><td></td><td></td><td></td><td><button type="button" class="icon-btn pt-menu" aria-label="Ações de Defeitos em solda"><span data-icon="more" data-size="18"></span></button></td></tr>
+        <tr><td><div class="pt-name"><a class="pt-link" href="#">Folhas de soja</a><span class="pt-sub">Aguardando você · 18 achados · ontem</span></div></td><td><span class="badge task-badge task-segmentation"><span data-icon="segmentation" data-size="14"></span>Segmentação</span></td><td></td><td>41%</td><td>1.904</td><td></td><td></td><td></td><td><button type="button" class="icon-btn pt-menu" aria-label="Ações de Folhas de soja"><span data-icon="more" data-size="18"></span></button></td></tr>
+        <tr><td><div class="pt-name"><a class="pt-link" href="#">Contagem de garrafas</a><span class="pt-sub">Precisa executar · 26 dez</span></div></td><td><span class="badge task-badge task-detection"><span data-icon="detection" data-size="14"></span>Detecção</span></td><td></td><td>100%</td><td>860</td><td></td><td></td><td></td><td><button type="button" class="icon-btn pt-menu" aria-label="Ações de Contagem de garrafas"><span data-icon="more" data-size="18"></span></button></td></tr>
+      </tbody>
+    </table>
+  </div></div>
+</main>
+</template>
+
+</body>
+</html>

@@ -1,0 +1,274 @@
+/* Adapted from karemdm/activelabel (Apache-2.0), src/activelabel/web/static/tokens.css at commit 90f19f60a, copied unchanged for the VWB redesign mockups. */
+/* activelabel design tokens: the "Instrument" visual (docs/design/instrument/tokens.css and direction.md).
+
+   This file is the only place with color values: tests/js/tokens.test.mjs fails on a hex color anywhere
+   else under static/. Three layers:
+     1. primitives: raw scales (graphite grays, the Iris accent, status hues, the categorical palette);
+     2. semantic roles: what the screens use (--bg-*, --text-*, --border-*, --accent*, status, --series-*,
+        --type-*); a rule never uses a primitive color directly;
+     3. app tokens: class and group colors, marks on a photo, layout.
+
+   Light and dark: every color role is light-dark(light, dark). The theme switch sets data-theme on <html>,
+   which fixes color-scheme and so picks one side; without it the system preference decides.
+   Contrast of the role pairs is checked by tests/activelabel/web/test_contrast.py.
+
+   Type: system fonts only (nothing is downloaded). Text, numbers and names use --font-sans with
+   tabular-nums; --font-mono is only for code, keyboard keys and paths. No uppercase in the app (it breaks pt accents and names like mAP50-95). */
+
+/* Breakpoints (a media query cannot use a variable, so each file writes the number; the scripts take theirs from
+   js/shell/breakpoints.js and tests/activelabel/web/test_visual_system.py allows only these):
+     max-width 480   phone
+     max-width 767   small screen (min-width 768 above it)
+     max-width 960   the sidebar is a drawer (min-width 961 above it)
+     max-width 1279  not yet wide (min-width 1280 above it)
+   The projects table only: max-width 1439 drops its model-steps column and min-width 1680 gives the columns the
+   widths of the design. */
+
+:root {
+  /* ---------- primitives: cool "graphite" grays ---------- */
+  --gray-0: #ffffff;
+  --gray-25: #fafbfc;
+  --gray-50: #f4f5f8;
+  --gray-100: #eceef3;
+  --gray-150: #e4e7ee;
+  --gray-200: #d9dde6;
+  --gray-300: #c2c8d4;
+  --gray-400: #949bad;
+  --gray-500: #6a7185;
+  --gray-550: #616880;
+  --gray-600: #4f5668;
+  --gray-700: #373d4c;
+  --gray-800: #252a35;
+  --gray-850: #1b1f28;
+  --gray-900: #14171e;
+  --gray-925: #101218;
+  --gray-950: #0b0c11;
+
+  /* the one accent, "Iris" */
+  --iris-50: #eef0ff;
+  --iris-100: #dfe2ff;
+  --iris-200: #c3c8ff;
+  --iris-300: #9ea4ff;
+  --iris-400: #7c80fb;
+  --iris-500: #5b5ef0;
+  --iris-600: #4744d9;
+  --iris-700: #3a35b5;
+  --iris-800: #2d2a87;
+  --iris-900: #1d1b55;
+
+  /* signal: "running" in the shell only */
+  --lime-400: #b6f24a;
+  --lime-500: #8fd61c;
+
+  /* status hues */
+  --green-500: #12a150; --green-400: #3ccf7a; --green-50: #e7f7ee; --green-950: #0d2a1b;
+  --amber-600: #b26b00; --amber-400: #f0b43b; --amber-50: #fff5e0; --amber-950: #2e2208;
+  --red-600: #d42f3d;   --red-400: #ff6b72;   --red-50: #ffeced;   --red-950: #33121a;
+
+  /* categorical palette of classes and series: 12 colors, fixed order, each >= 3:1 on --bg-surface and --bg-canvas in
+     its own theme; --cat-N-dark is the variant for a dark ground in both themes (the annotation canvas) */
+  --cat-1-dark: #5a9bf0;
+  --cat-2-dark: #f2844a;
+  --cat-3-dark: #2cc9a4;
+  --cat-4-dark: #f0b43b;
+  --cat-5-dark: #f08ab4;
+  --cat-6-dark: #4fc864;
+  --cat-7-dark: #9887ef;
+  --cat-8-dark: #f2696a;
+  --cat-9-dark: #3cc4dd;
+  --cat-10-dark: #cf9a62;
+  --cat-11-dark: #d07be0;
+  --cat-12-dark: #b4c83a;
+  --cat-1: light-dark(#2f6fd6, var(--cat-1-dark));
+  --cat-2: light-dark(#d4561a, var(--cat-2-dark));
+  --cat-3: light-dark(#00896e, var(--cat-3-dark));
+  --cat-4: light-dark(#a87300, var(--cat-4-dark));
+  --cat-5: light-dark(#c9437e, var(--cat-5-dark));
+  --cat-6: light-dark(#18802b, var(--cat-6-dark));
+  --cat-7: light-dark(#6a4ce2, var(--cat-7-dark));
+  --cat-8: light-dark(#d63a3b, var(--cat-8-dark));
+  --cat-9: light-dark(#0b82a0, var(--cat-9-dark));
+  --cat-10: light-dark(#8a5a2b, var(--cat-10-dark));
+  --cat-11: light-dark(#a63bb8, var(--cat-11-dark));
+  --cat-12: light-dark(#5f6f0e, var(--cat-12-dark));
+
+  /* ---------- type ---------- */
+  --font-sans: "Segoe UI Variable Text", "Segoe UI", -apple-system, BlinkMacSystemFont, "SF Pro Text",
+    system-ui, Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: "Cascadia Mono", "JetBrains Mono", "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+
+  --text-2xs: 11px;  /* axis legend */
+  --text-xs: 12px;   /* meta, badge */
+  --text-sm: 13px;   /* table, dense controls */
+  --text-md: 14px;   /* body */
+  --text-lg: 16px;   /* card title */
+  --text-xl: 20px;   /* section title */
+  --text-2xl: 24px;  /* page title */
+  --leading-tight: 1.2;
+  --leading-normal: 1.5;
+  --weight-regular: 400; --weight-medium: 500; --weight-semibold: 600;
+
+  /* ---------- space (base 4) ---------- */
+  --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px;
+  --space-5: 20px; --space-6: 24px; --space-8: 32px; --space-10: 40px;
+
+  /* ---------- radius ---------- */
+  --radius-xs: 4px;   /* badge, checkbox */
+  --radius-sm: 6px;   /* button, input */
+  --radius-md: 8px;   /* menu, thumbnail */
+  --radius-lg: 12px;  /* card, panel */
+  --radius-xl: 16px;  /* dialog */
+  --radius-full: 999px;
+
+  /* ---------- controls ---------- */
+  --control-h-sm: 28px;
+  --control-h: 34px;   /* the one height of input, select and button */
+  --control-h-lg: 40px;
+  --sidebar-w: 248px;
+  --topbar-h: 52px;
+  --measure: 160ch;   /* the one cap of a description: it uses the width of its block and stops only on a very wide one */
+
+  /* ---------- layout ---------- */
+  --gutter: clamp(0.75rem, 2.2vw, 2.5rem);
+
+  /* ---------- motion ---------- */
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --dur-fast: 120ms; --dur-base: 180ms; --dur-slow: 280ms;
+
+  /* ---------- z ---------- */
+  --z-sticky: 10; --z-sidebar: 20; --z-overlay: 40; --z-dialog: 50; --z-toast: 60;
+}
+
+/* =============================== semantic roles (light, dark) =============================== */
+:root {
+  color-scheme: light dark;
+
+  --bg-canvas: light-dark(var(--gray-50), var(--gray-950));       /* the app background */
+  --bg-surface: light-dark(var(--gray-0), var(--gray-900));       /* card, table */
+  --bg-surface-2: light-dark(var(--gray-25), var(--gray-850));    /* table head, inset area */
+  --bg-sunken: light-dark(var(--gray-100), #0f1117);              /* bar track, well, disabled control */
+  --bg-hover: light-dark(rgba(20, 23, 30, 0.045), rgba(255, 255, 255, 0.05));
+  --bg-overlay: light-dark(rgba(11, 12, 17, 0.48), rgba(0, 0, 0, 0.6));
+  --bg-media: light-dark(#e9ebf0, #1a1d25);                       /* neutral behind images */
+
+  --border-subtle: light-dark(var(--gray-150), #1f232d);
+  --border-default: light-dark(var(--gray-200), #2a2f3b);
+  --border-strong: light-dark(var(--gray-300), #3a4050);
+  --border-control: light-dark(#80879a, #6b7387);                 /* the edge of a field and of a secondary button: >= 3:1 on every ground (WCAG 1.4.11) */
+  --border-control-hover: light-dark(var(--gray-500), #8a91a4);
+  --border-focus: light-dark(var(--iris-600), var(--iris-300));   /* the focus ring of every control */
+
+  --text-primary: light-dark(var(--gray-900), #eceef3);
+  --text-secondary: light-dark(var(--gray-600), #a8aebd);
+  --text-tertiary: light-dark(var(--gray-550), #8a91a4);          /* >= 4.5:1 on canvas, surface, sunken and the selected tint */
+  --text-disabled: light-dark(#7d8497, #6f768a);                  /* >= 3:1 on --bg-sunken */
+  --text-on-accent: var(--gray-0);
+
+  --accent: light-dark(var(--iris-600), var(--iris-500));
+  --accent-hover: light-dark(var(--iris-700), var(--iris-600));   /* white text keeps AA on it */
+  --accent-soft: light-dark(var(--iris-50), rgba(124, 128, 251, 0.14));
+  --accent-text: light-dark(var(--iris-700), var(--iris-300));
+  --accent-ring: light-dark(rgba(71, 68, 217, 0.32), rgba(124, 128, 251, 0.45));
+
+  --success: light-dark(var(--green-500), var(--green-400));
+  --success-text: light-dark(#0b7a3b, #5fdc93);
+  --success-soft: light-dark(var(--green-50), rgba(60, 207, 122, 0.12));
+  --warning: light-dark(var(--amber-600), var(--amber-400));
+  --warning-text: light-dark(#8a5300, #f5c463);
+  --warning-soft: light-dark(var(--amber-50), rgba(240, 180, 59, 0.12));
+  --danger: light-dark(var(--red-600), var(--red-400));
+  --danger-text: light-dark(#b3202d, #ff8d92);
+  --danger-soft: light-dark(var(--red-50), rgba(255, 107, 114, 0.12));
+
+  /* the shell: dark "ink" in both themes */
+  --shell-bg: light-dark(var(--gray-925), #08090d);
+  --shell-border: rgba(255, 255, 255, 0.06);
+  --shell-text: #c9cdd8;
+  --shell-text-muted: light-dark(#7d8497, #767d91);
+  --shell-hover: light-dark(rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0.05));
+  --shell-active: light-dark(rgba(124, 128, 251, 0.18), rgba(124, 128, 251, 0.2));
+  --shell-active-text: var(--gray-0);
+  --shell-on-active: var(--gray-0);   /* brand and hovered links, on the dark shell */
+  --shell-accent: var(--iris-300);   /* marks, focus rings and the current step on the dark shell */
+  --shell-accent-solid: var(--iris-500);   /* the filled number of a finished step */
+  --shell-busy: var(--lime-400);   /* something is running: the queue dot, the pulse of a step */
+  --shell-attention: var(--amber-400);   /* a step that needs a look */
+
+  /* layered shadows, subtle in light; in dark the borders separate and shadows are deeper */
+  --shadow-xs: 0 1px 2px light-dark(rgba(16, 18, 24, 0.06), rgba(0, 0, 0, 0.4));
+  --shadow-sm: 0 1px 2px light-dark(rgba(16, 18, 24, 0.05), rgba(0, 0, 0, 0.4)),
+    0 1px 3px light-dark(rgba(16, 18, 24, 0.06), rgba(255, 255, 255, 0.02));
+  --shadow-md: 0 4px 12px -2px light-dark(rgba(16, 18, 24, 0.08), rgba(0, 0, 0, 0.55)),
+    0 2px 4px light-dark(rgba(16, 18, 24, 0.04), transparent);
+  --shadow-lg: 0 16px 40px -8px light-dark(rgba(16, 18, 24, 0.18), rgba(0, 0, 0, 0.7)),
+    0 4px 10px light-dark(rgba(16, 18, 24, 0.06), transparent);
+
+  /* chart series (the order of the categorical palette) */
+  --series-1: var(--cat-1);
+  --series-2: var(--cat-2);
+  --series-3: var(--cat-3);
+  --series-4: var(--cat-4);
+  --series-5: var(--cat-5);
+  --series-6: var(--cat-6);
+  --series-7: var(--cat-7);
+  --series-8: var(--cat-8);
+  --chart-grid: light-dark(var(--gray-150), #222733);
+  --chart-axis: light-dark(var(--gray-300), #3a4050);
+  --chart-seq-1: light-dark(var(--iris-100), #24245a);
+  --chart-seq-2: light-dark(var(--iris-300), #3a3aa0);
+  --chart-seq-3: light-dark(var(--iris-500), var(--iris-500));
+  --chart-seq-4: light-dark(var(--iris-700), var(--iris-300));
+  --heat-0: light-dark(#000080, #000080);   /* the colors the server paints a heat map with, in both themes */
+  --heat-1: light-dark(#0000ff, #0000ff);
+  --heat-2: light-dark(#00ffff, #00ffff);
+  --heat-3: light-dark(#ffff00, #ffff00);
+  --heat-4: light-dark(#ff0000, #ff0000);
+  --heat-5: light-dark(#800000, #800000);
+
+  /* annotation type: the identity of a project (a square and the name, never the color alone); one per
+     task type of TASKS (cv/names.js), apart from each other (CIELAB, test_contrast.py) */
+  --type-detection: light-dark(#257de0, #4b9bf0);
+  --type-segmentation: light-dark(#00a383, #1cc39f);
+  --type-classification: light-dark(#6a4ce2, #9887ef);
+  --type-keypoints: light-dark(#e0631f, #f08548);
+  --type-semantic: light-dark(#008a17, #0aac23);
+  --type-regression: light-dark(#c93f7a, #e24d8b);
+
+  /* ---------- app tokens ---------- */
+  /* groups of the similarity map (curation, cv/similarity.js): the categorical series */
+  --group-1: var(--series-1); --group-2: var(--series-2); --group-3: var(--series-3); --group-4: var(--series-4);
+  --group-5: var(--series-5); --group-6: var(--series-6); --group-7: var(--series-7); --group-8: var(--series-8);
+  --group-9: var(--cat-9); --group-10: var(--cat-10); --group-11: var(--cat-11); --group-12: var(--cat-12);   /* clusters only (#1739) */
+  --group-none: var(--text-tertiary);   /* images the map left without a group (HDBSCAN noise): neutral */
+  /* classes of a project (cv/viewer_labels.js): the 12 colors of the palette by place in the class list; the
+     13th class reuses the first and its chip turns round. --class-ring is the inner edge of a chip. */
+  --cls-1: var(--cat-1);
+  --cls-2: var(--cat-2);
+  --cls-3: var(--cat-3);
+  --cls-4: var(--cat-4);
+  --cls-5: var(--cat-5);
+  --cls-6: var(--cat-6);
+  --cls-7: var(--cat-7);
+  --cls-8: var(--cat-8);
+  --cls-9: var(--cat-9);
+  --cls-10: var(--cat-10);
+  --cls-11: var(--cat-11);
+  --cls-12: var(--cat-12);
+  --class-ring: light-dark(rgba(0, 0, 0, 0.2), rgba(255, 255, 255, 0.25));
+  --cls-none: light-dark(var(--gray-600), var(--gray-300));
+  --mark-edge: var(--gray-0);   /* the edge of marks on a photo, in both themes */
+  --mark-ink: var(--gray-950);
+  /* the points of a pose by side of the body (cv/annotator/shapes/point_editor.js, #3325): left blue, right orange,
+     middle white, on a photo in both themes */
+  --kp-left: #2f7de1;
+  --kp-right: #f07f1e;
+  --kp-middle: var(--gray-0);
+  /* the shadow at the side of a sideways scroller that has more to show */
+  --scroll-edge: light-dark(rgba(20, 30, 50, 0.22), rgba(0, 0, 0, 0.7));
+}
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
+
+@media (prefers-reduced-motion: reduce) {
+  :root { --dur-fast: 0ms; --dur-base: 0ms; --dur-slow: 0ms; }
+}

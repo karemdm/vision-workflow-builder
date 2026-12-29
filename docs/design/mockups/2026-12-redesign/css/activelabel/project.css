@@ -1,0 +1,155 @@
+/* Adapted from karemdm/activelabel (Apache-2.0), src/activelabel/web/static/css/project.css at commit 90f19f60a, copied unchanged for the VWB redesign mockups. */
+/* The project page.
+   The rules sit in the order of the cascade: this file loads after the ones before it in base.html. */
+/* ---- project page ---- */
+/* the header of a step: one line of 32 px with the title, the type and the tools; the primary action of the step
+   is at the right (.step-primary) */
+.step-head { margin-bottom: var(--space-3); }
+.step-title-row { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; min-height: 32px; }
+.step-title-row h1 { margin: 0; overflow-wrap: anywhere; }
+.step-title-row h1:focus { outline: none; }   /* the title takes the focus when a link of the overview opens its step (#3651): a place to read on from, not a control */
+/* the summary shrinks (ellipsis) before the primary action drops to a line of its own, between the title and the description (#3222) */
+.step-summary { flex: 1 1 6rem;  min-width: 0; font-size: var(--text-sm); color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+.step-primary { margin-left: auto; display: flex; gap: var(--space-2); }
+.step-primary:empty { display: none; }
+.side-project .step-settings { margin-top: var(--space-3); padding-top: var(--space-3); border-top: 1px solid var(--shell-border); }
+/* the project switcher of the breadcrumb (#1381) */
+.crumbs ol > li.crumb-switch { overflow: visible; max-width: none; flex: 0 1 auto; min-width: 0; }   /* it shrinks with the bar: the buttons at its right stay whole (#1688) */
+.proj-switch { position: relative; display: inline-flex; max-width: 100%; min-width: 0; }
+.crumbs ol > li.crumb-switch > .proj-switch { max-width: 280px; }   /* as the button: the percentage of the crumb rule does not count for the width the item asks, so a long name left a gap of 140 px after the select */
+.crumb-switch-btn { display: inline-flex; align-items: center; gap: var(--space-1); max-width: min(280px, 100%); min-width: 0; height: 30px; padding: 0 var(--space-2); border: 1px solid var(--border-default); border-radius: var(--radius-sm); background: var(--bg-surface); color: var(--text-primary); font: inherit; font-size: var(--text-sm); font-weight: var(--weight-medium); cursor: pointer; }
+.crumb-switch-btn:hover { background: var(--bg-hover); }
+.crumb-switch-btn .icon { flex: none; }
+.proj-switch.linked { align-items: center; height: 30px; border: 1px solid var(--border-default); border-radius: var(--radius-sm); background: var(--bg-surface); overflow: hidden; }
+.proj-switch.linked .crumb-switch-btn { border: 0; border-radius: 0; height: 100%; flex: none; border-left: 1px solid var(--border-default); }
+.crumb-switch-link { min-width: 0; padding: 0 var(--space-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-primary); font-size: var(--text-sm); font-weight: var(--weight-medium); text-decoration: none; line-height: 30px; }
+.crumb-switch-link:hover { background: var(--bg-hover); text-decoration: underline; }
+.crumb-switch-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.crumb-skeleton { display: block; width: 120px; height: 12px; border-radius: var(--radius-xs); background: var(--bg-surface-2); }
+.switch-panel { position: absolute; top: calc(100% + var(--space-1)); left: 0; z-index: var(--z-dialog); width: min(320px, calc(100vw - 2rem)); padding: var(--space-2); box-shadow: var(--shadow-lg); }
+.switch-panel[hidden] { display: none; }
+.switch-input { width: 100%; margin-bottom: var(--space-1); }
+.switch-list { margin: 0; padding: 0; max-height: 50vh; overflow: auto; }
+.switch-opt { display: flex; align-items: center; gap: var(--space-2); height: 36px; padding: 0 var(--space-2); border-radius: var(--radius-sm); cursor: pointer; color: var(--text-primary); font-size: var(--text-sm); }
+.switch-opt[aria-selected="true"] { background: var(--bg-hover); }
+.switch-opt .icon { flex: none; color: var(--text-secondary); }
+.switch-opt-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.switch-opt-count { color: var(--text-secondary); font-size: var(--text-xs); font-variant-numeric: tabular-nums; }
+.switch-empty { padding: var(--space-2); margin: 0; }
+@media (max-width: 767px) { .proj-switch { position: static; } .switch-panel { position: fixed; top: var(--topbar-h); left: var(--space-2); right: var(--space-2); width: auto; } }   /* a sheet under the bar, not 320 px from the button */
+.switch-all { display: block; margin-top: var(--space-1); padding: var(--space-2); border-top: 1px solid var(--border-subtle); font-size: var(--text-sm); }
+
+/* project: the steps live in the sidebar (#860), in two groups (data | model). Markers keep the state in the
+   shape, never only in the color (and in hidden text for screen readers): to do = number in an outline;
+   done = check in the accent; needs attention = amber "!"; busy = a pulsing dot; the current step is the
+   highlighted row of the sidebar. */
+.project-body { margin-top: var(--space-4); }
+.side-project:empty { display: none; }
+.side-project { margin-top: var(--space-4); padding-top: var(--space-3); border-top: 1px solid var(--shell-border); }
+.stepper { position: relative; display: flex; flex-direction: column; gap: var(--space-3); margin: 0; padding: 0; }
+.step-group { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.step-group-title { margin: 0 0 var(--space-1); padding: 0 var(--space-2); font-size: var(--text-2xs); line-height: 1.2; font-weight: var(--weight-semibold); letter-spacing: 0.06em; color: var(--shell-text-muted); }
+.step { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 32px; padding: 0 var(--space-2); border: 0; border-radius: var(--radius-sm); background: none; color: var(--shell-text); font: inherit; font-size: var(--text-sm); text-align: left; cursor: pointer; }
+.step:hover { background: var(--shell-hover); color: var(--shell-on-active); }
+.step:focus-visible { outline: 2px solid var(--shell-accent); outline-offset: -2px; }
+.step.current { background: var(--shell-active); color: var(--shell-active-text); }
+.step-num { flex: none; width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; background: transparent; color: var(--shell-text-muted); font-size: var(--text-2xs); font-weight: var(--weight-semibold); border: 1.5px solid var(--shell-text-muted); }
+.step.is-done .step-num { background: var(--shell-accent-solid); border-color: var(--shell-accent-solid); color: var(--shell-on-active); }
+.step.is-attention .step-num { position: relative; color: var(--shell-attention); border-color: var(--shell-attention); }
+.step.is-attention .step-num::after { content: ''; position: absolute; top: -3px; right: -3px; width: 7px; height: 7px; border-radius: 50%; background: var(--shell-attention); }   /* attention is a dot as well as a color (#2241) */
+.step.is-busy .step-num { border-color: var(--shell-busy); color: var(--shell-busy); }
+.step.current:not(.is-done) .step-num { border-color: var(--shell-accent); color: var(--shell-on-active); }
+.step-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.step-metric.is-none { opacity: 0.6; }
+.step-metric { flex: none; font: var(--text-2xs)/1 var(--font-sans); font-variant-numeric: tabular-nums; color: var(--shell-text-muted); }
+.step.current .step-metric { color: var(--shell-text); }   /* #1892: the muted gray is under 4.5:1 on the current step's tint */
+.step-pulse { flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--shell-busy); animation: step-pulse 1.4s ease-in-out infinite; }
+@keyframes step-pulse { 50% { opacity: 0.35; } }
+.danger-zone { margin-top: var(--space-4); padding: var(--space-3); border: 1px solid var(--danger-text); border-radius: var(--radius-lg); display: grid; gap: var(--space-2); justify-items: start; }
+.danger-zone .hint { margin: 0; }
+/* the Storage section of the project settings (#892): the usage table, then the two cleanups side by side, stacked on a phone */
+.storage-section { display: grid; gap: var(--space-2); }
+.storage-section h2 { margin: 0; }
+.storage-section .hint { margin: 0; }
+.storage-box { max-width: 32rem; }
+.storage-table tr.total td { font-weight: 600; border-top: 1px solid var(--border-default); }
+/* the three actions sit under the table, in its width: one column at every size, so they stay beside what they clean (#2965) */
+.storage-actions { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); align-items: start; max-width: 32rem; }
+.storage-action { display: grid; gap: var(--space-2); justify-items: start; }
+.storage-days { display: inline-flex; align-items: center; gap: var(--space-2); }
+.storage-days input { width: 6rem; }
+.optional { font-weight: 400; color: var(--text-secondary); font-size: var(--text-sm); }
+
+.cur-main .tabs { scroll-margin-top: 4rem; }   /* under the bar at the top when brought into view */
+.panel[aria-busy="true"]::after { content: ""; display: block; height: 7rem; margin-top: 1rem; border-radius: var(--radius-md); background: linear-gradient(90deg, var(--bg-surface-2) 25%, var(--bg-hover) 50%, var(--bg-surface-2) 75%); background-size: 200% 100%; animation: panel-skeleton 1.4s ease-in-out infinite; }
+@keyframes panel-skeleton { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+@media (prefers-reduced-motion: reduce) { .panel[aria-busy="true"]::after { animation: none; } }
+/* a step is the page itself (#1382): no surface, border or padding of its own; its collections and work areas are the
+   only boxes, and a box never holds another */
+.panel { scroll-margin-top: 4rem; }
+.section-title { margin-top: var(--space-6); }
+.row-between { display: flex; justify-content: space-between; align-items: center; gap: var(--space-4); flex-wrap: wrap; }
+
+/* the settings of a project (#1391): the subnavigation and the sections come from .settings-layout; General is a
+   form of two columns up to 1120 px, Classes a table over the full width */
+.ps-page { display: grid; width: 100%; }
+.ps-general { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 var(--space-6); max-width: 1120px; margin-top: var(--space-3); }
+.ps-general .ps-wide { grid-column: 1 / -1; }
+.ps-general textarea { width: 100%; }
+.ps-saved { display: inline-flex; align-items: center; gap: var(--space-1); margin-left: var(--space-2); color: var(--success-text); font-size: var(--text-sm); }   /* the name saved on its own (#3586) */
+.ps-type { min-height: var(--control-h, 2.25rem); display: flex; align-items: center; }
+.ps-actions { display: flex; align-items: center; gap: var(--space-3); flex-wrap: wrap; }
+.ps-section { min-width: 0; }   /* a wide table inside scrolls by itself, the page does not */
+.ps-cvat .ps-actions, .ps-danger { margin-top: var(--space-3); }
+.ps-danger { border-color: color-mix(in srgb, var(--danger-text) 40%, transparent); max-width: 720px; }
+.ps-editor { margin-top: var(--space-3); }
+.ps-savebar { position: sticky; bottom: 0; z-index: 2; display: flex; align-items: center; gap: var(--space-3); flex-wrap: wrap; padding: var(--space-3) 0; background: var(--bg-canvas); border-top: 1px solid var(--border-subtle); }   /* the one Save of the page (#2085) */
+.ps-savebar[hidden] { display: none; }
+.integrity-last { margin: 0 0 var(--space-3); }
+.ps-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); flex-wrap: wrap; max-width: 1120px; margin-bottom: var(--space-3); }   /* as wide as the table under it: Add sits over its right edge, not at the far side of the page */
+.ps-head h2 { margin: 0; }
+.ps-add { display: flex; gap: var(--space-2); align-items: center; flex-wrap: wrap; }
+.ps-add input { width: 16rem; max-width: 100%; }
+.ps-search { margin-bottom: var(--space-3); width: 16rem; max-width: 100%; }
+.ps-table-wrap.table-wrap { max-width: 1120px; overflow: visible; border: 1px solid var(--border-default); border-radius: var(--radius-md); background: var(--bg-surface); }
+.ps-table { width: 100%; border-collapse: collapse; font-size: var(--text-md, 13px); }
+.ps-table th { text-align: left; font-size: var(--text-sm); font-weight: var(--weight-medium); color: var(--text-secondary); padding: var(--space-2) var(--space-3); border-bottom: 1px solid var(--border-subtle); }
+.ps-table td { padding: var(--space-1) var(--space-3); border-bottom: 1px solid var(--border-subtle); vertical-align: middle; }
+.ps-table tr:last-child td { border-bottom: 0; }
+.ps-table .num { text-align: right; font-variant-numeric: tabular-nums; width: 7rem; }
+.ps-col-grip, .ps-col-menu { width: 2.75rem; }
+.ps-col-color { width: 4rem; }
+.ps-table tr.is-dragging { opacity: 0.5; }
+.ps-table tr.is-over td { box-shadow: inset 0 2px 0 var(--accent); }
+.ps-grip { display: inline-flex; padding: 4px; border: 0; background: none; color: var(--text-secondary); cursor: grab; border-radius: var(--radius-xs); }
+.ps-grip:hover { color: var(--text-primary); background: var(--bg-hover); }
+.ps-name-input { width: 100%; min-width: 8rem; border: 1px solid transparent; background: transparent; padding: var(--space-1) var(--space-2); border-radius: var(--radius-xs); font: inherit; color: var(--text-primary); }
+.ps-name-input:hover { border-color: var(--border-default); }
+.ps-name-input:focus { border-color: var(--accent); background: var(--bg-surface); }
+.ps-color { position: relative; display: inline-block; }
+.ps-swatch { width: 22px; height: 22px; padding: 0; border-radius: var(--radius-xs); border: 0; background: var(--c); cursor: pointer; box-shadow: inset 0 0 0 1px var(--class-ring); }
+.ps-swatch.is-dashed { border-radius: 50%; }
+.ps-swatch[aria-pressed="true"] { outline: 2px solid var(--text-primary); outline-offset: 2px; }
+.ps-palette { position: absolute; z-index: 20; top: calc(100% + 4px); left: 0; display: grid; grid-template-columns: repeat(6, 22px); gap: var(--space-2); padding: var(--space-3); background: var(--bg-surface); border: 1px solid var(--border-default); border-radius: var(--radius-md); box-shadow: var(--shadow-lg); }
+.ps-palette[hidden] { display: none; }
+.ps-custom { grid-column: 1 / -1; width: 100%; height: 28px; padding: 0; border: 1px solid var(--border-default); border-radius: var(--radius-xs); background: none; cursor: pointer; }
+@media (max-width: 1279px) { .ps-general { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 767px) {
+  .ps-add, .ps-add input, .ps-search { width: 100%; }
+  .ps-table .num { width: auto; }
+  /* the table keeps the page from scrolling sideways (#1514): the secondary column goes and the cells are tighter */
+  .ps-col-objects { display: none; }
+  .ps-table th, .ps-table td { padding-inline: var(--space-2); }
+  .ps-name-input { min-width: 4rem; }
+  .ps-grip { min-width: 2.5rem; min-height: 2.5rem; justify-content: center; align-items: center; }
+}
+/* the project page until the project is read (#1379): the header and a step as bars, no flash of text */
+.skeleton { display: block; background: var(--bg-surface-2); border-radius: var(--radius-xs); }
+.proj-skeleton { display: grid; gap: var(--space-3); }
+.proj-skeleton-title { width: 160px; height: 20px; }
+.proj-skeleton-tabs { display: flex; gap: var(--space-2); }
+.proj-skeleton-tab { width: 96px; height: 32px; border-radius: var(--radius-sm); }
+.proj-skeleton-body { height: 14rem; border-radius: var(--radius-md); }
+.proj-skeleton .skeleton { background: linear-gradient(90deg, var(--bg-surface-2) 25%, var(--bg-hover) 50%, var(--bg-surface-2) 75%); background-size: 200% 100%; animation: panel-skeleton 1.4s ease-in-out infinite; }
+.proj-skeleton-slow { margin: var(--space-3) 0 0; }
+@media (prefers-reduced-motion: reduce) { .proj-skeleton .skeleton { animation: none; } }

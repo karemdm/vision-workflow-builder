@@ -1,0 +1,270 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>05 Atividades · Mockups VWB</title>
+<!-- Styles adapted from karemdm/activelabel (Apache-2.0): css/activelabel/*.css; VWB layer: mockup.css -->
+<link rel="stylesheet" href="css/activelabel/tokens.css">
+<link rel="stylesheet" href="css/activelabel/shell.css">
+<link rel="stylesheet" href="css/activelabel/components.css">
+<link rel="stylesheet" href="css/activelabel/projects.css">
+<link rel="stylesheet" href="css/activelabel/project.css">
+<link rel="stylesheet" href="css/activelabel/gallery.css">
+<link rel="stylesheet" href="css/activelabel/curation.css">
+<link rel="stylesheet" href="css/activelabel/jobs.css">
+<link rel="stylesheet" href="css/activelabel/dialogs.css">
+<link rel="stylesheet" href="css/activelabel/tasks.css">
+<link rel="stylesheet" href="css/activelabel/training.css">
+<link rel="stylesheet" href="css/activelabel/activity.css">
+<link rel="stylesheet" href="mockup.css">
+<style>
+  .s5-sum { color: var(--text-secondary); font-size: var(--text-sm); font-weight: var(--weight-regular); margin-left: var(--space-2); }
+  .s5-drawer-k { margin: 0 0 2px; }
+  .s5-head-row { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; }
+  .act-status.st-waiting { color: var(--accent-text); font-weight: var(--weight-medium); }
+  .act-status.st-failed { color: var(--danger-text); font-weight: var(--weight-medium); }
+  .s5-behind { opacity: 1; }
+  .act-menu-sub { font-size: var(--text-xs); color: var(--text-secondary); }
+  .act-menu-row .btn.small { justify-self: start; }
+  @media (max-width: 767px) { .act-name { white-space: normal; } .s5-phone-filter { width: 100%; } .s5-phone-filter select { width: 100%; } }
+</style>
+<script src="mockup.js"></script>
+</head>
+<body data-title="05 · Atividades" data-lead="A página Atividades (D4) e o popover da barra de cima. Chips por estado com contagem, filtro de projeto, títulos traduzidos que nomeiam o objeto, resultado com link e uma gaveta de detalhes com URL própria e as versões usadas. Os erros dizem o que fazer, com uma ação.">
+
+<template class="mk-frame" id="activity-drawer" data-w="1440" data-h="900" data-shell="global" data-current="activity" data-crumb="Atividades"
+  data-title="Atividades com a gaveta de detalhes · desktop 1440" data-desc="Clicar no nome abre a gaveta e muda a URL (dá para mandar o link). A gaveta diz o que deu errado e o que fazer, com Tentar de novo com lote 8; lista as versões usadas (workflow, modelo, imagens) e o log.">
+<main class="page" id="main">
+  <div class="page-head">
+    <h1>Atividades <span class="s5-sum">136 processos em 4 projetos</span></h1>
+    <div class="head-actions"><a class="btn" href="#">Limpar processos finalizados</a></div>
+  </div>
+  <div class="activity">
+    <div class="act-bar">
+      <div class="act-chips" role="group" aria-label="Filtrar por estado">
+        <button type="button" class="act-chip" aria-pressed="true">Todas <span class="count">136</span></button>
+        <button type="button" class="act-chip" aria-pressed="false">Rodando <span class="count">1</span></button>
+        <button type="button" class="act-chip" aria-pressed="false">Na fila <span class="count">1</span></button>
+        <button type="button" class="act-chip is-you" aria-pressed="false">Aguardando você <span class="count">3</span></button>
+        <button type="button" class="act-chip" aria-pressed="false">Concluídas <span class="count">129</span></button>
+        <button type="button" class="act-chip is-bad" aria-pressed="false">Com erro <span class="count">2</span></button>
+      </div>
+      <div class="act-filter"><label for="proj1">Projeto</label><select id="proj1"><option>Todos os projetos</option><option>Inspeção de peças</option></select></div>
+    </div>
+    <div class="act-panel">
+      <h2 class="act-section-h">Agora</h2>
+      <ul class="act-list">
+        <li class="act-row st-running">
+          <div class="act-main"><span class="act-name"><a href="#">Treinar · YOLO11s · peças, run 5</a></span><span class="act-when muted">começou 08:40</span></div>
+          <div class="act-project"><a href="#">Inspeção de peças</a></div>
+          <div class="act-result muted">Época 31 de 50; melhor mAP50-95 até agora 0,598</div>
+          <div class="act-duration muted">48 min</div>
+          <div class="act-state"><span class="act-running"><span class="act-status st-running"><span class="act-dot"></span>Rodando</span><span class="act-progress"><span class="progress"><span class="progress-fill" style="width:62%;display:block"></span></span><span>62%</span></span></span></div>
+          <div class="act-actions"><button type="button" class="btn small">Parar</button></div>
+        </li>
+        <li class="act-row st-queued">
+          <div class="act-main"><span class="act-name"><a href="#">Pré-anotar a task Linha 4</a></span><span class="act-when muted">pedido 09:30</span></div>
+          <div class="act-project"><a href="#">Inspeção de peças</a></div>
+          <div class="act-result muted">Com YOLO11s m4, quando o treino liberar a GPU</div>
+          <div class="act-duration muted">—</div>
+          <div class="act-state"><span class="act-status st-queued"><span class="act-dot"></span>Na fila · 1º</span></div>
+          <div class="act-actions"><button type="button" class="icon-btn" aria-label="Ações de Pré-anotar"><span data-icon="more" data-size="18"></span></button></div>
+        </li>
+        <li class="act-row st-waiting">
+          <div class="act-main"><span class="act-name"><a href="#">Revisar 112 sugestões da pré-anotação</a></span><span class="act-when muted">desde 07:55</span></div>
+          <div class="act-project"><a href="#">Inspeção de peças</a></div>
+          <div class="act-result"><a href="#">Abrir a revisão</a></div>
+          <div class="act-duration muted">—</div>
+          <div class="act-state"><span class="act-status st-waiting"><span class="act-dot"></span>Aguardando você</span></div>
+          <div class="act-actions"></div>
+        </li>
+      </ul>
+      <h2 class="act-section-h">Hoje</h2>
+      <ul class="act-list">
+        <li class="act-row st-failed is-open">
+          <div class="act-main"><span class="act-name"><a href="#">Predizer · Lote de dezembro</a></span><span class="act-when muted">09:58</span></div>
+          <div class="act-project"><a href="#">Inspeção de peças</a></div>
+          <div class="act-result muted">Parou em 1.032 de 4.800: falta memória na GPU</div>
+          <div class="act-duration muted">6 min</div>
+          <div class="act-state"><span class="act-status st-failed"><span class="act-dot"></span>Falhou</span></div>
+          <div class="act-actions"></div>
+        </li>
+        <li class="act-row st-done">
+          <div class="act-main"><span class="act-name"><a href="#">Exportar dataset v3 em YOLO</a></span><span class="act-when muted">08:12</span></div>
+          <div class="act-project"><a href="#">Contagem de garrafas</a></div>
+          <div class="act-result"><a href="#">Baixar o pacote (412 MB)</a></div>
+          <div class="act-duration muted">2 min</div>
+          <div class="act-state"><span class="act-status st-done"><span class="act-dot"></span>Concluída</span></div>
+          <div class="act-actions"></div>
+        </li>
+      </ul>
+      <h2 class="act-section-h">Ontem</h2>
+      <ul class="act-list">
+        <li class="act-row st-done">
+          <div class="act-main"><span class="act-name"><a href="#">Treinar · YOLO11s · peças, run 4</a></span><span class="act-when muted">15:10</span></div>
+          <div class="act-project"><a href="#">Inspeção de peças</a></div>
+          <div class="act-result"><a href="#">Versão m4 criada · mAP50-95 0,612</a></div>
+          <div class="act-duration muted">1 h 52</div>
+          <div class="act-state"><span class="act-status st-done"><span class="act-dot"></span>Concluída</span></div>
+          <div class="act-actions"></div>
+        </li>
+        <li class="act-row st-failed">
+          <div class="act-main"><span class="act-name"><a href="#">Treinar · RT-DETR · solda, run 7</a></span><span class="act-when muted">13:02</span></div>
+          <div class="act-project"><a href="#">Defeitos em solda</a></div>
+          <div class="act-result muted">Arquivo de pesos iniciais corrompido</div>
+          <div class="act-duration muted">1 min</div>
+          <div class="act-state"><span class="act-status st-failed"><span class="act-dot"></span>Falhou</span></div>
+          <div class="act-actions"></div>
+        </li>
+      </ul>
+    </div>
+  </div>
+</main>
+<div class="mk-drawer-scrim" data-overlay></div>
+<aside class="mk-drawer" data-overlay role="dialog" aria-modal="true" aria-labelledby="dr-h">
+  <div class="mk-drawer-head">
+    <div>
+      <p class="mk-kicker s5-drawer-k"><span data-icon="scan" data-size="16"></span>Predizer · Inspeção de peças</p>
+      <div class="s5-head-row"><h2 id="dr-h">Predizer · Lote de dezembro</h2><span class="st-chip st-failed"><span data-icon="error" data-size="13"></span>Falhou</span></div>
+    </div>
+    <button type="button" class="icon-btn" aria-label="Fechar os detalhes"><span data-icon="close" data-size="18"></span></button>
+  </div>
+  <div class="mk-drawer-body">
+    <div class="mk-url"><code>/atividades/job-8f3a2c</code><button type="button" class="icon-btn" aria-label="Copiar o link"><span data-icon="copy" data-size="16"></span></button></div>
+    <h3>O que aconteceu</h3>
+    <div class="mk-errbox"><span data-icon="error" data-size="18"></span><div><p><strong>Faltou memória na GPU com lote 16.</strong></p><p class="mk-mb0">Tente de novo com lote 8: as 1.032 imagens já processadas ficam guardadas e o resto continua de onde parou.</p></div></div>
+    <h3>Detalhes</h3>
+    <dl class="act-fields">
+      <dt>Bloco</dt><dd>Lote de dezembro · <a class="mk-link" href="#">mostrar no workflow</a></dd>
+      <dt>Começou</dt><dd>hoje, 09:58 · durou 6 min 12 s</dd>
+      <dt>Processadas</dt><dd>1.032 de 4.800 imagens</dd>
+      <dt>Onde rodou</dt><dd>GPU 0 · 8 GB</dd>
+    </dl>
+    <h3>Versões usadas</h3>
+    <ul class="mk-versions">
+      <li><span>Workflow</span><span>v12</span></li>
+      <li><span>Modelo</span><span>YOLO11s m4 · <code>onnx 3c91e0</code></span></li>
+      <li><span>Imagens</span><span>Imagens da linha · 4.800 da pasta dez-2026</span></li>
+      <li><span>Parâmetros</span><span>lote 16 · conf. 0,25 · 640 px</span></li>
+    </ul>
+    <h3>Log (últimas linhas)</h3>
+<pre class="act-log">09:58:04 iniciando 4.800 imagens, lote 16
+10:03:51 1.024 / 4.800
+10:04:16 1.032 / 4.800
+10:04:16 erro: memória da GPU insuficiente (pediu 1,2 GB, livre 0,4 GB)
+10:04:16 1.032 resultados salvos; o resto fica para a próxima execução</pre>
+  </div>
+  <div class="mk-drawer-foot">
+    <button type="button" class="btn"><span data-icon="copy" data-size="16"></span>Copiar diagnóstico</button>
+    <a class="btn" href="#">Abrir o bloco</a>
+    <button type="button" class="btn primary"><span data-icon="refresh" data-size="16"></span>Tentar de novo com lote 8</button>
+  </div>
+</aside>
+</template>
+
+<template class="mk-frame" id="queue-popover" data-w="1440" data-h="900" data-shell="project" data-current="overview" data-crumb="Visão geral" data-queue-open
+  data-title="Popover da barra de cima · desktop 1440" data-desc="O ícone de atividade abre um resumo de qualquer tela: o que roda e espera, o que pede você e o que falhou, cada linha com link para o lugar que a criou. Ver toda a atividade leva à página.">
+<main class="page" id="main">
+  <div class="overview s5-behind">
+    <div class="step-head mk-mb0">
+      <div class="step-title-row">
+        <h1>Inspeção de peças</h1>
+        <span class="badge task-badge task-detection"><span data-icon="detection" data-size="14"></span>Detecção</span>
+        <span class="badge task-badge task-classification"><span data-icon="classification" data-size="14"></span>Classificação</span>
+        <span class="step-summary">12.480 imagens · 3 tasks · 8.486 anotadas (68%) · workflow v12</span>
+      </div>
+    </div>
+    <section class="card mk-next" aria-labelledby="next-h2">
+      <div>
+        <h2 id="next-h2">Próximo passo: revisar 112 sugestões da pré-anotação</h2>
+        <p>O YOLO11s m4 sugeriu caixas para 112 imagens da task Linha 3.</p>
+      </div>
+      <a class="btn primary big" href="#">Continuar: revisar 112 sugestões <span data-icon="right" data-size="16"></span></a>
+    </section>
+  </div>
+</main>
+<section class="card queue-panel" data-overlay aria-labelledby="qp-h">
+  <div class="queue-head"><h2 id="qp-h">Atividades</h2><a class="mk-link mk-small" href="#">Ver toda a atividade</a></div>
+  <div class="act-menu-section">
+    <h3>Em andamento e na fila</h3>
+    <ul>
+      <li class="act-menu-row">
+        <div class="act-menu-what"><span class="act-status st-running"><span class="act-dot"></span></span><a class="act-menu-title" href="#">Treinar · YOLO11s · peças, run 5</a><span class="act-menu-when muted mk-xs">faltam ~18 min</span><button type="button" class="act-menu-x" aria-label="Parar o treino"><span data-icon="close" data-size="16"></span></button></div>
+        <div class="act-menu-progress"><span class="progress"><span class="progress-fill" style="width:62%;display:block"></span></span><span class="act-menu-pct">62%</span></div>
+      </li>
+      <li class="act-menu-row">
+        <div class="act-menu-what"><span class="act-status st-queued"><span class="act-dot"></span></span><a class="act-menu-title" href="#">Pré-anotar a task Linha 4</a><span class="act-menu-when muted mk-xs">1º na fila</span><button type="button" class="act-menu-x" aria-label="Tirar da fila"><span data-icon="close" data-size="16"></span></button></div>
+      </li>
+    </ul>
+  </div>
+  <div class="act-menu-section">
+    <h3>Aguardando você</h3>
+    <ul>
+      <li class="act-menu-row"><div class="act-menu-what"><span class="act-status st-waiting"><span class="act-dot"></span></span><a class="act-menu-title" href="#">Revisar 112 sugestões</a><span class="act-menu-when muted mk-xs">Inspeção de peças</span></div></li>
+      <li class="act-menu-row"><div class="act-menu-what"><span class="act-status st-waiting"><span class="act-dot"></span></span><a class="act-menu-title" href="#">Decidir 18 achados da curadoria</a><span class="act-menu-when muted mk-xs">Folhas de soja</span></div></li>
+    </ul>
+  </div>
+  <div class="act-menu-section">
+    <h3>Com erro</h3>
+    <ul>
+      <li class="act-menu-row">
+        <div class="act-menu-what"><span class="act-status st-failed"><span class="act-dot"></span></span><a class="act-menu-title" href="#">Predizer · Lote de dezembro</a><span class="act-menu-when muted mk-xs">há 40 min</span></div>
+        <span class="act-menu-sub">Faltou memória na GPU com lote 16.</span>
+        <button type="button" class="btn small"><span data-icon="refresh" data-size="14"></span>Tentar de novo com lote 8</button>
+      </li>
+    </ul>
+  </div>
+  <div class="act-menu-foot"><a class="mk-link" href="#">Limpar processos finalizados</a></div>
+</section>
+</template>
+
+<template class="mk-frame" id="activity-phone" data-w="375" data-h="812" data-shell="global" data-current="activity" data-crumb="Atividades"
+  data-title="Atividades · celular 375" data-desc="Os chips rolam de lado; cada processo vira um cartão com nome, projeto, resultado e estado. A gaveta abre em tela cheia.">
+<main class="page" id="main">
+  <div class="page-head"><h1>Atividades</h1></div>
+  <div class="activity">
+    <div class="act-bar">
+      <div class="act-chips" role="group" aria-label="Filtrar por estado">
+        <button type="button" class="act-chip" aria-pressed="true">Todas <span class="count">136</span></button>
+        <button type="button" class="act-chip" aria-pressed="false">Rodando <span class="count">1</span></button>
+        <button type="button" class="act-chip is-you" aria-pressed="false">Aguardando você <span class="count">3</span></button>
+        <button type="button" class="act-chip is-bad" aria-pressed="false">Com erro <span class="count">2</span></button>
+      </div>
+      <div class="act-filter s5-phone-filter"><label for="proj3" class="sr-only">Projeto</label><select id="proj3"><option>Todos os projetos</option></select></div>
+    </div>
+    <div class="act-panel">
+      <ul class="act-list">
+        <li class="act-row st-running">
+          <div class="act-main"><span class="act-name"><a href="#">Treinar · YOLO11s · peças, run 5</a></span><span class="act-when muted">começou 08:40</span></div>
+          <div class="act-project"><a href="#">Inspeção de peças</a></div>
+          <div class="act-result muted">Época 31 de 50</div>
+          <div class="act-duration muted">48 min</div>
+          <div class="act-state"><span class="act-running"><span class="act-status st-running"><span class="act-dot"></span>Rodando</span><span class="act-progress"><span class="progress"><span class="progress-fill" style="width:62%;display:block"></span></span><span>62%</span></span></span></div>
+          <div class="act-actions"><button type="button" class="btn small">Parar</button></div>
+        </li>
+        <li class="act-row st-waiting">
+          <div class="act-main"><span class="act-name"><a href="#">Revisar 112 sugestões</a></span><span class="act-when muted">desde 07:55</span></div>
+          <div class="act-project"><a href="#">Inspeção de peças</a></div>
+          <div class="act-result"><a href="#">Abrir a revisão</a></div>
+          <div class="act-duration muted"></div>
+          <div class="act-state"><span class="act-status st-waiting"><span class="act-dot"></span>Aguardando você</span></div>
+          <div class="act-actions"></div>
+        </li>
+        <li class="act-row st-failed">
+          <div class="act-main"><span class="act-name"><a href="#">Predizer · Lote de dezembro</a></span><span class="act-when muted">09:58</span></div>
+          <div class="act-project"><a href="#">Inspeção de peças</a></div>
+          <div class="act-result muted">Falta memória na GPU</div>
+          <div class="act-duration muted">6 min</div>
+          <div class="act-state"><span class="act-status st-failed"><span class="act-dot"></span>Falhou</span></div>
+          <div class="act-actions"><button type="button" class="btn small">Tentar com lote 8</button></div>
+        </li>
+      </ul>
+    </div>
+  </div>
+</main>
+</template>
+
+</body>
+</html>
