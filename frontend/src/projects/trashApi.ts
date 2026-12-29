@@ -70,9 +70,6 @@ export type TrashPage = Paged<TrashedProject>;
 /** Projects per page of the Trash (12 section 4: server lists page by 50). */
 export const TRASH_PAGE_SIZE = 50;
 
-/** Largest page the server serves, used to add up the whole trash in few calls. */
-const TRASH_MAX_PAGE = 500;
-
 /**
  * Lists one page of the trash with the size of each project.
  * @param cursor - Cursor of the page, null for the first one.
@@ -94,20 +91,19 @@ export interface TrashTotals {
   bytes: number;
 }
 
+/** What the server answers for the whole trash (server `TrashSummaryResponse`). */
+interface TrashSummary {
+  projects: number;
+  bytes: number;
+}
+
 /**
- * Adds up the whole trash: the server sends sizes per project only, so this walks every page.
+ * Adds up the whole trash with one aggregate call (`GET /trash/summary`), whatever its size.
  * @returns The number of projects and the bytes that emptying frees.
  */
 export async function getTrashTotals(): Promise<TrashTotals> {
-  const totals = { count: 0, bytes: 0 };
-  let cursor: string | null = null;
-  do {
-    const page: TrashPage = await listTrash(cursor, TRASH_MAX_PAGE);
-    totals.count += page.items.length;
-    totals.bytes += page.items.reduce((sum, item) => sum + item.bytes, 0);
-    cursor = page.next_cursor;
-  } while (cursor !== null);
-  return totals;
+  const summary = await apiRequest<TrashSummary>("/trash/summary");
+  return { count: summary.projects, bytes: summary.bytes };
 }
 
 /**

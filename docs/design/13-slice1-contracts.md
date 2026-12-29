@@ -43,6 +43,7 @@ add migrations never merge in parallel).
 | 0011 | B3 | `pipeline_versions` |
 | 0012 | B13 | `project_models` (merged first) |
 | 0013 | B4a | `pipeline_runs`, `block_runs`, `block_run_inputs`, `artifacts` (`down_revision` 0012) |
+| 0016 | issue 355 | `project_states` (cached pipeline word, running blocks, trash bytes; backfilled), `tasks.blob_bytes`, and indexes on `activity_records`, `events` and `projects.deleted_at` |
 
 Every migration has an up and down test with data (the pattern of the existing migration tests).
 
@@ -431,13 +432,14 @@ every new code gets a row in the status table of `core/errors.py`.
 | POST `/projects/{pid}/block-runs/{id}/cancel` | — | run | 409 `block_run_finished` | B8b |
 | GET `/projects/{pid}/block-runs/{id}/dependents` | — | `[{block_run_id, block_id, kind}]` | — | B9 |
 | POST `/projects/{pid}/block-runs/{id}/files/clear-tmp` · `/delete-output` · `/delete-input` | — | run | 409 `block_run_active`, 409 `model_is_current` (S2) | B9 |
-| GET `/projects/{pid}/storage` | — | `{bytes_input, bytes_output, bytes_tmp, bytes_items}` | — | B9 |
+| GET `/projects/{pid}/storage` | — | `{bytes_input, bytes_output, bytes_tmp, bytes_items}`; `bytes_items` sums the cached `tasks.blob_bytes` (a blob shared by two tasks counts once per task) | — | B9 |
 | POST `/projects/{pid}/actions/{name}` | `{block_id?, params}` | 201 action row (2.4) | 404 `action_not_found`, 409 `project_archived`, 422 `validation_error` | B12 |
-| GET `/projects` | `q`, `state`, `sort`, `cursor`, `limit` | page with `{description, counts, labeled_share, pipeline_state, bytes, updated_at}` | — | B14 |
+| GET `/projects` | `q`, `state`, `sort`, `cursor`, `limit` | page with `{description, counts, labeled_share, pipeline_state, bytes, updated_at}`; `pipeline_state` and the `state` filter read the `project_states` cache (recomputed in the write that changes runs, the canvas, models or the project; an unknown word is computed live), filtered in SQL before paging | — | B14 |
 | POST `/projects`, PATCH `/projects/{pid}` | `{name, description?}` | project | 409 `project_name_taken` | B4c |
 | GET `/projects/{pid}/delete-impact` | — | `{tasks, items, runs, bytes, active_activities}` | — | B10 |
 | POST `/projects/{pid}/trash` | — | project | 409 `activity_running` | B10 |
-| GET `/trash` | `cursor` | page of trashed projects with sizes | — | B10 |
+| GET `/trash` | `cursor` | page of trashed projects with sizes (cached when moved to the trash) | — | B10 |
+| GET `/trash/summary` | — | `{projects, bytes}`: count and total size of the trash in one call | — | issue 355 |
 | POST `/projects/{pid}/restore` | `{name?}` | project | 409 `project_name_taken` `{suggestion}`, `project_purge_pending` | B10 |
 | GET `/projects/{pid}/delete-impact` | — | `{tasks, items, runs, bytes, active_activities}` | — | B10 |
 | DELETE `/projects/{pid}` | — | 204 (purge) | 409 `project_not_in_trash`, `activity_running` | B10 |
@@ -528,6 +530,9 @@ On today's `GET /api/v1/events` stream (one `EventSource`):
 
 Activity events are unchanged. The client resyncs with `GET …/pipeline/state` after a gap (the broker's
 existing `events_after` gap flag).
+
+Stored `events` rows are kept for 30 days and at most 50,000 rows; older rows are pruned once at startup
+(issue 355).
 
 ### 7.4 URL parameters (frontend)
 

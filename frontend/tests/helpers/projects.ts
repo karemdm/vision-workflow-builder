@@ -36,6 +36,11 @@ export function projectPage<T = ProjectSummary>(items: T[], overrides: Partial<P
   return { items, next_cursor: null, total: items.length, total_is_estimate: false, ...overrides };
 }
 
+/** What `GET /trash/summary` answers for a trash holding these projects. */
+export function trashSummary(items: TrashedProject[]): { projects: number; bytes: number } {
+  return { projects: items.length, bytes: items.reduce((sum, item) => sum + item.bytes, 0) };
+}
+
 /** A class of a project. */
 export function projectClass(overrides: Partial<ProjectClass> = {}): ProjectClass {
   return { id: "c1", project_id: "p1", name: "vehicle", color: null, position: 0, archived: false, ...overrides };
