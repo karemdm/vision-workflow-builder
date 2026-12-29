@@ -1,8 +1,9 @@
 import { useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { Eraser } from "lucide-react";
+import { ArrowLeft, Eraser } from "lucide-react";
 import { formatBytes } from "../common/format/formatters";
 import { Button } from "../common/ui/Button";
+import { Dialog } from "../common/ui/Dialog";
 import { useToast } from "../common/ui/ToastContext";
 import { BlockStateChip } from "../pipeline/BlockStateChip";
 import type { BlockStateEntry } from "../pipeline/pipelineStateApi";
@@ -159,5 +160,34 @@ export function CanvasLastRun({ projectId, blockId, title, blockTitle }: CanvasL
         />
       )}
     </div>
+  );
+}
+
+/** Props of {@link CanvasLastRunSheet}. */
+export interface CanvasLastRunSheetProps extends CanvasLastRunProps {
+  open: boolean;
+  onClose: () => void;
+  /** Whether the screen is a phone: the sheet takes the whole screen and has a Back button. */
+  phone: boolean;
+}
+
+/**
+ * The Last run of a block in a sheet, where there is no side panel (screen spec project-canvas §4.4 and §8.3): a bottom
+ * sheet on larger screens, the whole screen on a phone with **Back to the blocks** under it besides the header's ×.
+ * The dialog returns the focus to what opened it.
+ * @param props - Open, Close, whether it is a phone, the project, the block and how blocks are named.
+ * @returns The sheet, or nothing while closed.
+ */
+export function CanvasLastRunSheet({ open, onClose, phone, ...block }: CanvasLastRunSheetProps): ReactNode {
+  const { t } = useTranslation();
+  const back = phone ? (
+    <Button icon={ArrowLeft} onClick={onClose}>
+      {t("canvas.lastRun.back")}
+    </Button>
+  ) : undefined;
+  return (
+    <Dialog open={open} onClose={onClose} title={t("canvas.lastRun.title")} description={block.title} variant={phone ? "fullscreen" : "sheet"} footer={back}>
+      {open && <CanvasLastRun {...block} />}
+    </Dialog>
   );
 }

@@ -17,7 +17,7 @@ function allHandlers(): Record<BlockActionId, Mock<() => void>> {
 describe("blockActions", () => {
   it("lists every offered action in the shared order, with its label, shortcut, danger and dialog marks", () => {
     const actions = blockActions(allHandlers(), t);
-    expect(actions.map((action) => action.label)).toEqual(["Open", "Run block", "Run from here", "Stop…", "Last run", "Connect…", "Remove", "Show on canvas"]);
+    expect(actions.map((action) => action.label)).toEqual(["Open", "Parameters", "Run block", "Run from here", "Stop…", "Last run", "Connect…", "Remove", "Show on canvas"]);
     expect(actions.filter((action) => action.keys !== undefined).map((action) => [action.id, action.keys])).toEqual([
       ["runBlock", RUN_KEYS.block],
       ["runFrom", RUN_KEYS.from],
@@ -28,7 +28,7 @@ describe("blockActions", () => {
 
   it("says bloco and Remover in pt, never etapa or Excluir", () => {
     const labels = blockActions(allHandlers(), pt).map((action) => action.label);
-    expect(labels).toContain("Remover");
+    expect(labels).toEqual(expect.arrayContaining(["Remover", "Parâmetros", "Parar…"]));
     expect(labels.join(" ")).not.toMatch(/etapa|Excluir/i);
   });
 

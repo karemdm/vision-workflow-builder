@@ -8,8 +8,10 @@ import {
   listRunDependents,
   removeRunFiles,
   runBytes,
+  stopBlockRun,
 } from "../../src/pipeline/runFilesApi";
 import { requests } from "../helpers/api";
+import { installPipelineApi } from "../helpers/pipeline";
 import { installRunFilesApi, runPage, runRow } from "../helpers/runFiles";
 
 describe("run rows", () => {
@@ -67,5 +69,12 @@ describe("run files calls", () => {
     expect(requests[0]).toMatchObject({ method: "POST" });
     expect(requests[0]?.url.pathname).toBe(`/api/v1/projects/demo/block-runs/br1/files/${action}`);
     expect(run.id).toBe("br1");
+  });
+
+  it("posts the cancel of one block run", async () => {
+    installPipelineApi();
+    await stopBlockRun("demo", "br 2");
+    expect(requests[0]).toMatchObject({ method: "POST" });
+    expect(requests[0]?.url.pathname).toBe("/api/v1/projects/demo/block-runs/br%202/cancel");
   });
 });

@@ -4,7 +4,7 @@
  * same actions the same way. A place offers an action by giving its handler; the list leaves out the others.
  */
 import type { TFunction } from "i18next";
-import { ChevronsRight, History, LocateFixed, Play, Spline, Square, SquareArrowOutUpRight, Trash2, type LucideIcon } from "lucide-react";
+import { ChevronsRight, History, LocateFixed, Play, SlidersHorizontal, Spline, Square, SquareArrowOutUpRight, Trash2, type LucideIcon } from "lucide-react";
 
 /** Keys of the run controls (screen spec project-canvas §8.2), for `aria-keyshortcuts`. */
 export const RUN_KEYS = {
@@ -14,7 +14,7 @@ export const RUN_KEYS = {
 } as const;
 
 /** The block actions, in the order every place shows them. */
-export const BLOCK_ACTION_ORDER = ["open", "runBlock", "runFrom", "stop", "lastRun", "connect", "remove", "show"] as const;
+export const BLOCK_ACTION_ORDER = ["open", "parameters", "runBlock", "runFrom", "stop", "lastRun", "connect", "remove", "show"] as const;
 
 /** One block action. */
 export type BlockActionId = (typeof BLOCK_ACTION_ORDER)[number];
@@ -42,6 +42,7 @@ export interface BlockAction {
 /** The translation key of each action's label. */
 const LABELS: Record<BlockActionId, string> = {
   open: "canvas.open",
+  parameters: "canvas.blockActions.parameters",
   runBlock: "canvas.run.block",
   runFrom: "canvas.run.fromHere",
   stop: "canvas.stop.trigger",
@@ -54,6 +55,7 @@ const LABELS: Record<BlockActionId, string> = {
 /** The icon of each action. */
 const ICONS: Record<BlockActionId, LucideIcon> = {
   open: SquareArrowOutUpRight,
+  parameters: SlidersHorizontal,
   runBlock: Play,
   runFrom: ChevronsRight,
   stop: Square,

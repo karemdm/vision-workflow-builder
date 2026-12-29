@@ -10,6 +10,7 @@ import type { PipelineBlockType, PipelineDocument, PipelineVersionSummary } from
 import type { RunActions, RunTarget } from "../pipeline/useRunActions";
 import { PHONE_QUERY, TABLET_QUERY, useMediaQuery } from "../inference-graph/useMediaQuery";
 import { useArchived } from "../inference-graph/useArchived";
+import type { FrameTab } from "../stage/blockPaths";
 import { CanvasBar, type PaletteMode } from "./CanvasBar";
 import { CanvasConnectDialog, canvasPortActions } from "./CanvasConnectList";
 import { nextBlocks } from "./canvasConnect";
@@ -279,7 +280,7 @@ function CanvasBody(props: CanvasShellProps): ReactNode {
     adder.add(block, after);
   };
   const openQuickAdd = (): void => (editable ? setQuickAdd({ blocks, after: only }) : editing.announce(t(editing.locked ? "canvas.draft.locked" : "canvas.edit.announce.readOnly")));
-  const items = itemOptions({ run: history.run, runs: history.runs, onConnect: editable ? setConnectFrom : undefined, toCanvas: listRequested && !phone ? { onToggleList, showMe: focus.showMe } : undefined, panel: mode === "side", phone });
+  const items = itemOptions({ run: history.run, runs: history.runs, onConnect: editable ? setConnectFrom : undefined, toCanvas: listRequested && !phone ? { onToggleList, showMe: focus.showMe } : undefined, onParameters: editable && !phone ? (id) => history.open(id, { tab: "parameters" satisfies FrameTab }) : undefined, panel: mode === "side", phone });
   // The cards while the canvas can be edited; on a phone, while a card can save its blocks at once.
   const firstRun = (editable || phone) && history.start !== undefined ? { projectId, catalogue: blocks, document: editing.document, onStart: history.start, phone } : undefined;
   const paletteProps: CanvasPaletteProps = {

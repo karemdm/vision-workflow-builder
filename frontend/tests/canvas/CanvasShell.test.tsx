@@ -15,8 +15,8 @@ function renderShell(size: "phone" | "tablet" | "desktop", document: PipelineDoc
   stubFlowDom();
   stubScreen(size);
   installPipelineApi(answers);
-  renderInRouter(<CanvasShell projectId="demo" document={document} base={document.nodes.length === 0 ? null : 3} blocks={PIPELINE_BLOCKS} listRequested={listRequested} onToggleList={onToggleList} />);
-  return onToggleList;
+  const { router } = renderInRouter(<CanvasShell projectId="demo" document={document} base={document.nodes.length === 0 ? null : 3} blocks={PIPELINE_BLOCKS} listRequested={listRequested} onToggleList={onToggleList} />);
+  return { onToggleList, router };
 }
 
 /** The node element of a block title. */
@@ -36,7 +36,7 @@ describe("CanvasShell on a desktop", () => {
   });
 
   it("switches to the list view with the bar button", async () => {
-    const onToggleList = renderShell("desktop", IMPORT_PREDICT);
+    const { onToggleList } = renderShell("desktop", IMPORT_PREDICT);
     await userEvent.click(await screen.findByRole("button", { name: "List view" }));
     expect(onToggleList).toHaveBeenCalledOnce();
   });
@@ -128,11 +128,18 @@ describe("CanvasShell on a tablet", () => {
 
 describe("CanvasShell in the list view", () => {
   it("goes back to the canvas with a block selected from Show on canvas, and shows its Last run in the side panel", async () => {
-    const onToggleList = renderShell("desktop", IMPORT_PREDICT, {}, vi.fn(), true);
+    const { onToggleList } = renderShell("desktop", IMPORT_PREDICT, {}, vi.fn(), true);
     const actions = await screen.findByRole("group", { name: "Actions for Predict" });
     await userEvent.click(within(actions).getByRole("button", { name: "Show on canvas" }));
     expect(onToggleList).toHaveBeenCalledOnce();
     expect(within(await screen.findByRole("complementary", { name: "Last run" })).getByText("Predict")).toBeInTheDocument();
+  });
+
+  it("opens the block screen on its Parameters tab from a row", async () => {
+    const { router } = renderShell("desktop", IMPORT_PREDICT, {}, vi.fn(), true);
+    const actions = await screen.findByRole("group", { name: "Actions for Predict" });
+    await userEvent.click(within(actions).getByRole("button", { name: "Parameters" }));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/p/demo/blocks/predict_1/parameters"));
   });
 });
 

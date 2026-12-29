@@ -1,7 +1,8 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
-import { CanvasLastRun } from "../../src/canvas/CanvasLastRun";
+import { useState, type ReactNode } from "react";
+import { CanvasLastRun, CanvasLastRunSheet } from "../../src/canvas/CanvasLastRun";
 import { requests, type FakeRequest } from "../helpers/api";
 import { envelope } from "../helpers/data";
 import { installPipelineApi } from "../helpers/pipeline";
@@ -83,5 +84,36 @@ describe("CanvasLastRun", () => {
     expect(await screen.findByRole("button", { name: "Show the files of run #1" })).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Previous" }));
     expect(await screen.findByRole("button", { name: "Show the files of run #2" })).toBeInTheDocument();
+  });
+});
+
+/** A button that opens the Last run sheet of Import, as a list row does. */
+function SheetHarness({ phone }: { phone: boolean }): ReactNode {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button type="button" onClick={() => setOpen(true)}>
+        Opener
+      </button>
+      <CanvasLastRunSheet open={open} onClose={() => setOpen(false)} phone={phone} projectId="demo" blockId="import_1" title="Import" blockTitle={(id) => `Block ${id}`} />
+    </>
+  );
+}
+
+describe("CanvasLastRunSheet", () => {
+  it.each([
+    [true, "dialog--fullscreen", "Back to the blocks"],
+    [false, "dialog--sheet", "Close"],
+  ])("on a phone (%s) shows the Last run as a %s that closes with %s and gives the focus back", async (phone, variant, closer) => {
+    installPipelineApi({ files: { runs: history } });
+    renderWithProviders(<SheetHarness phone={phone} />);
+    await userEvent.click(screen.getByRole("button", { name: "Opener" }));
+    const dialog = await screen.findByRole("dialog", { name: "Last run" });
+    expect(dialog).toHaveClass(variant);
+    expect(dialog).toHaveAccessibleDescription("Import");
+    expect(within(dialog).queryAllByRole("button", { name: "Back to the blocks" })).toHaveLength(phone ? 1 : 0);
+    await userEvent.click(within(dialog).getByRole("button", { name: closer }));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Opener" })).toHaveFocus();
   });
 });

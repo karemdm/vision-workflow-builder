@@ -1,16 +1,17 @@
 /**
  * The block actions of a list view item (screen spec project-canvas §8.3) and of a phone row (§4.4): the shared
  * `pipeline/blockActions` list with the canvas's handlers. The list view shows them as buttons; a phone shows Open and
- * a `⋯` menu with the run actions, Stop… and Last run. Runs go through the canvas run (`useCanvasRun`, which saves
- * first), Stop… opens the canvas Stop dialog over `pipeline/useStopRun`, and Last run selects the block for the side
- * panel or, without one, shows `CanvasLastRun` in a sheet.
+ * a `⋯` menu with the run actions, Stop… and Last run. Parameters opens the block screen on its Parameters tab (wide
+ * screens, editable canvas); runs go through the canvas run (`useCanvasRun`, which saves first); Stop…, offered while
+ * the block has an active run, asks first and stops that one block run over `pipeline/useStopRun`; Last run selects
+ * the block for the side panel or, without one, shows `CanvasLastRunSheet` (the whole screen on a phone).
  */
 import { useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import { SquareArrowOutUpRight } from "lucide-react";
+import { StopDialog } from "../common/dialogs/StopDialog";
 import { Button } from "../common/ui/Button";
-import { Dialog } from "../common/ui/Dialog";
 import type { ConnectTarget } from "../graph/react/ConnectDialog";
 import { EditorMoreMenu } from "../inference-graph/EditorMoreMenu";
 import { BlockActionButtons } from "../pipeline/BlockActionButtons";
@@ -19,9 +20,9 @@ import type { PipelineState } from "../pipeline/pipelineStateApi";
 import { usePipelineState } from "../pipeline/usePipeline";
 import type { RunActions, RunTarget } from "../pipeline/useRunActions";
 import { useStopRun } from "../pipeline/useStopRun";
-import { CanvasLastRun } from "./CanvasLastRun";
+import { runNotice } from "../pipeline/runRefusals";
+import { CanvasLastRunSheet } from "./CanvasLastRun";
 import { canvasRunNames } from "./CanvasRun";
-import { CanvasStopDialog } from "./CanvasStop";
 import { graphTitle } from "./canvasText";
 import type { CanvasEditing } from "./useCanvasEditor";
 
@@ -35,6 +36,8 @@ export interface CanvasItemOptions {
   onConnect?: (target: ConnectTarget) => void;
   /** Shows a block on the canvas; undefined when there is no canvas to go to (phones). */
   onShow?: (id: string) => void;
+  /** Opens a block screen on its Parameters tab; undefined on a phone and while the canvas cannot be edited. */
+  onParameters?: (id: string) => void;
   /** Whether the side panel shows the Last run of the selected block. */
   panel: boolean;
   /** Whether the screen is a phone: Open and a `⋯` menu instead of a row of buttons. */
@@ -75,6 +78,12 @@ interface ItemOpeners {
   sheet: () => void;
 }
 
+/** The block run Stop… asks about. */
+interface StopRequest {
+  runId: string;
+  block: string;
+}
+
 /**
  * The port Connect… opens the connect list from: the block's first input, else its first output.
  * @param editing - The canvas editor.
@@ -92,13 +101,13 @@ export function connectTarget(editing: CanvasEditing, nodeId: string): ConnectTa
 }
 
 /**
- * Whether the block takes part in the active pipeline run, so Stop… is offered on it.
+ * The block run Stop… stops: the block's active run, queued, waiting or running.
  * @param state - The pipeline state.
  * @param nodeId - The block.
- * @returns True while a pipeline run is active and the block has a run in it.
+ * @returns The block run id, or null when the block has no active run (Stop… is not offered).
  */
-export function inActiveRun(state: PipelineState | undefined, nodeId: string): boolean {
-  return (state?.active_pipeline_run ?? null) !== null && (state?.blocks[nodeId]?.active_run_id ?? null) !== null;
+export function activeBlockRun(state: PipelineState | undefined, nodeId: string): string | null {
+  return state?.blocks[nodeId]?.active_run_id ?? null;
 }
 
 /**
@@ -110,11 +119,12 @@ export function inActiveRun(state: PipelineState | undefined, nodeId: string): b
  * @returns The handlers.
  */
 export function itemHandlers(nodeId: string, editing: CanvasEditing, options: CanvasItemOptions, openers: ItemOpeners): BlockActionHandlers {
-  const { run, onConnect, onShow } = options;
+  const { run, onConnect, onShow, onParameters } = options;
   const editable = !editing.readOnly && !editing.locked;
   const target = editable && onConnect !== undefined ? connectTarget(editing, nodeId) : undefined;
   return {
     open: openers.open,
+    parameters: onParameters === undefined ? undefined : () => onParameters(nodeId),
     runBlock: run === undefined ? undefined : () => run({ scope: "block", blockId: nodeId }),
     runFrom: run === undefined ? undefined : () => run({ scope: "from", blockId: nodeId }),
     stop: openers.stop,
@@ -129,20 +139,35 @@ export function itemHandlers(nodeId: string, editing: CanvasEditing, options: Ca
 interface ItemStopProps {
   projectId: string;
   editing: CanvasEditing;
-  state: PipelineState | undefined;
+  request: StopRequest;
   onClose: () => void;
   t: TFunction;
 }
 
 /**
- * The Stop dialog of the active pipeline run, opened from an item.
- * @param props - The project, the editor, the pipeline state, Close and the translation function.
- * @returns The dialog, or nothing once the run has ended.
+ * The Stop dialog of one block run, opened from an item: "Stop Predict?", what is kept, Keep running and Stop block,
+ * as the pipeline Stop asks (`common/dialogs/StopDialog`). A refused stop (the run already ended) says why in the dialog.
+ * @param props - The project, the editor, the block run, Close and the translation function.
+ * @returns The dialog.
  */
-function ItemStop({ projectId, editing, state, onClose, t }: ItemStopProps): ReactNode {
-  const stopper = useStopRun(projectId);
-  const active = state?.active_pipeline_run ?? null;
-  return active === null ? null : <CanvasStopDialog run={active} state={state} names={canvasRunNames(editing.graph, t)} stopper={stopper} onClose={onClose} />;
+function ItemStop({ projectId, editing, request, onClose, t }: ItemStopProps): ReactNode {
+  const stopper = useStopRun(projectId, "block");
+  const close = (): void => {
+    stopper.reset();
+    onClose();
+  };
+  return (
+    <StopDialog
+      title={t("canvas.stopBlock.title", { block: request.block })}
+      lines={[t("canvas.stopBlock.kept"), t("canvas.stopBlock.after")]}
+      keepLabel={t("canvas.stop.keep")}
+      stopLabel={t("canvas.stopBlock.confirm")}
+      onStop={() => stopper.stop(request.runId, close)}
+      onClose={close}
+      busy={stopper.busy}
+      failure={stopper.failure === null ? null : runNotice(stopper.failure, canvasRunNames(editing.graph, t), t).message}
+    />
+  );
 }
 
 /** Props of {@link CanvasItemActions}. */
@@ -157,7 +182,7 @@ export interface CanvasItemActionsProps {
 
 /**
  * One item's actions: a group of buttons in the list view, or Open and a `⋯` menu on a phone, with the Last run sheet
- * and the Stop dialog they open.
+ * and the block Stop dialog they open.
  * @param props - The project, the editor, the block, what the screen lends and Open.
  * @returns The actions and their dialogs.
  */
@@ -165,10 +190,11 @@ export function CanvasItemActions({ projectId, editing, nodeId, options, onOpen 
   const { t } = useTranslation();
   const state = usePipelineState(projectId).data;
   const [sheet, setSheet] = useState(false);
-  const [stopping, setStopping] = useState(false);
+  const [stopping, setStopping] = useState<StopRequest | null>(null);
   const block = graphTitle(editing.graph, nodeId, t);
   const open = onOpen === undefined ? undefined : () => onOpen(nodeId);
-  const stop = inActiveRun(state, nodeId) ? () => setStopping(true) : undefined;
+  const runId = activeBlockRun(state, nodeId);
+  const stop = runId === null ? undefined : () => setStopping({ runId, block });
   const actions = blockActions(itemHandlers(nodeId, editing, options, { open, stop, sheet: () => setSheet(true) }), t, options.busy);
   const label = t("canvas.blockActions.group", { block });
   return (
@@ -185,10 +211,8 @@ export function CanvasItemActions({ projectId, editing, nodeId, options, onOpen 
       ) : (
         <BlockActionButtons className="canvas-item-actions" label={label} actions={actions} />
       )}
-      <Dialog open={sheet} onClose={() => setSheet(false)} title={t("canvas.lastRun.title")} description={block} variant="sheet">
-        {sheet && <CanvasLastRun projectId={projectId} blockId={nodeId} title={block} blockTitle={(id) => graphTitle(editing.graph, id, t)} />}
-      </Dialog>
-      {stopping && <ItemStop projectId={projectId} editing={editing} state={state} onClose={() => setStopping(false)} t={t} />}
+      <CanvasLastRunSheet open={sheet} onClose={() => setSheet(false)} phone={options.phone} projectId={projectId} blockId={nodeId} title={block} blockTitle={(id) => graphTitle(editing.graph, id, t)} />
+      {stopping !== null && <ItemStop projectId={projectId} editing={editing} request={stopping} onClose={() => setStopping(null)} t={t} />}
     </>
   );
 }
