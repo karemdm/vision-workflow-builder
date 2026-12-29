@@ -16,7 +16,7 @@ describe("BlockActionButtons", () => {
       .map((button) => [button.textContent, button.getAttribute("aria-haspopup")]);
     expect(popups).toEqual([
       ["Open", null],
-      ["Stop…", "dialog"],
+      ["Stop block…", "dialog"],
       ["Connect…", "dialog"],
     ]);
   });

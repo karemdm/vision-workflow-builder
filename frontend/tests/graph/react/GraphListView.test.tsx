@@ -36,6 +36,15 @@ describe("GraphListView", () => {
     expect(last).toHaveTextContent("Outputs: detections not connected.");
   });
 
+  it("reads its port lines in pt as {port} para {target} and {port} de {source}", () => {
+    const view = buildGraph(workflowDocument(CHAIN.nodes, CHAIN.edges), CATALOG);
+    renderWithProviders(<GraphListView graph={graphModelOf(view)} presenter={workflowPresenter(view, createI18n("pt").t, "pt")} />, { language: "pt" });
+    const [first, middle] = screen.getAllByRole("listitem");
+    expect(first).toHaveTextContent("detections para Filtro de score e tamanho");
+    expect(middle).toHaveTextContent("detections de Filtro de classe");
+    expect(screen.getByRole("list").textContent).not.toMatch(/vai para|vem de/);
+  });
+
   it("says a port by the name the presenter gives it", () => {
     const view = buildGraph(workflowDocument(CHAIN.nodes, CHAIN.edges), CATALOG);
     const base = workflowPresenter(view, createI18n("en").t, "en");

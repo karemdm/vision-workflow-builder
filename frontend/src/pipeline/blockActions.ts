@@ -14,7 +14,7 @@ export const RUN_KEYS = {
 } as const;
 
 /** The block actions, in the order every place shows them. */
-export const BLOCK_ACTION_ORDER = ["open", "parameters", "runBlock", "runFrom", "stop", "lastRun", "connect", "remove", "show"] as const;
+export const BLOCK_ACTION_ORDER = ["open", "parameters", "runBlock", "runFrom", "stop", "lastRun", "connect", "show", "remove"] as const;
 
 /** One block action. */
 export type BlockActionId = (typeof BLOCK_ACTION_ORDER)[number];
@@ -35,7 +35,7 @@ export interface BlockAction {
   disabled: boolean;
   /** Whether it is destructive (Remove). */
   danger: boolean;
-  /** Whether it opens a dialog first (Stop…, Connect…). */
+  /** Whether it opens a dialog first (Stop block…, Connect…). */
   dialog: boolean;
 }
 
@@ -45,7 +45,7 @@ const LABELS: Record<BlockActionId, string> = {
   parameters: "canvas.blockActions.parameters",
   runBlock: "canvas.run.block",
   runFrom: "canvas.run.fromHere",
-  stop: "canvas.stop.trigger",
+  stop: "canvas.cancelBlock",
   lastRun: "canvas.lastRun.title",
   connect: "canvas.blockActions.connect",
   remove: "canvas.edit.removeBlock",

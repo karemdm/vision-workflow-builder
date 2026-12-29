@@ -55,8 +55,8 @@ describe("CanvasItemActions in the list view", () => {
     const onParameters = vi.fn();
     renderActions("predict_1", { run, onConnect, onShow, onParameters, panel: true }, onOpen);
     const actions = group("Predict");
-    await waitFor(() => expect(within(actions).getByRole("button", { name: "Stop…" })).toBeInTheDocument());
-    expect(within(actions).getAllByRole("button").map((button) => button.textContent)).toEqual(["Open", "Parameters", "Run block", "Run from here", "Stop…", "Last run", "Connect…", "Remove", "Show on canvas"]);
+    await waitFor(() => expect(within(actions).getByRole("button", { name: "Stop block…" })).toBeInTheDocument());
+    expect(within(actions).getAllByRole("button").map((button) => button.textContent)).toEqual(["Open", "Parameters", "Run block", "Run from here", "Stop block…", "Last run", "Connect…", "Show on canvas", "Remove"]);
     for (const name of ["Open", "Parameters", "Run block", "Run from here", "Last run", "Connect…", "Show on canvas"]) {
       await userEvent.click(within(actions).getByRole("button", { name }));
     }
@@ -77,7 +77,7 @@ describe("CanvasItemActions in the list view", () => {
 
   it("stops only the running block's run after asking, saying what is kept", async () => {
     renderActions("predict_1");
-    await userEvent.click(await within(group("Predict")).findByRole("button", { name: "Stop…" }));
+    await userEvent.click(await within(group("Predict")).findByRole("button", { name: "Stop block…" }));
     const dialog = await screen.findByRole("dialog", { name: "Stop Predict?" });
     expect(dialog).toHaveTextContent("Other blocks keep their outputs.Blocks after it in this run will not start.");
     expect(within(dialog).getByRole("button", { name: "Keep running" })).toHaveFocus();
@@ -89,7 +89,7 @@ describe("CanvasItemActions in the list view", () => {
 
   it("says in the Stop dialog why a block run could not be stopped", async () => {
     renderActions("predict_1", {}, undefined, false, { stop: () => envelope(409, "block_run_finished") });
-    await userEvent.click(await within(group("Predict")).findByRole("button", { name: "Stop…" }));
+    await userEvent.click(await within(group("Predict")).findByRole("button", { name: "Stop block…" }));
     const dialog = await screen.findByRole("dialog", { name: "Stop Predict?" });
     await userEvent.click(within(dialog).getByRole("button", { name: "Stop block" }));
     expect(await within(dialog).findByRole("alert")).toHaveTextContent("This block run has already ended, so there is nothing to stop.");
@@ -105,14 +105,14 @@ describe("CanvasItemActions in the list view", () => {
 });
 
 describe("CanvasItemActions on a phone", () => {
-  it("shows Open beside a ⋯ menu with Run block, Run from here, Stop… and Last run", async () => {
+  it("shows Open beside a ⋯ menu with Run block, Run from here, Stop block… and Last run", async () => {
     const run = vi.fn();
     const onOpen = vi.fn();
     renderActions("predict_1", { run, phone: true }, onOpen, true);
     await userEvent.click(screen.getByRole("button", { name: "Open Predict" }));
     expect(onOpen).toHaveBeenCalledWith("predict_1");
     await userEvent.click(screen.getByRole("button", { name: "Actions for Predict" }));
-    await waitFor(() => expect(within(screen.getByRole("menu")).getAllByRole("menuitem").map((item) => item.textContent)).toEqual(["Run block", "Run from here", "Stop…", "Last run"]));
+    await waitFor(() => expect(within(screen.getByRole("menu")).getAllByRole("menuitem").map((item) => item.textContent)).toEqual(["Run block", "Run from here", "Stop block…", "Last run"]));
     await userEvent.click(screen.getByRole("menuitem", { name: "Run block" }));
     expect(run).toHaveBeenCalledWith({ scope: "block", blockId: "predict_1" });
   });
