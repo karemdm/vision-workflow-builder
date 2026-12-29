@@ -68,6 +68,11 @@ def store(database: tuple[sessionmaker[Session], WriterQueue]) -> SqlActivitySto
     return SqlActivityStore(*database)
 
 
+# One fixed base time: a clock read per activity lets a slow runner reorder activities set a second apart
+# (issue 249).
+BASE_TIME = utc_now()
+
+
 def make_activity(identifier: str, offset: int = 0, **changes: object) -> Activity:
     """Build an activity.
 
@@ -79,7 +84,7 @@ def make_activity(identifier: str, offset: int = 0, **changes: object) -> Activi
     Returns:
         The activity.
     """
-    created = utc_now() + timedelta(seconds=offset)
+    created = BASE_TIME + timedelta(seconds=offset)
     activity = Activity(
         identifier,
         "debug.sleep",
