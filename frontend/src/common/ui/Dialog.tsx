@@ -32,7 +32,10 @@ export interface DialogProps {
    * for one on the start side, "sheet" for a bottom sheet, "fullscreen" for a sheet that takes the whole screen (phones).
    */
   variant?: "center" | "wide" | "drawer" | "drawer-start" | "sheet" | "fullscreen";
-  /** The element to focus when the dialog opens; by default the first focusable one. */
+  /**
+   * The element to focus when the dialog opens; by default Cancel when the primary action is a danger one (so Enter
+   * does not destroy anything), otherwise the first focusable one.
+   */
   initialFocusRef?: RefObject<HTMLElement | null>;
   /** Extra class of the panel, such as for a dialog whose content scrolls a part of itself only. */
   className?: string;
@@ -135,7 +138,9 @@ export function Dialog({
   const descriptionId = useId();
   const panel = useRef<HTMLDivElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
-  useFocusReturn(open, panel, initialFocusRef ?? (focusTitle ? heading : undefined));
+  const cancel = useRef<HTMLButtonElement>(null);
+  const safe = primaryAction?.variant === "danger" ? cancel : undefined;
+  useFocusReturn(open, panel, initialFocusRef ?? (focusTitle ? heading : safe));
   if (!open) {
     return null;
   }
@@ -170,7 +175,7 @@ export function Dialog({
             {footer}
             {primaryAction !== undefined && (
               <>
-                <Button onClick={onClose}>{t("common.cancel")}</Button>
+                <Button ref={cancel} onClick={onClose}>{t("common.cancel")}</Button>
                 <Button
                   variant={primaryAction.variant ?? "primary"}
                   onClick={() => primaryAction.busy !== true && primaryAction.onClick()}

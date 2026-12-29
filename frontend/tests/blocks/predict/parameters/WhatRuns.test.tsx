@@ -56,7 +56,10 @@ describe("WhatRuns", () => {
     const edit = screen.getByRole("button", { name: "Edit as graph" });
     await waitFor(() => expect(edit).toBeEnabled());
     await userEvent.click(edit);
-    await userEvent.click(within(screen.getByRole("dialog", { name: "Replace the unsaved prediction steps?" })).getByRole("button", { name: "Cancel" }));
+    const asked = within(screen.getByRole("dialog", { name: "Replace the unsaved prediction steps?" }));
+    expect(asked.getByRole("button", { name: "Replace" })).toHaveClass("btn--danger");
+    expect(asked.getByRole("button", { name: "Cancel" })).toHaveFocus();
+    await userEvent.click(asked.getByRole("button", { name: "Cancel" }));
     expect(localStorage.getItem(draftKey("demo"))).not.toBeNull();
     expect(router.state.location.pathname).toBe("/p/demo/blocks/predict_1/parameters");
     await userEvent.click(edit);
@@ -66,13 +69,21 @@ describe("WhatRuns", () => {
     expect(readSwitch(localStorage, "demo")).toEqual({ blockId: "predict_1", after: null });
   });
 
-  it.each([
-    ["says the steps could not be loaded", envelope(400, "boom"), "The steps of this model could not be loaded."],
-    ["leaves a refusal the tab words to its hint", envelope(422, "predict_no_class_match"), null],
-  ])("%s", async (_name, implicit, message) => {
-    renderField({}, { implicit });
+  it("says the steps could not be loaded and loads them again on Try again", async () => {
+    renderField({}, { implicit: envelope(400, "boom") });
+    const retry = await screen.findByRole("button", { name: "Try again" });
+    expect(document.querySelector(".data-field__hint")).toHaveTextContent("The steps of this model could not be loaded. Try again");
+    expect(screen.queryByRole("button", { name: "Edit as graph" })).toBeNull();
+    installParamsApi();
+    await userEvent.click(retry);
+    expect(await screen.findByRole("button", { name: "Edit as graph" })).toBeInTheDocument();
+    expect(screen.queryByText("The steps of this model could not be loaded.", { exact: false })).not.toBeInTheDocument();
+  });
+
+  it("leaves a refusal the tab words to its hint", async () => {
+    renderField({}, { implicit: envelope(422, "predict_no_class_match") });
     await waitFor(() => expect(screen.queryByRole("button", { name: "Edit as graph" })).toBeNull());
-    expect(document.querySelector(".data-field__hint")?.textContent ?? null).toBe(message);
+    expect(document.querySelector(".data-field__hint")).toBeNull();
   });
 
   it("offers no Edit as graph on a phone and loads nothing for it", () => {

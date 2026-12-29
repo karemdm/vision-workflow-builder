@@ -2122,6 +2122,7 @@
           "implicitLabel": "Passos do modelo escolhido na ordem de execução",
           "editAsGraph": "Editar como grafo",
           "editAsGraphFailed": "Não foi possível carregar os passos deste modelo.",
+          "editAsGraphRetry": "Tentar de novo",
           "replaceTitle": "Substituir os passos da predição não salvos?",
           "replaceBody": "Os passos da predição têm alterações não salvas neste dispositivo. Editar este modelo como grafo as substitui por uma cópia dos passos dele.",
           "replace": "Substituir",

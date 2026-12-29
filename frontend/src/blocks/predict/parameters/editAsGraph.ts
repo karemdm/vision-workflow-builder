@@ -117,6 +117,10 @@ export interface EditAsGraph {
   pending: boolean;
   /** The implicit graph could not be loaded; the error of the query. */
   error: unknown;
+  /** Loads the implicit graph again after a failure. */
+  retry: () => void;
+  /** It is being loaded again. */
+  retrying: boolean;
   /** Edit as graph: asks first when a draft with changes would be replaced; does nothing on a phone. */
   request: () => void;
   /** Whether the replace question is open. */
@@ -165,5 +169,14 @@ export function useEditAsGraph(projectId: string, blockId: string, modelId: stri
       confirm();
     }
   };
-  return { pending: query.isPending, error: query.error, request, asking, confirm, cancel: () => setAsking(false) };
+  return {
+    pending: query.isPending,
+    error: query.error,
+    retry: () => void query.refetch(),
+    retrying: query.isFetching,
+    request,
+    asking,
+    confirm,
+    cancel: () => setAsking(false),
+  };
 }

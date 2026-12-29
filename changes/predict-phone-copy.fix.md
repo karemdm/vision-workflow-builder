@@ -1,1 +1,1 @@
-On a phone, the Predict Parameters tab is read-only and no longer offers Edit as graph, which could delete unsaved prediction steps.
+On a phone, the Predict Parameters tab is read-only and no longer offers Edit as graph, which could delete unsaved prediction steps. After Edit as graph, a note under the editor bar says the copy is not saved yet; a failed load offers Try again, and replacing unsaved steps asks with a danger button, Cancel first.

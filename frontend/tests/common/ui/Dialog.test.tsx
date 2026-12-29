@@ -86,10 +86,11 @@ describe("Dialog", () => {
     expect(screen.getByRole("button", { name: "Close" })).toHaveFocus();
   });
 
-  it("closes on Cancel and on the backdrop, not on a click inside", async () => {
+  it("starts a danger dialog on Cancel, and closes on Cancel and on the backdrop, not on a click inside", async () => {
     renderWithProviders(<Harness primaryAction={{ label: "Go", onClick: vi.fn(), variant: "danger" }} variant="drawer" />);
     await userEvent.click(screen.getByRole("button", { name: "open" }));
     expect(screen.getByRole("button", { name: "Go" })).toHaveClass("btn--danger");
+    expect(screen.getByRole("button", { name: "Cancel" })).toHaveFocus();
     await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
     expect(screen.queryByRole("dialog")).toBeNull();
     await userEvent.click(screen.getByRole("button", { name: "open" }));
