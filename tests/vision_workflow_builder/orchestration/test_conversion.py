@@ -37,6 +37,7 @@ IMPORT_PARAMS = {
     "frame_format": "jpg",
     "output": "all_runs",
     "adopted": True,
+    "predict_only": False,
 }
 
 
