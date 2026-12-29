@@ -55,7 +55,10 @@ when they come, so no screen is judged against a promise the plan does not hold:
 | Palette as a 44 px rail, remembered (§4.1, §4.2) | the palette hides fully and opens again on each visit | implementation gap |
 | Minimap, level-of-detail nodes | not built | S3 (§0) |
 | Run block and Run from here | in the run row under the bar while one block is selected (secondary buttons; Run pipeline stays the only primary), and by keys | kept for S1; the panel's **Run ▾** split button joins with the Parameters tab |
-| Phone row menu `⋯` (§4.4: Run block, Run from here, Stop, Last run sheet) | each row has **Open** only; Run pipeline is in the header | implementation gap |
+| Phone row menu `⋯` (§4.4: Run block, Run from here, Stop block…, Last run sheet) | built (PR 340): **Open** and `⋯` with Run block, Run from here, **Stop…** (while the block has an active run) and Last run; the menu is clipped by the list's scroll box and only its first item shows (§13) | implementation gap: clipped menu and the **Stop block…** label (design check 343) |
+| Stop one block (§7.4) from a list row, the phone menu and the run row | built (PR 340): **Stop…** opens "Stop {block}?" with **Keep running** · **Stop block** and stops only that block run | kept; the trigger becomes **Stop block…** (design check 343) |
+| Parameters in list rows (§8.3) | built (PR 340) on wide screens when the canvas can be edited: opens the block screen on its Parameters tab, saving first like Open; never on a phone | kept |
+| Last run on a phone (§4.4) | built (PR 340): a full-screen sheet with the Last run content, × and **Back to the blocks**; its header scrolls away with long histories | implementation gap: pinned header, full-width footer button (design check 343) |
 | Project summary (§4.5) | disk use and **Clear temporary files of all blocks** only | implementation gap (name, items / tasks, pipeline word, last pipeline run, tips) |
 
 ## 1. What exists today
@@ -199,8 +202,41 @@ The list view (§8.3) read-only for the graph, but **runs work** (10-project-pip
 └──────────────────────────────┘
 ```
 
-Each row's `⋯` menu: Open, Run block, Run from here, Stop, Last run (a full-screen sheet with sizes and Clear
-temporary files). The Review grid opens on a phone; the annotator does not (block screen spec #173).
+Each row shows **Open** and a `⋯` menu with, in the shared order of §8.3: Run block, Run from here,
+**Stop block… / Parar bloco…** (only while the block has a queued, waiting or running run) and **Last run**.
+Parameters, Connect…, Remove and Show on canvas are not offered on a phone. The menu opens under its `⋯`
+trigger, is never clipped by the list (it is drawn above the page, flipping up near the bottom edge), and
+keyboard opening puts the focus on its first item.
+
+Decision (design check 343): the block stop says **Stop block… / Parar bloco…**, not "Stop": the bar's
+**Stop…** (whole pipeline run) shows at the same time, so the two need different words; the ellipsis says a
+dialog asks first. The dialog is "Stop {block}?" / "Parar {block}?", "Other blocks keep their outputs." /
+"Os outros blocos mantêm suas saídas.", "Blocks after it in this run will not start." / "Os blocos depois
+dele nesta execução não vão começar.", **Keep running** · **Stop block** (danger) / **Continuar executando** ·
+**Parar bloco**.
+
+**Last run sheet** (decision, design check 343): on a phone **Last run** opens a full-screen sheet
+(`role="dialog"`, labelled by its heading):
+
+```
+┌──────────────────────────────┐
+│ Last run                  ×  │  pinned while the content scrolls
+│ Predict                      │
+├──────────────────────────────┤
+│ ✓ Up to date · 3 items       │
+│ Files of run #2   in · out   │
+│ [🗑 Delete output files…]    │
+│ Temporary files · Advanced ▸ │
+│ This block, all runs: 20 kB  │
+│ History (2 runs) …           │
+│ [ ← Back to the blocks     ] │  full width, end of the content
+└──────────────────────────────┘
+```
+
+Same content as the side panel (§6.2); deleting files is allowed (it asks first, §6.3), since run files are
+not graph edits. × and **Back to the blocks / Voltar aos blocos** both close it; Esc too. The focus goes to
+the sheet heading on open and back to the `⋯` trigger on close. The Review grid opens on a phone; the
+annotator does not (block screen spec #173).
 
 ### 4.5 Nothing selected: project summary
 
@@ -393,7 +429,7 @@ save conflict (`409 pipeline_version_conflict`), read-only older versions (`?v=`
 | **Run from here** | panel Run ▾; node menu; `Ctrl/⌘+Shift+Enter` | this block, then every stale block downstream | as Run block |
 | **Run selected** | with several blocks selected: panel and node menu | the selected blocks and what they need between them, in order | as above |
 | **Stop run** | bar (while active) | the whole pipeline run: waiting and running activities | — |
-| **Stop** (one block) | panel; node menu; runs strip row | that block run; its downstream blocks are not started in this run | — |
+| **Stop block…** (one block) | panel; node menu; run row; list row; phone `⋯`; runs strip row | after the "Stop {block}?" dialog (§4.4), that block run; its downstream blocks are not started in this run | — |
 | **Retry** | panel of a failed block | Run from here on it | — |
 
 - **Saved version only** (Q1): with unsaved changes, any Run saves a valid draft as a new canvas version first,
@@ -451,9 +487,18 @@ Single-key shortcuts never fire inside fields (WCAG 2.1.4) and are listed in the
 ### 8.3 List view
 
 Each item: heading "3. Duplicates — Duplicates, running 42 %, about 3 minutes left", then "Inputs: items from
-Import: site A, Import: site B. Outputs: findings to Review." and buttons **Open**, **Parameters**, **Last run**,
-**Run block**, **Run from here**, **Connect…**, **Delete**, **Show on canvas**. It is a full editing and running
-path, and the phone view (read-only for edits).
+Import: site A, Import: site B. Outputs: findings to Review." and buttons, in this order: **Open**,
+**Parameters**, **Run block**, **Run from here**, **Stop block…** (only while the block has an active run),
+**Last run**, **Connect…**, **Show on canvas**, **Remove**. It is a full editing and running path, and the
+phone view (read-only for edits, §4.4).
+
+Decision (design check 343): one order for the list rows, the phone `⋯` menu and the canvas run row
+(`pipeline/blockActions`): look (Open, Parameters), run (Run block, Run from here, Stop block…), inspect (Last
+run), then the edits, with **Remove** last. Reason: the run actions stay together next to their Stop, one
+order everywhere is easier to learn than one per place, and the destructive action sits at the end, away from
+the frequent ones. The built order (Remove before Show on canvas) changes only in that last point. Parameters
+shows on wide screens while the canvas can be edited and opens the block screen on its Parameters tab, saving
+first like Open; Tab follows the visual order and every button shows the shared focus ring.
 
 ### 8.4 Announcements (#166, second opinion F6)
 
@@ -500,7 +545,13 @@ full table is [12-ui-conventions.md](../12-ui-conventions.md) §1.2). Keys under
 | `canvas.runFromHere` | Run from here | Executar a partir daqui |
 | `canvas.runSelected` | Run selected | Executar selecionados |
 | `canvas.cancelRun` | Stop… | Parar… |
-| `canvas.cancelBlock` | Stop this block | Parar este bloco |
+| `canvas.cancelBlock` | Stop block… | Parar bloco… |
+| `canvas.stopBlock.title` | Stop {block}? | Parar {block}? |
+| `canvas.stopBlock.kept` / `after` | Other blocks keep their outputs. · Blocks after it in this run will not start. | Os outros blocos mantêm suas saídas. · Os blocos depois dele nesta execução não vão começar. |
+| `canvas.stopBlock.confirm` | Stop block | Parar bloco |
+| `canvas.blockActions.parameters` | Parameters | Parâmetros |
+| `canvas.lastRun.back` | Back to the blocks | Voltar aos blocos |
+| `graph.list.from` / `to` (list rows) | {port} from {source} · {port} to {target} | {port} de {source} · {port} para {target} |
 | `canvas.retry` | Retry | Tentar de novo |
 | `canvas.open` | Open | Abrir |
 | `canvas.back` | Canvas | Canvas |
@@ -625,15 +676,18 @@ design check, or a part §0.1 places after S1).
 - [x] States use the one `StatusChip` map with icon + word (12 §1.6); "Not run yet" / "Ainda não executado".
 - [x] Run block refused with `input_not_ready` names the block and offers Run from it / Show me (13 §7.1).
 - [x] Stop… / Keep running / Stop run (#166).
+- [ ] Stop one block (design check 343): the dialog and its Keep running / Stop block hold; the trigger still
+      says **Stop…** next to the bar's **Stop…**, decided **Stop block…** (§4.4).
 - [ ] Activity drawer names block runs by type, title and project (#149): the drawer still shows the raw
       activity kind.
 - [x] Last run tab: files, Clear, Delete output files with dependents, block total (F11); pt plural of
       "Histórico (0 execução)" is wrong.
 - [x] Double-click, Open and `O` open the block screen; "‹ Canvas" returns with `node=`.
-- [ ] List view (§8.3) is a full editing and running path: items show inputs, outputs, state and **Open**
-      only; Run block, Run from here, Parameters, Last run, Connect…, Delete and Show on canvas are missing.
-- [ ] Phone: list with states, Run pipeline and Open; the row `⋯` with Run block, Run from here, Stop and the
-      Last run sheet is missing (§0.1).
+- [ ] List view (§8.3) is a full editing and running path (design check 343, PR 340): every action is there
+      with visible focus in visual order; Remove still sits before Show on canvas, and pt says "itens vai
+      para" / "itens vem de" (decided "{port} para" / "{port} de").
+- [ ] Phone: list with states, Run pipeline, Open and the row `⋯` (PR 340); the menu is clipped by the list
+      and shows only its first item, and the Last run sheet's header scrolls away (§4.4).
 - [x] No dead controls: only registered blocks in the palette (Import, Predict); no "coming soon".
 - [ ] Project summary when nothing is selected (§4.5): disk only (§0.1).
 
