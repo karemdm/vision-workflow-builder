@@ -162,10 +162,11 @@ describe("PredictionSteps with a saved item graph", () => {
     expect(await screen.findByRole("button", { name: "Undo: add NMS" })).toBeInTheDocument();
     // The unsaved edit is kept on this device for project demo; leaving asks first.
     await act(() => router.navigate("/p/other/blocks/predict_1/graph"));
-    fireEvent.click(within(screen.getByRole("dialog", { name: "Leave the editor?" })).getByRole("button", { name: "Leave" }));
+    // The guard's dialog and the other project's editor both land after a render, so each is awaited, not read at once.
+    fireEvent.click(within(await screen.findByRole("dialog", { name: "Leave the editor?" })).getByRole("button", { name: "Leave" }));
     expect(await screen.findByRole("button", { name: "Nothing to undo" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Restore" })).toBeNull();
-    expect(document.querySelectorAll(".wf-node__title")).toHaveLength(3);
+    await waitFor(() => expect(document.querySelectorAll(".wf-node__title")).toHaveLength(3));
   });
 
   it("opens the saved version as the latest after a save, with the focus on the canvas and no draft to restore", async () => {
