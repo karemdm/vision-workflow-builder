@@ -10,11 +10,14 @@ const doc = workflowDocument(
 );
 
 describe("InspectorStates", () => {
-  it("summarizes the workflow when nothing is selected", () => {
+  it.each([
+    [3, "Version 3"],
+    [0, "Not saved yet"],
+  ])("summarizes the workflow when nothing is selected (version %s)", (version, label) => {
     installInspectorApi();
-    renderInspector(doc, { nodes: [] });
+    renderInspector(doc, { nodes: [], version });
     expect(screen.getByText("3 blocks · 1 model block")).toBeInTheDocument();
-    expect(screen.getByText("Version 3")).toBeInTheDocument();
+    expect(screen.getByText(label)).toBeInTheDocument();
     expect(screen.getByText("Select a block to change it.")).toBeInTheDocument();
   });
 

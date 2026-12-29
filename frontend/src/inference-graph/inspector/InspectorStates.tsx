@@ -7,6 +7,7 @@ import { K, linkText, titlesOf } from "../nodeText";
 import { tidyLayout } from "../graphEdit";
 import { NO_SELECTION, type GraphEditor } from "../useGraphEditor";
 import type { BlockType, WorkflowVersion } from "../workflowApi";
+import { UNSAVED_NUMBER } from "../workflowVersions";
 
 /**
  * The inspector states other than one known block (screen spec §6.1.9): nothing selected (the workflow summary),
@@ -14,7 +15,8 @@ import type { BlockType, WorkflowVersion } from "../workflowApi";
  */
 
 /**
- * Nothing selected: the workflow summary (blocks, model blocks, version and its note).
+ * Nothing selected: the workflow summary (blocks, model blocks, version and its note; "Not saved yet" for an unsaved
+ * first draft, which has no version number).
  * @param props - The editor and the open version.
  * @returns The summary.
  */
@@ -24,7 +26,9 @@ export function NothingSelected({ editor, version }: { editor: GraphEditor; vers
   return (
     <div className="wf-inspector__state">
       <p>{t(`${K}.inspector.summaryBlocks`, { blocks: editor.graph.nodes.length, models })}</p>
-      <p className="wf-field__help">{t(`${K}.inspector.summaryVersion`, { number: version.number })}</p>
+      <p className="wf-field__help">
+        {version.number === UNSAVED_NUMBER ? t(`${K}.toolbar.versionUnsaved`) : t(`${K}.inspector.summaryVersion`, { number: version.number })}
+      </p>
       {version.note !== null && version.note !== "" && <p className="wf-field__help">{version.note}</p>}
       <p>{t(`${K}.inspector.nothing`)}</p>
     </div>

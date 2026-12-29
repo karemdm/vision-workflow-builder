@@ -24,7 +24,8 @@
     "expand": "Expandir barra lateral",
     "canvas": "Canvas",
     "data": "Dados",
-    "settings": "Configurações do projeto"
+    "settings": "Configurações do projeto",
+    "settingsShort": "Configurações"
   },
   "topbar": {
     "switchProject": "Trocar de projeto",

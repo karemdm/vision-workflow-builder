@@ -28,6 +28,7 @@ import { CanvasPanel } from "./CanvasPanel";
 import { CanvasQuickAdd, type QuickAddRequest } from "./CanvasQuickAdd";
 import { CanvasRun, runShortcut, selectedBlock, useCanvasOpen, useCanvasRun } from "./CanvasRun";
 import { CanvasShortcuts } from "./CanvasShortcuts";
+import { useShortcutsKey } from "./useShortcutsKey";
 import { CanvasSidePalette, usePalette } from "./CanvasSidePalette";
 import { graphTitle } from "./canvasText";
 import { CanvasUndoNotice, useUndoNotice } from "./CanvasUndoNotice";
@@ -235,6 +236,8 @@ function useCanvasState({ projectId, document, base, blocks, versions = [], vers
   // A phone saves a card's blocks at once (issue 325): only on the latest canvas of a project that is not archived.
   const phoneStart = usePhoneStart({ projectId, actions: phone && !archived && versionsReady && (base === null || base >= newest) ? runActions : undefined, base, draft });
   const [shortcuts, setShortcuts] = useState(false);
+  // `?` also works with the focus outside the screen (the page, the sidebar, the top bar).
+  useShortcutsKey(() => setShortcuts(true));
   useNodeParam(editing);
   const focus = useShellFocus(editing, main, { save: save.request, showShortcuts: () => setShortcuts(true), run: runs === undefined ? undefined : run });
   const history = { archived, newest, save, guard, runs, run: runs === undefined ? undefined : run, open, start: editing.readOnly ? phoneStart : start, shortcuts, setShortcuts };
