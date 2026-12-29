@@ -1,1 +1,0 @@
-The slice 2 screen specs (Evaluate, Select items, the measure-set panel of Data and Annotate) were checked against the UI conventions and the measure-set and prediction-only decisions, with every gap fixed or written as an open question with a recommended answer.

@@ -1,1 +1,0 @@
-A Semantic segmentation block gives every pixel of an image, or of each crop from Detect and Crop, a class with an imported ONNX segmentation model (`[1, classes, height, width]` output), mapped back onto the original image; segmentation models can now be imported, and Output reports one row per class present with its pixel area and RLE mask.

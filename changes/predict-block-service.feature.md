@@ -1,1 +1,0 @@
-The Predict block can now run: it runs a project model through the graph its task implies (or a saved item graph), maps the model's classes to the project's by name, and explains why a run is refused (no model, no matching class, a zero-shot model without an item graph, or more than 10,000 items).

@@ -1,1 +1,0 @@
-Added the screen specs for the new Home (projects list, new project without a template step, trash with sizes, storage and settings) and the project canvas (blocks by category, states in words, run one block or the whole pipeline, results with input, output and temporary-file sizes and remove buttons).

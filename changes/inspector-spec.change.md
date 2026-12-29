@@ -1,1 +1,0 @@
-The design of the block settings panel in the workflow editor is written down: how each setting is shown and checked, when changes apply and enter undo, the model choice for Detect, and the English and Portuguese texts.

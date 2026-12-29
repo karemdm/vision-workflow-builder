@@ -1,1 +1,0 @@
-The built-in Input block (`input@1`, one `image` output) is the single entry point of a workflow; a second Input block is refused with `workflow_block_limit_exceeded`, so graphs with the real catalog can be saved and run.

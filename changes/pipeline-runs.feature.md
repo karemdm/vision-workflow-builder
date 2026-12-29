@@ -1,1 +1,0 @@
-The canvas can now run one block, a block and everything after it, the whole pipeline or a selection, preview the run plan first, and stop a pipeline run or cancel a block run; run and save changes reach the browser as live events.

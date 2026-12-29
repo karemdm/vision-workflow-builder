@@ -1,1 +1,0 @@
-Add the Import block screen: an Import tab (source, what to bring, check with the plan line and the video frame plan) that edits the canvas draft and runs the block, plus Tasks and Images tabs for the tasks this block created; the screen lands on Import until the block has run, then on Tasks, and the old `/data/import` page redirects to it.

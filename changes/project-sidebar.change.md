@@ -1,1 +1,0 @@
-The project sidebar, the phone bottom bar and its More sheet now list Canvas, Data, Activity and Project settings, and a block screen highlights Canvas. The project-scope placeholder pages (Models, model version) and their catalogue entries are gone; links to models open the Models section of Project settings.

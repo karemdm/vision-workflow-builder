@@ -1,1 +1,0 @@
-Version documents are saved per project through `POST/GET /api/v1/projects/{id}/workflow/versions` (table `workflow_versions`, migration 0003); saving the latest document again returns it instead of adding a version.

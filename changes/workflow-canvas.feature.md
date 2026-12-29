@@ -1,1 +1,0 @@
-The Workflow screen now shows the saved workflow of a project on a canvas, read-only, with the block palette, a version picker, zoom kept in the address bar and an accessible list view (the only view on phones).

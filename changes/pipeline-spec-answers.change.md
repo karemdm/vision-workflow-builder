@@ -1,1 +1,0 @@
-- The project pipeline spec records the answers: one screen per stage, curation by review and rule, one canvas with branches, YOLO behind a licence acceptance, project trash.

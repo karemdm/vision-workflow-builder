@@ -1,1 +1,0 @@
-Add the canvas run controls: Run pipeline, Run block and Run from here (also Ctrl/⌘+Enter, with Shift or Alt), which first save unsaved changes as a new canvas version, and a plain message for each refused run, with Run from the block before it or Show me as the fix.

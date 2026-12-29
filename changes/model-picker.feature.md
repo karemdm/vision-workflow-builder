@@ -1,2 +1,0 @@
-The Detect block chooses its model with a searchable, paged picker that shows each model's classes, input size, head kind ("NMS in model"), short hash and how many classes the project already has.
-Its classes become a mapping table (one project class or "Not used" per model class) with Match by name, a note when the classes were set for another model, and a read-only IoU field for models that apply their own NMS.

@@ -1,1 +1,0 @@
-Projects made before the canvas are converted on first open: `POST /api/v1/projects/{pid}/pipeline/convert` saves canvas v1 with an Import block that adopts every task and, when the project has an item graph or past predictions, a Predict block whose past runs are adopted; the models those graphs pin are linked to the project.

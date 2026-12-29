@@ -1,1 +1,0 @@
-The project canvas gets its document format and checks: blocks linked by items, model and predictions ports, with clear messages in English and Portuguese for loops, mismatched links and inputs that take a single link.

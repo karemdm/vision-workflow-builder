@@ -1,1 +1,0 @@
-The pipeline design is consolidated after three panel reviews: spec 10 gains decisions 22–29 and the panel findings, a slice-based delivery plan (spec 11) and UI conventions (spec 12) are added, four short screen specs are new, and the existing screen specs are aligned.

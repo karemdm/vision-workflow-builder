@@ -1,1 +1,0 @@
-Models can be linked to projects (`project_models`, migration 0012): list, link and remove from a project, refused with `model_in_use` while a block of the latest workflow picks the model, and a model imported with `project_id` is linked at once.

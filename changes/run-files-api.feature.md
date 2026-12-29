@@ -1,1 +1,0 @@
-Block runs now list their dependents, report project storage totals, and let a person clear temporary files and delete Predict output or input files, refused while the run or a block that reads it is active.

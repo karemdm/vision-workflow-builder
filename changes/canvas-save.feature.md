@@ -1,1 +1,0 @@
-The project canvas saves as "canvas v12" with Save or Ctrl/⌘+S (run warnings never block a save), clears the local draft after saving, asks before leaving with unsaved edits, offers to save on top of a canvas saved meanwhile (409), and opens older canvases read-only from the history menu (`?v=`).
