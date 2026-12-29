@@ -47,6 +47,7 @@ from vision_workflow_builder.tasks.errors import TaskError, TaskErrorCode
 from vision_workflow_builder.tasks.models import JOB_SIZE, ItemKind, ItemSpec, NewTask, SourceKind, VideoSpec
 from vision_workflow_builder.tasks.service import end_of_task
 from vision_workflow_builder.tasks.splitting import order_items, segment_key, split_into_jobs
+from vision_workflow_builder.tasks.task_bytes import refresh_task_bytes
 from vision_workflow_builder.tasks.transitions import INITIAL_STATUS
 from vision_workflow_builder.tasks.validation import check_new_task
 from vision_workflow_builder.tasks.views import job_view, task_view
@@ -590,7 +591,7 @@ def pending_steps(plan: ImportPlan) -> list[Step]:
 
 
 def complete_import(session: Session, plan: ImportPlan) -> NewTask:
-    """Last writer step: create the jobs, count the items in the task, and bump the store revision.
+    """Last writer step: create the jobs, count the items and blob bytes of the task, bump the store revision.
 
     Args:
         session: Write session (the single writer's).
@@ -633,6 +634,7 @@ def complete_import(session: Session, plan: ImportPlan) -> NewTask:
     session.execute(insert(table_of(Job)), jobs)
     task.item_count = plan.first_position + len(prepared.rows)
     task.updated_at = prepared.now
+    refresh_task_bytes(session, task.id)
     if request.target_task_id is not None:
         session.add(
             ItemGroup(
