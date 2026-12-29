@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>07 Avaliar · Mockups VWB</title>
+<!-- Styles adapted from karemdm/activelabel (Apache-2.0): css/activelabel/*.css; VWB layer: mockup.css -->
+<link rel="stylesheet" href="css/activelabel/tokens.css">
+<link rel="stylesheet" href="css/activelabel/shell.css">
+<link rel="stylesheet" href="css/activelabel/components.css">
+<link rel="stylesheet" href="css/activelabel/projects.css">
+<link rel="stylesheet" href="css/activelabel/project.css">
+<link rel="stylesheet" href="css/activelabel/gallery.css">
+<link rel="stylesheet" href="css/activelabel/curation.css">
+<link rel="stylesheet" href="css/activelabel/jobs.css">
+<link rel="stylesheet" href="css/activelabel/dialogs.css">
+<link rel="stylesheet" href="css/activelabel/tasks.css">
+<link rel="stylesheet" href="css/activelabel/training.css">
+<link rel="stylesheet" href="css/activelabel/activity.css">
+<link rel="stylesheet" href="mockup.css">
+<style>
+  .p7-top { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-4); margin: var(--space-3) 0; font-size: var(--text-sm); }
+  .p7-top label { display: inline-flex; align-items: center; gap: var(--space-2); color: var(--text-secondary); }
+  .p7-top select { min-width: 12rem; }
+  .p7-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--space-4); align-items: start; }
+  .p7-grid > .card, .p7-full { padding: var(--space-4); min-width: 0; }
+  .p7-full { margin-bottom: var(--space-4); }
+  .p7-card-h { display: flex; align-items: baseline; gap: var(--space-2); flex-wrap: wrap; margin: 0 0 var(--space-2); }
+  .p7-card-h h2 { margin: 0; font-size: var(--text-md); }
+  .p7-stats { position: relative; }
+  .p7-stats .tr-stat { max-width: 230px; flex-basis: 170px; }
+  .p7-stats .tr-stat dd small { font-size: var(--text-sm); font-weight: 400; color: var(--text-secondary); }
+  .p7-pop { left: 18px; top: calc(100% - 4px); }
+  .p7-sw { display: inline-block; width: 10px; height: 10px; margin-right: 6px; border-radius: 2px; }
+  .p7-few { margin-left: 6px; border-color: color-mix(in srgb, var(--warning) 55%, var(--border-default)); color: var(--warning-text); font-weight: 500; }
+  .p7-ap { width: 100%; }
+  .p7-ap th[scope="row"] { max-width: none; white-space: nowrap; text-align: left; }
+  .p7-ap td.num, .p7-ap th.num { text-align: right; }
+  .p7-barcell { width: 32%; }
+  .p7-bar { display: block; height: 8px; border-radius: 4px; background: var(--bg-sunken); overflow: hidden; }
+  .p7-bar span { display: block; height: 100%; border-radius: 4px; }
+  .p7-cm { width: 100%; font-size: var(--text-xs); }
+  .p7-cm th, .p7-cm td { padding: 6px 4px; }
+  .p7-cm thead th { max-width: none; white-space: normal; font-weight: 600; }
+  .p7-guide { stroke: var(--accent); stroke-dasharray: 3 3; opacity: .6; }
+  .p7-pt { fill: var(--text-primary); font-weight: 600; }
+  .p7-thr { display: grid; gap: var(--space-2); margin-top: var(--space-2); font-size: var(--text-sm); }
+  .p7-errs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-3); margin: 0; padding: 0; list-style: none; }
+  .p7-err { display: flex; gap: var(--space-2); align-items: flex-start; font-size: var(--text-sm); min-width: 0; }
+  .p7-err > span { display: flex; flex-direction: column; min-width: 0; }
+  .p7-thumb { flex: none; width: 56px; height: 56px; border-radius: var(--radius-sm); }
+  .p7-plate { fill: light-dark(#e3e6ea, #3a404a); }
+  .p7-part { fill: light-dark(#a4abb6, #7c8592); }
+  .p7-glare { stroke: light-dark(#ffffff, #cfd5dd); stroke-width: 5; stroke-linecap: round; }
+  .p7-tbox { fill: none; stroke: var(--c, var(--danger)); stroke-width: 2.5; }
+  .p7-tbox.is-miss { stroke: var(--danger); stroke-dasharray: 4 3; }
+  .p7-how { margin: 0; display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 6px var(--space-4); font-size: var(--text-sm); }
+  .p7-how dt { color: var(--text-secondary); }
+  .p7-how dd { margin: 0; }
+  .p7-cmp { width: 100%; }
+  .p7-cmp td.num, .p7-cmp th.num { text-align: right; }
+  .p7-cmp th[scope="row"] { max-width: none; text-align: left; white-space: nowrap; }
+  .p7-verdict { font-size: var(--text-md); }
+  .p7-verdict p { margin: 0; }
+  .p7-verdict p + p { margin-top: 4px; color: var(--text-secondary); font-size: var(--text-sm); }
+  .p7-decide { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin-top: var(--space-3); }
+  .p7-pair { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-3); margin: var(--space-3) 0 0; }
+  .p7-pair div { padding: var(--space-2) var(--space-3); border: 1px solid var(--border-default); border-radius: var(--radius-md); }
+  .p7-pair strong { display: block; font-size: 22px; font-variant-numeric: tabular-nums; }
+  .p7-pair span { color: var(--text-secondary); font-size: var(--text-xs); }
+  @media (max-width: 767px) {
+    .p7-grid { grid-template-columns: minmax(0, 1fr); }
+    .p7-errs { grid-template-columns: minmax(0, 1fr); }
+    .p7-stats .tr-stat { max-width: none; }
+  }
+</style>
+<script src="mockup.js"></script>
+</head>
+<body data-title="07 · Avaliar (resultado e comparação)" data-lead="O passo Avaliar depois de executado: o resultado de uma versão do modelo no conjunto de teste e a comparação pareada de duas versões. O estado da história é mais tarde que o das outras páginas: o run 5 terminou (m5, validação 0,609) e o bloco Avaliar rodou. Todos os números são de exemplo e, no produto, aparecem como indicação para revisão humana. Estilos das métricas, da matriz e do veredito adaptados de karemdm/activelabel e das frases do karemdm/continuous-learning (Apache-2.0).">
+
+<template class="mk-frame" id="eval-result" data-w="1440" data-h="1560" data-shell="project" data-phase="evaluated" data-current="evaluate" data-crumb="Avaliar"
+  data-title="Resultado do m4 no teste · desktop 1440 (página inteira)" data-desc="Com um bloco só, a entrada Avaliar abre /p/:pid/evaluate com ele já escolhido (sem chips). Em cima, uma frase diz o que o resultado quer dizer; depois as métricas com intervalo e n, o AP por classe (com aviso quando há poucos exemplos), a matriz de confusão com a linha e a coluna do fundo, a curva precisão por revocação com o limiar sugerido, exemplos de erro e como foi medido. O i da métrica principal está aberto. Quadro alto: a página rola; a captura mostra a página inteira.">
+<main class="page" id="main">
+  <div class="step-head mk-mb0">
+    <div class="step-title-row">
+      <h1>Avaliar</h1>
+      <span class="step-summary">1 bloco · Avaliar YOLO11s · no teste do split v3</span>
+      <div class="step-primary"><a class="btn primary" href="#">Continuar: comparar m5 com m4 <span data-icon="right" data-size="16"></span></a></div>
+    </div>
+  </div>
+  <div class="p7-top">
+    <div class="tabs" role="tablist" aria-label="Vista"><button type="button" class="tab active" role="tab" aria-selected="true">Resultado de uma versão</button><button type="button" class="tab" role="tab" aria-selected="false">Comparar duas versões</button></div>
+    <label for="ev-ver">Versão <select id="ev-ver"><option>YOLO11s m4 · padrão</option><option>YOLO11s m5</option><option>YOLO11s m3</option></select></label>
+    <span class="mk-sec">Conjunto: teste do split v3 · 1.273 imagens que nunca entraram no treino · rodou hoje, 10:31</span>
+    <a class="mk-link mk-showwf" href="#" style="margin-left:auto"><span data-icon="flow" data-size="16"></span> Mostrar no workflow</a>
+  </div>
+  <p class="mk-verdict is-good"><span data-icon="check" data-size="18"></span><span>No teste, o m4 acha bem parafuso, porca e arruela. Rebite é a classe fraca (AP 0,419) e tem só 32 exemplos no teste: o intervalo dele é largo. Para melhorar, anote mais rebites.</span></p>
+  <section class="card p7-full" aria-labelledby="st-h">
+    <div class="p7-card-h"><h2 id="st-h">Métricas no teste</h2><span class="mk-xs mk-sec">IoU 0,5 a 0,95 · n = 1.273 imagens, 5.446 objetos</span></div>
+    <dl class="tr-stats p7-stats">
+      <div class="tr-stat"><dt>mAP50-95 <button type="button" class="mk-i is-open" aria-expanded="true" aria-label="O que é mAP50-95">i</button></dt><dd>0,603<span class="tr-stat-ci">IC 95% 0,589–0,618 · n = 1.273</span></dd></div>
+      <div class="tr-stat"><dt>mAP50</dt><dd>0,861<span class="tr-stat-ci">IC 95% 0,849–0,872</span></dd></div>
+      <div class="tr-stat"><dt>Precisão no limiar 0,31</dt><dd>0,88<span class="tr-stat-ci">IC 95% 0,87–0,89</span></dd></div>
+      <div class="tr-stat"><dt>Revocação no limiar 0,31</dt><dd>0,84<span class="tr-stat-ci">IC 95% 0,83–0,85</span></dd></div>
+      <div class="tr-stat"><dt>Validação, para comparar</dt><dd>0,612<span class="tr-stat-ci">mAP50-95 · sem intervalo</span></dd></div>
+      <div class="mk-pop p7-pop" role="dialog" aria-label="mAP50-95"><h4>mAP50-95</h4><p>Quanto as caixas do modelo coincidem com as anotadas, de 0 a 1, na média das classes e de 10 exigências de sobreposição (IoU de 0,5 a 0,95). Mais alto é melhor. Os intervalos são de 95%: mostram quanto o número poderia variar com outras imagens. Vêm de 1.000 sorteios entre 1.190 grupos de imagens quase iguais.</p></div>
+    </dl>
+    <p class="hint mk-mb0">Os intervalos são de 95%: mostram quanto o número poderia variar com outras imagens. Vêm de 1.000 sorteios entre 1.190 grupos de imagens quase iguais. A validação (0,612) serviu para escolher a época; o teste (0,603) é a medida honesta.</p>
+  </section>
+  <div class="p7-grid">
+    <section class="card" aria-labelledby="ap-h">
+      <div class="p7-card-h"><h2 id="ap-h">AP por classe</h2><span class="mk-xs mk-sec">AP50-95 · objetos no teste</span></div>
+      <div class="tr-table-wrap"><table class="tr-table p7-ap"><caption class="sr-only">AP50-95 por classe</caption>
+        <thead><tr><th scope="col">Classe</th><th scope="col" class="num">n</th><th scope="col" class="num">AP</th><th scope="col" class="num">IC 95%</th><th scope="col"><span class="sr-only">Barra</span></th></tr></thead>
+        <tbody>
+<tr><th scope="row"><span class="p7-sw" style="background:var(--cls-1)"></span>parafuso</th><td class="num">2.736</td><td class="num"><strong>0,712</strong></td><td class="num mk-sec">0,701–0,723</td><td class="p7-barcell"><span class="p7-bar"><span style="width:71.2%;background:var(--cls-1)"></span></span></td></tr>
+<tr><th scope="row"><span class="p7-sw" style="background:var(--cls-2)"></span>porca</th><td class="num">1.472</td><td class="num"><strong>0,668</strong></td><td class="num mk-sec">0,652–0,684</td><td class="p7-barcell"><span class="p7-bar"><span style="width:66.8%;background:var(--cls-2)"></span></span></td></tr>
+<tr><th scope="row"><span class="p7-sw" style="background:var(--cls-3)"></span>arruela</th><td class="num">916</td><td class="num"><strong>0,645</strong></td><td class="num mk-sec">0,624–0,666</td><td class="p7-barcell"><span class="p7-bar"><span style="width:64.5%;background:var(--cls-3)"></span></span></td></tr>
+<tr><th scope="row"><span class="p7-sw" style="background:var(--cls-4)"></span>presilha</th><td class="num">290</td><td class="num"><strong>0,571</strong></td><td class="num mk-sec">0,532–0,609</td><td class="p7-barcell"><span class="p7-bar"><span style="width:57.1%;background:var(--cls-4)"></span></span></td></tr>
+<tr><th scope="row"><span class="p7-sw" style="background:var(--cls-5)"></span>rebite <span class="status-badge p7-few">poucos exemplos</span></th><td class="num">32</td><td class="num"><strong>0,419</strong></td><td class="num mk-sec">0,301–0,532</td><td class="p7-barcell"><span class="p7-bar"><span style="width:41.9%;background:var(--cls-5)"></span></span></td></tr>
+        </tbody></table></div>
+      <p class="hint mk-mb0">Com menos de 50 exemplos, o AP da classe é só indicação: o intervalo fica largo demais para comparar.</p>
+    </section>
+    <section class="card" aria-labelledby="cm-h">
+      <div class="p7-card-h"><h2 id="cm-h">Matriz de confusão</h2><span class="mk-xs mk-sec">IoU 0,5 · limiar 0,31 · contagem de objetos</span></div>
+      <div class="tr-table-wrap"><table class="tr-table tr-confusion p7-cm"><caption class="sr-only">Matriz de confusão do m4 no teste, IoU 0,5, limiar 0,31</caption><thead><tr><th scope="col" class="corner">Real ↓ / Predito →</th><th scope="col">parafuso</th><th scope="col">porca</th><th scope="col">arruela</th><th scope="col">presilha</th><th scope="col">rebite</th><th scope="col">não detectado</th></tr></thead><tbody><tr><th scope="row">parafuso</th><td class="tr-cell diag" style="--share:52%">2.571</td><td class="tr-cell" style="--share:0%">12</td><td class="tr-cell" style="--share:0%">4</td><td class="tr-cell zero" style="--share:0%">0</td><td class="tr-cell" style="--share:0%">9</td><td class="tr-cell" style="--share:10%">140</td></tr><tr><th scope="row">porca</th><td class="tr-cell" style="--share:2%">10</td><td class="tr-cell diag" style="--share:51%">1.371</td><td class="tr-cell" style="--share:2%">21</td><td class="tr-cell zero" style="--share:0%">0</td><td class="tr-cell zero" style="--share:0%">0</td><td class="tr-cell" style="--share:10%">70</td></tr><tr><th scope="row">arruela</th><td class="tr-cell" style="--share:0%">3</td><td class="tr-cell" style="--share:6%">30</td><td class="tr-cell diag" style="--share:50%">829</td><td class="tr-cell zero" style="--share:0%">0</td><td class="tr-cell zero" style="--share:0%">0</td><td class="tr-cell" style="--share:12%">54</td></tr><tr><th scope="row">presilha</th><td class="tr-cell zero" style="--share:0%">0</td><td class="tr-cell zero" style="--share:0%">0</td><td class="tr-cell" style="--share:2%">2</td><td class="tr-cell diag" style="--share:48%">251</td><td class="tr-cell zero" style="--share:0%">0</td><td class="tr-cell" style="--share:26%">37</td></tr><tr><th scope="row">rebite</th><td class="tr-cell" style="--share:38%">6</td><td class="tr-cell zero" style="--share:0%">0</td><td class="tr-cell zero" style="--share:0%">0</td><td class="tr-cell zero" style="--share:0%">0</td><td class="tr-cell diag" style="--share:36%">21</td><td class="tr-cell" style="--share:32%">5</td></tr><tr><th scope="row">fundo (falso positivo)</th><td class="tr-cell" style="--share:33%">96</td><td class="tr-cell" style="--share:42%">41</td><td class="tr-cell" style="--share:40%">38</td><td class="tr-cell" style="--share:12%">11</td><td class="tr-cell" style="--share:8%">7</td><td class="tr-cell zero">—</td></tr></tbody></table></div>
+      <p class="hint mk-mb0">Fundo: caixas que o modelo viu onde não havia peça (linha) e peças que ele não viu (coluna não detectado). A confusão mais comum é rebite lido como parafuso (6 de 32).</p>
+    </section>
+    <section class="card" aria-labelledby="pr-h">
+      <div class="p7-card-h"><h2 id="pr-h">Precisão por revocação</h2><span class="mk-xs mk-sec">todas as classes · teste</span></div>
+      <figure class="tr-chart" style="border:0;padding:0"><svg class="tr-svg p7-pr" viewBox="0 0 484 276" role="img" aria-label="Curva precisão por revocação do m4 no teste; o ponto do limiar 0,31 fica em revocação 0,84 e precisão 0,88">
+<line class="tr-grid" x1="48" y1="236.0" x2="448" y2="236.0"/><text class="tr-axis" x="40" y="240.0" text-anchor="end">0,4</text><line class="tr-grid" x1="48" y1="162.7" x2="448" y2="162.7"/><text class="tr-axis" x="40" y="166.7" text-anchor="end">0,6</text><line class="tr-grid" x1="48" y1="89.3" x2="448" y2="89.3"/><text class="tr-axis" x="40" y="93.3" text-anchor="end">0,8</text><line class="tr-grid" x1="48" y1="16.0" x2="448" y2="16.0"/><text class="tr-axis" x="40" y="20.0" text-anchor="end">1,0</text><text class="tr-axis" x="48.0" y="254" text-anchor="middle">0</text><text class="tr-axis" x="128.0" y="254" text-anchor="middle">0,2</text><text class="tr-axis" x="208.0" y="254" text-anchor="middle">0,4</text><text class="tr-axis" x="288.0" y="254" text-anchor="middle">0,6</text><text class="tr-axis" x="368.0" y="254" text-anchor="middle">0,8</text><text class="tr-axis" x="448.0" y="254" text-anchor="middle">1,0</text><path class="tr-line s1" fill="none" d="M48.0 16.0 L128.0 17.8 L208.0 21.5 L268.0 27.0 L308.0 32.5 L336.0 38.0 L360.0 45.3 L376.0 52.7 L384.0 60.0 L396.0 74.7 L404.0 96.7 L410.0 133.3 L414.0 181.0 L416.0 236.0"/>
+<line class="p7-guide" x1="384.0" y1="60.0" x2="384.0" y2="236"/>
+<circle class="tr-mark s1" cx="384.0" cy="60.0" r="6"/>
+<text class="tr-axis p7-pt" x="372.0" y="94.0" text-anchor="end">limiar sugerido 0,31: P 0,88 · R 0,84</text>
+<circle class="tr-mark s2" cx="394.0" cy="71.0" r="4.5"/>
+<text class="tr-axis" x="402.0" y="89.0">0,25 (hoje)</text>
+<text class="tr-axis" x="248" y="272" text-anchor="middle">revocação</text>
+<text class="tr-axis" x="12" y="126" transform="rotate(-90 12 126)" text-anchor="middle">precisão</text>
+</svg></figure>
+      <div class="p7-thr">
+        <p class="mk-mb0"><strong>Limiar sugerido: 0,31.</strong> É o de maior F1 na validação (não no teste, para não viciar a medida). Hoje os blocos usam 0,25.</p>
+        <p class="mk-mb0 mk-sec">Com 0,31 no teste: 18% menos falsos positivos e 1,2% menos peças achadas.</p>
+        <div class="mk-row"><button type="button" class="btn small">Usar 0,31 no cartão do modelo</button><span class="mk-xs mk-sec">os blocos ligados ao cartão passam a Precisa executar</span></div>
+      </div>
+    </section>
+    <section class="card" aria-labelledby="er-h">
+      <div class="p7-card-h"><h2 id="er-h">Exemplos de erro</h2><a class="mk-link mk-xs" href="#">Ver os 412 erros na galeria</a></div>
+      <ul class="p7-errs"><li class="p7-err"><svg class="p7-thumb" viewBox="0 0 56 56" aria-hidden="true"><rect width="56" height="56" class="p7-plate"/><circle cx="28" cy="28" r="12" class="p7-part"/><rect x="12" y="12" width="32" height="32" class="p7-tbox" style="--c:var(--cls-1)"/></svg><span><strong>rebite lido como parafuso</strong><span class="mk-xs mk-sec">painel_0981 · 0,62</span></span></li><li class="p7-err"><svg class="p7-thumb" viewBox="0 0 56 56" aria-hidden="true"><rect width="56" height="56" class="p7-plate"/><circle cx="28" cy="28" r="12" class="p7-part"/><rect x="12" y="12" width="32" height="32" class="p7-tbox" style="--c:var(--cls-1)"/></svg><span><strong>rebite lido como parafuso</strong><span class="mk-xs mk-sec">painel_1107 · 0,57</span></span></li><li class="p7-err"><svg class="p7-thumb" viewBox="0 0 56 56" aria-hidden="true"><rect width="56" height="56" class="p7-plate"/><circle cx="28" cy="28" r="12" class="p7-part"/><rect x="6" y="6" width="44" height="44" class="p7-tbox is-miss"/></svg><span><strong>porca não detectada (18 px)</strong><span class="mk-xs mk-sec">linha3_2210</span></span></li><li class="p7-err"><svg class="p7-thumb" viewBox="0 0 56 56" aria-hidden="true"><rect width="56" height="56" class="p7-plate"/><circle cx="28" cy="28" r="12" class="p7-part"/><rect x="6" y="6" width="44" height="44" class="p7-tbox is-miss"/></svg><span><strong>arruela não detectada, sombra</strong><span class="mk-xs mk-sec">linha3_0442</span></span></li><li class="p7-err"><svg class="p7-thumb" viewBox="0 0 56 56" aria-hidden="true"><rect width="56" height="56" class="p7-plate"/><path d="M8 40 L48 18" class="p7-glare"/><rect x="10" y="12" width="36" height="30" class="p7-tbox" style="--c:var(--cls-1)"/></svg><span><strong>falso positivo: reflexo</strong><span class="mk-xs mk-sec">painel_0533 · 0,41</span></span></li><li class="p7-err"><svg class="p7-thumb" viewBox="0 0 56 56" aria-hidden="true"><rect width="56" height="56" class="p7-plate"/><path d="M8 40 L48 18" class="p7-glare"/><rect x="10" y="12" width="36" height="30" class="p7-tbox" style="--c:var(--cls-1)"/></svg><span><strong>falso positivo: furo vazio</strong><span class="mk-xs mk-sec">linha4_0091 · 0,36</span></span></li></ul>
+      <h3 class="wf-insp-sec" style="margin-top:var(--space-4)">Como foi medido</h3>
+      <dl class="p7-how">
+        <dt>Modelo</dt><dd>YOLO11s m4 · <code>onnx 3c91e0</code></dd>
+        <dt>Conjunto</dt><dd>teste do split v3 · 1.273 imagens · agrupado por lote, sem vazamento</dd>
+        <dt>Sobreposição</dt><dd>IoU de 0,5 a 0,95, passo 0,05</dd>
+        <dt>Confiança</dt><dd>0,001 para as curvas; 0,31 para a matriz</dd>
+        <dt>NMS</dt><dd>IoU 0,7, por classe · 640 px, letterbox</dd>
+        <dt>Intervalos</dt><dd>bootstrap por grupo: 1.000 sorteios, 1.190 grupos</dd>
+      </dl>
+    </section>
+  </div>
+  <div class="mk-row" style="margin-top:var(--space-4);justify-content:space-between"><p class="mk-review"><span data-icon="info" data-size="16"></span><span>Números para revisão humana: são uma indicação, não um resultado validado. Antes de usar numa decisão, uma pessoa confere o conjunto de teste e as configurações acima.</span></p><a class="btn small" href="#"><span data-icon="download" data-size="14"></span>Exportar o relatório (CSV e PDF)</a></div>
+</main>
+</template>
+
+<template class="mk-frame" id="eval-compare" data-w="1440" data-h="900" data-shell="project" data-phase="evaluated" data-current="evaluate" data-crumb="Avaliar"
+  data-title="Comparar m5 com m4, pareado · desktop 1440" data-desc="As duas versões medidas nas mesmas 1.273 imagens de teste, imagem a imagem (pareado). O veredito vem primeiro, com as palavras do continuous-learning: sem diferença clara, porque o intervalo da diferença inclui o zero. O m4 continua padrão; trocar é uma decisão da pessoa, nunca automática.">
+<main class="page" id="main">
+  <div class="step-head mk-mb0">
+    <div class="step-title-row">
+      <h1>Avaliar</h1>
+      <span class="step-summary">1 bloco · Avaliar YOLO11s · no teste do split v3</span>
+      <div class="step-primary"><a class="btn primary" href="#">Continuar: manter m4 como padrão</a></div>
+    </div>
+  </div>
+  <div class="p7-top">
+    <div class="tabs" role="tablist" aria-label="Vista"><button type="button" class="tab" role="tab" aria-selected="false">Resultado de uma versão</button><button type="button" class="tab active" role="tab" aria-selected="true">Comparar duas versões</button></div>
+    <label for="cmp-a">Versão A <select id="cmp-a"><option>YOLO11s m5 · run 5, hoje 10:28</option></select></label>
+    <label for="cmp-b">Versão B <select id="cmp-b"><option>YOLO11s m4 · padrão</option></select></label>
+  </div>
+  <section class="card p7-full" aria-labelledby="vd-h">
+    <h2 id="vd-h" class="sr-only">Veredito</h2>
+    <div class="mk-verdict is-even p7-verdict"><span data-icon="minus" data-size="20"></span><div>
+      <p><strong>Sem diferença clara entre m5 e m4</strong></p>
+      <p>O intervalo da diferença inclui o zero: com estas imagens não dá para distinguir as duas. Sem diferença clara não significa igual.</p>
+    </div></div>
+    <div class="p7-pair">
+      <div><strong>+0,004</strong><span>diferença no mAP50-95 (m5 − m4) · IC 95% −0,006 a +0,013</span></div>
+      <div><strong>64 · 58</strong><span>imagens em que só o m5 acerta mais · só o m4 acerta mais (de 1.273)</span></div>
+      <div><strong>1.151</strong><span>imagens com o mesmo resultado nas duas versões</span></div>
+    </div>
+  </section>
+  <section class="card p7-full" aria-labelledby="ct-h">
+    <div class="p7-card-h"><h2 id="ct-h">Métrica por métrica</h2><span class="mk-xs mk-sec">mesmas 1.273 imagens · mesmas configurações (IoU 0,5 a 0,95, NMS 0,7, 640 px)</span></div>
+    <div class="tr-table-wrap"><table class="tr-table p7-cmp"><caption class="sr-only">m5 contra m4</caption>
+      <thead><tr><th scope="col">Métrica</th><th scope="col" class="num">m5</th><th scope="col" class="num">m4</th><th scope="col" class="num">Diferença</th><th scope="col" class="num">IC 95% da diferença</th><th scope="col">Leitura</th></tr></thead>
+      <tbody><tr><th scope="row">mAP50-95</th><td class="num">0,607</td><td class="num">0,603</td><td class="num"><strong>+0,004</strong></td><td class="num mk-sec">−0,006 a +0,013</td><td>Sem diferença clara</td></tr><tr><th scope="row">mAP50</th><td class="num">0,866</td><td class="num">0,861</td><td class="num"><strong>+0,005</strong></td><td class="num mk-sec">−0,004 a +0,014</td><td>Sem diferença clara</td></tr><tr><th scope="row">AP parafuso</th><td class="num">0,715</td><td class="num">0,712</td><td class="num"><strong>+0,003</strong></td><td class="num mk-sec">−0,006 a +0,012</td><td>Sem diferença clara</td></tr><tr><th scope="row">AP presilha</th><td class="num">0,566</td><td class="num">0,571</td><td class="num"><strong>−0,005</strong></td><td class="num mk-sec">−0,031 a +0,020</td><td>Sem diferença clara</td></tr><tr><th scope="row">AP rebite (32 exemplos)</th><td class="num">0,452</td><td class="num">0,419</td><td class="num"><strong>+0,033</strong></td><td class="num mk-sec">−0,061 a +0,128</td><td>Sem diferença clara</td></tr></tbody></table></div>
+    <p class="hint mk-mb0">Os intervalos são de 95%: mostram quanto a diferença poderia variar com outras imagens. Vêm de 1.000 sorteios entre 1.190 grupos de imagens quase iguais.</p>
+  </section>
+  <section class="card p7-full" aria-labelledby="dc-h">
+    <div class="p7-card-h"><h2 id="dc-h">O que fazer</h2></div>
+    <p class="mk-mb0">O m4 continua padrão. Trocar muda o modelo de todos os blocos que usam o padrão (Lote de dezembro e a cascata) e os marca como Precisa executar; nada troca sozinho.</p>
+    <div class="p7-decide"><button type="button" class="btn">Tornar m5 padrão mesmo assim</button><a class="mk-link" href="#">Ver as 122 imagens em que as duas discordam</a></div>
+  </section>
+  <p class="mk-review"><span data-icon="info" data-size="16"></span><span>Números para revisão humana: são uma indicação, não um resultado validado. Antes de usar numa decisão, uma pessoa confere o conjunto de teste e as configurações acima.</span></p>
+</main>
+</template>
+
+<template class="mk-frame" id="eval-phone" data-w="375" data-h="812" data-shell="project" data-phase="evaluated" data-current="evaluate" data-crumb="Avaliar"
+  data-title="Avaliar · celular 375" data-desc="No celular, o resumo: a frase, a métrica principal com intervalo e n, o AP por classe e o veredito da comparação. Matriz e curva ficam no computador (link no fim).">
+<main class="page" id="main">
+  <div class="step-head mk-mb0">
+    <div class="step-title-row"><h1>Avaliar</h1></div>
+    <p class="mk-xs mk-sec mk-mb0" style="margin-top:4px">YOLO11s m4 · teste do split v3 · 1.273 imagens</p>
+  </div>
+  <p class="mk-verdict is-good" style="margin-top:var(--space-3)"><span data-icon="check" data-size="18"></span><span>Bom em parafuso, porca e arruela. Rebite é a classe fraca (32 exemplos).</span></p>
+  <dl class="tr-stats p7-stats">
+    <div class="tr-stat"><dt>mAP50-95 <button type="button" class="mk-i" aria-label="O que é mAP50-95">i</button></dt><dd>0,603<span class="tr-stat-ci">IC 95% 0,589–0,618 · n = 1.273</span></dd></div>
+  </dl>
+  <section class="card" aria-labelledby="ap-hp" style="padding:var(--space-3)">
+    <div class="p7-card-h"><h2 id="ap-hp">AP por classe</h2></div>
+    <div class="tr-table-wrap"><table class="tr-table p7-ap"><caption class="sr-only">AP por classe</caption><thead><tr><th scope="col">Classe</th><th scope="col" class="num">AP</th><th scope="col" class="num">IC 95%</th></tr></thead><tbody>
+      <tr><th scope="row"><span class="p7-sw" style="background:var(--cls-1)"></span>parafuso</th><td class="num"><strong>0,712</strong></td><td class="num mk-sec">0,701–0,723</td></tr><tr><th scope="row"><span class="p7-sw" style="background:var(--cls-2)"></span>porca</th><td class="num"><strong>0,668</strong></td><td class="num mk-sec">0,652–0,684</td></tr><tr><th scope="row"><span class="p7-sw" style="background:var(--cls-3)"></span>arruela</th><td class="num"><strong>0,645</strong></td><td class="num mk-sec">0,624–0,666</td></tr><tr><th scope="row"><span class="p7-sw" style="background:var(--cls-4)"></span>presilha</th><td class="num"><strong>0,571</strong></td><td class="num mk-sec">0,532–0,609</td></tr><tr><th scope="row"><span class="p7-sw" style="background:var(--cls-5)"></span>rebite</th><td class="num"><strong>0,419</strong></td><td class="num mk-sec">0,301–0,532</td></tr>
+    </tbody></table></div>
+  </section>
+  <section class="card" aria-labelledby="cmp-hp" style="padding:var(--space-3);margin-top:var(--space-3)">
+    <div class="p7-card-h"><h2 id="cmp-hp">m5 contra m4</h2></div>
+    <p class="mk-mb0"><strong>Sem diferença clara</strong> · +0,004 (IC −0,006 a +0,013). O m4 continua padrão.</p>
+  </section>
+  <p class="hint">Matriz de confusão, curva e exemplos de erro: abra no computador.</p>
+</main>
+</template>
+
+</body>
+</html>

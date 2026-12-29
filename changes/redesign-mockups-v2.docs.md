@@ -1,0 +1,1 @@
+Redesign mockups v2 apply the round-2 critique: a project sidebar without the global trio, an amended D1, NMS in the cascade, the R1 menu frame, and new Predict, Evaluate, Import and Settings pages, with the index map and release table updated.

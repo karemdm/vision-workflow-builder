@@ -21,10 +21,10 @@
 <link rel="stylesheet" href="mockup.css">
 <script src="mockup.js"></script>
 </head>
-<body data-title="02 · Visão geral do projeto" data-lead="A página inicial de um projeto (/p/:pid). Responde em segundos: o que há no projeto, quanto falta, o que fazer agora (um botão Continuar), o que está rodando ou falhou, qual o melhor modelo e o que mudou. Mesmo projeto de exemplo das outras telas: Inspeção de peças, antes de adicionar o bloco Avaliar.">
+<body data-title="02 · Visão geral do projeto" data-lead="A página inicial de um projeto (/p/:pid). Responde em segundos: o que há no projeto, quanto falta, o que fazer agora, o que está rodando ou falhou, como está o modelo padrão e o que mudou. O botão principal Continuar fica na linha do título, como em toda página; o cartão Próximo passo só explica. O próximo passo vem de uma única ordenação no resumo do projeto (servidor), a mesma em todo lugar. Projeto de exemplo: Inspeção de peças, antes de adicionar o bloco Avaliar; e um projeto recém-criado, sem imagens.">
 
 <template class="mk-frame" id="overview-desktop" data-w="1440" data-h="900" data-shell="project" data-current="overview" data-crumb="Visão geral"
-  data-title="Visão geral · desktop 1440" data-desc="Próximo passo com Continuar e a escada de progresso dos passos do D1; saúde dos dados; rodando e com erro (com ação para tentar de novo); melhor modelo com intervalo e n; mudanças recentes com links.">
+  data-title="Visão geral · desktop 1440" data-desc="Continuar no título; o cartão diz o que, por quê e a escada dos passos. O melhor modelo mostra só a métrica de validação, sem intervalo: ainda não há avaliação no teste, e o cartão diz isso e leva a Adicionar Avaliar. Split 70 / 15 / 15 só das imagens anotadas.">
 <main class="page" id="main">
   <div class="overview">
     <div class="step-head mk-mb0">
@@ -33,17 +33,16 @@
         <span class="badge task-badge task-detection"><span data-icon="detection" data-size="14"></span>Detecção</span>
         <span class="badge task-badge task-classification"><span data-icon="classification" data-size="14"></span>Classificação</span>
         <span class="step-summary">12.480 imagens · 3 tasks · 8.486 anotadas (68%) · workflow v12</span>
-        <div class="step-primary"><a class="btn" href="#"><span data-icon="flow" data-size="16"></span>Abrir o workflow</a></div>
+        <div class="step-primary"><a class="btn primary" href="#">Continuar: revisar 112 sugestões <span data-icon="right" data-size="16"></span></a></div>
       </div>
     </div>
 
-    <section class="card mk-next" aria-labelledby="next-h">
+    <section class="card mk-next is-explain" aria-labelledby="next-h">
       <div>
         <h2 id="next-h">Próximo passo: revisar 112 sugestões da pré-anotação</h2>
         <p>O YOLO11s m4 sugeriu caixas para 112 imagens da task Linha 3. Revisadas, elas entram no próximo split e no treino.</p>
         <p class="mk-next-why">Por que este passo: é o que mais aumenta as anotações agora; o treino em andamento não depende dele.</p>
       </div>
-      <a class="btn primary big" href="#">Continuar: revisar 112 sugestões <span data-icon="right" data-size="16"></span></a>
       <ol class="mk-ladder" aria-label="Progresso dos passos">
         <li class="mk-rung is-done"><span class="mk-rung-name"><span data-icon="images" data-size="14"></span>Dados</span><span class="mk-rung-state">12.480 imagens</span></li>
         <li class="mk-rung is-attention"><span class="mk-rung-name"><span data-icon="filter" data-size="14"></span>Curadoria</span><span class="mk-rung-state">37 achados para decidir</span></li>
@@ -52,6 +51,7 @@
         <li class="mk-rung is-unused"><span class="mk-rung-name"><span data-icon="target" data-size="14"></span>Avaliar</span><span class="mk-rung-state"><a class="mk-link" href="#">+ Adicionar</a></span></li>
         <li class="mk-rung is-failed"><span class="mk-rung-name"><span data-icon="scan" data-size="14"></span>Predizer</span><span class="mk-rung-state">1 de 2 blocos falhou</span></li>
       </ol>
+      <div class="mk-next-links"><a class="mk-link" href="#"><span data-icon="flow" data-size="16"></span> Ver tudo no workflow</a><a class="mk-link" href="#">Outros passos pendentes (3)</a></div>
     </section>
 
     <div class="ov-cards">
@@ -60,27 +60,29 @@
           <div class="ov-card-h"><div class="ov-card-t"><h2 id="health-h">Saúde dos dados</h2></div><a class="btn small" href="#">Abrir imagens <span data-icon="chevron" data-size="14"></span></a></div>
           <div class="ov-stats">
             <div class="ov-stat"><span class="ov-stat-l">Cobertura</span><span class="ov-stat-v">68%</span><span class="ov-stat-d">3.994 sem anotação</span></div>
-            <div class="ov-stat"><span class="ov-stat-l">Classes</span><span class="ov-stat-v">8</span><span class="ov-stat-d">4 peças · 4 defeitos</span></div>
+            <div class="ov-stat"><span class="ov-stat-l">Classes</span><span class="ov-stat-v">8</span><span class="ov-stat-d">5 peças · 3 condições</span></div>
             <div class="ov-stat"><span class="ov-stat-l">Classe mais rara</span><span class="ov-stat-v ov-stat-name">rebite</span><span class="ov-stat-d">212 objetos · 0,6%</span></div>
-            <div class="ov-stat"><span class="ov-stat-l">Split atual</span><span class="ov-stat-v">v3</span><span class="ov-stat-d">70 / 20 / 10 · sem vazamento</span></div>
+            <div class="ov-stat"><span class="ov-stat-l">Split atual</span><span class="ov-stat-v">v3</span><span class="ov-stat-d">70 / 15 / 15 das 8.486 anotadas · sem vazamento</span></div>
           </div>
           <figure class="ov-bars mk-mb0">
-            <figcaption class="mk-strong">Objetos por classe (detecção)</figcaption>
+            <figcaption class="mk-strong">Objetos por classe de detecção</figcaption>
             <ul class="bars">
               <li><span class="bar-label">parafuso</span><span class="bar-track"><span class="bar-fill" style="width:100%;background:var(--cls-1)"></span></span><span class="bar-value">18.240</span></li>
               <li><span class="bar-label">porca</span><span class="bar-track"><span class="bar-fill" style="width:54%;background:var(--cls-2)"></span></span><span class="bar-value">9.812</span></li>
               <li><span class="bar-label">arruela</span><span class="bar-track"><span class="bar-fill" style="width:33%;background:var(--cls-3)"></span></span><span class="bar-value">6.105</span></li>
-              <li><span class="bar-label">rebite</span><span class="bar-track"><span class="bar-fill" style="width:1.6%;background:var(--cls-4)"></span></span><span class="bar-value">212</span></li>
+              <li><span class="bar-label">presilha</span><span class="bar-track"><span class="bar-fill" style="width:10.6%;background:var(--cls-4)"></span></span><span class="bar-value">1.930</span></li>
+              <li class="is-rarest"><span class="bar-label">rebite <span class="mk-rare">mais rara</span></span><span class="bar-track"><span class="bar-fill" style="width:1.2%;background:var(--cls-5)"></span></span><span class="bar-value">212</span></li>
             </ul>
+            <p class="mk-bars-note"><span>As 5 classes de detecção · escala linear: rebite quase some ao lado de parafuso</span><a class="mk-link" href="#">Ver as 8 classes</a></p>
           </figure>
         </section>
 
         <section class="card ov-card" aria-labelledby="changes-h">
           <div class="ov-card-h"><div class="ov-card-t"><h2 id="changes-h">Mudanças recentes</h2></div><a class="btn small" href="#">Ver atividades <span data-icon="chevron" data-size="14"></span></a></div>
           <ul class="mk-list">
-            <li><span class="mk-li-ic is-ok" data-icon="box"></span><span class="mk-li-main"><a class="mk-li-title" href="#">Versão m4 criada por Treinar · YOLO11s</a><span class="mk-li-sub">mAP50-95 0,612 no teste do split v3 · ONNX exportado</span></span><span class="mk-li-side">há 2 h</span></li>
-            <li><span class="mk-li-ic" data-icon="flow"></span><span class="mk-li-main"><a class="mk-li-title" href="#">Workflow v12 salvo</a><span class="mk-li-sub">Cascata · painéis passou a usar YOLO11s m4</span></span><span class="mk-li-side">há 3 h</span></li>
-            <li><span class="mk-li-ic" data-icon="split"></span><span class="mk-li-main"><a class="mk-li-title" href="#">Split v3 criado</a><span class="mk-li-sub">8.486 imagens anotadas · 70 / 20 / 10 · agrupado por lote</span></span><span class="mk-li-side">ontem</span></li>
+            <li><span class="mk-li-ic is-ok" data-icon="box"></span><span class="mk-li-main"><a class="mk-li-title" href="#">Versão m4 criada por Treinar · YOLO11s</a><span class="mk-li-sub">mAP50-95 de validação 0,612 · ainda sem avaliação no teste · ONNX exportado</span></span><span class="mk-li-side">ontem</span></li>
+            <li><span class="mk-li-ic" data-icon="flow"></span><span class="mk-li-main"><a class="mk-li-title" href="#">Workflow v12 salvo</a><span class="mk-li-sub">Cascata · painéis passou a usar YOLO11s m4 e ganhou Unir e filtrar (NMS)</span></span><span class="mk-li-side">há 4 h</span></li>
+            <li><span class="mk-li-ic" data-icon="split"></span><span class="mk-li-main"><a class="mk-li-title" href="#">Split v3 criado</a><span class="mk-li-sub">8.486 imagens anotadas · 5.940 / 1.273 / 1.273 · agrupado por lote</span></span><span class="mk-li-side">ontem</span></li>
             <li><span class="mk-li-ic" data-icon="upload"></span><span class="mk-li-main"><a class="mk-li-title" href="#">1.200 imagens importadas na task Linha 3</a><span class="mk-li-sub">3 arquivos recusados (ilegíveis)</span></span><span class="mk-li-side">ontem</span></li>
           </ul>
         </section>
@@ -90,20 +92,21 @@
         <section class="card ov-card" aria-labelledby="run-h">
           <div class="ov-card-h"><div class="ov-card-t"><h2 id="run-h">Rodando e com erro</h2><span class="mk-xs mk-sec">1 rodando · 1 na fila · 1 com erro</span></div></div>
           <ul class="mk-list">
-            <li><span class="mk-li-ic is-run" data-icon="chart"></span><span class="mk-li-main"><a class="mk-li-title" href="#">Treinar · YOLO11s, run 5</a><span class="mk-li-sub">Época 31 de 50 · retomado após interrupção</span></span><span class="mk-li-side">faltam ~18 min</span>
+            <li><span class="mk-li-ic is-run" data-icon="chart"></span><span class="mk-li-main"><a class="mk-li-title" href="#">Treinar · YOLO11s, run 5</a><span class="mk-li-sub">Época 31 de 50 · retomado do checkpoint da época 18</span></span><span class="mk-li-side">faltam ~18 min</span>
               <span class="mk-li-progress"><span class="progress thin"><span class="progress-fill" style="width:62%;display:block"></span></span><span>62%</span></span></li>
-            <li><span class="mk-li-ic" data-icon="clock"></span><span class="mk-li-main"><a class="mk-li-title" href="#">Pré-anotar · task Linha 4</a><span class="mk-li-sub">Na fila da GPU, depois do treino</span></span><span class="mk-li-side">2º na fila</span></li>
-            <li><span class="mk-li-ic is-bad" data-icon="error"></span><span class="mk-li-main"><a class="mk-li-title" href="#">Predizer · Lote de dezembro</a><span class="mk-li-sub">Parou em 1.032 de 4.800: falta memória na GPU</span></span><span class="mk-li-side">há 40 min</span>
-              <span class="mk-li-err"><a class="btn small" href="#"><span data-icon="refresh" data-size="14"></span>Tentar de novo com lote 8</a><a class="mk-link mk-small" href="#">Detalhes</a></span></li>
+            <li><span class="mk-li-ic" data-icon="clock"></span><span class="mk-li-main"><a class="mk-li-title" href="#">Pré-anotar · task Linha 4</a><span class="mk-li-sub">Na fila da GPU, atrás do treino</span></span><span class="mk-li-side">1º na fila</span></li>
+            <li><span class="mk-li-ic is-bad" data-icon="error"></span><span class="mk-li-main"><a class="mk-li-title" href="#">Predizer · Lote de dezembro</a><span class="mk-li-sub">Parou em 1.032 de 4.800: faltou memória na GPU com lote 16</span></span><span class="mk-li-side">hoje, 07:10</span>
+              <span class="mk-li-err"><span><a class="btn small" href="#"><span data-icon="refresh" data-size="14"></span>Tentar de novo com lote 8</a><span class="mk-btn-help">Lote 8: menos imagens por vez, usa menos memória. Continua da imagem 1.033; entra na fila atrás do treino.</span></span></span></li>
           </ul>
         </section>
 
         <section class="card ov-card" aria-labelledby="best-h">
-          <div class="ov-card-h"><div class="ov-card-t"><h2 id="best-h">Melhor modelo</h2><span class="mk-xs mk-sec">Detecção · usado em Predizer e na cascata</span></div><a class="btn small" href="#">Abrir em Modelos <span data-icon="chevron" data-size="14"></span></a></div>
+          <div class="ov-card-h"><div class="ov-card-t"><h2 id="best-h">Modelo padrão</h2><span class="mk-xs mk-sec">Detecção · usado em Predizer e na cascata</span></div><a class="btn small" href="#">Abrir em Modelos <span data-icon="chevron" data-size="14"></span></a></div>
           <div>
-            <div class="mk-row"><span class="mk-strong">YOLO11s · m4</span><span class="status-badge tone-ok">Atual</span><span class="status-badge">ONNX conferido</span></div>
-            <div class="mk-row" style="margin-top:6px;align-items:baseline"><span class="mk-metric-big">0,612</span><span class="mk-ci">mAP50-95 · IC 95% 0,598–0,627 · n = 1.248 imagens de teste (split v3)</span></div>
-            <p class="hint">Comparado com m3 nas mesmas imagens: melhor (+0,031). Números são indícios para revisão humana, não um resultado validado.</p>
+            <div class="mk-row"><span class="mk-strong">YOLO11s · m4</span><span class="status-badge is-default"><span data-icon="star" data-size="12"></span>Padrão</span><span class="status-badge">ONNX conferido</span></div>
+            <div class="mk-row" style="margin-top:6px;align-items:baseline"><span class="mk-metric-big">0,612</span><span class="mk-ci">mAP50-95 de validação <button type="button" class="mk-i" aria-label="O que é mAP50-95 de validação">i</button> · sem intervalo</span></div>
+            <p class="mk-because"><span data-icon="info" data-size="16"></span>Ainda sem avaliação no teste: o número no teste, com intervalo e n, sai do passo Avaliar.</p>
+            <div class="mk-row" style="margin-top:var(--space-2)"><a class="btn small" href="#"><span data-icon="plus" data-size="14"></span>Adicionar Avaliar</a></div>
           </div>
         </section>
       </div>
@@ -113,7 +116,7 @@
 </template>
 
 <template class="mk-frame" id="overview-phone" data-w="375" data-h="812" data-shell="project" data-current="overview" data-crumb="Visão geral"
-  data-title="Visão geral · celular 375" data-desc="A tela principal do projeto no celular: o próximo passo vem primeiro, com o botão de largura total. Barra de baixo do D1.">
+  data-title="Visão geral · celular 375" data-desc="No celular o Continuar fica logo abaixo do título, em largura total; o cartão do próximo passo só explica. A seta no canto volta para a lista de projetos.">
 <main class="page" id="main">
   <div class="overview">
     <div class="step-head mk-mb0">
@@ -123,12 +126,12 @@
       </div>
       <p class="mk-xs mk-sec mk-mb0" style="margin-top:4px">12.480 imagens · 68% anotadas · +1 tipo</p>
     </div>
-    <section class="card mk-next" aria-labelledby="next-hp">
+    <a class="btn primary" href="#" style="width:100%;min-height:44px">Continuar: revisar 112 sugestões <span data-icon="right" data-size="16"></span></a>
+    <section class="card mk-next is-explain" aria-labelledby="next-hp">
       <div>
         <h2 id="next-hp">Próximo passo: revisar 112 sugestões</h2>
         <p>Sugestões do YOLO11s m4 para a task Linha 3.</p>
       </div>
-      <a class="btn primary big" href="#">Continuar: revisar 112 sugestões <span data-icon="right" data-size="16"></span></a>
       <ol class="mk-ladder" aria-label="Progresso dos passos">
         <li class="mk-rung is-done"><span class="mk-rung-name">Dados</span><span class="mk-rung-state">12.480 imagens</span></li>
         <li class="mk-rung is-attention"><span class="mk-rung-name">Curadoria</span><span class="mk-rung-state">37 achados</span></li>
@@ -143,15 +146,100 @@
       <ul class="mk-list">
         <li><span class="mk-li-ic is-run" data-icon="chart"></span><span class="mk-li-main"><a class="mk-li-title" href="#">Treinar · YOLO11s, run 5</a><span class="mk-li-sub">Época 31 de 50 · faltam ~18 min</span></span><span class="mk-li-side">62%</span>
           <span class="mk-li-progress"><span class="progress thin"><span class="progress-fill" style="width:62%;display:block"></span></span></span></li>
-        <li><span class="mk-li-ic is-bad" data-icon="error"></span><span class="mk-li-main"><a class="mk-li-title" href="#">Predizer · Lote de dezembro</a><span class="mk-li-sub">Memória da GPU insuficiente</span></span><span class="mk-li-side">há 40 min</span>
-          <span class="mk-li-err"><a class="btn small" href="#"><span data-icon="refresh" data-size="14"></span>Tentar com lote 8</a></span></li>
+        <li><span class="mk-li-ic is-bad" data-icon="error"></span><span class="mk-li-main"><a class="mk-li-title" href="#">Predizer · Lote de dezembro</a><span class="mk-li-sub">Faltou memória na GPU com lote 16</span></span><span class="mk-li-side">07:10</span>
+          <span class="mk-li-err"><span><a class="btn small" href="#"><span data-icon="refresh" data-size="14"></span>Tentar de novo com lote 8</a><span class="mk-btn-help">Menos imagens por vez, usa menos memória.</span></span></span></li>
       </ul>
     </section>
     <section class="card ov-card" aria-labelledby="best-hp">
-      <div class="ov-card-h"><div class="ov-card-t"><h2 id="best-hp">Melhor modelo</h2></div></div>
-      <div class="mk-row"><span class="mk-strong">YOLO11s · m4</span><span class="status-badge tone-ok">Atual</span></div>
-      <div class="mk-row" style="align-items:baseline"><span class="mk-metric-big">0,612</span><span class="mk-ci">mAP50-95 · 0,598–0,627 · n = 1.248</span></div>
+      <div class="ov-card-h"><div class="ov-card-t"><h2 id="best-hp">Modelo padrão</h2></div></div>
+      <div class="mk-row"><span class="mk-strong">YOLO11s · m4</span><span class="status-badge is-default"><span data-icon="star" data-size="12"></span>Padrão</span></div>
+      <div class="mk-row" style="align-items:baseline"><span class="mk-metric-big">0,612</span><span class="mk-ci">mAP50-95 de validação · ainda sem teste</span></div>
     </section>
+  </div>
+</main>
+</template>
+
+<template class="mk-frame" id="first-run" data-w="1440" data-h="900" data-shell="project" data-phase="new" data-current="overview" data-crumb="Visão geral"
+  data-title="Projeto novo, 0 imagens · desktop 1440" data-desc="Primeiro uso de um projeto recém-criado. Continuar: importar imagens, no título. Só Dados está ativo na escada; os outros passos aparecem apagados, sem seis botões Adicionar: uma única ação cria o fluxo padrão, e dá para montar passo a passo no workflow.">
+<main class="page" id="main">
+  <div class="overview">
+    <div class="step-head mk-mb0">
+      <div class="step-title-row">
+        <h1>Rótulos de frasco</h1>
+        <span class="badge task-badge task-detection"><span data-icon="detection" data-size="14"></span>Detecção</span>
+        <span class="step-summary">0 imagens · criado agora · workflow v1 com 1 bloco (Importar)</span>
+        <div class="step-primary"><a class="btn primary" href="#"><span data-icon="upload" data-size="16"></span>Continuar: importar imagens</a></div>
+      </div>
+    </div>
+
+    <section class="card mk-next is-explain" aria-labelledby="fr-h">
+      <div>
+        <h2 id="fr-h">Próximo passo: trazer as imagens</h2>
+        <p>Uma pasta, arquivos soltos, um vídeo ou um conjunto já rotulado (COCO, YOLO, VOC ou CVAT). As imagens ficam neste computador.</p>
+        <p class="mk-next-why">Por que este passo: todos os outros passos trabalham sobre as imagens do projeto.</p>
+      </div>
+      <ol class="mk-ladder" aria-label="Progresso dos passos">
+        <li class="mk-rung is-todo"><span class="mk-rung-name"><span data-icon="images" data-size="14"></span>Dados</span><span class="mk-rung-state">Comece aqui</span></li>
+        <li class="mk-rung is-unused"><span class="mk-rung-name"><span data-icon="filter" data-size="14"></span>Curadoria</span><span class="mk-rung-state">depois de importar</span></li>
+        <li class="mk-rung is-unused"><span class="mk-rung-name"><span data-icon="edit" data-size="14"></span>Anotar</span><span class="mk-rung-state">depois de importar</span></li>
+        <li class="mk-rung is-unused"><span class="mk-rung-name"><span data-icon="chart" data-size="14"></span>Treinar</span><span class="mk-rung-state">precisa de anotações</span></li>
+        <li class="mk-rung is-unused"><span class="mk-rung-name"><span data-icon="target" data-size="14"></span>Avaliar</span><span class="mk-rung-state">precisa de um modelo</span></li>
+        <li class="mk-rung is-unused"><span class="mk-rung-name"><span data-icon="scan" data-size="14"></span>Predizer</span><span class="mk-rung-state">precisa de um modelo</span></li>
+      </ol>
+    </section>
+
+    <div class="ov-cards">
+      <div class="ov-col ov-col-main">
+        <section class="card ov-card" aria-labelledby="flow-h">
+          <div class="ov-card-h"><div class="ov-card-t"><h2 id="flow-h">Como montar o trabalho</h2></div></div>
+          <p class="mk-mb0">Cada passo do trabalho é um bloco no workflow; as linhas mostram o que alimenta o quê. Escolha um começo:</p>
+          <div class="mk-row">
+            <a class="btn" href="#"><span data-icon="flow" data-size="16"></span>Criar o fluxo padrão</a>
+            <a class="mk-link" href="#">Montar passo a passo no workflow</a>
+          </div>
+          <p class="hint">O fluxo padrão adiciona, ligados: importar, curar, anotar, treinar e avaliar. Entra como workflow v2; dá para desfazer. Nada roda até você pedir.</p>
+          <p class="hint">Já tem um modelo ONNX? <a class="mk-link" href="#">Importe em Modelos</a> e use Predizer e Avaliar sem treinar aqui.</p>
+        </section>
+      </div>
+      <div class="ov-col">
+        <section class="card ov-card" aria-labelledby="fr-run-h">
+          <div class="ov-card-h"><div class="ov-card-t"><h2 id="fr-run-h">Rodando e com erro</h2></div></div>
+          <p class="hint mk-mt0">Nada rodando. Importações, treinos e predições aparecem aqui e em Atividades.</p>
+        </section>
+        <section class="card ov-card" aria-labelledby="fr-best-h">
+          <div class="ov-card-h"><div class="ov-card-t"><h2 id="fr-best-h">Modelo padrão</h2></div></div>
+          <p class="hint mk-mt0">Nenhum modelo ainda. Ele aparece depois do primeiro treino ou de importar um ONNX.</p>
+        </section>
+      </div>
+    </div>
+  </div>
+</main>
+</template>
+
+<template class="mk-frame" id="first-run-phone" data-w="375" data-h="812" data-shell="project" data-phase="new" data-current="overview" data-crumb="Visão geral"
+  data-title="Projeto novo · celular 375" data-desc="O mesmo primeiro uso no celular: o Continuar em largura total e a escada só com Dados ativo. Sem losango em Mais: nada pede atenção.">
+<main class="page" id="main">
+  <div class="overview">
+    <div class="step-head mk-mb0">
+      <div class="step-title-row"><h1>Rótulos de frasco</h1></div>
+      <p class="mk-xs mk-sec mk-mb0" style="margin-top:4px">Detecção · 0 imagens · criado agora</p>
+    </div>
+    <a class="btn primary" href="#" style="width:100%;min-height:44px"><span data-icon="upload" data-size="16"></span>Continuar: importar imagens</a>
+    <section class="card mk-next is-explain" aria-labelledby="frp-h">
+      <div>
+        <h2 id="frp-h">Próximo passo: trazer as imagens</h2>
+        <p>Pasta, arquivos, vídeo ou um conjunto rotulado. As imagens ficam neste computador.</p>
+      </div>
+      <ol class="mk-ladder" aria-label="Progresso dos passos">
+        <li class="mk-rung is-todo"><span class="mk-rung-name">Dados</span><span class="mk-rung-state">Comece aqui</span></li>
+        <li class="mk-rung is-unused"><span class="mk-rung-name">Curadoria</span><span class="mk-rung-state">depois</span></li>
+        <li class="mk-rung is-unused"><span class="mk-rung-name">Anotar</span><span class="mk-rung-state">depois</span></li>
+        <li class="mk-rung is-unused"><span class="mk-rung-name">Treinar</span><span class="mk-rung-state">depois</span></li>
+        <li class="mk-rung is-unused"><span class="mk-rung-name">Avaliar</span><span class="mk-rung-state">depois</span></li>
+        <li class="mk-rung is-unused"><span class="mk-rung-name">Predizer</span><span class="mk-rung-state">depois</span></li>
+      </ol>
+    </section>
+    <p class="hint">Importar de um computador é mais confortável; no celular dá para escolher fotos e arquivos.</p>
   </div>
 </main>
 </template>

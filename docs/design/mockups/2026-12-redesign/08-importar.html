@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>08 Importar · Mockups VWB</title>
+<!-- Styles adapted from karemdm/activelabel (Apache-2.0): css/activelabel/*.css; VWB layer: mockup.css -->
+<link rel="stylesheet" href="css/activelabel/tokens.css">
+<link rel="stylesheet" href="css/activelabel/shell.css">
+<link rel="stylesheet" href="css/activelabel/components.css">
+<link rel="stylesheet" href="css/activelabel/projects.css">
+<link rel="stylesheet" href="css/activelabel/project.css">
+<link rel="stylesheet" href="css/activelabel/gallery.css">
+<link rel="stylesheet" href="css/activelabel/curation.css">
+<link rel="stylesheet" href="css/activelabel/jobs.css">
+<link rel="stylesheet" href="css/activelabel/dialogs.css">
+<link rel="stylesheet" href="css/activelabel/tasks.css">
+<link rel="stylesheet" href="css/activelabel/training.css">
+<link rel="stylesheet" href="css/activelabel/activity.css">
+<link rel="stylesheet" href="css/activelabel/import.css">
+<link rel="stylesheet" href="mockup.css">
+<style>
+  .p8-steps { display: flex; gap: var(--space-2); margin: var(--space-3) 0 var(--space-4); padding: 0; list-style: none; font-size: var(--text-sm); }
+  .p8-steps li { display: inline-flex; align-items: center; gap: 6px; color: var(--text-secondary); }
+  .p8-steps li + li::before { content: "›"; margin-right: var(--space-2); color: var(--text-tertiary); }
+  .p8-steps .p8-n { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; border: 1px solid var(--border-control); font-size: var(--text-2xs); font-weight: 600; }
+  .p8-steps .is-now { color: var(--text-primary); font-weight: 600; }
+  .p8-steps .is-now .p8-n { background: var(--accent); border-color: var(--accent); color: var(--text-on-accent, #fff); }
+  .p8-steps .is-done .p8-n { border-color: var(--success); color: var(--success-text); }
+  .p8-card { padding: var(--space-4); }
+  .p8-card h2 { margin: 0 0 var(--space-2); font-size: var(--text-md); }
+  .p8-src { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-2); margin: 0 0 var(--space-4); }
+  .p8-opt { display: flex; gap: var(--space-2); align-items: flex-start; padding: var(--space-3); border: 1px solid var(--border-default); border-radius: var(--radius-md); font-size: var(--text-sm); }
+  .p8-opt strong { display: block; }
+  .p8-opt span span { color: var(--text-secondary); }
+  .p8-opt.is-on { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-ring); }
+  .p8-fmt { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; margin: var(--space-2) 0 var(--space-3); font-size: var(--text-sm); }
+  .p8-fmt .status-badge.is-on { border-color: var(--success); color: var(--success-text); font-weight: 600; }
+  .p8-path { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; padding: var(--space-2) var(--space-3); border: 1px solid var(--border-default); border-radius: var(--radius-md); background: var(--bg-surface-2); font-size: var(--text-sm); }
+  .p8-path code { font-size: var(--text-sm); }
+  .p8-use { display: grid; gap: var(--space-2); margin: 0 0 var(--space-4); }
+  .p8-map select { min-width: 12rem; }
+  .p8-side { display: flex; flex-direction: column; gap: var(--space-3); }
+  .p8-side ol { margin: 0; padding-left: 1.2rem; font-size: var(--text-sm); }
+  .p8-side li { margin-bottom: 4px; }
+  .p8-problems td:first-child { font-weight: 500; }
+  .p8-samples { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
+  .p8-samples li { font-size: var(--text-xs); color: var(--text-secondary); }
+  .p8-samples svg { display: block; width: 100%; height: auto; border-radius: var(--radius-sm); border: 1px solid var(--border-default); margin-bottom: 4px; }
+  .p8-bg { fill: light-dark(#e6e9ee, #333943); }
+  .p8-jar { fill: light-dark(#c7ced8, #5f6874); }
+  .p8-lab { fill: light-dark(#f7f8fa, #8a94a1); }
+  .p8-b { fill: none; stroke-width: 3; }
+  .p8-b.is-bad { stroke: var(--danger); stroke-dasharray: 6 4; }
+  @media (max-width: 767px) { .p8-src { grid-template-columns: minmax(0, 1fr); } .p8-samples { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+</style>
+<script src="mockup.js"></script>
+</head>
+<body data-title="08 · Importar (imagens e conjunto rotulado)" data-lead="A importação como página do passo Dados, no projeto novo Rótulos de frasco: escolher a origem (pasta, vídeo ou conjunto rotulado em COCO, YOLO, VOC ou CVAT), conferir antes de copiar e importar. Layout da importação (grade com o painel lateral fixo, fatos do resultado, tabela) adaptado de karemdm/activelabel (Apache-2.0), css/activelabel/import.css.">
+
+<template class="mk-frame" id="import-source" data-w="1440" data-h="900" data-shell="project" data-phase="new" data-current="data" data-crumb="Dados › Importar"
+  data-title="Importar, etapa Origem · desktop 1440" data-desc="O Continuar do projeto novo leva aqui: /p/:pid/data/import, uma página do passo Dados. A pessoa escolhe a origem; para um conjunto rotulado, o formato é detectado pela estrutura da pasta (COCO aqui), com YOLO, VOC e CVAT como alternativas. Escolhe também se as imagens são de trabalho ou um conjunto de medida (só para Avaliar, nunca para treinar) e liga as classes do arquivo às do projeto. Nada é copiado antes da conferência.">
+<main class="page" id="main">
+  <div class="step-head mk-mb0">
+    <div class="step-title-row">
+      <h1>Importar para Dados</h1>
+      <span class="step-summary">projeto Rótulos de frasco · 0 imagens até agora</span>
+      <div class="step-primary"><a class="btn primary" href="#">Continuar: conferir 3.214 arquivos <span data-icon="right" data-size="16"></span></a></div>
+    </div>
+  </div>
+  <ol class="p8-steps" aria-label="Etapas da importação"><li class="is-now" aria-current="step"><span class="p8-n">1</span>Origem</li><li class=""><span class="p8-n">2</span>Conferir</li><li class=""><span class="p8-n">3</span>Importar</li></ol>
+  <div class="import-grid">
+    <div>
+      <section class="card p8-card" aria-labelledby="src-h">
+        <h2 id="src-h">De onde vêm as imagens</h2>
+        <div class="p8-src" role="radiogroup" aria-label="Origem">
+          <label class="p8-opt"><input type="radio" name="src"><span><strong><span data-icon="images" data-size="16"></span> Pasta ou arquivos</strong><span>JPG, PNG, TIFF, BMP; subpastas viram tasks se você quiser</span></span></label>
+          <label class="p8-opt"><input type="radio" name="src"><span><strong><span data-icon="video" data-size="16"></span> Vídeo</strong><span>extrai quadros a cada N segundos e tira os quase iguais</span></span></label>
+          <label class="p8-opt is-on"><input type="radio" name="src" checked><span><strong><span data-icon="tag" data-size="16"></span> Conjunto rotulado</strong><span>imagens com as anotações, em COCO, YOLO, VOC ou CVAT</span></span></label>
+        </div>
+        <div class="p8-path"><span data-icon="folder" data-size="16"></span><code>D:\dados\frascos-coco\</code><span class="mk-grow"></span><button type="button" class="btn small">Trocar a pasta</button></div>
+        <div class="p8-fmt"><span class="mk-sec">Formato:</span><span class="status-badge is-on"><span data-icon="check" data-size="12"></span>COCO · detectado</span><span class="status-badge">YOLO</span><span class="status-badge">VOC</span><span class="status-badge">CVAT</span><span class="mk-xs mk-sec">achou annotations/instances_default.json e 3.214 arquivos em images/</span></div>
+        <h2 style="margin-top:var(--space-4)">Como usar estas imagens</h2>
+        <div class="p8-use" role="radiogroup" aria-label="Uso">
+          <label class="p8-opt is-on"><input type="radio" name="use" checked><span><strong>Imagens de trabalho</strong><span>entram nas tasks; podem ir para treino, validação e teste quando você criar um split</span></span></label>
+          <label class="p8-opt"><input type="radio" name="use"><span><strong>Conjunto de medida</strong><span>fica separado: só o Avaliar usa, nunca entra num treino. Bom para comparar modelos de fora.</span></span></label>
+        </div>
+        <h2>Classes do arquivo → classes do projeto</h2>
+        <div class="import-table-wrap"><table class="import-table p8-map"><caption class="sr-only">Ligar as classes do arquivo às do projeto</caption>
+          <thead><tr><th scope="col">No arquivo</th><th scope="col" class="num">Caixas</th><th scope="col">No projeto</th></tr></thead>
+          <tbody>
+            <tr><td>label_ok</td><td class="num">6.902</td><td><select aria-label="Classe para label_ok"><option>rótulo ok (nova)</option></select></td></tr>
+            <tr><td>label_torto</td><td class="num">2.214</td><td><select aria-label="Classe para label_torto"><option>rótulo torto (nova)</option></select></td></tr>
+            <tr><td>sem_rotulo</td><td class="num">736</td><td><select aria-label="Classe para sem_rotulo"><option>sem rótulo (nova)</option></select></td></tr>
+            <tr><td>background</td><td class="num">28</td><td><select aria-label="Classe para background"><option>Ignorar</option></select></td></tr>
+          </tbody></table></div>
+      </section>
+    </div>
+    <aside class="import-side">
+      <section class="card p8-card p8-side" aria-labelledby="what-h">
+        <h2 id="what-h">O que acontece</h2>
+        <ol><li>Conferir: o app lê os arquivos e mostra os problemas. Nada é copiado.</li><li>Importar: as imagens vêm para a pasta do projeto, neste computador, e o processo aparece em Atividades.</li><li>Depois: o bloco Importar entra no workflow e a Visão geral mostra o próximo passo.</li></ol>
+        <p class="callout-line mk-mb0"><span data-icon="box" data-size="18"></span><span>Quer trazer um modelo pronto? Modelos aceitam ONNX. <a class="mk-link" href="#">Importar em Modelos</a></span></p>
+        <p class="hint mk-mb0">Na R1, importar aceita COCO e YOLO; VOC e CVAT (importar e exportar) chegam na R2. Este quadro mostra o produto completo.</p>
+      </section>
+    </aside>
+  </div>
+</main>
+</template>
+
+<template class="mk-frame" id="import-check" data-w="1440" data-h="900" data-shell="project" data-phase="new" data-current="data" data-crumb="Dados › Importar"
+  data-title="Importar, etapa Conferir · desktop 1440" data-desc="A conferência lê tudo antes de copiar: quantos arquivos, imagens e caixas, o que está errado e o que o app vai fazer com cada problema (caixas fora da imagem, polígonos degenerados, arquivos ilegíveis, repetidas, sem anotação), as caixas por classe e exemplos desenhados. O botão principal diz exatamente o que entra.">
+<main class="page" id="main">
+  <div class="step-head mk-mb0">
+    <div class="step-title-row">
+      <h1>Importar para Dados</h1>
+      <span class="step-summary">conjunto COCO · D:\dados\frascos-coco\</span>
+      <div class="step-primary"><a class="btn primary" href="#"><span data-icon="upload" data-size="16"></span>Importar 3.196 imagens e 9.824 caixas</a></div>
+    </div>
+  </div>
+  <ol class="p8-steps" aria-label="Etapas da importação"><li class="is-done"><span class="p8-n">✓</span>Origem</li><li class="is-now" aria-current="step"><span class="p8-n">2</span>Conferir</li><li class=""><span class="p8-n">3</span>Importar</li></ol>
+  <div class="import-grid">
+    <div>
+      <section class="card p8-card" aria-labelledby="sum-h">
+        <h2 id="sum-h">O que foi encontrado</h2>
+        <dl class="result-facts" style="margin-top:0">
+          <div><dt>Arquivos</dt><dd>3.214</dd></div>
+          <div><dt>Imagens que entram</dt><dd>3.196</dd></div>
+          <div><dt>Caixas que entram</dt><dd>9.824 de 9.880</dd></div>
+          <div><dt>Classes</dt><dd>3 novas · 1 ignorada</dd></div>
+          <div><dt>Problemas</dt><dd>46 · nenhum impede</dd></div>
+        </dl>
+        <div class="import-table-wrap"><table class="import-table p8-problems"><caption class="sr-only">Problemas encontrados</caption>
+          <thead><tr><th scope="col">Problema</th><th scope="col" class="num">Quantos</th><th scope="col">O que o app faz</th><th scope="col"><span class="sr-only">Ver</span></th></tr></thead>
+          <tbody><tr><td>Caixas fora da imagem</td><td class="num">21</td><td class="mk-sec">cortadas na borda da imagem e importadas</td><td><a class="mk-link" href="#">Ver as 21</a></td></tr><tr><td>Polígonos degenerados (menos de 3 pontos ou área zero)</td><td class="num">7</td><td class="mk-sec">não entram</td><td><a class="mk-link" href="#">Ver os 7</a></td></tr><tr><td>Arquivos ilegíveis</td><td class="num">10</td><td class="mk-sec">não entram (com as 21 caixas deles)</td><td><a class="mk-link" href="#">Ver a lista</a></td></tr><tr><td>Imagens repetidas (mesmo conteúdo)</td><td class="num">8 pares</td><td class="mk-sec">entram uma vez; as anotações dos pares são juntadas</td><td><a class="mk-link" href="#">Ver os pares</a></td></tr><tr><td>Imagens sem anotação</td><td class="num">312</td><td class="mk-sec">entram sem caixas; dá para anotar depois</td><td></td></tr></tbody></table></div>
+        <p class="hint mk-mb0">3.214 arquivos − 10 ilegíveis − 8 repetidas = 3.196 imagens. 9.880 caixas − 7 degeneradas − 21 dos arquivos ilegíveis − 28 da classe ignorada (background) = 9.824.</p>
+      </section>
+    </div>
+    <aside class="import-side">
+      <section class="card p8-card p8-side" aria-labelledby="cls-h">
+        <h2 id="cls-h">Caixas por classe, no arquivo</h2>
+        <ul class="bars"><li><span class="bar-label">rótulo ok</span><span class="bar-track"><span class="bar-fill" style="width:100%;background:var(--cls-1)"></span></span><span class="bar-value">6.902</span></li><li><span class="bar-label">rótulo torto</span><span class="bar-track"><span class="bar-fill" style="width:32%;background:var(--cls-2)"></span></span><span class="bar-value">2.214</span></li><li><span class="bar-label">sem rótulo</span><span class="bar-track"><span class="bar-fill" style="width:10.7%;background:var(--cls-3)"></span></span><span class="bar-value">736</span></li></ul>
+        <h2 style="margin-top:var(--space-3)">Exemplos</h2>
+        <ul class="p8-samples"><li><svg viewBox="0 0 160 120" aria-hidden="true"><rect width="160" height="120" class="p8-bg"/><rect x="6" y="26" width="28" height="78" rx="8" class="p8-jar"/><rect x="6" y="52" width="28" height="22" class="p8-lab"/><rect x="56" y="26" width="28" height="78" rx="8" class="p8-jar"/><rect x="56" y="52" width="28" height="22" class="p8-lab"/><rect x="106" y="26" width="28" height="78" rx="8" class="p8-jar"/><rect x="106" y="52" width="28" height="22" class="p8-lab"/><rect x="6" y="50" width="28" height="26" class="p8-b" style="stroke:var(--cls-1)"/><rect x="56" y="50" width="28" height="26" class="p8-b" style="stroke:var(--cls-1)"/><rect x="106" y="50" width="28" height="26" class="p8-b" style="stroke:var(--cls-2)"/></svg>frasco_0012.jpg · 3 caixas</li><li><svg viewBox="0 0 160 120" aria-hidden="true"><rect width="160" height="120" class="p8-bg"/><rect x="6" y="26" width="28" height="78" rx="8" class="p8-jar"/><rect x="6" y="52" width="28" height="22" class="p8-lab"/><rect x="56" y="26" width="28" height="78" rx="8" class="p8-jar"/><rect x="56" y="52" width="28" height="22" class="p8-lab"/><rect x="106" y="26" width="28" height="78" rx="8" class="p8-jar"/><rect x="106" y="52" width="28" height="22" class="p8-lab"/><rect x="6" y="50" width="28" height="26" class="p8-b" style="stroke:var(--cls-1)"/><rect x="56" y="50" width="28" height="26" class="p8-b" style="stroke:var(--cls-3)"/><rect x="106" y="50" width="28" height="26" class="p8-b" style="stroke:var(--cls-1)"/></svg>frasco_0450.jpg · 3 caixas</li><li><svg viewBox="0 0 160 120" aria-hidden="true"><rect width="160" height="120" class="p8-bg"/><rect x="6" y="26" width="28" height="78" rx="8" class="p8-jar"/><rect x="6" y="52" width="28" height="22" class="p8-lab"/><rect x="56" y="26" width="28" height="78" rx="8" class="p8-jar"/><rect x="56" y="52" width="28" height="22" class="p8-lab"/><rect x="106" y="26" width="28" height="78" rx="8" class="p8-jar"/><rect x="106" y="52" width="28" height="22" class="p8-lab"/><rect x="6" y="50" width="28" height="26" class="p8-b" style="stroke:var(--cls-2)"/><rect x="56" y="50" width="28" height="26" class="p8-b" style="stroke:var(--cls-1)"/><rect x="128" y="44" width="40" height="36" class="p8-b is-bad"/></svg>frasco_1288.jpg · 1 fora da imagem</li><li><svg viewBox="0 0 160 120" aria-hidden="true"><rect width="160" height="120" class="p8-bg"/><rect x="6" y="26" width="28" height="78" rx="8" class="p8-jar"/><rect x="6" y="52" width="28" height="22" class="p8-lab"/><rect x="56" y="26" width="28" height="78" rx="8" class="p8-jar"/><rect x="56" y="52" width="28" height="22" class="p8-lab"/><rect x="106" y="26" width="28" height="78" rx="8" class="p8-jar"/><rect x="106" y="52" width="28" height="22" class="p8-lab"/></svg>frasco_2031.jpg · sem anotação</li></ul>
+        <p class="hint mk-mb0">Importar roda em Atividades; dá para continuar usando o app. Dá para desfazer: as imagens vão para a Lixeira.</p>
+      </section>
+    </aside>
+  </div>
+</main>
+</template>
+
+<template class="mk-frame" id="import-check-phone" data-w="375" data-h="812" data-shell="project" data-phase="new" data-current="data" data-crumb="Importar"
+  data-title="Importar, Conferir · celular 375" data-desc="No celular a conferência vira um resumo e a lista de problemas em cartões; o botão Importar fica em largura total.">
+<main class="page" id="main">
+  <div class="step-head mk-mb0"><div class="step-title-row"><h1>Importar para Dados</h1></div><p class="mk-xs mk-sec mk-mb0" style="margin-top:4px">conjunto COCO · 3.214 arquivos</p></div>
+  <ol class="p8-steps" aria-label="Etapas da importação"><li class="is-done"><span class="p8-n">✓</span>Origem</li><li class="is-now" aria-current="step"><span class="p8-n">2</span>Conferir</li><li class=""><span class="p8-n">3</span>Importar</li></ol>
+  <a class="btn primary" href="#" style="width:100%;min-height:44px;margin-bottom:var(--space-3)"><span data-icon="upload" data-size="16"></span>Importar 3.196 imagens</a>
+  <dl class="result-facts" style="margin-top:0">
+    <div><dt>Caixas que entram</dt><dd>9.824 de 9.880</dd></div>
+    <div><dt>Problemas</dt><dd>46 · nenhum impede</dd></div>
+  </dl>
+  <div class="import-table-wrap"><table class="import-table p8-problems"><caption class="sr-only">Problemas</caption>
+    <thead><tr><th scope="col">Problema</th><th scope="col" class="num">Quantos</th><th scope="col">O que o app faz</th><th scope="col"><span class="sr-only">Ver</span></th></tr></thead>
+    <tbody><tr><td class="name">Caixas fora da imagem</td><td class="num" data-label="Quantos">21</td><td data-label="Faz">cortadas na borda da imagem e importadas</td></tr><tr><td class="name">Polígonos degenerados (menos de 3 pontos ou área zero)</td><td class="num" data-label="Quantos">7</td><td data-label="Faz">não entram</td></tr><tr><td class="name">Arquivos ilegíveis</td><td class="num" data-label="Quantos">10</td><td data-label="Faz">não entram (com as 21 caixas deles)</td></tr></tbody></table></div>
+  <p class="hint">Mais 2 tipos de problema (repetidas, sem anotação) abaixo.</p>
+</main>
+</template>
+
+</body>
+</html>
