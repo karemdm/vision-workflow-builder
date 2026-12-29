@@ -2080,6 +2080,7 @@
         "archived": "Este projeto está arquivado, então os parâmetros não podem mudar.",
         "items": "Todos os itens que chegam a este bloco · no máximo {max, number} por execução",
         "draftNote": "Estas mudanças estão no rascunho do canvas. Salvar e executar o bloco as salva como uma nova versão do canvas.",
+        "phoneNote": "Abra em uma tela maior para mudar estes parâmetros.",
         "saveAndRun": "Salvar e executar o bloco",
         "here": "Os parâmetros deste bloco ficam na aba Parâmetros.",
         "fields": {
@@ -2094,6 +2095,7 @@
           "label": "Modelo",
           "choose": "Escolha um modelo…",
           "none": "Este projeto ainda não tem modelo",
+          "notPicked": "Nenhum modelo escolhido",
           "missing": "Modelo ausente ({id})",
           "matchHint": "{matched} de {total, plural, one {# classe existe} other {# classes existem}} neste projeto",
           "addWorkspace": "Adicionar um modelo deste workspace",

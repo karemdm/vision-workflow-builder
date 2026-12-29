@@ -1,7 +1,14 @@
+import { act, renderHook, waitFor } from "@testing-library/react";
+import { createElement, type ReactNode } from "react";
+import { MemoryRouter } from "react-router";
 import { describe, expect, it } from "vitest";
-import { getImplicitGraph, readSwitch, SWITCH_PREFIX, switchDecision, writeSwitch } from "../../../../src/blocks/predict/parameters/editAsGraph";
+import { getImplicitGraph, readSwitch, SWITCH_PREFIX, switchDecision, useEditAsGraph, writeSwitch } from "../../../../src/blocks/predict/parameters/editAsGraph";
+import { draftKey } from "../../../../src/inference-graph/workflowDraft";
 import { requests } from "../../../helpers/api";
+import { WITH_OUTPUT } from "../../../helpers/predict";
 import { IMPLICIT_GRAPH, installParamsApi } from "../../../helpers/predictParams";
+import { Providers } from "../../../helpers/render";
+import { stubScreen } from "../../../helpers/workflow";
 
 /** A storage that refuses every call. */
 const BROKEN = {
@@ -21,6 +28,31 @@ describe("getImplicitGraph", () => {
     installParamsApi();
     await expect(getImplicitGraph("demo", "m 1")).resolves.toEqual(IMPLICIT_GRAPH);
     expect(requests[0]?.url.pathname).toBe("/api/v1/projects/demo/models/m%201/implicit-graph");
+  });
+});
+
+/**
+ * Wraps the hook in the app providers and a router.
+ * @param props - The hook's tree.
+ * @returns The wrapped tree.
+ */
+function Wrapper({ children }: { children: ReactNode }): ReactNode {
+  return createElement(Providers, null, createElement(MemoryRouter, null, children));
+}
+
+describe("useEditAsGraph", () => {
+  it("keeps the draft and marks nothing on a phone, where the editor opens read-only", async () => {
+    stubScreen("phone");
+    installParamsApi();
+    const kept = JSON.stringify({ format: 1, base: 5, savedAt: "2026-12-24T10:00:00Z", document: WITH_OUTPUT });
+    localStorage.setItem(draftKey("demo"), kept);
+    const { result } = renderHook(() => useEditAsGraph("demo", "predict_1", "m1", 5), { wrapper: Wrapper });
+    await waitFor(() => expect(result.current.pending).toBe(false));
+    act(() => result.current.request());
+    expect(result.current.asking).toBe(false);
+    act(() => result.current.confirm());
+    expect(localStorage.getItem(draftKey("demo"))).toBe(kept);
+    expect(readSwitch(localStorage, "demo")).toBeNull();
   });
 });
 

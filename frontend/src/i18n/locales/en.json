@@ -2080,6 +2080,7 @@
         "archived": "This project is archived, so its parameters cannot change.",
         "items": "All items reaching this block · at most {max, number} per run",
         "draftNote": "These changes are in the canvas draft. Save and run block saves them as a new canvas version.",
+        "phoneNote": "Open on a larger screen to change these parameters.",
         "saveAndRun": "Save and run block",
         "here": "The parameters of this block are on its Parameters tab.",
         "fields": {
@@ -2094,6 +2095,7 @@
           "label": "Model",
           "choose": "Choose a model…",
           "none": "This project has no model yet",
+          "notPicked": "No model picked",
           "missing": "Missing model ({id})",
           "matchHint": "{matched} of {total, plural, one {# class matches} other {# classes match}} this project",
           "addWorkspace": "Add a model from this workspace",

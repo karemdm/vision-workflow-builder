@@ -3,6 +3,7 @@
  * implicit graph (Input → the model step of its task → Output, read-only, with **Edit as graph**, which copies it
  * into a new item graph draft in the Prediction steps tab, `editAsGraph.ts`), or a saved item graph version, the latest
  * preselected. A Predict that runs a saved item graph needs no model (10-project-pipeline decision, 13-slice1-contracts §5.2).
+ * Edit as graph is not shown on a phone, where Prediction steps is read-only (§4.6).
  */
 import { useId, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
@@ -10,6 +11,7 @@ import { Link } from "react-router";
 import { Workflow } from "lucide-react";
 import { ApiError } from "../../../api/client";
 import { Dialog } from "../../../common/ui/Dialog";
+import { PHONE_QUERY, useMediaQuery } from "../../../inference-graph/useMediaQuery";
 import type { WorkflowVersionSummary } from "../../../inference-graph/workflowApi";
 import { predictPaths } from "../../../predict/predictPaths";
 import type { ProjectModel } from "../../../projects/settings/settingsApi";
@@ -50,12 +52,17 @@ interface EditAsGraphProps {
 /**
  * Edit as graph: copies the implicit graph into a new item graph draft and opens it, after asking when a draft with
  * changes would be replaced. A refusal of the server the tab already words (a `predict_*` code) adds no sentence.
+ * Nothing shows on a phone.
  * @param props - The project, the block, the model, the newest version and the disabled state.
  * @returns The button, its question, or why it is unavailable.
  */
 function EditAsGraphButton({ projectId, blockId, modelId, newest, disabled }: EditAsGraphProps): ReactNode {
   const { t } = useTranslation();
-  const edit = useEditAsGraph(projectId, blockId, modelId, newest);
+  const phone = useMediaQuery(PHONE_QUERY);
+  const edit = useEditAsGraph(projectId, blockId, phone ? null : modelId, newest);
+  if (phone) {
+    return null;
+  }
   if (edit.error !== null) {
     const worded = edit.error instanceof ApiError && edit.error.code.startsWith("predict_");
     return worded ? null : <p className="data-field__hint">{t(`${W}.editAsGraphFailed`)}</p>;

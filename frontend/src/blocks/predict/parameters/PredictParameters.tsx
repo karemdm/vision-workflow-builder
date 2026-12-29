@@ -2,13 +2,15 @@
  * The Parameters tab of the Predict block (stage-predict §4.1, issue 234; replaces the old New prediction form): the
  * model picker, What runs and the items, written to the canvas draft as they change. **Run block** saves the draft as
  * a canvas version and runs the block through the canvas's run actions, as the Import tab does. The first reason the
- * server would refuse the run is shown before it is pressed, and a refused run says the server's reason.
+ * server would refuse the run is shown before it is pressed, and a refused run says the server's reason. On a phone the
+ * parameters are read-only (§4.6): their values without inputs, and Run block.
  */
 import { useId, type ReactNode } from "react";
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import { Play } from "lucide-react";
 import { Button } from "../../../common/ui/Button";
+import { PHONE_QUERY, useMediaQuery } from "../../../inference-graph/useMediaQuery";
 import type { PipelineBlockType, PipelineVersion } from "../../../pipeline/pipelineApi";
 import { runNotice, type RunNames } from "../../../pipeline/runRefusals";
 import { usePipelineVersion } from "../../../pipeline/usePipeline";
@@ -17,6 +19,7 @@ import { useProject } from "../../../projects/useProjects";
 import type { ResultsProps } from "../../_registry";
 import { ModelField } from "./ModelField";
 import type { ParamsHint } from "./predictParams";
+import { ReadOnlyParameters } from "./ReadOnlyParameters";
 import { usePredictParams } from "./usePredictParams";
 import { WhatRuns } from "./WhatRuns";
 import "./parameters.css";
@@ -72,32 +75,39 @@ interface FormProps {
 function ParametersForm({ projectId, blockId, manifest, version, actions, archived }: FormProps): ReactNode {
   const { t } = useTranslation();
   const noticeId = useId();
-  const state = usePredictParams(projectId, version, blockId, !archived);
+  const phone = useMediaQuery(PHONE_QUERY);
+  const state = usePredictParams(projectId, version, blockId, !archived && !phone);
   const failure = actions.failure === null ? null : runNotice(actions.failure, predictRunNames(manifest, t), t).message;
   return (
     <form className="predict-params" aria-label={t(`${K}.formLabel`)} onSubmit={(event) => event.preventDefault()}>
       {archived && <p className="data-muted" role="note">{t(`${K}.archived`)}</p>}
-      <ModelField
-        projectId={projectId}
-        models={state.models}
-        failed={state.modelsFailed}
-        onRetry={state.retryModels}
-        value={state.values.modelId}
-        classes={state.classes}
-        onChange={state.setModel}
-        disabled={archived}
-      />
-      <WhatRuns
-        projectId={projectId}
-        blockId={blockId}
-        graph={state.values.graph}
-        model={state.model}
-        versions={state.versions}
-        versionNumber={state.versionNumber}
-        path={state.path}
-        onChange={state.setGraph}
-        disabled={archived}
-      />
+      {phone ? (
+        <ReadOnlyParameters state={state} />
+      ) : (
+        <>
+          <ModelField
+            projectId={projectId}
+            models={state.models}
+            failed={state.modelsFailed}
+            onRetry={state.retryModels}
+            value={state.values.modelId}
+            classes={state.classes}
+            onChange={state.setModel}
+            disabled={archived}
+          />
+          <WhatRuns
+            projectId={projectId}
+            blockId={blockId}
+            graph={state.values.graph}
+            model={state.model}
+            versions={state.versions}
+            versionNumber={state.versionNumber}
+            path={state.path}
+            onChange={state.setGraph}
+            disabled={archived}
+          />
+        </>
+      )}
       <p className="data-muted">{t(`${K}.items`, { max: MAX_RUN_ITEMS })}</p>
       {failure !== null && (
         <div className="data-alert" role="alert">

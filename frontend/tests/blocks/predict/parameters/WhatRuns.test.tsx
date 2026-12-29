@@ -4,11 +4,13 @@ import { describe, expect, it, vi } from "vitest";
 import { WhatRuns, type WhatRunsProps } from "../../../../src/blocks/predict/parameters/WhatRuns";
 import { readSwitch } from "../../../../src/blocks/predict/parameters/editAsGraph";
 import { draftKey } from "../../../../src/inference-graph/workflowDraft";
+import { requests } from "../../../helpers/api";
 import { envelope } from "../../../helpers/data";
 import { versionSummary, WITH_OUTPUT } from "../../../helpers/predict";
 import { IMPLICIT_GRAPH, installParamsApi, type ParamsAnswers } from "../../../helpers/predictParams";
 import { renderInRouter } from "../../../helpers/render";
 import { projectModel } from "../../../helpers/settings";
+import { stubScreen } from "../../../helpers/workflow";
 
 /** Renders the field with a picked detector over the implicit graph; override what the test is about. */
 function renderField(overrides: Partial<WhatRunsProps> = {}, answers: ParamsAnswers = {}) {
@@ -71,6 +73,14 @@ describe("WhatRuns", () => {
     renderField({}, { implicit });
     await waitFor(() => expect(screen.queryByRole("button", { name: "Edit as graph" })).toBeNull());
     expect(document.querySelector(".data-field__hint")?.textContent ?? null).toBe(message);
+  });
+
+  it("offers no Edit as graph on a phone and loads nothing for it", () => {
+    stubScreen("phone");
+    renderField();
+    expect(screen.getByRole("list", { name: "Steps of the picked model in run order" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Edit as graph" })).not.toBeInTheDocument();
+    expect(requests.some((request) => request.url.pathname.endsWith("/implicit-graph"))).toBe(false);
   });
 
   it("says a zero-shot model runs only through the prediction steps", () => {
