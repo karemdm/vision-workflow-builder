@@ -34,7 +34,7 @@ from vision_workflow_builder.pipeline.run_states import (
 from vision_workflow_builder.pipeline.staleness import IMPORT_BLOCK, PREDICT_BLOCK, RunFacts, block_status
 from vision_workflow_builder.projects.service import load_project
 from vision_workflow_builder.storage.pagination import DEFAULT_LIMIT, Page, paginate
-from vision_workflow_builder.storage.project_tables import Item, Project
+from vision_workflow_builder.storage.project_tables import Item, Project, Task
 from vision_workflow_builder.storage.run_tables import Artifact, BlockRun, BlockRunInput, PipelineRun
 from vision_workflow_builder.storage.tables import ActivityRecord
 
@@ -323,7 +323,8 @@ def key_count(session: Session, row: BlockRun | None) -> int | None:
         row: Its last done run, if any.
 
     Returns:
-        Import: items of the tasks in ``outputs.task_ids`` that still exist; Predict:
+        Import: items of the tasks in ``outputs.task_ids`` that still exist, without the items an append
+        is still writing (from ``item_count`` on, see ``tasks/import_rows.py``); Predict:
         the items predicted without error (``outputs.summary.done``, the worker's count); else ``None``.
     """
     if row is None:
@@ -334,7 +335,13 @@ def key_count(session: Session, row: BlockRun | None) -> int | None:
         if not task_ids:
             return 0
         return int(
-            session.scalar(select(func.count()).select_from(Item).where(Item.task_id.in_(task_ids))) or 0
+            session.scalar(
+                select(func.count())
+                .select_from(Item)
+                .join(Task, Task.id == Item.task_id)
+                .where(Item.task_id.in_(task_ids), Item.position < Task.item_count)
+            )
+            or 0
         )
     summary = outputs.get("summary")
     items = summary.get("done") if isinstance(summary, Mapping) else None

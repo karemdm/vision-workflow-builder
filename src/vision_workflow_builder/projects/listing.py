@@ -214,13 +214,14 @@ def task_counts(session: Session, project_ids: list[str]) -> tuple[dict[str, int
         project_ids: Projects of the page.
 
     Returns:
-        Tasks per project and items per project (the cached ``tasks.item_count``).
+        Tasks per project and items per project (the cached ``tasks.item_count``); a task whose import
+        has not completed (``item_count`` 0, see ``tasks/import_rows.py``) is not counted.
     """
     tasks: dict[str, int] = {}
     items: dict[str, int] = {}
     query = (
         select(Task.project_id, func.count(), func.sum(Task.item_count))
-        .where(Task.project_id.in_(project_ids))
+        .where(Task.project_id.in_(project_ids), Task.item_count > 0)
         .group_by(Task.project_id)
     )
     for project_id, task_count, item_count in session.execute(query):

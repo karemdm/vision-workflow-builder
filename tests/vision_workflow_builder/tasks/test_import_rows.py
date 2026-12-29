@@ -14,10 +14,14 @@ from tests.vision_workflow_builder.media.conftest import make_photos
 from tests.vision_workflow_builder.tasks.conftest import Workspace, count, run_worker
 from tests.vision_workflow_builder.workers.conftest import ACTIVITY_ID, run_import_worker
 
+from vision_workflow_builder.orchestration.state import key_count
+from vision_workflow_builder.pipeline.staleness import IMPORT_BLOCK
 from vision_workflow_builder.projects.errors import ProjectError
+from vision_workflow_builder.projects.listing import task_counts
 from vision_workflow_builder.projects.service import ProjectService
 from vision_workflow_builder.storage.base import utc_now
 from vision_workflow_builder.storage.project_tables import Item, ItemGroup, Job, Project, Task, Video
+from vision_workflow_builder.storage.run_tables import BlockRun
 from vision_workflow_builder.storage.writer import WriterClosedError, WriterQueue
 from vision_workflow_builder.tasks import import_rows
 from vision_workflow_builder.tasks.errors import TaskError, TaskErrorCode
@@ -42,6 +46,7 @@ from vision_workflow_builder.tasks.import_rows import (
 from vision_workflow_builder.tasks.service import TaskService
 
 SECOND_ACTIVITY_ID = "b" * 32
+THIRD_ACTIVITY_ID = "c" * 32
 TABLES = (Task, Item, Job, Video, ItemGroup)
 
 
@@ -145,6 +150,21 @@ def import_five(workspace: Workspace, tmp_path: Path, **options: Any) -> dict[st
     return run_worker(workspace, make_photos(tmp_path / "photos", [0, 8, 16, 24, 32]), **options)
 
 
+def distinct_bytes(session: Session, task_id: str) -> int:
+    """Add up the size of each distinct blob the items of a task use, the way the Storage screen counts.
+
+    Args:
+        session: Open session.
+        task_id: The task.
+
+    Returns:
+        The bytes.
+    """
+    rows = session.execute(select(Item.blob_hash, Item.size_bytes).where(Item.task_id == task_id))
+    sizes = {digest: size for digest, size in rows.tuples()}
+    return sum(sizes.values())
+
+
 def apply(workspace: Workspace, result: dict[str, Any], **options: Any) -> AppliedImport:
     """Apply the worker result of the workspace's activity.
 
@@ -181,6 +201,8 @@ def test_items_are_written_in_chunks_each_its_own_writer_step(
     assert applied.task.task.item_count == 5 and [job.item_count for job in applied.task.jobs] == [5]
     with workspace.factory() as session:
         assert session.scalars(select(Item.position).order_by(Item.position)).all() == list(range(5))
+        task = session.get_one(Task, ACTIVITY_ID)
+        assert task.blob_bytes == distinct_bytes(session, ACTIVITY_ID) > 0  # cached bytes match the chunks
 
 
 @pytest.mark.usefixtures("small_chunks")
@@ -405,3 +427,37 @@ def test_the_sweep_removes_the_groups_of_an_unfinished_import(session: Session, 
     assert sweep_unfinished_imports(session) == 1
     for table in TABLES:
         assert session.scalar(select(func.count()).select_from(table)) == 0
+
+
+def test_cached_counts_and_bytes_leave_out_an_unfinished_import(session: Session, tmp_path: Path) -> None:
+    """A half-written new task and half-written append count nowhere until their last step commits.
+
+    Home's task and item counts, the Import block's item count and the task's cached blob bytes keep the
+    values of the completed rows; once both imports complete, every count includes them.
+    """
+    project_id = ProjectService().create(session, "P").id
+    run_import_worker(
+        tmp_path / "act", {"path": str(make_photos(tmp_path / "photos", [0, 8, 16])), "name": "T"}
+    )
+    manifest = load_manifest(tmp_path / "act" / "import_manifest.json")
+    apply_in_session(session, ImportRequest(project_id, ACTIVITY_ID, manifest, range(3)))
+    complete_bytes = session.get_one(Task, ACTIVITY_ID).blob_bytes
+    plans = [
+        begin_import(session, prepare_import(request))
+        for request in (
+            ImportRequest(project_id, SECOND_ACTIVITY_ID, manifest, range(3), ACTIVITY_ID),
+            ImportRequest(project_id, THIRD_ACTIVITY_ID, manifest, range(3)),
+        )
+    ]
+    for plan in plans:
+        assert isinstance(plan, ImportPlan)
+        insert_chunk(session, plan, 0)
+    run = BlockRun(block_type=IMPORT_BLOCK, outputs={"task_ids": [ACTIVITY_ID, THIRD_ACTIVITY_ID]})
+    assert task_counts(session, [project_id]) == ({project_id: 1}, {project_id: 3})
+    assert key_count(session, run) == 3 and session.get_one(Task, ACTIVITY_ID).blob_bytes == complete_bytes
+    for plan in plans:
+        assert isinstance(plan, ImportPlan)
+        complete_import(session, plan)
+    assert task_counts(session, [project_id]) == ({project_id: 2}, {project_id: 9})
+    assert key_count(session, run) == 9
+    assert session.get_one(Task, THIRD_ACTIVITY_ID).blob_bytes == distinct_bytes(session, THIRD_ACTIVITY_ID)
