@@ -1,7 +1,7 @@
 import { beforeEach, describe, it, expect } from "vitest";
 import { deleteProjectForGood, emptyTrash, getDeleteImpact, getTrashTotals, listTrash, moveProjectToTrash, restoreProject } from "../../src/projects/trashApi";
 import { installFakeApi, requests } from "../helpers/api";
-import { project, projectPage, trashed } from "../helpers/projects";
+import { project } from "../helpers/projects";
 
 describe("trashApi", () => {
   beforeEach(() => installFakeApi(() => project()));
@@ -28,13 +28,10 @@ describe("trashApi", () => {
     expect(Object.fromEntries(requests[0]?.url.searchParams ?? [])).toEqual({ cursor: "abc", limit: "20" });
   });
 
-  it("adds up the sizes of every page of the trash", async () => {
-    installFakeApi((request) =>
-      request.url.searchParams.get("cursor") === null
-        ? projectPage([trashed({ bytes: 100 }), trashed({ id: "p2", bytes: 50 })], { next_cursor: "c2" })
-        : projectPage([trashed({ id: "p3", bytes: 7 })]),
-    );
+  it("reads the totals of the whole trash with one summary call", async () => {
+    installFakeApi(() => ({ projects: 3, bytes: 157 }));
     expect(await getTrashTotals()).toEqual({ count: 3, bytes: 157 });
-    expect(requests).toHaveLength(2);
+    expect(requests).toHaveLength(1);
+    expect(requests[0]?.url.pathname).toBe("/api/v1/trash/summary");
   });
 });

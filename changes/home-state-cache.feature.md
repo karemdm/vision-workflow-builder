@@ -1,0 +1,1 @@
+The project list, its state filter, the activities list and the trash now stay fast with thousands of projects: each project's pipeline state and trash size are kept up to date instead of recomputed on every page, and old activity events (over 30 days or beyond 50,000 rows) are pruned at startup.

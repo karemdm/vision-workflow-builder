@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 import { DeleteForGoodDialog, EmptyTrashDialog } from "../../../src/projects/trash/TrashDialogs";
 import { installFakeApi, requests } from "../../helpers/api";
 import { renderInRouter } from "../../helpers/render";
-import { envelope, is, projectPage, trashed } from "../../helpers/projects";
+import { envelope, is, trashed, trashSummary } from "../../helpers/projects";
 
 describe("DeleteForGoodDialog", () => {
   it("reports the deleted project and closes", async () => {
@@ -20,7 +20,7 @@ describe("DeleteForGoodDialog", () => {
 
 describe("EmptyTrashDialog", () => {
   it("keeps the button disabled until the size is known, then reports the freed bytes", async () => {
-    installFakeApi((request) => (is(request, "GET", "/trash") ? projectPage([trashed({ bytes: 1024 })]) : new Response(null, { status: 204 })));
+    installFakeApi((request) => (is(request, "GET", "/trash/summary") ? trashSummary([trashed({ bytes: 1024 })]) : new Response(null, { status: 204 })));
     const handlers = { onClose: vi.fn(), onEmptied: vi.fn() };
     renderInRouter(<EmptyTrashDialog {...handlers} />);
     expect(screen.getByRole("button", { name: "Empty the trash" })).toBeDisabled();

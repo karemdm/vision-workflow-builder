@@ -3,13 +3,16 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it } from "vitest";
 import { installFakeApi, requests, type FakeHandler } from "../../helpers/api";
 import { renderPage } from "../../helpers/render";
-import { envelope, is, project, projectPage, trashed } from "../../helpers/projects";
+import { envelope, is, project, projectPage, trashed, trashSummary } from "../../helpers/projects";
 
 /** Answers the trash list and anything else with a project, or 204 for the deletes. */
 function trashApi(items = [trashed(), trashed({ id: "p2", name: "Leaf pilot", bytes: 1717986918 })], other: FakeHandler = () => project()): FakeHandler {
   return (request) => {
     if (is(request, "GET", "/trash")) {
       return projectPage(items);
+    }
+    if (is(request, "GET", "/trash/summary")) {
+      return trashSummary(items);
     }
     return other(request);
   };

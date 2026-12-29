@@ -5,7 +5,7 @@ import { useProjectList } from "../../src/projects/list/useProjectList";
 import { useDeleteForGood, useDeleteImpact, useEmptyTrash, useMoveToTrash, useRestoreProject, useTrashCount, useTrashList, useTrashTotals } from "../../src/projects/useTrash";
 import { installFakeApi, requests } from "../helpers/api";
 import { Providers } from "../helpers/render";
-import { project, projectPage, summary, trashed } from "../helpers/projects";
+import { project, projectPage, summary, trashed, trashSummary } from "../helpers/projects";
 import { impact } from "../helpers/settings";
 
 describe("useTrash", () => {
@@ -47,7 +47,7 @@ describe("useTrash", () => {
   });
 
   it("reads the count and the totals of the trash", async () => {
-    installFakeApi(() => projectPage([trashed({ bytes: 9 })], { total: 4 }));
+    installFakeApi((request) => (request.url.pathname.endsWith("/trash/summary") ? trashSummary([trashed({ bytes: 9 })]) : projectPage([trashed({ bytes: 9 })], { total: 4 })));
     const { result } = renderHook(() => ({ count: useTrashCount(), totals: useTrashTotals() }), { wrapper: Providers });
     await waitFor(() => expect(result.current.count.data?.total).toBe(4));
     await waitFor(() => expect(result.current.totals.data).toEqual({ count: 1, bytes: 9 }));
