@@ -149,6 +149,40 @@ def linked_model(session: Session, project_id: str, model_id: str | None) -> Mod
     return row
 
 
+def build_implicit_graph(
+    session: Session, project_id: str, model: ModelRecord, registry: BlockRegistry
+) -> ResolvedGraph:
+    """Build, validate and hash the implicit graph of a model.
+
+    Used by runs and by the read endpoint that gives the graph to the item graph editor ("Edit as graph").
+
+    Args:
+        session: Read session.
+        project_id: Owning project (its classes).
+        model: The model.
+        registry: Item graph blocks the graph is validated against.
+
+    Returns:
+        The graph, with the model classes the mapping left out.
+
+    Raises:
+        PredictError: ``predict_needs_graph`` for a zero-shot model, ``predict_no_class_match`` when no
+            model class names a project class.
+    """
+    slot_for(model.id, model.task)
+    classes = [(view.id, view.name) for view in ClassCatalog().list_classes(session, project_id)]
+    mapping = map_classes(model.class_names, classes)
+    if not mapping.matched:
+        raise PredictError(
+            PredictErrorCode.NO_CLASS_MATCH,
+            "none of the model's classes match the project's classes",
+            {"model_id": model.id, "model_classes": list(model.class_names)},
+        )
+    document = implicit_document(model.id, model.task, mapping.class_set)
+    canonical, digest = checked_draft(session, project_id, document, registry)
+    return ResolvedGraph(canonical, digest, ImplicitGraph().mode, None, mapping.dropped)
+
+
 def upstream_task_ids(request: LaunchRequest) -> list[str]:
     """List the tasks the upstream runs on the ``items`` input produced.
 
@@ -221,34 +255,6 @@ class PredictService:
         self._activities_dir = activities_dir
         self._registry = registry or builtin_registry()
 
-    def implicit_graph(self, session: Session, project_id: str, model: ModelRecord) -> ResolvedGraph:
-        """Build, validate and hash the implicit graph of a model.
-
-        Args:
-            session: Read session.
-            project_id: Owning project (its classes).
-            model: The model.
-
-        Returns:
-            The graph, with the model classes the mapping left out.
-
-        Raises:
-            PredictError: ``predict_needs_graph`` for a zero-shot model, ``predict_no_class_match`` when no
-                model class names a project class.
-        """
-        slot_for(model.id, model.task)
-        classes = [(view.id, view.name) for view in ClassCatalog().list_classes(session, project_id)]
-        mapping = map_classes(model.class_names, classes)
-        if not mapping.matched:
-            raise PredictError(
-                PredictErrorCode.NO_CLASS_MATCH,
-                "none of the model's classes match the project's classes",
-                {"model_id": model.id, "model_classes": list(model.class_names)},
-            )
-        document = implicit_document(model.id, model.task, mapping.class_set)
-        canonical, digest = checked_draft(session, project_id, document, self._registry)
-        return ResolvedGraph(canonical, digest, ImplicitGraph().mode, None, mapping.dropped)
-
     @staticmethod
     def version_graph(session: Session, project_id: str, graph: VersionGraph) -> ResolvedGraph:
         """Read a saved item graph version, the latest when no number is given.
@@ -298,7 +304,7 @@ class PredictService:
         params = read_params(request.run_input)
         if isinstance(params.graph, ImplicitGraph):
             model = linked_model(session, request.project_id, params.model_id)
-            return model, self.implicit_graph(session, request.project_id, model)
+            return model, build_implicit_graph(session, request.project_id, model, self._registry)
         picked = params.model_id is not None
         chosen = linked_model(session, request.project_id, params.model_id) if picked else None
         return chosen, self.version_graph(session, request.project_id, params.graph)

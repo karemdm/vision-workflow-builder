@@ -2,11 +2,13 @@
  * The Prediction steps tab of a Predict block (stage-predict.md §4.4, route `/p/:pid/blocks/:bid/graph?v=`): the
  * project's item graph in the editor of workflow-editor.md, inside the block frame. It replaces the old Workflow
  * editor page (`/p/:pid/workflow`, which now redirects here). With no saved item graph yet it offers the starters.
+ * Opened by "Edit as graph" (issue 308), it puts the copied implicit graph on top of the latest item graph (or of an
+ * empty first draft) as unsaved changes.
  */
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
-import { useSearchParams } from "react-router";
+import { useLocation, useNavigate, useSearchParams } from "react-router";
 import { CircleAlert } from "lucide-react";
 import { ApiError } from "../../../api/client";
 import { Button } from "../../../common/ui/Button";
@@ -17,6 +19,7 @@ import { K } from "../../../inference-graph/nodeText";
 import { useBlockCatalog, useWorkflowVersion, useWorkflowVersions } from "../../../inference-graph/useWorkflow";
 import type { BlockType, WorkflowDocument } from "../../../inference-graph/workflowApi";
 import type { ResultsProps } from "../../_registry";
+import { EMPTY_DOCUMENT, readSeed } from "./seed";
 import { unsavedVersion } from "./starters";
 import { STEPS, StepsStarters } from "./StepsStarters";
 import { useItemGraphUsers } from "./usedBy";
@@ -47,17 +50,48 @@ export function loadErrorMessage(error: unknown, requested: number | null, t: TF
 }
 
 /**
- * A project without a saved item graph: the starters, then the editor on the chosen one as an unsaved first draft.
- * Once saved, the latest version is cached and the region opens it instead.
- * @param props - The project and the block catalog.
+ * Takes the document "Edit as graph" passed in the navigation state, once, and removes it from the history entry, so
+ * a reload or Back does not copy it again (the editor's local draft keeps it from then on). The editor that puts it on
+ * the canvas forgets it, so the version it saves opens without it.
+ * @returns The document, or undefined, and what forgets it.
+ */
+function useSeed(): [WorkflowDocument | undefined, () => void] {
+  const location = useLocation();
+  const navigate = useNavigate();
+  const [seed, setSeed] = useState(() => readSeed(location.state) ?? undefined);
+  useEffect(() => {
+    if (seed !== undefined) {
+      void navigate({ pathname: location.pathname, search: location.search }, { replace: true, state: null });
+    }
+    // Runs once, when the tab opens.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  return [seed, () => setSeed(undefined)];
+}
+
+/** Props of {@link FirstSteps}. */
+interface FirstStepsProps {
+  projectId: string;
+  blocks: readonly BlockType[];
+  /** The copied implicit graph, opened at once instead of the starters. */
+  seed: WorkflowDocument | undefined;
+  /** Forgets the seed once the editor put it on the canvas. */
+  onSeeded: () => void;
+}
+
+/**
+ * A project without a saved item graph: the starters, then the editor on the chosen one as an unsaved first draft;
+ * with a seed, the editor at once on an empty first draft with the seed as its changes. Once saved, the latest version
+ * is cached and the region opens it instead.
+ * @param props - The project, the block catalog and the seed with what forgets it.
  * @returns The starters or the editor.
  */
-function FirstSteps({ projectId, blocks }: { projectId: string; blocks: readonly BlockType[] }): ReactNode {
-  const [start, setStart] = useState<WorkflowDocument | null>(null);
+function FirstSteps({ projectId, blocks, seed, onSeeded }: FirstStepsProps): ReactNode {
+  const [start, setStart] = useState<WorkflowDocument | null>(seed === undefined ? null : EMPTY_DOCUMENT);
   if (start === null) {
     return <StepsStarters onStart={setStart} />;
   }
-  return <WorkflowEditor key={`${projectId}-start`} version={unsavedVersion(projectId, start)} versions={[]} blocks={blocks} />;
+  return <WorkflowEditor key={`${projectId}-start`} version={unsavedVersion(projectId, start)} versions={[]} blocks={blocks} seed={seed} onSeeded={onSeeded} />;
 }
 
 /**
@@ -72,6 +106,7 @@ function StepsRegion({ projectId }: { projectId: string }): ReactNode {
   const version = useWorkflowVersion(projectId, requested);
   const versions = useWorkflowVersions(projectId);
   const catalog = useBlockCatalog();
+  const [seed, forgetSeed] = useSeed();
   if (version.isPending || catalog.isPending) {
     return (
       <div aria-busy="true">
@@ -81,7 +116,7 @@ function StepsRegion({ projectId }: { projectId: string }): ReactNode {
   }
   const none = version.isError && version.error instanceof ApiError && version.error.code === NOT_FOUND && requested === null;
   if (none && catalog.isSuccess) {
-    return <FirstSteps projectId={projectId} blocks={catalog.data} />;
+    return <FirstSteps projectId={projectId} blocks={catalog.data} seed={seed} onSeeded={forgetSeed} />;
   }
   const failed = version.isError && !none;
   if (version.isError || catalog.isError) {
@@ -97,7 +132,7 @@ function StepsRegion({ projectId }: { projectId: string }): ReactNode {
   }
   // Keyed by project and version: another project or version starts with its own view (fitted), history, selection
   // and local draft.
-  return <WorkflowEditor key={`${projectId}-${version.data.number}`} version={version.data} versions={versions.data?.items ?? []} versionsReady={!versions.isPending} blocks={catalog.data} />;
+  return <WorkflowEditor key={`${projectId}-${version.data.number}`} version={version.data} versions={versions.data?.items ?? []} versionsReady={!versions.isPending} blocks={catalog.data} seed={requested === null ? seed : undefined} onSeeded={forgetSeed} />;
 }
 
 /**

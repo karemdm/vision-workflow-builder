@@ -1,16 +1,19 @@
 /**
  * The What runs field of the Predict Parameters tab (stage-predict §4.1, pipeline §4): the picked model through its
- * implicit graph (Input → the model step of its task → Output, read-only, with **Edit as graph**, which opens the
- * Prediction steps tab), or a saved item graph version, the latest preselected. A Predict that runs a saved item graph
- * needs no model (10-project-pipeline decision, 13-slice1-contracts §5.2).
+ * implicit graph (Input → the model step of its task → Output, read-only, with **Edit as graph**, which copies it
+ * into a new item graph draft in the Prediction steps tab, `editAsGraph.ts`), or a saved item graph version, the latest
+ * preselected. A Predict that runs a saved item graph needs no model (10-project-pipeline decision, 13-slice1-contracts §5.2).
  */
 import { useId, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { Workflow } from "lucide-react";
+import { ApiError } from "../../../api/client";
+import { Dialog } from "../../../common/ui/Dialog";
 import type { WorkflowVersionSummary } from "../../../inference-graph/workflowApi";
 import { predictPaths } from "../../../predict/predictPaths";
 import type { ProjectModel } from "../../../projects/settings/settingsApi";
+import { useEditAsGraph } from "./editAsGraph";
 import { implicitSteps, type GraphChoice } from "./predictParams";
 import { VersionField } from "./VersionField";
 
@@ -34,12 +37,52 @@ export interface WhatRunsProps {
   disabled: boolean;
 }
 
+/** Props of {@link EditAsGraphButton}. */
+interface EditAsGraphProps {
+  projectId: string;
+  blockId: string;
+  modelId: string;
+  /** The newest item graph version, if any. */
+  newest: number | undefined;
+  disabled: boolean;
+}
+
+/**
+ * Edit as graph: copies the implicit graph into a new item graph draft and opens it, after asking when a draft with
+ * changes would be replaced. A refusal of the server the tab already words (a `predict_*` code) adds no sentence.
+ * @param props - The project, the block, the model, the newest version and the disabled state.
+ * @returns The button, its question, or why it is unavailable.
+ */
+function EditAsGraphButton({ projectId, blockId, modelId, newest, disabled }: EditAsGraphProps): ReactNode {
+  const { t } = useTranslation();
+  const edit = useEditAsGraph(projectId, blockId, modelId, newest);
+  if (edit.error !== null) {
+    const worded = edit.error instanceof ApiError && edit.error.code.startsWith("predict_");
+    return worded ? null : <p className="data-field__hint">{t(`${W}.editAsGraphFailed`)}</p>;
+  }
+  return (
+    <>
+      <button type="button" className="link predict-version__editor" disabled={disabled || edit.pending} aria-busy={edit.pending} onClick={edit.request}>
+        <Workflow aria-hidden="true" className="predict-version__icon" />
+        {t(`${W}.editAsGraph`)}
+      </button>
+      <Dialog
+        open={edit.asking}
+        onClose={edit.cancel}
+        title={t(`${W}.replaceTitle`)}
+        description={t(`${W}.replaceBody`)}
+        primaryAction={{ label: t(`${W}.replace`), onClick: edit.confirm }}
+      />
+    </>
+  );
+}
+
 /**
  * The steps of the implicit graph of the picked model, and Edit as graph.
- * @param props - The project, the block and the model.
+ * @param props - The project, the block, the model, the versions and the disabled state.
  * @returns The path, the zero-shot note, or nothing without a model.
  */
-function ImplicitPath({ projectId, blockId, model }: Pick<WhatRunsProps, "projectId" | "blockId" | "model">): ReactNode {
+function ImplicitPath({ projectId, blockId, model, versions, disabled }: Pick<WhatRunsProps, "projectId" | "blockId" | "model" | "versions" | "disabled">): ReactNode {
   const { t } = useTranslation();
   if (model === undefined) {
     return null;
@@ -57,10 +100,7 @@ function ImplicitPath({ projectId, blockId, model }: Pick<WhatRunsProps, "projec
           </li>
         ))}
       </ol>
-      <Link className="link predict-version__editor" to={predictPaths.editor(projectId, blockId)}>
-        <Workflow aria-hidden="true" className="predict-version__icon" />
-        {t(`${W}.editAsGraph`)}
-      </Link>
+      <EditAsGraphButton projectId={projectId} blockId={blockId} modelId={model.id} newest={versions[0]?.number} disabled={disabled} />
     </div>
   );
 }
@@ -82,7 +122,7 @@ export function WhatRuns({ projectId, blockId, graph, model, versions, versionNu
         <input type="radio" name={name} checked={graph.mode === "implicit"} disabled={disabled} onChange={() => onChange({ mode: "implicit" })} />
         <span>{model === undefined ? t(`${W}.modelNone`) : t(`${W}.model`, { model: model.name })}</span>
       </label>
-      {graph.mode === "implicit" && <ImplicitPath projectId={projectId} blockId={blockId} model={model} />}
+      {graph.mode === "implicit" && <ImplicitPath projectId={projectId} blockId={blockId} model={model} versions={versions} disabled={disabled} />}
       <label className="predict-params__choice">
         <input type="radio" name={name} checked={graph.mode === "version"} disabled={disabled} onChange={() => onChange({ mode: "version", number: null })} />
         <span>{t(`${W}.graph`)}</span>

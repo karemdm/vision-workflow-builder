@@ -3,6 +3,7 @@ import { useParams } from "react-router";
 import { describe, expect, it, vi } from "vitest";
 import { ApiError } from "../../../../src/api/client";
 import { PredictionSteps, loadErrorMessage } from "../../../../src/blocks/predict/graph/PredictionSteps";
+import { seedState } from "../../../../src/blocks/predict/graph/seed";
 import type { StepsStarter } from "../../../../src/blocks/predict/graph/starters";
 import { createI18n } from "../../../../src/i18n/i18n";
 import { URL_WRITE_DELAY } from "../../../../src/graph/viewport";
@@ -13,8 +14,8 @@ import { envelope } from "../../../helpers/data";
 import { inspectorRead } from "../../../helpers/inspector";
 import { IMPORT_PREDICT, PIPELINE_BLOCKS, pipelineBlock, pipelineVersion, present } from "../../../helpers/pipeline";
 import { project } from "../../../helpers/projects";
-import { renderInRouter } from "../../../helpers/render";
-import { CATALOG, stubFlowDom, stubScreen, versionPage, workflowVersion } from "../../../helpers/workflow";
+import { renderInRouter, renderRoutes } from "../../../helpers/render";
+import { CATALOG, edge, node, stubFlowDom, stubScreen, versionPage, workflowVersion } from "../../../helpers/workflow";
 
 const t = createI18n("en").t;
 
@@ -76,6 +77,29 @@ function renderDesktop(path?: string) {
   stubFlowDom();
   stubScreen("desktop");
   return renderSteps(path);
+}
+
+/** The copy "Edit as graph" hands over: a class filter, then NMS. */
+const SEED = { schema_version: 1, nodes: [node("filter", "class_filter@1"), node("nms", "nms@1")], edges: [edge("filter", "nms")] };
+
+/**
+ * Opens the tab as "Edit as graph" does, on a desktop: from another page, with the copy in the navigation state.
+ * @returns The router.
+ */
+async function openSeeded() {
+  stubFlowDom();
+  stubScreen("desktop");
+  const { router } = renderRoutes("/start", { routes: [{ path: "/start", element: null }, { path: "/p/:pid/blocks/:bid/graph", element: <Tab /> }] });
+  await act(() => router.navigate("/p/demo/blocks/predict_1/graph", { state: seedState(SEED) }));
+  return router;
+}
+
+/** Saves a version from the toolbar and its dialog. */
+async function saveVersion(number: number): Promise<void> {
+  // Lets the view reach the URL first.
+  await act(() => new Promise((resolve) => setTimeout(resolve, URL_WRITE_DELAY + 50)));
+  fireEvent.click(within(screen.getByRole("toolbar")).getByRole("button", { name: "Save version" }));
+  fireEvent.click(within(await screen.findByRole("dialog", { name: `Save version ${number}` })).getByRole("button", { name: "Save version" }));
 }
 
 /** The body of the save requests sent so far. */
@@ -143,6 +167,23 @@ describe("PredictionSteps", () => {
     await waitFor(() => expect(requests.length).toBeGreaterThan(before));
   });
 
+});
+
+describe("PredictionSteps opened by Edit as graph", () => {
+  it.each([
+    ["on top of the latest version", [2, 1], 2, 3],
+    ["as the first draft when no version is saved", [], null, 1],
+  ])("opens the copy %s as unsaved changes, once, and saves it on that base", async (_name, list, base, next) => {
+    installStepsApi({ versions: list.length === 0 ? {} : { latest: workflowVersion(2) }, list: () => list, save: () => Response.json(workflowVersion(next), { status: 201 }) });
+    const router = await openSeeded();
+    expect(await screen.findByText("Copied the steps of the picked model. Save a version to keep them.")).toBeInTheDocument();
+    expect(Array.from(document.querySelectorAll(".wf-node__title"), (title) => title.textContent)).toEqual(["Class filter", "NMS"]);
+    expect(screen.getByText("Unsaved changes")).toBeInTheDocument();
+    expect(router.state.location.state).toBeNull();
+    await saveVersion(next);
+    await waitFor(() => expect(saves()).toHaveLength(1));
+    expect(saves()[0]).toMatchObject({ base_number: base, document: { nodes: [{ id: "filter" }, { id: "nms" }] } });
+  });
 });
 
 describe("PredictionSteps with a saved item graph", () => {
