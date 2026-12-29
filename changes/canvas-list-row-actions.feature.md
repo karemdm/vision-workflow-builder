@@ -1,0 +1,1 @@
+Canvas list rows and the phone `⋯` menu can stop one running block after asking (only that block run stops), a list row on a wide screen opens the block's Parameters tab, and Last run takes the whole screen on a phone with a Back button.

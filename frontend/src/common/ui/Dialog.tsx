@@ -29,9 +29,9 @@ export interface DialogProps {
   footer?: ReactNode;
   /**
    * "center" for a modal dialog, "wide" for a wider one (tables), "drawer" for a side panel (end side), "drawer-start"
-   * for one on the start side, "sheet" for a bottom sheet.
+   * for one on the start side, "sheet" for a bottom sheet, "fullscreen" for a sheet that takes the whole screen (phones).
    */
-  variant?: "center" | "wide" | "drawer" | "drawer-start" | "sheet";
+  variant?: "center" | "wide" | "drawer" | "drawer-start" | "sheet" | "fullscreen";
   /** The element to focus when the dialog opens; by default the first focusable one. */
   initialFocusRef?: RefObject<HTMLElement | null>;
   /** Extra class of the panel, such as for a dialog whose content scrolls a part of itself only. */

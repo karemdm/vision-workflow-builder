@@ -1781,6 +1781,13 @@
       "confirm": "Stop run",
       "stopping": "Stopping the run. Finished blocks keep their outputs."
     },
+    "stopBlock": {
+      "title": "Stop {block}?",
+      "kept": "Other blocks keep their outputs.",
+      "after": "Blocks after it in this run will not start.",
+      "confirm": "Stop block",
+      "stopping": "Stopping the block. Other blocks keep their outputs."
+    },
     "lastRun": {
       "title": "Last run",
       "summaryTitle": "Project summary",
@@ -1840,7 +1847,8 @@
         "clearAll": "Clear temporary files of all blocks ({size})",
         "clearTitle": "Clear the temporary files of every block?",
         "loadError": "The disk use of this project could not be read."
-      }
+      },
+      "back": "Back to the blocks"
     },
     "summary": {
       "title": "About this project",
@@ -1867,7 +1875,8 @@
     "blockActions": {
       "group": "Actions for {block}",
       "connect": "Connect…",
-      "show": "Show on canvas"
+      "show": "Show on canvas",
+      "parameters": "Parameters"
     },
     "shortcuts": {
       "rows": {

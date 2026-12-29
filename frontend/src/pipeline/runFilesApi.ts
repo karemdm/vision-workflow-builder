@@ -1,6 +1,7 @@
 /**
  * The run rows and run files calls of docs/design/13-slice1-contracts.md §7.1: the block runs of a block (B8a), the
- * dependents of a run, Clear temporary files, Delete output files, Delete input files and the project's disk use (B9).
+ * dependents of a run, Stop of one block run, Clear temporary files, Delete output files, Delete input files and the
+ * project's disk use (B9).
  * Removals are refused with 409 `block_run_active` while the run or a reader of it is active, 409
  * `run_output_not_deletable` for an Import output and 409 `run_files_busy` when a file is held open.
  */
@@ -130,6 +131,18 @@ export async function listAllBlockRuns(projectId: string, blockId?: string): Pro
  */
 export function listRunDependents(projectId: string, runId: string): Promise<RunDependent[]> {
   return apiRequest<RunDependent[]>(`${projectPath(projectId)}/block-runs/${encodeURIComponent(runId)}/dependents`);
+}
+
+/**
+ * Stops one block run (`POST …/block-runs/{id}/cancel`): a waiting run ends at once, a running one is asked to stop;
+ * the block runs waiting for it end without running.
+ * @param projectId - The project.
+ * @param runId - The block run.
+ * @returns The run after the stop was applied (a running one ends when its activity does).
+ * @throws ApiError 409 `block_run_finished` when it already ended.
+ */
+export function stopBlockRun(projectId: string, runId: string): Promise<RunRow> {
+  return apiRequest<RunRow>(`${projectPath(projectId)}/block-runs/${encodeURIComponent(runId)}/cancel`, { method: "POST" });
 }
 
 /**

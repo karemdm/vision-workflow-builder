@@ -1781,6 +1781,13 @@
       "confirm": "Parar execução",
       "stopping": "Parando a execução. Blocos concluídos mantêm suas saídas."
     },
+    "stopBlock": {
+      "title": "Parar {block}?",
+      "kept": "Os outros blocos mantêm suas saídas.",
+      "after": "Os blocos depois dele nesta execução não vão começar.",
+      "confirm": "Parar bloco",
+      "stopping": "Parando o bloco. Os outros blocos mantêm suas saídas."
+    },
     "lastRun": {
       "title": "Última execução",
       "summaryTitle": "Resumo do projeto",
@@ -1840,7 +1847,8 @@
         "clearAll": "Limpar arquivos temporários de todos os blocos ({size})",
         "clearTitle": "Limpar os arquivos temporários de todos os blocos?",
         "loadError": "Não foi possível ler o uso de disco deste projeto."
-      }
+      },
+      "back": "Voltar aos blocos"
     },
     "summary": {
       "title": "Sobre este projeto",
@@ -1867,7 +1875,8 @@
     "blockActions": {
       "group": "Ações de {block}",
       "connect": "Conectar…",
-      "show": "Mostrar no canvas"
+      "show": "Mostrar no canvas",
+      "parameters": "Parâmetros"
     },
     "shortcuts": {
       "rows": {
