@@ -1,8 +1,8 @@
 /**
  * The block actions of a list view item (screen spec project-canvas §8.3) and of a phone row (§4.4): the shared
  * `pipeline/blockActions` list with the canvas's handlers. The list view shows them as buttons; a phone shows Open and
- * a `⋯` menu with the run actions, Stop… and Last run. Parameters opens the block screen on its Parameters tab (wide
- * screens, editable canvas); runs go through the canvas run (`useCanvasRun`, which saves first); Stop…, offered while
+ * a `⋯` menu with the run actions, Stop block… and Last run. Parameters opens the block screen on its Parameters tab (wide
+ * screens, editable canvas); runs go through the canvas run (`useCanvasRun`, which saves first); Stop block…, offered while
  * the block has an active run, asks first and stops that one block run over `pipeline/useStopRun`; Last run selects
  * the block for the side panel or, without one, shows `CanvasLastRunSheet` (the whole screen on a phone).
  */
@@ -78,7 +78,7 @@ interface ItemOpeners {
   sheet: () => void;
 }
 
-/** The block run Stop… asks about. */
+/** The block run Stop block… asks about. */
 interface StopRequest {
   runId: string;
   block: string;
@@ -101,10 +101,10 @@ export function connectTarget(editing: CanvasEditing, nodeId: string): ConnectTa
 }
 
 /**
- * The block run Stop… stops: the block's active run, queued, waiting or running.
+ * The block run Stop block… stops: the block's active run, queued, waiting or running.
  * @param state - The pipeline state.
  * @param nodeId - The block.
- * @returns The block run id, or null when the block has no active run (Stop… is not offered).
+ * @returns The block run id, or null when the block has no active run (Stop block… is not offered).
  */
 export function activeBlockRun(state: PipelineState | undefined, nodeId: string): string | null {
   return state?.blocks[nodeId]?.active_run_id ?? null;
@@ -115,7 +115,7 @@ export function activeBlockRun(state: PipelineState | undefined, nodeId: string)
  * @param nodeId - The block.
  * @param editing - The canvas editor.
  * @param options - What the screen lends.
- * @param openers - Open, Stop… and the Last run sheet.
+ * @param openers - Open, Stop block… and the Last run sheet.
  * @returns The handlers.
  */
 export function itemHandlers(nodeId: string, editing: CanvasEditing, options: CanvasItemOptions, openers: ItemOpeners): BlockActionHandlers {

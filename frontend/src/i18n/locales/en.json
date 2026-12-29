@@ -1772,6 +1772,7 @@
       "unticked": "{count, plural, =0 {{block} skipped.} one {{block} and # block after it skipped.} other {{block} and # blocks after it skipped.}}",
       "ticked": "{count, plural, =0 {{block} ticked.} one {{block} and # block before it ticked.} other {{block} and # blocks before it ticked.}}"
     },
+    "cancelBlock": "Stop block…",
     "stop": {
       "trigger": "Stop…",
       "title": "Stop the pipeline run started at {time}?",

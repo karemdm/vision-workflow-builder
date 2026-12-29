@@ -602,8 +602,8 @@
       "headingPlain": "{index}. {title}",
       "inputs": "Entradas: {list}.",
       "outputs": "Saídas: {list}.",
-      "from": "{port} vem de {source}",
-      "to": "{port} vai para {target}",
+      "from": "{port} de {source}",
+      "to": "{port} para {target}",
       "free": "{port}: sem conexão",
       "none": "nenhuma"
     },
@@ -1772,6 +1772,7 @@
       "unticked": "{count, plural, =0 {{block} pulado.} one {{block} e # bloco depois dele pulados.} other {{block} e # blocos depois dele pulados.}}",
       "ticked": "{count, plural, =0 {{block} marcado.} one {{block} e # bloco antes dele marcados.} other {{block} e # blocos antes dele marcados.}}"
     },
+    "cancelBlock": "Parar bloco…",
     "stop": {
       "trigger": "Parar…",
       "title": "Parar a execução do pipeline iniciada às {time}?",
