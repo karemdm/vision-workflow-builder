@@ -113,6 +113,36 @@ files**. Four tabs, no separate Runs tab.
 - **Pre-annotation settings** (S2) only in pre-annotate mode: AL fields with "Default {v}.", Restore, Restore
   defaults, range errors ("Use a value between {min} and {max}."), open-vocabulary texts per class.
 
+#### Edit as graph (design check 343)
+
+Built in PR 341; decisions of the design check (working proposals, open to review):
+
+- **What it does:** reads the implicit graph of the picked model and opens **Prediction steps** with it as
+  unsaved changes on top of the latest item graph version (or of an empty first draft). Nothing is saved and
+  What runs does not change until a version is saved.
+- **On arrival** the editor shows, as a visible info note under its bar and as a polite announcement, "Copied
+  the steps of the picked model. Save a version to keep them." / "Passos do modelo escolhido copiados. Salve
+  uma versão para mantê-los." The note goes away on the first save or when the draft is discarded.
+- **Replace dialog**, only when the item graph already has unsaved changes on this device: title "Replace the
+  unsaved prediction steps?" / "Substituir os passos da predição não salvos?", text "The prediction steps
+  have unsaved changes on this device. Editing this model as a graph replaces them with a copy of its steps." /
+  "Os passos da predição têm alterações não salvas neste dispositivo. Editar este modelo como grafo as
+  substitui por uma cópia dos passos dele.", buttons **Cancel** · **Replace** / **Cancelar** · **Substituir**.
+  Decision: wording kept as built; **Replace** uses the danger style, since the unsaved changes cannot be
+  brought back. Focus starts on Cancel.
+- **Load failure**: "The steps of this model could not be loaded." / "Não foi possível carregar os passos
+  deste modelo." next to the path, with a **Try again / Tentar de novo** link that reloads them; a refusal the
+  tab already words (`predict_*`) adds no sentence. Decision: sentence kept as built; the retry is added so the
+  person is never left without a next step.
+- **Switch rule**, decision: confirmed as built. The first item graph version saved after Edit as graph
+  switches What runs of that block to **Item graph, latest version**, and later saves keep following the
+  latest. Reason: the person made the graph from this block on purpose, "latest" is the item graph default
+  (§4.1), and each later save turns the block **Needs a run** (§4.4) and "Used by" names every block that
+  follows it, so no change goes unseen. Discarding the copy unsaved leaves What runs as it was.
+- **Phones (≤ 639 px)**, decision: confirmed, **no copy on a phone**. Edit as graph is not shown there,
+  since Parameters and Prediction steps are read-only on a phone (§4.6); it must never remove a draft or
+  set the switch without an editor to open it.
+
 ### 4.2 Runs (columns of Runs and files)
 
 The runs list is not a tab: Predict adds columns to the frame's one `RunsTable` (12 §1.7), scoped to this
@@ -168,7 +198,8 @@ button, key or copy for it ships before then.
   Back to grid; region table under the image; Prediction steps per workflow-editor §2.2.
 - Phone (≤ 639 px): Results as a one-column list with overlay thumbnails, full-screen item view with the
   region table as cards; Stop and Resume allowed; Prediction steps read-only list (workflow-editor §2.3);
-  Parameters read-only.
+  Parameters read-only (the fields show their values without inputs, and **Edit as graph** is not shown,
+  §4.1 "Edit as graph").
 
 ## 5. States
 
@@ -226,6 +257,12 @@ TTA, ETA and says "bloco"; "task" in pt (audit T3).
 | `what.graph` | Item graph (prediction steps) | Passos da predição (grafo por imagem) |
 | `what.edit` | Edit graph | Editar grafo |
 | `what.editAsGraph` | Edit as graph | Editar como grafo |
+| `what.editAsGraphFailed` | The steps of this model could not be loaded. | Não foi possível carregar os passos deste modelo. |
+| `what.editAsGraphRetry` | Try again | Tentar de novo |
+| `what.replaceTitle` | Replace the unsaved prediction steps? | Substituir os passos da predição não salvos? |
+| `what.replaceBody` | The prediction steps have unsaved changes on this device. Editing this model as a graph replaces them with a copy of its steps. | Os passos da predição têm alterações não salvas neste dispositivo. Editar este modelo como grafo as substitui por uma cópia dos passos dele. |
+| `what.replace` | Replace | Substituir |
+| `workflowEditor.draft.copied` | Copied the steps of the picked model. Save a version to keep them. | Passos do modelo escolhido copiados. Salve uma versão para mantê-los. |
 | `items.all` | All items reaching this block ({count} from {block}) | Todos os itens que chegam a este bloco ({count} de {block}) |
 | `neverRun` | This Predict block has not run yet. | Este bloco Predizer ainda não foi executado. |
 | `inputNotReady` | The block before it has not run yet: {block}. | O bloco anterior ainda não foi executado: {block}. |
@@ -285,6 +322,10 @@ Slices and PR ids are those of [11-delivery-plan.md](../11-delivery-plan.md); en
 - [ ] Pre-annotate (S2): suggestions appear dashed in Annotate; labels untouched; rerun asks before replacing.
 - [ ] Changing the graph version or promoting a model turns the block to Needs a run.
 - [ ] Phone: start, stop, resume, open one result with its region cards.
+- [ ] Edit as graph (design check 343, PR 341): the copy opens as unsaved changes and the switch rule holds;
+      the copy note is announced but not shown, the load failure has no retry, Replace is not in the danger
+      style, and on a phone Parameters stays editable and Edit as graph removes the draft and opens an empty
+      read-only list (§4.1).
 
 ## 12. Open questions
 
