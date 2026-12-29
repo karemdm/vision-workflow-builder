@@ -36,6 +36,8 @@ export interface DialogProps {
   initialFocusRef?: RefObject<HTMLElement | null>;
   /** Extra class of the panel, such as for a dialog whose content scrolls a part of itself only. */
   className?: string;
+  /** Focuses the heading on open instead of the first control, such as for a full-screen sheet read from its top. */
+  focusTitle?: boolean;
 }
 
 /**
@@ -74,6 +76,41 @@ function useFocusReturn(open: boolean, panel: RefObject<HTMLDivElement | null>, 
   }, [open, panel, initial]);
 }
 
+/** Props of {@link DialogHead}. */
+interface DialogHeadProps {
+  title: string;
+  titleId: string;
+  heading: RefObject<HTMLHeadingElement | null>;
+  focusTitle: boolean;
+  description?: string;
+  descriptionId: string;
+  onClose: () => void;
+}
+
+/**
+ * The top of a dialog: its heading, × and description, pinned on a full-screen sheet while the content scrolls.
+ * @param props - The title, the description, their ids, the heading ref, whether the heading can take the focus, and Close.
+ * @returns The dialog head.
+ */
+function DialogHead({ title, titleId, heading, focusTitle, description, descriptionId, onClose }: DialogHeadProps): ReactNode {
+  const { t } = useTranslation();
+  return (
+    <div className="dialog__head">
+      <header className="dialog__header">
+        <h2 ref={heading} id={titleId} className="dialog__title" tabIndex={focusTitle ? -1 : undefined}>
+          {title}
+        </h2>
+        <IconButton label={t("common.close")} icon={X} onClick={onClose} showTooltip={false} />
+      </header>
+      {description !== undefined && (
+        <p id={descriptionId} className="dialog__description">
+          {description}
+        </p>
+      )}
+    </div>
+  );
+}
+
 /**
  * A modal dialog: Esc and the backdrop close it, Tab stays inside, focus returns on close.
  * The footer puts Cancel first and the primary action last.
@@ -91,12 +128,14 @@ export function Dialog({
   variant = "center",
   initialFocusRef,
   className,
+  focusTitle = false,
 }: DialogProps): ReactNode {
   const { t } = useTranslation();
   const titleId = useId();
   const descriptionId = useId();
   const panel = useRef<HTMLDivElement>(null);
-  useFocusReturn(open, panel, initialFocusRef);
+  const heading = useRef<HTMLHeadingElement>(null);
+  useFocusReturn(open, panel, initialFocusRef ?? (focusTitle ? heading : undefined));
   if (!open) {
     return null;
   }
@@ -124,17 +163,7 @@ export function Dialog({
         className={["dialog", `dialog--${variant}`, className].filter(Boolean).join(" ")}
         tabIndex={-1}
       >
-        <header className="dialog__header">
-          <h2 id={titleId} className="dialog__title">
-            {title}
-          </h2>
-          <IconButton label={t("common.close")} icon={X} onClick={onClose} showTooltip={false} />
-        </header>
-        {description !== undefined && (
-          <p id={descriptionId} className="dialog__description">
-            {description}
-          </p>
-        )}
+        <DialogHead title={title} titleId={titleId} heading={heading} focusTitle={focusTitle} description={description} descriptionId={descriptionId} onClose={onClose} />
         <div className="dialog__body">{children}</div>
         {(primaryAction !== undefined || footer !== undefined) && (
           <footer className="dialog__footer">

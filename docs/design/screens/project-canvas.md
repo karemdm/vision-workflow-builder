@@ -58,7 +58,7 @@ when they come, so no screen is judged against a promise the plan does not hold:
 | Phone row menu `⋯` (§4.4: Run block, Run from here, Stop block…, Last run sheet) | built (PR 340, issues 347 and 349): **Open** and `⋯` with Run block, Run from here, **Stop block…** (while the block has an active run) and Last run; the menu is drawn above the page under its `⋯`, never clipped by the list, and flips up near the bottom edge | kept |
 | Stop one block (§7.4) from a list row, the phone menu and the run row | built (PR 340, issue 349): **Stop block…** opens "Stop {block}?" with **Keep running** · **Stop block** and stops only that block run | kept |
 | Parameters in list rows (§8.3) | built (PR 340) on wide screens when the canvas can be edited: opens the block screen on its Parameters tab, saving first like Open; never on a phone | kept |
-| Last run on a phone (§4.4) | built (PR 340): a full-screen sheet with the Last run content, × and **Back to the blocks**; its header scrolls away with long histories | implementation gap: pinned header, full-width footer button (design check 343) |
+| Last run on a phone (§4.4) | built (PR 340, issue 350): a full-screen sheet with the Last run content; its header (title, block, ×) stays pinned while the content scrolls, **Back to the blocks** takes the full width at the end, and the heading takes the focus on open | kept |
 | Project summary (§4.5) | disk use and **Clear temporary files of all blocks** only | implementation gap (name, items / tasks, pipeline word, last pipeline run, tips) |
 
 ## 1. What exists today
