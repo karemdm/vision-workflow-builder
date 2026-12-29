@@ -43,6 +43,7 @@ from vision_workflow_builder.storage.blobs import BlobStore
 from vision_workflow_builder.storage.engine import create_session_factory, create_workspace_engine, sqlite_url
 from vision_workflow_builder.storage.writer import WriterQueue
 from vision_workflow_builder.tasks.import_apply import finalise_import
+from vision_workflow_builder.tasks.import_rows import sweep_unfinished_imports
 from vision_workflow_builder.tasks.workflow_runs import finalise_workflow_run
 from vision_workflow_builder.web.database import WorkspaceDatabase
 
@@ -179,7 +180,7 @@ class WorkspaceRuntime:
         return self.settings.workspace_dir / ACTIVITIES_DIR_NAME
 
     def start(self) -> None:
-        """Migrate and open the database, finish marked purges, start orchestrator and runner, reconcile."""
+        """Migrate and open the database, remove unfinished imports and marked purges, start, reconcile."""
         result = migrate.upgrade(sqlite_url(self.database_path))
         if result.from_revision != result.to_revision:
             LOGGER.info("database migrated from %s to %s", result.from_revision, result.to_revision)
@@ -194,6 +195,9 @@ class WorkspaceRuntime:
         pruned = self._writer.submit(partial(prune_events, now=utc_now())).result()
         if pruned:
             LOGGER.info("pruned %d old event log entries", pruned)
+        cleaned = self._writer.submit(sweep_unfinished_imports).result()
+        if cleaned:
+            LOGGER.warning("removed the partial rows of %d unfinished imports", cleaned)
         self.store = SqlActivityStore(self.session_factory, self._writer)
         gpus = detected_gpu_indices() if self._gpu_indices is None else tuple(self._gpu_indices)
         scheduler = Scheduler(self.store, gpu_indices=gpus)

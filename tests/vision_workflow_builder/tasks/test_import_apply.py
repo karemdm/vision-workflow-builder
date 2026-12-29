@@ -4,17 +4,17 @@ import json
 import os
 import shutil
 import time
-from collections.abc import Callable, Iterator
-from dataclasses import dataclass
+from collections.abc import Callable
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
 
 import pytest
 from sqlalchemy import func, select
-from sqlalchemy.orm import Session, sessionmaker
+from sqlalchemy.orm import Session
 from tests.vision_workflow_builder.media.conftest import make_photos, write_image
-from tests.vision_workflow_builder.workers.conftest import ACTIVITY_ID, result_of, run_import_worker
+from tests.vision_workflow_builder.tasks.conftest import Workspace, count, run_worker
+from tests.vision_workflow_builder.workers.conftest import ACTIVITY_ID, run_import_worker
 
 from vision_workflow_builder.activities.kinds import KindRegistry
 from vision_workflow_builder.activities.models import ActivityStatus
@@ -25,12 +25,6 @@ from vision_workflow_builder.activities.store import InMemoryActivityStore
 from vision_workflow_builder.projects.errors import ProjectError
 from vision_workflow_builder.projects.service import ProjectService
 from vision_workflow_builder.storage.blobs import BlobStore
-from vision_workflow_builder.storage.engine import (
-    create_session_factory,
-    create_workspace_engine,
-    sqlite_url,
-)
-from vision_workflow_builder.storage.migrate import upgrade
 from vision_workflow_builder.storage.project_tables import (
     Item,
     ItemGroup,
@@ -40,94 +34,26 @@ from vision_workflow_builder.storage.project_tables import (
     Task,
     Video,
 )
-from vision_workflow_builder.storage.writer import WriterQueue
 from vision_workflow_builder.tasks import import_apply
 from vision_workflow_builder.tasks.errors import TaskError, TaskErrorCode
 from vision_workflow_builder.tasks.import_apply import (
-    APPEND_MARKER_KIND,
     MANIFEST_VERSION,
     STAGING_NAME,
     TARGET_TASK_PARAM,
     AppliedImport,
-    apply_append,
-    apply_import,
+    apply_in_session,
     finalise_import,
     finish_import,
     load_manifest,
     store_blobs,
     store_file,
 )
+from vision_workflow_builder.tasks.import_rows import APPEND_MARKER_KIND, ImportRequest
 from vision_workflow_builder.tasks.importing import PREDICT_ONLY_PARAM, ImportSpec, submit_import
 from vision_workflow_builder.tasks.models import ItemKind
-from vision_workflow_builder.tasks.service import TaskService
 from vision_workflow_builder.workers import import_data
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
-
-
-@dataclass
-class Workspace:
-    """A migrated database with a running writer, a blob store and one project."""
-
-    factory: sessionmaker[Session]
-    writer: WriterQueue
-    blobs: BlobStore
-    project_id: str
-    activity_dir: Path
-
-
-@pytest.fixture
-def workspace(tmp_path: Path) -> Iterator[Workspace]:
-    """Create the workspace pieces the import needs.
-
-    Args:
-        tmp_path: Temporary folder.
-
-    Yields:
-        The workspace; the writer is stopped afterwards.
-    """
-    db_path = tmp_path / "db.sqlite"
-    upgrade(sqlite_url(db_path))
-    engine = create_workspace_engine(db_path)
-    factory = create_session_factory(engine)
-    with factory() as session:
-        project_id = ProjectService().create(session, "P").id
-        session.commit()
-    writer = WriterQueue(factory)
-    writer.start()
-    yield Workspace(factory, writer, BlobStore(tmp_path / "blobs"), project_id, tmp_path / "act")
-    writer.shutdown()
-    engine.dispose()
-
-
-def run_worker(workspace: Workspace, source: Path, **params: Any) -> dict[str, Any]:
-    """Run the import worker for the workspace's activity folder.
-
-    Args:
-        workspace: Workspace under test.
-        source: Folder or video to import.
-        **params: Extra worker parameters.
-
-    Returns:
-        The result payload of the worker.
-    """
-    code, messages = run_import_worker(workspace.activity_dir, {"path": str(source), "name": "T", **params})
-    assert code == 0
-    return result_of(messages)
-
-
-def count(workspace: Workspace, table: type) -> int:
-    """Count the rows of a table.
-
-    Args:
-        workspace: Workspace under test.
-        table: Mapped class.
-
-    Returns:
-        The number of rows.
-    """
-    with workspace.factory() as session:
-        return session.scalar(select(func.count()).select_from(table)) or 0
 
 
 def test_folder_import_creates_task_items_jobs_and_groups(workspace: Workspace, tmp_path: Path) -> None:
@@ -268,13 +194,12 @@ def test_same_activity_in_another_project_is_refused(session: Session, tmp_path:
     source = make_photos(tmp_path / "photos", [0, 24])
     run_import_worker(tmp_path / "act", {"path": str(source), "name": "T"})
     manifest = load_manifest(tmp_path / "act" / "import_manifest.json")
-    service = TaskService()
-    created, was_new = apply_import(session, first, ACTIVITY_ID, manifest, [0, 1], service)
+    created, was_new = apply_in_session(session, ImportRequest(first, ACTIVITY_ID, manifest, [0, 1]))
     assert was_new and created.task.project_id == first
-    again, was_new = apply_import(session, first, ACTIVITY_ID, manifest, [0, 1], service)
+    again, was_new = apply_in_session(session, ImportRequest(first, ACTIVITY_ID, manifest, [0, 1]))
     assert not was_new and again == created
     with pytest.raises(TaskError, match="another project"):
-        apply_import(session, second, ACTIVITY_ID, manifest, [0, 1], service)
+        apply_in_session(session, ImportRequest(second, ACTIVITY_ID, manifest, [0, 1]))
 
 
 def write_manifest(folder: Path, **changes: Any) -> Path:
@@ -476,6 +401,20 @@ def test_applying_an_import_into_an_existing_task_twice_adds_once(
         assert session.get(ItemGroup, SECOND_ACTIVITY_ID).kind == APPEND_MARKER_KIND  # type: ignore[union-attr]
 
 
+def append_request(project_id: str, task_id: str, manifest: dict[str, Any]) -> ImportRequest:
+    """Build the request of the second activity adding the first two manifest items to a task.
+
+    Args:
+        project_id: Project of the request.
+        task_id: Task to add to.
+        manifest: Decoded manifest.
+
+    Returns:
+        The request.
+    """
+    return ImportRequest(project_id, SECOND_ACTIVITY_ID, manifest, [0, 1], task_id)
+
+
 def test_an_import_into_a_task_of_another_project_or_a_marker_of_another_task_is_refused(
     session: Session, tmp_path: Path
 ) -> None:
@@ -485,16 +424,16 @@ def test_an_import_into_a_task_of_another_project_or_a_marker_of_another_task_is
     source = make_photos(tmp_path / "photos", [0, 24])
     run_import_worker(tmp_path / "act", {"path": str(source), "name": "T"})
     manifest = load_manifest(tmp_path / "act" / "import_manifest.json")
-    service = TaskService()
-    apply_import(session, first, ACTIVITY_ID, manifest, [0, 1], service)
+
+    apply_in_session(session, ImportRequest(first, ACTIVITY_ID, manifest, [0, 1]))
     for project, task_id in ((second, ACTIVITY_ID), (first, "missing")):
         with pytest.raises(TaskError) as refused:
-            apply_append(session, project, SECOND_ACTIVITY_ID, task_id, manifest, [0, 1], service)
+            apply_in_session(session, append_request(project, task_id, manifest))
         assert refused.value.code == TaskErrorCode.TASK_NOT_FOUND
-    apply_append(session, first, SECOND_ACTIVITY_ID, ACTIVITY_ID, manifest, [0, 1], service)
-    other, _ = apply_import(session, first, "c" * 32, manifest, [0, 1], service)
+    apply_in_session(session, append_request(first, ACTIVITY_ID, manifest))
+    other, _ = apply_in_session(session, ImportRequest(first, "c" * 32, manifest, [0, 1]))
     with pytest.raises(TaskError, match="another task"):
-        apply_append(session, first, SECOND_ACTIVITY_ID, other.task.id, manifest, [0, 1], service)
+        apply_in_session(session, append_request(first, other.task.id, manifest))
 
 
 def test_finalise_import_adds_to_the_task_the_activity_names(workspace: Workspace, tmp_path: Path) -> None:

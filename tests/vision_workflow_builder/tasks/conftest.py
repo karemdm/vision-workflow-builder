@@ -1,26 +1,46 @@
-"""Share the synthetic video fixture of the media tests and the stored runs of the prediction tests."""
+"""Share fixtures of the task tests: synthetic videos, stored prediction runs and the import workspace."""
 
 import json
+from collections.abc import Iterator
+from dataclasses import dataclass
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any, cast
 
 import pytest
-from sqlalchemy import select
-from sqlalchemy.orm import Session
+from sqlalchemy import func, select
+from sqlalchemy.orm import Session, sessionmaker
 from tests.vision_workflow_builder.media.conftest import make_video
+from tests.vision_workflow_builder.workers.conftest import result_of, run_import_worker
 
 from vision_workflow_builder.activities.kinds import WORKFLOW_RUN_KIND
 from vision_workflow_builder.activities.runner import ActivityRunner
 from vision_workflow_builder.projects.service import ProjectService
+from vision_workflow_builder.storage.blobs import BlobStore
+from vision_workflow_builder.storage.engine import create_session_factory, create_workspace_engine, sqlite_url
+from vision_workflow_builder.storage.migrate import upgrade
 from vision_workflow_builder.storage.project_tables import Item
+from vision_workflow_builder.storage.writer import WriterQueue
 from vision_workflow_builder.tasks.models import ItemKind, ItemSpec, SourceKind
 from vision_workflow_builder.tasks.prediction_results import RunResults, open_run
 from vision_workflow_builder.tasks.service import TaskService
 from vision_workflow_builder.workers.report_export import SUFFIXES
 from vision_workflow_builder.workers.results_index import append_entry, entry_from_files
 
-__all__ = ["FakeRunner", "make_video", "opened", "region", "run", "run_folder", "task_item_ids", "write_run"]
+__all__ = [
+    "FakeRunner",
+    "Workspace",
+    "count",
+    "make_video",
+    "opened",
+    "region",
+    "run",
+    "run_folder",
+    "run_worker",
+    "task_item_ids",
+    "workspace",
+    "write_run",
+]
 
 RUN_ID = "run1"
 
@@ -170,3 +190,68 @@ def run(task_item_ids: list[str], tmp_path: Path) -> RunResults:
     }
     write_run(tmp_path, ids, finished)
     return opened(tmp_path)
+
+
+@dataclass
+class Workspace:
+    """A migrated database with a running writer, a blob store and one project."""
+
+    factory: sessionmaker[Session]
+    writer: WriterQueue
+    blobs: BlobStore
+    project_id: str
+    activity_dir: Path
+
+
+@pytest.fixture
+def workspace(tmp_path: Path) -> Iterator[Workspace]:
+    """Create the workspace pieces the import needs.
+
+    Args:
+        tmp_path: Temporary folder.
+
+    Yields:
+        The workspace; the writer is stopped afterwards.
+    """
+    db_path = tmp_path / "db.sqlite"
+    upgrade(sqlite_url(db_path))
+    engine = create_workspace_engine(db_path)
+    factory = create_session_factory(engine)
+    with factory() as session:
+        project_id = ProjectService().create(session, "P").id
+        session.commit()
+    writer = WriterQueue(factory)
+    writer.start()
+    yield Workspace(factory, writer, BlobStore(tmp_path / "blobs"), project_id, tmp_path / "act")
+    writer.shutdown()
+    engine.dispose()
+
+
+def run_worker(workspace: Workspace, source: Path, **params: Any) -> dict[str, Any]:
+    """Run the import worker for the workspace's activity folder.
+
+    Args:
+        workspace: Workspace under test.
+        source: Folder or video to import.
+        **params: Extra worker parameters.
+
+    Returns:
+        The result payload of the worker.
+    """
+    code, messages = run_import_worker(workspace.activity_dir, {"path": str(source), "name": "T", **params})
+    assert code == 0
+    return result_of(messages)
+
+
+def count(workspace: Workspace, table: type) -> int:
+    """Count the rows of a table.
+
+    Args:
+        workspace: Workspace under test.
+        table: Mapped class.
+
+    Returns:
+        The number of rows.
+    """
+    with workspace.factory() as session:
+        return session.scalar(select(func.count()).select_from(table)) or 0

@@ -1,52 +1,66 @@
-"""Apply the result of a finished ``data.import`` activity: blobs first, then one database commit.
+"""Apply the result of a finished ``data.import`` activity: blobs first, then the rows in short steps.
 
-The worker only describes what to store (``workers/import_data.py`` writes a manifest); the server
-does the writing. ``finish_import`` copies the files into the blob store (content-addressed, so
-repeating it is harmless), then submits one write to the single writer that creates the task, its
-items, video, groups and jobs. The task id is the activity id, so applying the same result twice
-returns the existing task instead of creating a second one.
+The worker only describes what to store (``workers/import_data.py`` writes a manifest); the server does the
+writing. ``finish_import`` copies the files into the blob store on a few threads (content-addressed, so
+repeating it is harmless; one folder sync for the batch instead of one flush per file), then writes the task,
+its items, video, groups and jobs through the single writer in steps of ``import_rows.CHUNK_ROWS`` items
+(``tasks/import_rows.py``), so no step holds the writer for long. A blob is on disk before any row references
+it, and the import becomes visible only in the last step. The task id is the activity id, so applying the same
+result twice returns the existing task instead of creating a second one; a failed or interrupted apply leaves
+no row behind (``import_rows.discard_import`` now, ``import_rows.sweep_unfinished_imports`` at the next
+start).
 
 An import "for prediction only" (decision 31, the ``predict_only`` activity parameter) marks every item it
 adds, so they stay out of the measure set and out of Annotate's queue.
 
-An import can also add to an existing task (``apply_append``): the new items follow the last position of the
-task and fill new jobs after its last one; the jobs and positions already there do not change. A marker row
-(an item group of kind ``import_append`` whose id is the activity id) makes applying it twice harmless.
+An import can also add to an existing task: the new items follow the last position of the task and fill new
+jobs after its last one; the jobs and positions already there do not change. A marker row (an item group of
+kind ``import_append`` whose id is the activity id) makes applying it twice harmless.
+
+The parallel copy follows karemdm/continuous-learning (Apache-2.0, ``data/media/image_ingest.py``): files
+prepared on a pool of threads, results taken in file order.
 """
 
 import json
+import logging
 import shutil
-from collections.abc import Sequence
+from collections.abc import Callable
+from concurrent.futures import Future
+from contextlib import closing
 from dataclasses import dataclass
+from functools import partial
 from pathlib import Path
 from typing import Any
 
-from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from vision_workflow_builder.activities.models import Activity
-from vision_workflow_builder.projects.revision import bump_store_revision
+from vision_workflow_builder.media.parallel import ordered_map
+from vision_workflow_builder.projects.models import Clock
+from vision_workflow_builder.storage.base import utc_now
 from vision_workflow_builder.storage.blobs import BlobStore
-from vision_workflow_builder.storage.ids import new_id
-from vision_workflow_builder.storage.project_tables import Item, ItemGroup, ItemGroupMember, Job, Task, Video
 from vision_workflow_builder.storage.writer import WriterQueue
-from vision_workflow_builder.tasks.errors import TaskError, TaskErrorCode
+from vision_workflow_builder.tasks.import_rows import (
+    ImportPlan,
+    ImportRequest,
+    begin_import,
+    complete_import,
+    discard_import,
+    invalid,
+    pending_steps,
+    prepare_import,
+)
 from vision_workflow_builder.tasks.importing import PREDICT_ONLY_PARAM
-from vision_workflow_builder.tasks.models import ItemKind, ItemSpec, NewTask, SourceKind, VideoSpec
-from vision_workflow_builder.tasks.service import TaskService, end_of_task
-from vision_workflow_builder.tasks.splitting import order_items
-from vision_workflow_builder.tasks.views import job_view, task_view
+from vision_workflow_builder.tasks.models import NewTask, SourceKind
 
 MANIFEST_VERSION = 1
 STAGING_NAME = "staging"
-VIDEO_KEY = "video"
-NEAR_DUPLICATE_KIND = "near_duplicate"
-VIDEO_GROUP_KIND = "video"
-APPEND_MARKER_KIND = "import_append"
 TARGET_TASK_PARAM = "target_task_id"
 """Activity parameter that names the existing task an import adds to; absent for a new task."""
 WRITE_TIMEOUT_SECONDS = 300.0
+"""Longest wait for one writer step (one chunk takes a fraction of a second)."""
 SKIPPED_SAMPLE_SIZE = 20
+LOGGER = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True)
@@ -62,18 +76,6 @@ class AppliedImport:
     created: bool
     task: NewTask
     skipped: tuple[dict[str, str], ...]
-
-
-def invalid(detail: str) -> TaskError:
-    """Build the error for a manifest that cannot be used.
-
-    Args:
-        detail: What is wrong.
-
-    Returns:
-        The error, ready to raise.
-    """
-    return TaskError(TaskErrorCode.VALIDATION, detail, {"field": "manifest"})
 
 
 def load_manifest(path: Path) -> dict[str, Any]:
@@ -103,31 +105,60 @@ def load_manifest(path: Path) -> dict[str, Any]:
     return dict(manifest)
 
 
-def store_file(blobs: BlobStore, path: Path, digest: str) -> bool:
-    """Copy a file into the blob store unless it is already there.
+def store_file(blobs: BlobStore, path: Path, digest: str, size: int | None = None) -> bool:
+    """Copy a file into the blob store unless it is already there, whole (runs on a pool thread).
+
+    The file is written without its own flush; the caller syncs the batch once (``BlobStore.sync``).
 
     Args:
         blobs: Blob store.
         path: File to store.
         digest: SHA-256 the worker computed for it.
+        size: Size the worker measured; a stored blob of another size is damaged and written again.
 
     Returns:
         ``True`` when the blob exists afterwards under ``digest``; ``False`` when the file changed.
     """
-    if blobs.exists(digest):
+    if blobs.exists(digest, size):
         return True
     with path.open("rb") as handle:
-        stored = blobs.put(handle)
+        stored = blobs.put(handle, durable=False)
     if stored == digest:
         return True
     blobs.delete(stored)
     return False
 
 
+def store_entry(blobs: BlobStore, staging: Path, entry: dict[str, Any]) -> dict[str, str] | None:
+    """Store the file of one manifest item (runs on a pool thread).
+
+    Args:
+        blobs: Blob store.
+        staging: Resolved staging folder; staged files must be inside it.
+        entry: Manifest item.
+
+    Returns:
+        ``None`` when the blob is stored, otherwise why it is not: ``unsafe_path``, ``unreadable`` or
+        ``changed``.
+    """
+    path = Path(entry["path"])
+    if entry["staged"] and not path.resolve().is_relative_to(staging):
+        return {"path": entry["path"], "reason": "unsafe_path", "detail": "outside staging"}
+    try:
+        stored = store_file(blobs, path, entry["sha256"], entry.get("size_bytes"))
+    except OSError as error:
+        return {"path": entry["path"], "reason": "unreadable", "detail": str(error)[:200]}
+    if stored:
+        return None
+    return {"path": entry["path"], "reason": "changed", "detail": "modified during import"}
+
+
 def store_blobs(
     blobs: BlobStore, manifest: dict[str, Any], activity_dir: Path
 ) -> tuple[list[int], list[dict[str, str]]]:
-    """Store the video and every item file in the blob store.
+    """Store the video and every item file in the blob store, then sync the batch once.
+
+    The items are copied on a few threads (``media/parallel.py``) and their outcomes taken in manifest order.
 
     Args:
         blobs: Blob store.
@@ -142,276 +173,102 @@ def store_blobs(
         TaskError: With ``VALIDATION`` when the video file cannot be stored.
     """
     staging = (activity_dir / STAGING_NAME).resolve()
-    problems: list[dict[str, str]] = []
     video = manifest["video"]
     if video is not None:
         try:
-            if not store_file(blobs, Path(video["path"]), video["sha256"]):
+            if not store_file(blobs, Path(video["path"]), video["sha256"], video.get("size_bytes")):
                 raise invalid("the video changed while it was imported")
         except OSError as error:
             raise invalid(f"cannot store the video: {error}") from error
+    entries: list[dict[str, Any]] = manifest["items"]
     kept: list[int] = []
-    for index, entry in enumerate(manifest["items"]):
-        path = Path(entry["path"])
-        if entry["staged"] and not path.resolve().is_relative_to(staging):
-            problems.append({"path": entry["path"], "reason": "unsafe_path", "detail": "outside staging"})
-            continue
-        try:
-            stored = store_file(blobs, path, entry["sha256"])
-        except OSError as error:
-            problems.append({"path": entry["path"], "reason": "unreadable", "detail": str(error)[:200]})
-            continue
-        if stored:
-            kept.append(index)
-        else:
-            problems.append({"path": entry["path"], "reason": "changed", "detail": "modified during import"})
+    problems: list[dict[str, str]] = []
+    with closing(ordered_map(partial(store_entry, blobs, staging), entries)) as outcomes:
+        for index, problem in enumerate(outcomes):
+            if problem is None:
+                kept.append(index)
+            else:
+                problems.append(problem)
+    stored = [entries[index]["sha256"] for index in kept]
+    blobs.sync(stored if video is None else [video["sha256"], *stored])
     return kept, problems
 
 
-def item_spec(entry: dict[str, Any], *, predict_only: bool = False) -> ItemSpec:
-    """Build the item input of ``TaskService.create_task`` from a manifest entry.
+def wait[T](writer: WriterQueue, step: Callable[[Session], T]) -> T:
+    """Run one step in the single writer and wait for its commit.
 
     Args:
-        entry: Manifest item.
-        predict_only: Whether the item is imported for prediction only.
+        writer: The single writer of the server.
+        step: Write callable.
 
     Returns:
-        The item spec.
+        What the step returned.
     """
-    is_frame = entry["frame_index"] is not None
-    return ItemSpec(
-        kind=ItemKind.FRAME if is_frame else ItemKind.IMAGE,
-        blob_hash=entry["sha256"],
-        size_bytes=entry["size_bytes"],
-        source_name=entry["source_name"],
-        source_path=entry["source_path"],
-        video_key=VIDEO_KEY if is_frame else None,
-        frame_index=entry["frame_index"],
-        timestamp_seconds=entry["timestamp_seconds"],
-        predict_only=predict_only,
-    )
+    job: Future[T] = writer.submit(step)
+    return job.result(timeout=WRITE_TIMEOUT_SECONDS)
 
 
-def existing_import(session: Session, project_id: str, task_id: str) -> NewTask | None:
-    """Find the task an earlier application of the same result created.
+def discard_quietly(writer: WriterQueue, plan: ImportPlan) -> None:
+    """Remove the partial rows of a failed apply; when that fails too, the next server start does it.
 
     Args:
-        session: Write session.
-        project_id: Project the import is for.
-        task_id: Task id, equal to the activity id.
+        writer: The single writer of the server.
+        plan: The plan whose rows are removed.
+    """
+    try:
+        wait(writer, partial(discard_import, plan=plan))
+    except Exception:
+        activity_id = plan.request.activity_id
+        LOGGER.warning("could not remove the partial rows of import %s", activity_id, exc_info=True)
+
+
+def write_rows(writer: WriterQueue, request: ImportRequest, clock: Clock = utc_now) -> tuple[NewTask, bool]:
+    """Write the rows of an import through the writer: prepare (here), begin, one step per chunk, complete.
+
+    Each chunk waits for the commit of the one before, so the writer runs other work between them. When a step
+    fails, the partial rows are removed before the error goes on.
+
+    Args:
+        writer: The single writer of the server.
+        request: What to apply.
+        clock: Source of the current time.
 
     Returns:
-        The task and its jobs, or ``None`` when it does not exist yet.
-
-    Raises:
-        TaskError: With ``VALIDATION`` when the id belongs to a task of another project.
+        The task with the jobs this import created, and whether they were created now (``False`` when the same
+        result was applied before).
     """
-    task = session.get(Task, task_id)
-    if task is None:
-        return None
-    if task.project_id != project_id:
-        raise invalid("this import already created a task in another project")
-    jobs = session.scalars(select(Job).where(Job.task_id == task_id).order_by(Job.sequence)).all()
-    return NewTask(task_view(task), tuple(job_view(job) for job in jobs))
+    prepared = prepare_import(request, clock)
+    begun = wait(writer, partial(begin_import, prepared=prepared))
+    if isinstance(begun, NewTask):
+        return begun, False
+    try:
+        for step in pending_steps(begun):
+            wait(writer, step)
+        return wait(writer, partial(complete_import, plan=begun)), True
+    except BaseException:
+        discard_quietly(writer, begun)
+        raise
 
 
-def add_groups(
-    session: Session,
-    project_id: str,
-    task_id: str,
-    manifest: dict[str, Any],
-    positions: dict[int, int],
-    video_id: str | None,
-    first_position: int = 0,
-) -> None:
-    """Create the video group and the near-duplicate groups of the items an import added to a task.
-
-    Args:
-        session: Write session.
-        project_id: Project owning the groups.
-        task_id: The task.
-        manifest: Decoded manifest.
-        positions: Task position of each kept manifest item index.
-        video_id: Id of the video row, or ``None`` for a folder.
-        first_position: Position of the first item this import added (0 for a new task); the video group
-            holds only the items from there on.
-    """
-    ids = {
-        position: item_id
-        for position, item_id in session.execute(
-            select(Item.position, Item.id).where(Item.task_id == task_id)
-        )
-    }
-    planned: list[tuple[str, dict[str, Any], list[str]]] = []
-    if video_id is not None:
-        everything = [ids[position] for position in sorted(ids) if position >= first_position]
-        planned.append((VIDEO_GROUP_KIND, {"video_id": video_id, "task_id": task_id}, everything))
-    parameters = {"method": "dhash", "max_distance": manifest["near_duplicate_distance"], "task_id": task_id}
-    for group in manifest["groups"]:
-        kept = sorted(positions[index] for index in group if index in positions)
-        if len(kept) > 1:
-            planned.append((NEAR_DUPLICATE_KIND, parameters, [ids[position] for position in kept]))
-    for kind, group_parameters, item_ids in planned:
-        row = ItemGroup(id=new_id(), project_id=project_id, kind=kind, name=None, parameters=group_parameters)
-        session.add(row)
-        session.flush()
-        session.add_all(ItemGroupMember(group_id=row.id, item_id=item_id) for item_id in item_ids)
-
-
-def plan_items(
-    manifest: dict[str, Any], kept: Sequence[int], *, predict_only: bool = False
-) -> tuple[list[ItemSpec], list[VideoSpec], dict[int, int]]:
-    """Turn the kept manifest items into item specs, and find the position each gets in its batch.
-
-    Args:
-        manifest: Decoded manifest.
-        kept: Indexes of the manifest items whose files were stored.
-        predict_only: Whether the items are imported for prediction only.
-
-    Returns:
-        The item specs, the source videos (none for a folder) and the batch position (from 0, after
-        ``order_items``) of each kept manifest index.
-    """
-    specs = [item_spec(manifest["items"][index], predict_only=predict_only) for index in kept]
-    place = {id(spec): position for position, spec in enumerate(order_items(specs))}
-    positions = {index: place[id(spec)] for index, spec in zip(kept, specs, strict=True)}
-    video = manifest["video"]
-    videos = (
-        [
-            VideoSpec(
-                VIDEO_KEY,
-                video["sha256"],
-                video["size_bytes"],
-                video["source_name"],
-                video["duration_seconds"],
-            )
-        ]
-        if video is not None
-        else []
-    )
-    return specs, videos, positions
-
-
-def apply_import(
-    session: Session,
-    project_id: str,
-    task_id: str,
-    manifest: dict[str, Any],
-    kept: Sequence[int],
-    service: TaskService,
-    *,
-    predict_only: bool = False,
+def apply_in_session(
+    session: Session, request: ImportRequest, clock: Clock = utc_now
 ) -> tuple[NewTask, bool]:
-    """Create the task of an import in the write session, once, and bump the store revision of the project.
+    """Apply an import in one session, every step in a row (tests and small callers; no writer involved).
 
     Args:
-        session: Write session (the single writer's).
-        project_id: Project that owns the task; it must be active.
-        task_id: Identifier of the task, the activity id.
-        manifest: Decoded manifest.
-        kept: Indexes of the manifest items whose files were stored.
-        service: Task service that creates the task.
-        predict_only: Whether the items are imported for prediction only.
+        session: Write session; the caller commits.
+        request: What to apply.
+        clock: Source of the current time.
 
     Returns:
-        The task with its jobs, and whether it was created now (``False`` for a repeated apply).
-
-    Raises:
-        TaskError: With ``VALIDATION`` when nothing is left to import or the id belongs to another project.
-        ProjectError: When the project is missing or archived.
+        The task with the jobs this import created, and whether they were created now.
     """
-    existing = existing_import(session, project_id, task_id)
-    if existing is not None:
-        return existing, False
-    specs, videos, place = plan_items(manifest, kept, predict_only=predict_only)
-    created = service.create_task(
-        session,
-        project_id,
-        manifest["name"],
-        SourceKind(manifest["source_kind"]),
-        specs,
-        videos,
-        manifest["job_size"],
-        task_id=task_id,
-    )
-    video_id = session.scalars(select(Video.id).where(Video.task_id == task_id)).first()
-    add_groups(session, project_id, task_id, manifest, place, video_id)
-    bump_store_revision(session, project_id)
-    return created, True
-
-
-def apply_append(
-    session: Session,
-    project_id: str,
-    activity_id: str,
-    target_task_id: str,
-    manifest: dict[str, Any],
-    kept: Sequence[int],
-    service: TaskService,
-    *,
-    predict_only: bool = False,
-) -> tuple[NewTask, bool]:
-    """Add the items of an import at the end of an existing task, once, and bump the store revision.
-
-    Args:
-        session: Write session (the single writer's).
-        project_id: Project that owns the task; it must be active.
-        activity_id: Identifier of the activity; it names the marker that makes a repeated apply harmless.
-        target_task_id: Task to add to.
-        manifest: Decoded manifest.
-        kept: Indexes of the manifest items whose files were stored.
-        service: Task service that adds the items.
-        predict_only: Whether the added items are imported for prediction only.
-
-    Returns:
-        The task and the jobs this import added, and whether they were added now (``False`` for a
-        repeated apply).
-
-    Raises:
-        TaskError: With ``TASK_NOT_FOUND`` when the task is not in the project, ``VALIDATION`` when nothing
-            is left to import or the activity id belongs to another group.
-        ProjectError: When the project is missing or archived.
-    """
-    task = session.get(Task, target_task_id)
-    if task is None or task.project_id != project_id:
-        raise TaskError(
-            TaskErrorCode.TASK_NOT_FOUND, f"task {target_task_id} does not exist", {"task_id": target_task_id}
-        )
-    marker = session.get(ItemGroup, activity_id)
-    if marker is not None:
-        if marker.kind != APPEND_MARKER_KIND or marker.parameters.get("task_id") != target_task_id:
-            raise invalid("this import already ran for another task")
-        count = int(marker.parameters["jobs"])
-        jobs = session.scalars(
-            select(Job).where(Job.task_id == target_task_id).order_by(Job.sequence.desc()).limit(count)
-        ).all()
-        return NewTask(task_view(task), tuple(job_view(job) for job in reversed(jobs))), False
-    specs, videos, place = plan_items(manifest, kept, predict_only=predict_only)
-    first_position, _ = end_of_task(session, target_task_id)
-    added = service.append_items(session, target_task_id, specs, videos)
-    video_id = session.scalar(
-        select(Item.video_id).where(Item.task_id == target_task_id, Item.position == first_position)
-    )
-    add_groups(
-        session,
-        project_id,
-        target_task_id,
-        manifest,
-        {index: first_position + position for index, position in place.items()},
-        video_id,
-        first_position,
-    )
-    session.add(
-        ItemGroup(
-            id=activity_id,
-            project_id=project_id,
-            kind=APPEND_MARKER_KIND,
-            name=None,
-            parameters={"task_id": target_task_id, "jobs": len(added.jobs)},
-        )
-    )
-    bump_store_revision(session, project_id)
-    return added, True
+    begun = begin_import(session, prepare_import(request, clock))
+    if isinstance(begun, NewTask):
+        return begun, False
+    for step in pending_steps(begun):
+        step(session)
+    return complete_import(session, begun), True
 
 
 def finish_import(
@@ -421,9 +278,9 @@ def finish_import(
     activity_id: str,
     activity_dir: Path,
     result: dict[str, Any],
-    service: TaskService | None = None,
     target_task_id: str | None = None,
     predict_only: bool = False,
+    clock: Clock = utc_now,
 ) -> AppliedImport:
     """Turn the result of a done ``data.import`` activity into a task.
 
@@ -437,9 +294,9 @@ def finish_import(
         activity_id: Identifier of the activity (becomes the task id).
         activity_dir: Folder of the activity, holding the manifest and the staged frames.
         result: Result payload of the activity (``manifest`` names the manifest file).
-        service: Task service; a default one when omitted.
         target_task_id: Existing task to add the items to; ``None`` creates a new task.
         predict_only: Whether the items are imported for prediction only (decision 31).
+        clock: Source of the current time.
 
     Returns:
         The outcome, including the files that were skipped; for an added import ``task`` holds the jobs
@@ -454,27 +311,8 @@ def finish_import(
     kept, problems = store_blobs(blobs, manifest, activity_dir)
     if not kept:
         raise invalid("no item of the import could be stored")
-    tasks = service or TaskService()
-    if target_task_id is None:
-        job = writer.submit(
-            lambda session: apply_import(
-                session, project_id, activity_id, manifest, kept, tasks, predict_only=predict_only
-            )
-        )
-    else:
-        job = writer.submit(
-            lambda session: apply_append(
-                session,
-                project_id,
-                activity_id,
-                target_task_id,
-                manifest,
-                kept,
-                tasks,
-                predict_only=predict_only,
-            )
-        )
-    created, was_new = job.result(timeout=WRITE_TIMEOUT_SECONDS)
+    request = ImportRequest(project_id, activity_id, manifest, kept, target_task_id, predict_only)
+    created, was_new = write_rows(writer, request, clock)
     shutil.rmtree(activity_dir / STAGING_NAME, ignore_errors=True)
     skipped = tuple(manifest["skipped"] + problems)
     return AppliedImport(was_new, created, skipped)

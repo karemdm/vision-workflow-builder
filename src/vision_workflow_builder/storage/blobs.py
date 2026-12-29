@@ -1,10 +1,21 @@
-"""Content-addressed blob store (SHA-256, two-level fan-out, atomic writes)."""
+"""Content-addressed blob store (SHA-256, two-level fan-out, atomic writes).
+
+A blob is written to a temporary file and renamed into place, so its final name never holds partial content.
+A single ``put`` flushes the file to disk before the rename. A batch (an import of thousands of files) writes
+with ``durable=False`` and calls ``sync`` once at the end, before any database row references the blobs:
+flushing each file costs tens of milliseconds and serialises the batch. ``sync`` flushes the fan-out folders
+the batch touched (POSIX; Windows cannot open a folder and NTFS journals the renames). A blob damaged by a
+power loss (its size differs from the content written again) is replaced by the next ``put`` of that content.
+Batch writes follow karemdm/activelabel (Apache-2.0, ``images/ingest.py``): files written without a flush
+each, the records committed in one go afterwards.
+"""
 
 import hashlib
 import os
 import re
+import stat
 import uuid
-from collections.abc import Iterator
+from collections.abc import Iterable, Iterator
 from pathlib import Path
 from typing import BinaryIO
 
@@ -13,6 +24,8 @@ from vision_workflow_builder.core.paths import to_long_path
 CHUNK_SIZE = 1024 * 1024
 HASH_PATTERN = re.compile(r"^[0-9a-f]{64}$")
 TEMP_FOLDER = "_tmp"
+SYNC_FOLDERS = os.name != "nt"
+"""Whether ``sync`` can flush folders (POSIX); Windows cannot open a folder to flush it."""
 
 
 class InvalidBlobHashError(ValueError):
@@ -77,32 +90,63 @@ class BlobStore:
         validate_hash(digest)
         return self._root / digest[:2] / digest[2:4] / digest
 
-    def put(self, data: bytes | BinaryIO) -> str:
+    def put(self, data: bytes | BinaryIO, *, durable: bool = True) -> str:
         """Store bytes or a stream; identical content is stored once.
+
+        Safe to call from several threads at once (each write has its own temporary file, and the rename is
+        atomic).
 
         Args:
             data: Content as bytes or a readable binary stream.
+            durable: Flush the file to disk before the rename; a batch passes ``False`` and calls ``sync``
+                once before anything references its blobs.
 
         Returns:
             The SHA-256 hex digest of the content.
         """
         temp = Path(to_long_path(self._root / TEMP_FOLDER / uuid.uuid4().hex))
         hasher = hashlib.sha256()
+        size = 0
         try:
             with temp.open("wb") as handle:
                 for chunk in iter_chunks(data):
                     hasher.update(chunk)
                     handle.write(chunk)
-                handle.flush()
-                os.fsync(handle.fileno())
+                    size += len(chunk)
+                if durable:
+                    handle.flush()
+                    os.fsync(handle.fileno())
             digest = hasher.hexdigest()
             target = Path(to_long_path(self.path_for(digest)))
-            if not target.exists():
+            if not self.exists(digest, size):
                 target.parent.mkdir(parents=True, exist_ok=True)
-                os.replace(temp, target)
+                try:
+                    os.replace(temp, target)
+                except PermissionError:
+                    # Windows: another thread put the same content first and a reader holds it open.
+                    if not self.exists(digest, size):
+                        raise
             return digest
         finally:
             temp.unlink(missing_ok=True)
+
+    def sync(self, digests: Iterable[str]) -> None:
+        """Flush to disk the fan-out folders of blobs written with ``durable=False``.
+
+        Call it once per batch, before the database references the blobs. A no-op on Windows.
+
+        Args:
+            digests: Digests of the blobs of the batch.
+        """
+        if not SYNC_FOLDERS:
+            return
+        folders = {self.path_for(digest).parent for digest in digests}
+        for folder in sorted({*folders, *(folder.parent for folder in folders)}):
+            descriptor = os.open(folder, os.O_RDONLY)
+            try:
+                os.fsync(descriptor)
+            finally:
+                os.close(descriptor)
 
     def open(self, digest: str) -> BinaryIO:
         """Open a blob for reading.
@@ -115,16 +159,21 @@ class BlobStore:
         """
         return Path(to_long_path(self.path_for(digest))).open("rb")
 
-    def exists(self, digest: str) -> bool:
-        """Tell whether a blob is stored.
+    def exists(self, digest: str, size: int | None = None) -> bool:
+        """Tell whether a blob is stored (and whole, when its size is given).
 
         Args:
             digest: SHA-256 hex digest.
+            size: Expected size in bytes; a blob of another size counts as missing (damaged).
 
         Returns:
-            ``True`` when the blob file exists.
+            ``True`` when the blob file exists with the expected size.
         """
-        return Path(to_long_path(self.path_for(digest))).is_file()
+        try:
+            stored = Path(to_long_path(self.path_for(digest))).stat()
+        except OSError:
+            return False
+        return stat.S_ISREG(stored.st_mode) and (size is None or stored.st_size == size)
 
     def delete(self, digest: str) -> bool:
         """Delete a blob and prune its empty fan-out folders.

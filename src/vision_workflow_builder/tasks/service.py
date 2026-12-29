@@ -269,6 +269,8 @@ class TaskService:
     ) -> Page:
         """List the tasks of a project with cursor pagination.
 
+        A task whose import has not completed (``item_count`` 0, see ``tasks/import_rows.py``) is left out.
+
         Args:
             session: Read session.
             project_id: Project identifier.
@@ -286,7 +288,7 @@ class TaskService:
         load_project(session, project_id)
         page = paginate(
             session,
-            select(Task).where(Task.project_id == project_id),
+            select(Task).where(Task.project_id == project_id, Task.item_count > 0),
             id_column=Task.id,
             sortable=TASK_SORT_KEYS,
             sort=sort,
@@ -308,6 +310,8 @@ class TaskService:
     ) -> Page:
         """List the items of a task (or of one of its jobs) in order, with cursor pagination.
 
+        Items an import is still adding (from ``item_count`` on, see ``tasks/import_rows.py``) are left out.
+
         Args:
             session: Read session.
             task_id: Task identifier.
@@ -322,8 +326,8 @@ class TaskService:
         Raises:
             TaskError: If the task does not exist, or the job is not a job of the task.
         """
-        load_task(session, task_id)
-        query = select(Item).where(Item.task_id == task_id)
+        task = load_task(session, task_id)
+        query = select(Item).where(Item.task_id == task_id, Item.position < task.item_count)
         if job_id is not None:
             job = session.get(Job, job_id)
             if job is None or job.task_id != task_id:

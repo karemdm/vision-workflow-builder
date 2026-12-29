@@ -347,3 +347,43 @@ def test_fill_caches_logs_instead_of_raising(tmp_path: Path, caplog: pytest.LogC
     places = runtime_module.TrashPlaces(tmp_path, tmp_path / "activities", runtime_module.BlobStore(tmp_path))
     fill_caches(FailingDatabase(), places, threading.Event())  # type: ignore[arg-type]
     assert "could not be filled" in caplog.text
+
+
+def test_start_removes_the_task_of_an_import_a_crash_left_unfinished(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, clock: FakeClock
+) -> None:
+    """A task whose import never completed (``item_count`` 0) is gone after start; a completed one stays.
+
+    Args:
+        tmp_path: Temporary folder.
+        monkeypatch: Pytest helper.
+        clock: Fake clock.
+    """
+    monkeypatch.setattr(runtime_module, "detected_gpu_indices", lambda: ())
+    migrate.upgrade(sqlite_url(tmp_path / DATABASE_FILE_NAME))
+    engine = create_workspace_engine(tmp_path / DATABASE_FILE_NAME)
+    with create_session_factory(engine)() as session:
+        project_id = add_project(session, clock).id
+        for task_id, items in (("unfinished", 0), ("complete", 3)):
+            session.add(
+                Task(
+                    id=task_id,
+                    project_id=project_id,
+                    name=task_id,
+                    source_kind="folder",
+                    job_size=50,
+                    item_count=items,
+                    created_at=clock(),
+                    updated_at=clock(),
+                )
+            )
+        session.commit()
+    engine.dispose()
+    runtime = WorkspaceRuntime(Settings(workspace_dir=tmp_path), EventBroker(), options=RunnerOptions())
+    runtime.start()
+    try:
+        assert runtime.session_factory is not None
+        with runtime.session_factory() as session:
+            assert session.get(Task, "unfinished") is None and session.get(Task, "complete") is not None
+    finally:
+        runtime.stop()
