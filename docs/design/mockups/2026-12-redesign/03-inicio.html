@@ -42,19 +42,31 @@
     if (!body) return;
     const names = ['Linha de envase', 'Solda MIG', 'Rótulos de frasco', 'Parafusos M6', 'Placas de circuito', 'Grãos de café', 'Painéis solares', 'Pastilhas de freio', 'Tampas de garrafa', 'Folhas de soja', 'Chapas laminadas', 'Conectores USB'];
     const types = [['Detecção', 'detection'], ['Classificação', 'classification'], ['Segmentação', 'segmentation']];
-    const states = [['st-up-to-date', 'Atualizado', 'check'], ['st-running', 'Executando', ''], ['st-waiting-user', 'Aguardando você', 'hand'], ['st-stale', 'Precisa executar', 'refresh'], ['st-failed', 'Falhou', 'error']];
-    const nexts = ['Revisar sugestões', 'Treinar de novo', 'Decidir achados', 'Anotar 240 imagens', 'Ver o erro', 'Predizer lote novo'];
-    const when = ['há 4 min', 'há 12 min', 'há 38 min', 'há 1 h', 'há 2 h', 'há 3 h', 'hoje, 08:10', 'ontem', 'ontem', '27 dez', '26 dez', '23 dez'];
+    /* state, label, icon, next steps that fit that state, annotated % range: rows read as real projects */
+    const states = [
+      ['st-up-to-date', 'Atualizado', 'check', ['Nada pendente', 'Predizer um lote novo'], [90, 100]],
+      ['st-running', 'Executando', '', ['Acompanhar o treino', 'Acompanhar a predição'], [60, 100]],
+      ['st-waiting-user', 'Aguardando você', 'hand', ['Revisar 86 sugestões', 'Decidir 14 achados', 'Anotar 240 imagens'], [20, 80]],
+      ['st-stale', 'Precisa executar', 'refresh', ['Executar 2 blocos pendentes', 'Treinar com o split novo'], [70, 100]],
+      ['st-failed', 'Falhou', 'error', ['Ver o erro da predição', 'Ver o erro do treino'], [40, 100]]];
+    const when = ['há 4 min', 'há 38 min', 'há 1 h', 'há 2 h', 'há 3 h', 'hoje, 08:10', 'hoje, 07:30', 'ontem', 'ontem', '27 dez', '26 dez', '23 dez'];
+    /* the first 3 rows are the 3 projects of the Continuar strip, in the same order */
+    const fixed = [
+      ['Inspeção de peças', ['Detecção +1', 'detection'], 0, 68, '12.480', 'Revisar 112 sugestões', 1],
+      ['Solda MIG 4992', ['Detecção', 'detection'], 1, 96, '8.120', 'Ver o erro do treino', 4],
+      ['Folhas de soja 4978', ['Segmentação', 'segmentation'], 2, 41, '1.904', 'Anotar 240 imagens', 2]];
     let rows = '';
     for (let i = 0; i < 50; i++) {
-      const n = names[(i * 5) % names.length] + ' ' + String(4999 - i * 7).padStart(4, '0');
-      const t = types[(i * 7) % 3];
-      const s = states[[0, 1, 0, 2, 0, 3, 0, 0, 4, 0, 2, 0][i % 12]];
-      const imgs = ((i * 7919) % 48000 + 600).toLocaleString('pt-BR');
-      const pct = (i * 37) % 101;
+      const f = fixed[i];
+      const n = f ? f[0] : names[(i * 5) % names.length] + ' ' + String(5003 - i * 7).padStart(4, '0');
+      const t = f ? f[1] : types[(i * 7) % 3];
+      const s = states[f ? f[6] : [0, 1, 0, 2, 0, 3, 0, 0, 4, 0, 2, 0][i % 12]];
+      const imgs = f ? f[4] : ((i * 7919) % 48000 + 600).toLocaleString('pt-BR');
+      const pct = f ? f[3] : s[4][0] + (i * 37) % (s[4][1] - s[4][0] + 1);
+      const next = f ? f[5] : s[3][i % s[3].length];
       rows += `<tr><td><div class="pt-name"><a class="pt-link" href="#">${n}</a><span class="pt-sub">${t[0]} · ${imgs} imagens</span></div></td>`
         + `<td><span class="badge task-badge task-${t[1]}">${window.mkIcon(t[1], 14)}${t[0]}</span></td><td></td>`
-        + `<td class="num">${pct}%</td><td class="num">${imgs}</td><td><span class="pt-next">${nexts[i % nexts.length]}</span></td>`
+        + `<td class="num">${pct}%</td><td class="num">${imgs}</td><td><span class="pt-next">${next}</span></td>`
         + `<td><span class="st-chip ${s[0]}">${s[2] ? window.mkIcon(s[2], 13) : ''}${s[1]}</span></td>`
         + `<td><span class="pt-updated">${when[Math.min(i, when.length - 1)]}</span></td>`
         + `<td><button type="button" class="icon-btn pt-menu" aria-label="Ações de ${n}">${window.mkIcon('more', 18)}</button></td></tr>`;
@@ -63,7 +75,7 @@
   };
 </script>
 </head>
-<body data-title="03 · Início (lista de projetos)" data-lead="A página Projetos em três tamanhos de conta (D3): nenhum projeto (boas-vindas em 3 passos), poucos projetos (faixa Continuar de onde parou e a tabela) e 5.000 projetos (busca no servidor, chips com contagem, 50 por página e Ir para a página). Colunas: nome, tipo, anotadas, imagens, próximo passo, estado e última atividade.">
+<body data-title="03 · Início (lista de projetos)" data-lead="A página Projetos em três tamanhos de conta (D3): nenhum projeto (boas-vindas em 3 passos), poucos projetos (faixa Continuar de onde parou e a tabela) e 5.000 projetos (a mesma faixa Continuar, busca no servidor, chips com contagem, 50 por página e Ir para a página). Nota para o backend: próximo passo, % anotadas, estado e as contagens dos chips vêm de colunas de estado do projeto, indexadas e atualizadas por evento, não calculadas a cada pedido. Ir para a página usa paginação por offset (projetos, milhares); a galeria de imagens (100 mil ou mais) usa paginação por cursor (keyset), sem Ir para a página. Colunas: nome, tipo, anotadas, imagens, próximo passo, estado e última atividade.">
 
 <template class="mk-frame" id="home-empty" data-idle data-w="1440" data-h="900" data-shell="global" data-current="projects" data-crumb="Projetos"
   data-title="Nenhum projeto (primeiro uso) · desktop 1440" data-desc="Os 3 passos do continuous-learning: o primeiro está ativo, os outros mostram o que vem depois. Duas saídas: criar um projeto ou abrir um projeto de exemplo pronto para explorar.">
@@ -153,13 +165,31 @@
 </template>
 
 <template class="mk-frame" id="home-many" data-w="1440" data-h="900" data-shell="global" data-current="projects" data-crumb="Projetos"
-  data-title="5.000 projetos · desktop 1440" data-desc="A busca e os chips consultam o servidor; cada chip diz quantos projetos passam. 50 por página, com o pager em cima e embaixo e um campo Ir para a página.">
+  data-title="5.000 projetos · desktop 1440" data-desc="A faixa Continuar de onde parou fica também com 5.000 projetos (é uma consulta de 3 linhas). A busca e os chips consultam o servidor; cada chip diz quantos projetos passam. 50 por página, com o pager em cima e embaixo e um campo Ir para a página. Estado e próximo passo de cada linha combinam.">
 <main class="page" id="main">
   <div class="page-head">
     <h1>Projetos <span class="s3-sum">5.000 projetos · 318 arquivados</span></h1>
     <div class="head-actions"><a class="btn" href="#"><span data-icon="upload" data-size="16"></span>Importar pacote</a> <a class="btn primary" href="#"><span data-icon="plus" data-size="16"></span>Novo projeto</a></div>
   </div>
-  <div class="pl-toolbar">
+    <div class="mk-section-h"><h2>Continuar de onde parou</h2></div>
+  <ul class="mk-recents">
+    <li class="card mk-recent">
+      <div class="mk-recent-top"><a class="mk-recent-name" href="#">Inspeção de peças</a><span class="st-chip st-running">Executando</span></div>
+      <span class="mk-recent-where">Detecção + Classificação · 12.480 imagens · 68% · há 4 min</span>
+      <span class="mk-recent-next">Continuar: revisar 112 sugestões <span data-icon="right" data-size="16"></span></span>
+    </li>
+    <li class="card mk-recent">
+      <div class="mk-recent-top"><a class="mk-recent-name" href="#">Solda MIG 4992</a><span class="st-chip st-failed"><span data-icon="error" data-size="13"></span>Falhou</span></div>
+      <span class="mk-recent-where">Detecção · 8.120 imagens · 96% anotadas · há 38 min</span>
+      <span class="mk-recent-next">Continuar: ver o erro do treino <span data-icon="right" data-size="16"></span></span>
+    </li>
+    <li class="card mk-recent">
+      <div class="mk-recent-top"><a class="mk-recent-name" href="#">Folhas de soja 4978</a><span class="st-chip st-waiting-user"><span data-icon="hand" data-size="13"></span>Aguardando você</span></div>
+      <span class="mk-recent-where">Segmentação · 1.904 imagens · 41% anotadas · há 1 h</span>
+      <span class="mk-recent-next">Continuar: anotar 240 imagens <span data-icon="right" data-size="16"></span></span>
+    </li>
+  </ul>
+<div class="pl-toolbar">
     <label class="pl-search" for="q2"><span data-icon="search" data-size="16"></span><span class="sr-only">Buscar projetos</span><input id="q2" type="search" placeholder="Buscar em 5.000 projetos por nome ou classe"></label>
     <label class="pl-sort" for="sort2">Ordem <select id="sort2"><option>Última atividade</option><option>Nome</option><option>Imagens</option><option>Criação</option></select></label>
   </div>
@@ -208,7 +238,7 @@
 <main class="page" id="main">
   <div class="page-head">
     <h1>Projetos</h1>
-    <div class="head-actions"><a class="btn primary" href="#"><span data-icon="plus" data-size="16"></span>Novo</a></div>
+    <div class="head-actions"><a class="btn primary" href="#"><span data-icon="plus" data-size="16"></span>Novo projeto</a></div>
   </div>
   <div class="mk-section-h"><h2>Continuar de onde parou</h2></div>
   <ul class="mk-recents s3-phone-recents">

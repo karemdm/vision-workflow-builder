@@ -42,6 +42,7 @@
   .mp-table td:first-child { font-weight: var(--weight-medium); }
   .mp-table td:nth-child(2), .mp-table td:nth-child(3) { color: var(--text-secondary); }
   .mp-table th:nth-child(1) { width: 24%; } .mp-table th:nth-child(2) { width: 25%; } .mp-table th:nth-child(3) { width: 31%; } .mp-table th:nth-child(4) { width: 8%; } .mp-table th:nth-child(5) { width: 12%; }
+  .mp-table.mp-vis th:nth-child(1) { width: 24%; } .mp-table.mp-vis th:nth-child(2) { width: 18%; } .mp-table.mp-vis th:nth-child(3) { width: 18%; } .mp-table.mp-vis th:nth-child(4) { width: 40%; }
   .mp-r { display: inline-flex; align-items: center; justify-content: center; min-width: 30px; height: 22px; padding: 0 6px; border-radius: var(--radius-full); font-size: var(--text-xs); font-weight: 700; background: var(--bg-sunken); color: var(--text-primary); border: 1px solid var(--border-default); white-space: nowrap; }
   .mp-r.r1 { background: var(--accent); color: var(--text-on-accent); border-color: transparent; }
   .mp-r.r2, .mp-r.r3 { background: var(--accent-soft); color: var(--accent-text); border-color: transparent; }
@@ -61,7 +62,7 @@
 </style>
 <script src="mockup.js"></script>
 </head>
-<body data-title="Mapa do produto" data-lead="Onde fica cada função do VWB depois do redesign, como se chega a ela e em que release entra (D5). A navegação segue o D1: uma área global (projetos, atividades, configurações) e, dentro de um projeto, a sidebar com os passos na ordem do trabalho, ligada ao canvas do workflow.">
+<body data-title="Mapa do produto" data-lead="Onde fica cada função do VWB depois do redesign, como se chega a ela e em que release entra (D5). A navegação segue o D1 (emendado na v2): uma área global (projetos, atividades, configurações) e, dentro de um projeto, a sidebar com os passos na ordem do trabalho, ligada ao canvas do workflow. A entrada de um passo sempre abre a página do passo (/p/:pid/train); com um bloco só, ele já vem escolhido, e a rota não muda quando entra um segundo bloco. As linhas de bloco abrem ?block=bid.">
 
 <div id="mk-content">
   <section class="mp-sec" aria-labelledby="nav-h">
@@ -70,7 +71,7 @@
     <div class="card mp-diagram">
       <svg viewBox="0 0 1200 600" role="img" aria-labelledby="dg-t dg-d">
         <title id="dg-t">Mapa de navegação do VWB</title>
-        <desc id="dg-d">Barra de cima em toda tela. Área global com Projetos, Atividades e Configurações. Abrir um projeto leva à Visão geral e à sidebar do projeto, com Visão geral, Workflow, Dados, Curadoria, Anotar, Treinar, Modelos, Avaliar, Predizer, Atividades e Configurações do projeto. O canvas do workflow liga cada bloco à tela do seu passo e volta. No celular, barra de baixo com Visão geral, Workflow, Atividades e Mais.</desc>
+        <desc id="dg-d">Barra de cima em toda tela. Área global com Projetos, Atividades e Configurações. Abrir um projeto leva à Visão geral e à sidebar do projeto: Todos os projetos no topo; Visão geral e Workflow; grupo Preparar com Dados, Curadoria e Anotar; grupo Ensinar e medir com Treinar, Modelos e Avaliar; grupo Aplicar com Predizer; Atividades do projeto, Configurações do projeto e, no pé, Configurações do app. O canvas do workflow liga cada bloco à tela do seu passo e volta. No celular, barra de baixo com Visão geral, Workflow, Atividades e Mais.</desc>
         <defs>
           <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="mp-arrow" d="M0 0 10 5 0 10z"/></marker>
           <marker id="ag" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="mp-arrow-g" d="M0 0 10 5 0 10z"/></marker>
@@ -82,8 +83,7 @@
         <rect class="mp-pill" x="472" y="25" width="120" height="28" rx="14"/><text class="mp-t" x="488" y="44">Buscar · Ctrl K</text>
         <rect class="mp-pill" x="604" y="25" width="186" height="28" rx="14"/><text class="mp-t" x="620" y="44">Atividades (popover) ⟶ 05</text>
         <rect class="mp-pill" x="802" y="25" width="120" height="28" rx="14"/><text class="mp-t" x="818" y="44">Ajuda da tela ?</text>
-        <rect class="mp-pill" x="934" y="25" width="80" height="28" rx="14"/><text class="mp-t" x="950" y="44">EN / PT</text>
-        <rect class="mp-pill" x="1026" y="25" width="150" height="28" rx="14"/><text class="mp-t" x="1042" y="44">Tema claro / escuro</text>
+        <rect class="mp-pill" x="934" y="25" width="242" height="28" rx="14"/><text class="mp-t" x="950" y="44">EN / PT · tema (no celular: em Mais)</text>
 
         <!-- global -->
         <rect class="mp-area" x="10" y="86" width="300" height="410" rx="10"/>
@@ -95,36 +95,38 @@
         <text class="mp-tl" x="44" y="208">ver 03</text>
         <rect class="mp-box" x="28" y="230" width="264" height="70" rx="8"/>
         <text class="mp-t" x="44" y="254" font-weight="600">Atividades</text>
-        <text class="mp-ts" x="44" y="274">todos os projetos · gaveta com URL</text>
+        <text class="mp-ts" x="44" y="274">de todos; o projeto abre esta, filtrada</text>
         <text class="mp-tl" x="44" y="291">ver 05</text>
         <rect class="mp-box" x="28" y="314" width="264" height="86" rx="8"/>
         <text class="mp-t" x="44" y="338" font-weight="600">Configurações</text>
         <text class="mp-ts" x="44" y="358">idioma, tema, GPU, pasta de dados</text>
         <text class="mp-ts" x="44" y="376">modelos baixados · Lixeira</text>
-        <text class="mp-ts" x="44" y="392">(restaurar, Apagar de vez)</text>
+        <text class="mp-ts" x="44" y="392">(restaurar, Apagar de vez) · <tspan class="mp-tl">ver 09</tspan></text>
         <rect class="mp-box" x="28" y="414" width="264" height="66" rx="8"/>
         <text class="mp-t" x="44" y="438" font-weight="600">Novo projeto · Importar pacote</text>
-        <text class="mp-ts" x="44" y="458">ou dados de exemplo (primeiro uso)</text>
+        <text class="mp-ts" x="44" y="458">ou dados de exemplo (primeiro uso) · <tspan class="mp-tl">ver 03</tspan></text>
 
         <!-- project sidebar -->
         <rect class="mp-area" x="340" y="86" width="400" height="410" rx="10"/>
         <text class="mp-th" x="358" y="114">Projeto · sidebar do D1</text>
         <rect class="mp-shell" x="358" y="128" width="364" height="352" rx="8"/>
-        <text class="mp-shell-t" x="376" y="152">Visão geral</text><text class="mp-shell-m" x="560" y="152">Continuar · saúde · ver 02</text>
-        <text class="mp-shell-t" x="376" y="174">Workflow</text><text class="mp-shell-m" x="560" y="174">canvas e lista · ver 04</text>
-        <text class="mp-shell-g" x="376" y="198">DADOS</text>
-        <text class="mp-shell-t" x="376" y="218">Dados</text><text class="mp-shell-m" x="560" y="218">importar, explorar, versões</text>
-        <text class="mp-shell-t" x="376" y="240">Curadoria</text><text class="mp-shell-m" x="560" y="240">achados para decidir</text>
-        <text class="mp-shell-t" x="376" y="262">Anotar</text><text class="mp-shell-m" x="560" y="262">pré-anotar, SAM, revisão</text>
-        <text class="mp-shell-g" x="376" y="286">MODELO</text>
+        <text class="mp-shell-m" x="376" y="150">‹ Todos os projetos</text>
+        <text class="mp-shell-t" x="376" y="172">Visão geral</text><text class="mp-shell-m" x="560" y="172">Continuar · saúde · ver 02</text>
+        <text class="mp-shell-t" x="376" y="192">Workflow</text><text class="mp-shell-m" x="560" y="192">canvas e lista · ver 04</text>
+        <text class="mp-shell-g" x="376" y="213">PREPARAR</text>
+        <text class="mp-shell-t" x="376" y="231">Dados</text><text class="mp-shell-m" x="560" y="231">importar, explorar · ver 08</text>
+        <text class="mp-shell-t" x="376" y="249">Curadoria</text><text class="mp-shell-m" x="560" y="249">achados para decidir</text>
+        <text class="mp-shell-t" x="376" y="267">Anotar</text><text class="mp-shell-m" x="560" y="267">pré-anotar, SAM, revisão</text>
+        <text class="mp-shell-g" x="376" y="288">ENSINAR E MEDIR</text>
         <text class="mp-shell-t" x="376" y="306">Treinar</text><text class="mp-shell-m" x="560" y="306">um bloco = uma linha</text>
-        <text class="mp-shell-m" x="392" y="324">· YOLO11s · peças   · ConvNeXt-T · defeitos</text>
-        <text class="mp-shell-t" x="376" y="346">Modelos</text><text class="mp-shell-m" x="560" y="346">versões, ONNX, card</text>
-        <text class="mp-shell-t" x="376" y="368">Avaliar</text><text class="mp-shell-add" x="560" y="368">sem bloco: + Adicionar</text>
-        <text class="mp-shell-g" x="376" y="392">INFERÊNCIA</text>
-        <text class="mp-shell-t" x="376" y="412">Predizer</text><text class="mp-shell-m" x="560" y="412">blocos e grupos (cascata)</text>
-        <text class="mp-shell-t" x="376" y="440">Atividades</text><text class="mp-shell-m" x="560" y="440">só deste projeto</text>
-        <text class="mp-shell-t" x="376" y="462">Configurações do projeto</text>
+        <text class="mp-shell-m" x="392" y="322">· YOLO11s · peças   · ConvNeXt-T · defeitos</text>
+        <text class="mp-shell-t" x="376" y="340">Modelos</text><text class="mp-shell-m" x="560" y="340">versões, ONNX, padrão</text>
+        <text class="mp-shell-t" x="376" y="358">Avaliar</text><text class="mp-shell-m" x="560" y="358">resultado, comparar · ver 07</text>
+        <text class="mp-shell-g" x="376" y="379">APLICAR</text>
+        <text class="mp-shell-t" x="376" y="397">Predizer</text><text class="mp-shell-m" x="560" y="397">blocos, cascata · ver 06</text>
+        <text class="mp-shell-t" x="376" y="421">Atividades</text><text class="mp-shell-m" x="560" y="421">a global, filtrada · ver 05</text>
+        <text class="mp-shell-t" x="376" y="441">Configurações do projeto</text>
+        <text class="mp-shell-m" x="376" y="466">pé: Configurações do app · ver 09</text>
 
         <!-- workflow canvas -->
         <rect class="mp-area" x="770" y="86" width="420" height="410" rx="10"/>
@@ -137,14 +139,14 @@
         <path class="mp-line" d="M874 157h16M974 157h16M1074 157h8v-20h8M1082 157v36h8"/>
         <rect class="mp-node" x="790" y="226" width="384" height="52" rx="8" stroke-dasharray="4 3"/>
         <text class="mp-t" x="806" y="246" font-weight="600">Grupo · Cascata · painéis</text>
-        <text class="mp-ts" x="806" y="266">fatiar → detectar → recortar → classificar → relatório</text>
+        <text class="mp-ts" x="806" y="266">fatiar → detectar → unir (NMS) → recortar → classificar → relatório</text>
         <rect class="mp-node" x="790" y="290" width="120" height="34" rx="6"/><text class="mp-t" x="802" y="312">Predizer lote</text>
         <text class="mp-ts" x="790" y="350">Clique: painel do bloco · duplo clique ou</text>
         <text class="mp-ts" x="790" y="368">“Abrir em Treinar” leva à tela do bloco no passo.</text>
         <text class="mp-ts" x="790" y="392">Toda tela de passo tem “Mostrar no workflow”.</text>
         <text class="mp-ts" x="790" y="416">Adicionar, ligar, remover: nova versão do workflow,</text>
         <text class="mp-ts" x="790" y="434">com Desfazer e histórico.</text>
-        <text class="mp-tl" x="790" y="470">ver 04</text>
+        <text class="mp-tl" x="790" y="470">ver 04 · resultado da cascata: 06</text>
 
         <!-- links -->
         <path class="mp-link" d="M292 172 C320 172 330 152 356 152" marker-end="url(#ar)"/>
@@ -163,8 +165,8 @@
         <rect class="mp-pill" x="370" y="532" width="110" height="34" rx="8"/><text class="mp-t" x="388" y="554">Atividades</text>
         <rect class="mp-pill" x="490" y="532" width="80" height="34" rx="8"/><text class="mp-t" x="512" y="554">Mais</text>
         <path class="mp-line" d="M572 549h40" marker-end="url(#ag)"/>
-        <text class="mp-t" x="622" y="546">folha com a lista inteira da sidebar, mais Configurações do projeto e do app</text>
-        <text class="mp-ts" x="622" y="566">Fora de um projeto: Projetos · Atividades · Configurações. Workflow no celular: lista só de leitura. Ver 01.</text>
+        <text class="mp-t" x="622" y="546">folha: Todos os projetos e Configurações do app no topo, depois a lista da sidebar</text>
+        <text class="mp-ts" x="622" y="566">Losango em Mais quando algo escondido pede atenção. Fora de um projeto: Projetos · Atividades · Configurações. Ver 01.</text>
       </svg>
     </div>
   </section>
@@ -173,13 +175,39 @@
     <h2 id="rel-h">Releases (D5)</h2>
     <p>Cada função abaixo tem a release em que entra. Anomalia, keypoints e regressão ficam como future (#337) e não foram desenhados.</p>
     <ul class="mp-rel">
-      <li class="card"><strong><span class="mp-r r1">R1</span></strong><span>inferência confiável, cascata com relatório por região, Avaliar v0 com ONNX importado</span></li>
-      <li class="card"><strong><span class="mp-r r2">R2</span></strong><span>dados e curadoria: imagens, formatos, conjunto de medida, versão + split + exportar</span></li>
+      <li class="card"><strong><span class="mp-r r1">R1</span></strong><span>inferência confiável e retomável, cascata com NMS e relatório por região, Avaliar v0 com ONNX importado, importar COCO e YOLO</span></li>
+      <li class="card"><strong><span class="mp-r r2">R2</span></strong><span>dados e curadoria: imagens, embedding, versão + split, importar e exportar YOLO, COCO, VOC e CVAT</span></li>
       <li class="card"><strong><span class="mp-r r3">R3</span></strong><span>anotação, pré-anotação, SAM, fila de revisão</span></li>
       <li class="card"><strong><span class="mp-r">R4</span></strong><span>treino leve (famílias do CL), versões, promover, comparação pareada</span></li>
       <li class="card"><strong><span class="mp-r">R5</span></strong><span>treino tradicional (famílias do activelabel), retomada, exportar ONNX, card do modelo</span></li>
       <li class="card"><strong><span class="mp-r">R6</span></strong><span>aprendizado ativo, escala, linhagem, métricas por grupo</span></li>
     </ul>
+  </section>
+
+  <section class="mp-sec" aria-labelledby="vis-h">
+    <h2 id="vis-h">Visível desde (sidebar por release)</h2>
+    <p>Decisão: uma entrada de passo só aparece na sidebar a partir da release em que o tipo de bloco dela existe. Antes disso ela fica escondida, e uma linha discreta no fim da lista diz o que vem (“Em próximas versões: Curadoria, Anotar e Treinar”). O resumo do projeto não manda contagens de passos escondidos. Ver o quadro <a class="mk-link" href="01-shell-sidebar.html?only=r1-menu">01 — menu na entrega R1</a>.</p>
+    <div class="dt-wrap" style="max-height:none">
+      <table class="dt mp-table mp-vis">
+        <caption class="sr-only">A partir de que release cada entrada da sidebar do projeto aparece</caption>
+        <thead><tr><th scope="col">Entrada</th><th scope="col">Grupo</th><th scope="col">Visível desde</th><th scope="col">Rota</th></tr></thead>
+        <tbody>
+          <tr><td>Todos os projetos</td><td>topo</td><td><span class="mp-r r1">R1</span></td><td><code>/</code></td></tr>
+          <tr><td>Visão geral</td><td>—</td><td><span class="mp-r r1">R1</span></td><td><code>/p/:pid</code></td></tr>
+          <tr><td>Workflow</td><td>—</td><td><span class="mp-r r1">R1</span></td><td><code>/p/:pid/workflow</code></td></tr>
+          <tr><td>Dados</td><td>Preparar</td><td><span class="mp-r r1">R1</span></td><td><code>/p/:pid/data</code>, importar em <code>/p/:pid/data/import</code></td></tr>
+          <tr><td>Curadoria</td><td>Preparar</td><td><span class="mp-r r2">R2</span></td><td><code>/p/:pid/curation</code></td></tr>
+          <tr><td>Anotar</td><td>Preparar</td><td><span class="mp-r r3">R3</span></td><td><code>/p/:pid/annotate</code></td></tr>
+          <tr><td>Treinar</td><td>Ensinar e medir</td><td><span class="mp-r">R4</span></td><td><code>/p/:pid/train</code>, bloco em <code>?block=bid</code></td></tr>
+          <tr><td>Modelos</td><td>Ensinar e medir</td><td><span class="mp-r r1">R1</span> (só ONNX importado)</td><td><code>/p/:pid/models</code></td></tr>
+          <tr><td>Avaliar</td><td>Ensinar e medir</td><td><span class="mp-r r1">R1</span> v0</td><td><code>/p/:pid/evaluate</code></td></tr>
+          <tr><td>Predizer</td><td>Aplicar</td><td><span class="mp-r r1">R1</span></td><td><code>/p/:pid/predict</code>, grupo em <code>?block=cascata</code></td></tr>
+          <tr><td>Atividades</td><td>—</td><td><span class="mp-r r1">R1</span></td><td><code>/atividades?project=pid</code> (a página global, filtrada)</td></tr>
+          <tr><td>Configurações do projeto</td><td>—</td><td><span class="mp-r r1">R1</span></td><td><code>/p/:pid/settings</code></td></tr>
+          <tr><td>Configurações do app</td><td>pé</td><td><span class="mp-r r1">R1</span></td><td><code>/configuracoes</code></td></tr>
+        </tbody>
+      </table>
+    </div>
   </section>
 
   <section class="mp-sec" aria-labelledby="map-h">
@@ -194,44 +222,54 @@
           <tr><td>Criar projeto (um ou mais tipos de task)</td><td>Projetos › Novo projeto</td><td>Sidebar global › Projetos › Novo projeto; no primeiro uso, passo 1 das boas-vindas</td><td><span class="mp-r r1">R1</span></td><td><a class="mk-link" href="03-inicio.html">03</a></td></tr>
           <tr><td>Projeto de exemplo</td><td>Projetos, primeiro uso</td><td>Boas-vindas › Experimentar com dados de exemplo</td><td><span class="mp-r r1">R1</span></td><td><a class="mk-link" href="03-inicio.html">03</a></td></tr>
           <tr><td>Achar um projeto entre milhares</td><td>Projetos › busca, chips, páginas</td><td>Busca no servidor, chips com contagem, 50 por página, Ir para a página; Ctrl K de qualquer tela</td><td><span class="mp-r r1">R1</span> <span class="mp-r">R6</span></td><td><a class="mk-link" href="03-inicio.html">03</a></td></tr>
-          <tr><td>Saber o que fazer agora</td><td>Visão geral do projeto</td><td>Abrir o projeto › Próximo passo › Continuar: …</td><td><span class="mp-r r1">R1</span></td><td><a class="mk-link" href="02-visao-geral.html">02</a></td></tr>
-          <tr><td>Montar o workflow (adicionar, ligar, remover, versões, desfazer)</td><td>Workflow (canvas e lista)</td><td>Sidebar › Workflow; ou a primeira ação de um passo sem bloco (Adicionar o bloco …)</td><td><span class="mp-r r1">R1</span></td><td><a class="mk-link" href="04-workflow.html">04</a>, <a class="mk-link" href="01-shell-sidebar.html">01</a></td></tr>
+          <tr><td>Saber o que fazer agora</td><td>Visão geral do projeto</td><td>Abrir o projeto › Continuar: … na linha do título; o cartão Próximo passo explica. Projeto novo: Continuar: importar imagens e Criar o fluxo padrão</td><td><span class="mp-r r1">R1</span></td><td><a class="mk-link" href="02-visao-geral.html">02</a></td></tr>
+          <tr><td>Montar o workflow (adicionar, ligar, remover, versões, desfazer)</td><td>Workflow (canvas e lista)</td><td>Sidebar › Workflow; ou a primeira ação de um passo sem bloco (Adicionar o bloco …). As mudanças de uma sessão entram numa versão só</td><td><span class="mp-r r1">R1</span></td><td><a class="mk-link" href="04-workflow.html">04</a>, <a class="mk-link" href="01-shell-sidebar.html">01</a></td></tr>
+          <tr><td>Configurar um bloco e ligar entradas e saídas (parâmetros, valor vindo de outro bloco)</td><td>Workflow › painel do bloco</td><td>Clique no bloco › painel › Configuração (ex.: NMS com o score vindo do cartão do modelo)</td><td><span class="mp-r r1">R1</span></td><td><a class="mk-link" href="04-workflow.html">04</a></td></tr>
+          <tr><td>Importar e exportar projeto (pacote .zip)</td><td>Projetos › Importar pacote; Configurações do projeto › Exportar</td><td>Barra da página Projetos; boas-vindas do primeiro uso</td><td><span class="mp-r r1">R1</span></td><td><a class="mk-link" href="03-inicio.html">03</a></td></tr>
           <tr><td>Configurações do projeto (nome, classes, tasks, arquivar)</td><td>Configurações do projeto</td><td>Última linha da sidebar; no celular, Mais</td><td><span class="mp-r r1">R1</span></td><td><a class="mk-link" href="01-shell-sidebar.html">01</a></td></tr>
           <tr class="mp-group"><td colspan="5">Dados</td></tr>
-          <tr><td>Importar imagens e vídeo</td><td>Dados · bloco Importar</td><td>Sidebar › Dados › Importar; ou canvas › bloco Importar › Abrir em Dados</td><td><span class="mp-r r1">R1</span></td><td><a class="mk-link" href="04-workflow.html">04</a></td></tr>
-          <tr><td>Importar conjunto rotulado COCO ou YOLO como conjunto de medida</td><td>Dados › Importar › Conjunto rotulado</td><td>Sidebar › Dados › Importar; pedido também por Avaliar quando falta teste</td><td><span class="mp-r r1">R1</span></td><td>—</td></tr>
-          <tr><td>Importar VOC e CVAT</td><td>Dados › Importar</td><td>Mesmo caminho, mais formatos</td><td><span class="mp-r r2">R2</span></td><td>—</td></tr>
+          <tr><td>Importar imagens e vídeo</td><td>Dados · bloco Importar</td><td>Sidebar › Dados › Importar; projeto novo › Continuar: importar imagens; canvas › bloco Importar › Abrir em Dados</td><td><span class="mp-r r1">R1</span></td><td><a class="mk-link" href="08-importar.html">08</a>, <a class="mk-link" href="04-workflow.html">04</a></td></tr>
+          <tr><td>Importar conjunto rotulado COCO ou YOLO, como imagens de trabalho ou conjunto de medida, com conferência antes de copiar</td><td>Dados › Importar › Conjunto rotulado</td><td>Sidebar › Dados › Importar; pedido também por Avaliar quando falta teste</td><td><span class="mp-r r1">R1</span></td><td><a class="mk-link" href="08-importar.html">08</a></td></tr>
+          <tr><td>Importar VOC e CVAT</td><td>Dados › Importar</td><td>Mesmo caminho, mais formatos</td><td><span class="mp-r r2">R2</span></td><td><a class="mk-link" href="08-importar.html">08</a></td></tr>
+          <tr><td>Explorar por embedding e similaridade (imagens parecidas, agrupamentos)</td><td>Dados › Explorar</td><td>Sidebar › Dados › Explorar; de uma imagem, Ver parecidas</td><td><span class="mp-r r2">R2</span></td><td>—</td></tr>
           <tr><td>Explorar imagens (galeria, filtros, classes)</td><td>Dados › Imagens</td><td>Sidebar › Dados; Visão geral › Saúde dos dados › Abrir imagens</td><td><span class="mp-r r2">R2</span></td><td><a class="mk-link" href="02-visao-geral.html">02</a></td></tr>
           <tr><td>Curadoria (duplicatas, borrões, rótulos suspeitos) e decidir achados</td><td>Curadoria · bloco</td><td>Sidebar › Curadoria (número de achados ao vivo); Atividades › Aguardando você</td><td><span class="mp-r r2">R2</span></td><td><a class="mk-link" href="04-workflow.html">04</a></td></tr>
           <tr><td>Split e versões de dataset</td><td>Dados › Versões; Treinar › bloco › Divisão</td><td>Sidebar › Dados › Versões; tela do bloco Treinar › aba Divisão</td><td><span class="mp-r r2">R2</span></td><td><a class="mk-link" href="01-shell-sidebar.html">01</a></td></tr>
           <tr><td>Exportar dataset YOLO e COCO</td><td>Dados › Versões › Exportar</td><td>Escolher a versão › Exportar; o pacote aparece em Atividades com link para baixar</td><td><span class="mp-r r2">R2</span></td><td><a class="mk-link" href="05-atividades.html">05</a></td></tr>
-          <tr><td>Exportar dataset VOC e CVAT</td><td>Dados › Versões › Exportar</td><td>Mesmo caminho, mais formatos (release a confirmar: o D5 cita só YOLO e COCO)</td><td><span class="mp-r">a definir</span></td><td>—</td></tr>
+          <tr><td>Exportar dataset VOC e CVAT</td><td>Dados › Versões › Exportar</td><td>Mesmo caminho, mais formatos</td><td><span class="mp-r r2">R2</span></td><td>—</td></tr>
           <tr class="mp-group"><td colspan="5">Anotação</td></tr>
-          <tr><td>Anotar (caixas, polígonos, classes)</td><td>Anotar · bloco</td><td>Sidebar › Anotar; Visão geral › Continuar</td><td><span class="mp-r r3">R3</span></td><td><a class="mk-link" href="02-visao-geral.html">02</a></td></tr>
+          <tr><td>Anotar (caixas, polígonos, máscaras de segmentação, classes)</td><td>Anotar · bloco</td><td>Sidebar › Anotar; Visão geral › Continuar</td><td><span class="mp-r r3">R3</span></td><td><a class="mk-link" href="02-visao-geral.html">02</a></td></tr>
           <tr><td>Pré-anotação com um modelo</td><td>Anotar › Pré-anotar (job)</td><td>Tela de Anotar › Pré-anotar com … (escolhe a versão do modelo); acompanha em Atividades</td><td><span class="mp-r r3">R3</span></td><td><a class="mk-link" href="05-atividades.html">05</a></td></tr>
           <tr><td>SAM (clique vira máscara ou caixa)</td><td>Anotar › ferramenta SAM</td><td>Na tela de anotação, ferramenta SAM na barra de ferramentas</td><td><span class="mp-r r3">R3</span></td><td>—</td></tr>
           <tr><td>Revisar sugestões (fila de revisão)</td><td>Anotar › Revisão</td><td>Visão geral › Continuar: revisar …; Atividades › Aguardando você; popover da barra de cima</td><td><span class="mp-r r3">R3</span></td><td><a class="mk-link" href="02-visao-geral.html">02</a>, <a class="mk-link" href="05-atividades.html">05</a></td></tr>
           <tr class="mp-group"><td colspan="5">Treino e modelos</td></tr>
           <tr><td>Treino leve (famílias do continuous-learning)</td><td>Treinar · bloco › Novo run</td><td>Sidebar › Treinar › linha do bloco › aba Novo run</td><td><span class="mp-r">R4</span></td><td><a class="mk-link" href="01-shell-sidebar.html">01</a></td></tr>
           <tr><td>Treino tradicional (famílias do activelabel) e retomar após interrupção</td><td>Treinar · bloco › Runs</td><td>Mesmo caminho; um run interrompido mostra Retomado da época … e continua sozinho</td><td><span class="mp-r">R5</span></td><td><a class="mk-link" href="01-shell-sidebar.html">01</a></td></tr>
-          <tr><td>Registro de modelos e importar ONNX</td><td>Modelos</td><td>Sidebar › Modelos › Importar ONNX</td><td><span class="mp-r r1">R1</span></td><td>—</td></tr>
-          <tr><td>Versões vindas do treino e promover a Atual</td><td>Modelos › versão</td><td>Sidebar › Modelos; Treinar › run › versão criada; Visão geral › Melhor modelo › Abrir em Modelos</td><td><span class="mp-r">R4</span></td><td><a class="mk-link" href="02-visao-geral.html">02</a></td></tr>
+          <tr><td>Registro de modelos e importar ONNX</td><td>Modelos</td><td>Sidebar › Modelos › Importar ONNX; projeto novo › Importe em Modelos</td><td><span class="mp-r r1">R1</span></td><td><a class="mk-link" href="01-shell-sidebar.html">01</a> (menu R1)</td></tr>
+          <tr><td>Versões vindas do treino e Tornar padrão (selo Padrão)</td><td>Modelos › versão</td><td>Sidebar › Modelos; Treinar › run › versão criada; Visão geral › Modelo padrão › Abrir em Modelos; Avaliar › Comparar</td><td><span class="mp-r">R4</span></td><td><a class="mk-link" href="02-visao-geral.html">02</a></td></tr>
           <tr><td>Card do modelo</td><td>Modelos › versão › Card</td><td>Abrir a versão em Modelos</td><td><span class="mp-r">R5</span></td><td>—</td></tr>
           <tr><td>Exportar ONNX</td><td>Modelos › versão › Exportar ONNX</td><td>Abrir a versão; ou opção Ao terminar do run (cria a versão e exporta)</td><td><span class="mp-r">R5</span></td><td><a class="mk-link" href="01-shell-sidebar.html">01</a></td></tr>
+          <tr><td>Treinar segmentação (semântica e de instância)</td><td>Treinar · bloco › Novo run</td><td>Mesmo caminho, famílias de segmentação</td><td><span class="mp-r">R4</span> <span class="mp-r">R5</span></td><td>—</td></tr>
+          <tr><td>Gerenciador de famílias e prévia do plano (tamanho, licença, espaço)</td><td>Configurações do app › Modelos baixados</td><td>Sidebar global › Configurações; Treinar › Novo run, ao escolher uma família não baixada</td><td><span class="mp-r">R4</span> <span class="mp-r">R5</span></td><td><a class="mk-link" href="09-configuracoes.html">09</a></td></tr>
           <tr class="mp-group"><td colspan="5">Avaliação</td></tr>
-          <tr><td>Avaliar (métrica com IC 95% e n, matriz de confusão, erros)</td><td>Avaliar · bloco</td><td>Sidebar › Avaliar; se não há bloco, a página explica e Adicionar o bloco Avaliar cria um (dá para desfazer)</td><td><span class="mp-r r1">R1</span> v0</td><td><a class="mk-link" href="01-shell-sidebar.html">01</a></td></tr>
-          <tr><td>Comparação pareada de duas versões nas mesmas imagens</td><td>Avaliar › Comparar</td><td>Tela do bloco Avaliar › Comparar com …; resumo em Visão geral › Melhor modelo</td><td><span class="mp-r">R4</span></td><td><a class="mk-link" href="02-visao-geral.html">02</a></td></tr>
+          <tr><td>Avaliar (métrica com IC 95% e n, matriz de confusão, erros)</td><td>Avaliar · bloco</td><td>Sidebar › Avaliar; se não há bloco, a página explica e Adicionar o bloco Avaliar cria um (dá para desfazer). Inclui AP por classe, curva precisão por revocação e limiar sugerido (da validação)</td><td><span class="mp-r r1">R1</span> v0</td><td><a class="mk-link" href="07-avaliar.html">07</a>, <a class="mk-link" href="01-shell-sidebar.html">01</a></td></tr>
+          <tr><td>Comparação pareada de duas versões nas mesmas imagens</td><td>Avaliar › Comparar</td><td>Avaliar › Comparar duas versões; o veredito usa as frases do continuous-learning (Sem diferença clara …)</td><td><span class="mp-r">R4</span></td><td><a class="mk-link" href="07-avaliar.html">07</a></td></tr>
+          <tr><td>Avaliar segmentação (mIoU, AP de máscara)</td><td>Avaliar · bloco</td><td>Mesmo caminho, métricas do tipo de task</td><td><span class="mp-r">R4</span> <span class="mp-r">R5</span></td><td>—</td></tr>
           <tr><td>Métricas por grupo (lote, câmera, linha)</td><td>Avaliar › Por grupo</td><td>Tela do bloco Avaliar › aba Por grupo</td><td><span class="mp-r">R6</span></td><td>—</td></tr>
           <tr class="mp-group"><td colspan="5">Inferência</td></tr>
-          <tr><td>Predizer em um conjunto de imagens</td><td>Predizer · bloco</td><td>Sidebar › Predizer › linha do bloco; tentar de novo direto no erro (Atividades, Visão geral)</td><td><span class="mp-r r1">R1</span></td><td><a class="mk-link" href="05-atividades.html">05</a></td></tr>
-          <tr><td>Cascata fatiar → detectar → recortar → classificar, com relatório por região</td><td>Predizer · grupo de blocos</td><td>Sidebar › Predizer › linha do grupo; canvas › grupo › abrir em Predizer</td><td><span class="mp-r r1">R1</span></td><td><a class="mk-link" href="04-workflow.html">04</a></td></tr>
-          <tr><td>Exportar predições (CSV, JSONL, COCO)</td><td>Predizer · bloco › Resultados</td><td>Tela do bloco › Resultados › Exportar</td><td><span class="mp-r r1">R1</span></td><td>—</td></tr>
+          <tr><td>Predizer em um conjunto de imagens</td><td>Predizer · bloco</td><td>Sidebar › Predizer › linha do bloco; tentar de novo direto no erro (Atividades, Visão geral), continuando de onde parou</td><td><span class="mp-r r1">R1</span></td><td><a class="mk-link" href="06-predizer.html">06</a>, <a class="mk-link" href="05-atividades.html">05</a></td></tr>
+          <tr><td>Predizer segmentação semântica</td><td>Predizer · bloco</td><td>Mesmo caminho; máscaras desenhadas na imagem</td><td><span class="mp-r r1">R1</span></td><td>—</td></tr>
+          <tr><td>Predizer segmentação de instância</td><td>Predizer · bloco</td><td>Mesmo caminho</td><td><span class="mp-r">R5</span></td><td>—</td></tr>
+          <tr><td>Cascata fatiar → detectar → unir e filtrar (NMS) → recortar → classificar → relatório por região</td><td>Predizer · grupo de blocos</td><td>Sidebar › Predizer › linha do grupo; canvas › grupo › abrir em Predizer</td><td><span class="mp-r r1">R1</span></td><td><a class="mk-link" href="04-workflow.html">04</a>, <a class="mk-link" href="06-predizer.html">06</a></td></tr>
+          <tr><td>Ver a cascata na imagem inteira (regiões por classe, camadas por estágio, tabela de regiões, o que cada filtro tirou)</td><td>Predizer › grupo › imagem</td><td>Sidebar › Predizer › Cascata · painéis</td><td><span class="mp-r r1">R1</span></td><td><a class="mk-link" href="06-predizer.html">06</a></td></tr>
+          <tr><td>Exportar predições (CSV, JSONL, COCO)</td><td>Predizer · bloco › Resultados</td><td>Tela do bloco ou do grupo › Exportar (esta imagem ou todas)</td><td><span class="mp-r r1">R1</span></td><td><a class="mk-link" href="06-predizer.html">06</a></td></tr>
           <tr><td>Aprendizado ativo (sugerir as próximas imagens a anotar)</td><td>Anotar › Sugerir próximas</td><td>Tela de Anotar; também como Próximo passo na Visão geral</td><td><span class="mp-r">R6</span></td><td>—</td></tr>
           <tr><td>Linhagem (de onde veio cada modelo e resultado)</td><td>Modelos › versão › Linhagem</td><td>Abrir a versão; a gaveta de Atividades já mostra as versões usadas</td><td><span class="mp-r">R6</span></td><td><a class="mk-link" href="05-atividades.html">05</a></td></tr>
           <tr class="mp-group"><td colspan="5">Em toda parte</td></tr>
-          <tr><td>Atividades: página, popover, detalhes com URL, tentar de novo</td><td>Atividades (global e do projeto)</td><td>Ícone da barra de cima; sidebar global ou do projeto; no celular, barra de baixo</td><td><span class="mp-r r1">R1</span></td><td><a class="mk-link" href="05-atividades.html">05</a></td></tr>
-          <tr><td>Configurações do app (idioma, tema, GPU, pasta de dados, modelos baixados)</td><td>Configurações</td><td>Sidebar global › Configurações; no celular, Mais › Configurações do app</td><td><span class="mp-r r1">R1</span></td><td>—</td></tr>
-          <tr><td>Lixeira (restaurar, Apagar de vez)</td><td>Configurações › Lixeira</td><td>Sidebar global › Configurações › Lixeira; o aviso de Mover para a lixeira tem Desfazer</td><td><span class="mp-r r1">R1</span></td><td>—</td></tr>
+          <tr><td>Atividades: página, popover, detalhes com URL, tentar de novo</td><td>Atividades: uma página e uma rota; a entrada do projeto abre a mesma página filtrada (<code>/atividades?project=pid</code>, chip Este projeto)</td><td>Ícone da barra de cima (Ver toda a atividade); sidebar global ou do projeto; no celular, barra de baixo</td><td><span class="mp-r r1">R1</span></td><td><a class="mk-link" href="05-atividades.html">05</a></td></tr>
+          <tr><td>Cancelar ou parar um processo (Parar guarda o último checkpoint; Tirar da fila)</td><td>Atividades › linha; popover; tela do bloco</td><td>Botões na linha do processo; ×  no popover</td><td><span class="mp-r r1">R1</span></td><td><a class="mk-link" href="05-atividades.html">05</a>, <a class="mk-link" href="01-shell-sidebar.html">01</a></td></tr>
+          <tr><td>Configurações do app (idioma, tema, GPU, pasta de dados, modelos baixados)</td><td>Configurações</td><td>Sidebar global › Configurações; no projeto, pé da sidebar › Configurações do app; no celular, Mais › Configurações do app</td><td><span class="mp-r r1">R1</span></td><td><a class="mk-link" href="09-configuracoes.html">09</a></td></tr>
+          <tr><td>Lixeira (restaurar, Apagar de vez)</td><td>Configurações › Lixeira</td><td>Sidebar global › Configurações › Lixeira; o aviso de Mover para a lixeira tem Desfazer</td><td><span class="mp-r r1">R1</span></td><td><a class="mk-link" href="09-configuracoes.html">09</a></td></tr>
           <tr><td>Ajuda da tela</td><td>Barra de cima › ?</td><td>Botão ? em qualquer tela (diálogo de ajuda do continuous-learning)</td><td><span class="mp-r r1">R1</span></td><td>todas</td></tr>
         </tbody>
       </table>
@@ -242,20 +280,43 @@
     <h2 id="mocks-h">Mockups</h2>
     <p>Cada página mostra seus quadros lado a lado; o botão no canto alterna claro e escuro. “abrir sozinho” abre um quadro no tamanho real.</p>
     <ul class="mp-cards">
-      <li class="card mp-card"><a href="01-shell-sidebar.html">01 · Shell e sidebar</a><p>Dois blocos Treinar, passo sem bloco, menu recolhido, barra de baixo e folha Mais.</p></li>
-      <li class="card mp-card"><a href="02-visao-geral.html">02 · Visão geral</a><p>Próximo passo com Continuar, progresso, saúde dos dados, rodando e com erro, melhor modelo.</p></li>
-      <li class="card mp-card"><a href="03-inicio.html">03 · Início</a><p>0, 5 e 5.000 projetos; celular.</p></li>
-      <li class="card mp-card"><a href="04-workflow.html">04 · Workflow</a><p>Canvas com estados, bloco selecionado, vista em lista, celular.</p></li>
-      <li class="card mp-card"><a href="05-atividades.html">05 · Atividades</a><p>Página com gaveta de detalhes, popover da barra de cima, celular.</p></li>
+      <li class="card mp-card"><a href="01-shell-sidebar.html">01 · Shell e sidebar</a><p>Página do passo com dois blocos, bloco escolhido, passo sem bloco, menu recolhido com flyout, menu na entrega R1, barra de baixo e folha Mais.</p></li>
+      <li class="card mp-card"><a href="02-visao-geral.html">02 · Visão geral</a><p>Continuar no título, cartão que explica, saúde dos dados, rodando e com erro, modelo padrão; projeto novo sem imagens.</p></li>
+      <li class="card mp-card"><a href="03-inicio.html">03 · Início</a><p>0, 5 e 5.000 projetos (com a faixa Continuar); celular.</p></li>
+      <li class="card mp-card"><a href="04-workflow.html">04 · Workflow</a><p>Canvas com NMS na cascata e rótulos nas linhas, bloco com configuração editável, lista, celular.</p></li>
+      <li class="card mp-card"><a href="05-atividades.html">05 · Atividades</a><p>Página com gaveta, a mesma filtrada pelo projeto, popover da barra de cima, celular.</p></li>
+      <li class="card mp-card"><a href="06-predizer.html">06 · Predizer</a><p>Grupo da cascata com o resultado na imagem inteira e a tabela de regiões; celular.</p></li>
+      <li class="card mp-card"><a href="07-avaliar.html">07 · Avaliar</a><p>Resultado no teste com intervalos e n, matriz, curva e limiar; comparação pareada; celular.</p></li>
+      <li class="card mp-card"><a href="08-importar.html">08 · Importar</a><p>Origem, formato detectado, classes; conferência antes de copiar; celular.</p></li>
+      <li class="card mp-card"><a href="09-configuracoes.html">09 · Configurações e Lixeira</a><p>Idioma, tema, GPU, pasta, modelos baixados; Lixeira com Apagar de vez; celular.</p></li>
+    </ul>
+  </section>
+
+  <section class="mp-sec" aria-labelledby="chg-h">
+    <h2 id="chg-h">O que mudou na v2</h2>
+    <ul class="mp-open">
+      <li>Sidebar do projeto sem o trio global: Todos os projetos no topo e Configurações do app no pé. Grupos renomeados para Preparar, Ensinar e medir e Aplicar, sem repetir o nome de uma entrada.</li>
+      <li>D1 emendado: a entrada do passo sempre abre a página do passo; com um bloco, ele vem escolhido. As linhas de bloco abrem <code>?block=bid</code>.</li>
+      <li>Atividades do projeto é a página global com o filtro do projeto; novo quadro sem gaveta, com as ações das linhas à vista.</li>
+      <li>Visão geral: Continuar na linha do título; o cartão só explica. 0,612 é de validação, sem intervalo; o número de teste vem do Avaliar. Split 70 / 15 / 15 só das anotadas. Novo quadro de projeto novo.</li>
+      <li>História da GPU: um treino por vez; inferência e avaliação esperam atrás dele. A falha do Lote de dezembro foi às 07:10, antes do treino. Pré-anotar é 1º na fila em toda tela.</li>
+      <li>O selo do modelo virou Padrão (estrela, contorno de destaque), para não confundir com o estado de bloco Atualizado.</li>
+      <li>Cascata com Unir e filtrar (NMS) entre Detectar e Recortar; o relatório atribui os rótulos. Rótulos de tipo nas linhas do canvas, barramento de Dados, zoom mantido ao escolher um bloco, painel editável, Desfazer e Refazer com texto, faixa de primeira visita.</li>
+      <li>Celular: voltar à lista de projetos, Mais com Todos os projetos e Configurações do app no topo e aviso de rolagem, losango em Mais, Parar no treino, 6 chips em Atividades, lista do workflow sem números, idioma e tema dentro de Mais.</li>
+      <li>Novos quadros: 01 menu na entrega R1, 06 Predizer, 07 Avaliar, 08 Importar, 09 Configurações e Lixeira.</li>
+      <li>Mapa: coluna Visível desde, linhas que faltavam (configurar bloco, cascata na imagem inteira, parar processo, segmentação, pacote de projeto, embedding, gerenciador de famílias) e VOC/CVAT em R2.</li>
     </ul>
   </section>
 
   <section class="mp-sec" aria-labelledby="open-h">
-    <h2 id="open-h">Pontos para decidir</h2>
+    <h2 id="open-h">Decisões e questões em aberto</h2>
     <ul class="mp-open">
-      <li>Exportar dataset em VOC e CVAT: o D5 cita só YOLO e COCO no R2. Em que release entram?</li>
-      <li>Um grupo de blocos (a cascata) aparece como uma única linha em Predizer. Os blocos de dentro do grupo não ganham linha própria.</li>
-      <li>Na Visão geral, o botão principal Continuar fica no cartão Próximo passo, não na linha do título, para não haver dois botões principais.</li>
+      <li>Decisão: na R1, passos sem release ficam escondidos, com uma linha discreta “Em próximas versões: …”, em vez de entradas “Em breve” sem link.</li>
+      <li>Decisão: um grupo de blocos (a cascata) é uma linha em Predizer; os blocos de dentro aparecem na página do grupo (06), não como linhas próprias.</li>
+      <li>Decisão: exportar dataset em VOC e CVAT entra na R2, com o resto dos formatos.</li>
+      <li>Decisão: o limiar sugerido em Avaliar vem da validação, nunca do teste.</li>
+      <li>Questão em aberto: Predizer segmentação semântica na R1 depende de uma família com licença aceitável; a do exemplo (SegFormer) é de uso não comercial.</li>
+      <li>Questão em aberto: “Usar 0,31 no cartão do modelo” muda blocos em uso. Basta marcar Precisa executar, ou pede confirmação listando os blocos?</li>
     </ul>
   </section>
 </div>

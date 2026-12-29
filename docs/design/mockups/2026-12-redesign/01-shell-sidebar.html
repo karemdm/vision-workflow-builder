@@ -58,10 +58,10 @@
   };
 </script>
 </head>
-<body data-title="01 · Shell e sidebar do projeto" data-lead="A sidebar do D1 num projeto com dois blocos Treinar (duas linhas recuadas sob Treinar) e um passo sem bloco (Avaliar, apagado, com + Adicionar). Cada linha mostra um número ao vivo. Quadros: a página do passo com todos os blocos, a tela de um bloco com o menu recolhido, a página de um passo sem bloco e, no celular, a barra de baixo e a folha Mais.">
+<body data-title="01 · Shell e sidebar do projeto" data-lead="A sidebar do D1, emendada na v2. Dentro de um projeto, o topo tem só Todos os projetos (as áreas globais ficam na barra de cima e em Configurações do app, no pé). Grupos com nomes de propósito (Preparar, Ensinar e medir, Aplicar), nenhum igual a uma entrada. Uma entrada de passo sempre abre a página do passo (/p/:pid/train); com dois ou mais blocos, as linhas recuadas abrem o mesmo endereço com ?block=…; com um bloco, ele já vem escolhido e a rota não muda quando entra o segundo. Atividades do projeto é a página Atividades com o filtro do projeto. O último quadro mostra o menu na entrega R1.">
 
 <template class="mk-frame" id="train-step" data-w="1440" data-h="900" data-shell="project" data-current="train" data-crumb="Treinar"
-  data-title="Passo Treinar, todos os blocos · desktop 1440" data-desc="A linha Treinar da sidebar abre o passo inteiro: chips dos blocos (Todos, YOLO11s, ConvNeXt-T), o que está rodando e os runs dos dois blocos numa tabela. Mostrar no workflow destaca os dois blocos no canvas.">
+  data-title="Passo Treinar, todos os blocos · desktop 1440" data-desc="A entrada Treinar abre /p/:pid/train: chips dos blocos (Todos, YOLO11s, ConvNeXt-T), o que está rodando e os runs dos dois blocos numa tabela. A coluna de métrica diz a métrica de cada bloco e que é de validação: intervalo e n só no passo Avaliar.">
 <main class="page" id="main">
   <div class="step-head">
     <div class="step-title-row">
@@ -79,11 +79,11 @@
   </div>
 
   <section class="card" aria-labelledby="now-h" style="margin-bottom:var(--space-4)">
-    <div class="mk-section-h"><h2 id="now-h">Rodando agora</h2><span class="mk-xs mk-sec">A GPU roda um treino por vez; o próximo espera na fila.</span></div>
+    <div class="mk-section-h"><h2 id="now-h">Rodando agora</h2><span class="mk-xs mk-sec">A GPU roda um treino por vez; inferência e avaliação esperam na fila atrás dele.</span></div>
     <div class="s1-run">
       <span class="mk-li-ic is-run" data-icon="chart" data-size="20"></span>
       <div class="s1-run-main">
-        <div class="mk-row"><a class="mk-strong mk-link" href="#">YOLO11s · peças — run 5</a><span class="st-chip st-running">Executando</span><span class="mk-xs mk-sec">época 31 de 50 · retomado da época 18 depois de uma interrupção</span></div>
+        <div class="mk-row"><a class="mk-strong mk-link" href="#">YOLO11s · peças — run 5</a><span class="st-chip st-running">Executando</span><span class="mk-xs mk-sec">época 31 de 50 · retomado do último checkpoint (época 18)</span></div>
         <div class="mk-row"><span class="progress thin mk-grow"><span class="progress-fill" style="width:62%;display:block"></span></span><span class="mk-small mk-num">62%</span><span class="mk-small mk-sec">faltam ~18 min</span></div>
       </div>
       <div class="mk-row"><a class="btn small" href="#">Abrir o run</a><a class="btn small danger" href="#"><span data-icon="stop" data-size="14"></span>Parar</a></div>
@@ -93,30 +93,30 @@
   <div class="dt-wrap">
     <table class="dt">
       <caption class="sr-only">Runs dos dois blocos Treinar</caption>
-      <thead><tr><th scope="col">Run</th><th scope="col">Bloco</th><th scope="col">Arquitetura</th><th scope="col">Dados</th><th scope="col" class="num">Métrica de validação</th><th scope="col">Versão criada</th><th scope="col">Estado</th><th scope="col">Quando</th><th scope="col"><span class="sr-only">Ações</span></th></tr></thead>
+      <thead><tr><th scope="col">Run</th><th scope="col">Bloco</th><th scope="col">Arquitetura</th><th scope="col">Dados</th><th scope="col" class="num">Métrica principal do bloco (validação) <button type="button" class="mk-i" aria-label="O que é a métrica principal">i</button></th><th scope="col">Versão criada</th><th scope="col">Estado</th><th scope="col">Quando</th><th scope="col"><span class="sr-only">Ações</span></th></tr></thead>
       <tbody>
         <tr class="is-current"><td><a class="mk-link" href="#">run 5</a></td><td>YOLO11s · peças</td><td>YOLO11s</td><td>split v3 · 5.940 treino</td><td class="num">0,598 mAP50-95</td><td class="mk-sec">—</td><td><span class="st-chip st-running">Executando</span></td><td>hoje, 08:40</td><td class="dt-menu"><button type="button" class="icon-btn" aria-label="Ações do run 5"><span data-icon="more" data-size="18"></span></button></td></tr>
-        <tr><td><a class="mk-link" href="#">run 4</a></td><td>YOLO11s · peças</td><td>YOLO11s</td><td>split v3 · 5.940 treino</td><td class="num">0,612 mAP50-95 <span class="dt-best" title="Melhor">★</span></td><td><a class="mk-link" href="#">m4</a> <span class="status-badge tone-ok">Atual</span></td><td><span class="st-chip st-done"><span data-icon="check" data-size="13"></span>Concluído</span></td><td>ontem, 17:02</td><td class="dt-menu"><button type="button" class="icon-btn" aria-label="Ações do run 4"><span data-icon="more" data-size="18"></span></button></td></tr>
-        <tr><td><a class="mk-link" href="#">run 4</a></td><td>ConvNeXt-T · defeitos</td><td>ConvNeXt-T</td><td>split v3 · recortes</td><td class="num">0,948 top-1</td><td><a class="mk-link" href="#">m2</a> <span class="status-badge tone-ok">Atual</span></td><td><span class="st-chip st-done"><span data-icon="check" data-size="13"></span>Concluído</span></td><td>ontem, 11:20</td><td class="dt-menu"><button type="button" class="icon-btn" aria-label="Ações do run 4 do ConvNeXt-T"><span data-icon="more" data-size="18"></span></button></td></tr>
+        <tr><td><a class="mk-link" href="#">run 4</a></td><td>YOLO11s · peças</td><td>YOLO11s</td><td>split v3 · 5.940 treino</td><td class="num">0,612 mAP50-95 <span class="dt-best" title="Melhor">★</span></td><td><a class="mk-link" href="#">m4</a> <span class="status-badge is-default"><span data-icon="star" data-size="12"></span>Padrão</span></td><td><span class="st-chip st-done"><span data-icon="check" data-size="13"></span>Concluído</span></td><td>ontem, 17:02</td><td class="dt-menu"><button type="button" class="icon-btn" aria-label="Ações do run 4"><span data-icon="more" data-size="18"></span></button></td></tr>
+        <tr><td><a class="mk-link" href="#">run 4</a></td><td>ConvNeXt-T · defeitos</td><td>ConvNeXt-T</td><td><a class="mk-link" href="#">recortes das caixas anotadas</a> · split v3</td><td class="num">0,948 top-1</td><td><a class="mk-link" href="#">m2</a> <span class="status-badge is-default"><span data-icon="star" data-size="12"></span>Padrão</span></td><td><span class="st-chip st-done"><span data-icon="check" data-size="13"></span>Concluído</span></td><td>ontem, 11:20</td><td class="dt-menu"><button type="button" class="icon-btn" aria-label="Ações do run 4 do ConvNeXt-T"><span data-icon="more" data-size="18"></span></button></td></tr>
         <tr><td><a class="mk-link" href="#">run 3</a></td><td>YOLO11s · peças</td><td>YOLO11s</td><td>split v2 · 5.180 treino</td><td class="num">0,581 mAP50-95</td><td><a class="mk-link" href="#">m3</a></td><td><span class="st-chip st-done"><span data-icon="check" data-size="13"></span>Concluído</span></td><td>20 dez</td><td class="dt-menu"><button type="button" class="icon-btn" aria-label="Ações do run 3"><span data-icon="more" data-size="18"></span></button></td></tr>
-        <tr><td><a class="mk-link" href="#">run 3</a></td><td>ConvNeXt-T · defeitos</td><td>ConvNeXt-T</td><td>split v2 · recortes</td><td class="num">—</td><td class="mk-sec">—</td><td><span class="st-chip st-cancelled"><span data-icon="pause" data-size="13"></span>Parado</span></td><td>19 dez</td><td class="dt-menu"><button type="button" class="icon-btn" aria-label="Ações do run 3 do ConvNeXt-T"><span data-icon="more" data-size="18"></span></button></td></tr>
+        <tr><td><a class="mk-link" href="#">run 3</a></td><td>ConvNeXt-T · defeitos</td><td>ConvNeXt-T</td><td>recortes das caixas anotadas · split v2</td><td class="num">—</td><td class="mk-sec">—</td><td><span class="st-chip st-cancelled"><span data-icon="pause" data-size="13"></span>Parado</span></td><td>19 dez</td><td class="dt-menu"><button type="button" class="icon-btn" aria-label="Ações do run 3 do ConvNeXt-T"><span data-icon="more" data-size="18"></span></button></td></tr>
         <tr><td><a class="mk-link" href="#">run 2</a></td><td>YOLO11s · peças</td><td>YOLO11s</td><td>split v2 · 5.180 treino</td><td class="num">—</td><td class="mk-sec">—</td><td><span class="st-chip st-failed"><span data-icon="error" data-size="13"></span>Falhou</span></td><td>18 dez</td><td class="dt-menu"><button type="button" class="icon-btn" aria-label="Ações do run 2"><span data-icon="more" data-size="18"></span></button></td></tr>
       </tbody>
     </table>
   </div>
-  <p class="hint">Mostrando 6 de 9 runs · <a class="mk-link" href="#">Ver todos</a>. Métricas de validação são do conjunto de validação do split; o teste fica para o passo Avaliar.</p>
+  <p class="hint">Mostrando 6 de 9 runs · <a class="mk-link" href="#">Ver todos</a>. Métricas de validação: medem a escolha da melhor época, sem intervalo. O número no teste, com intervalo de 95% e n, vem do passo Avaliar.</p>
 </main>
 </template>
 
 <template class="mk-frame" id="train-block-collapsed" data-w="1440" data-h="900" data-shell="project" data-current="train-yolo" data-crumb="Treinar › YOLO11s · peças" data-collapsed
-  data-title="Tela de um bloco, menu recolhido · desktop 1440" data-desc="Menu recolhido a 64 px: só ícones, com dica ao passar o mouse (desenhada aqui). A tela diz de que passo é o bloco e leva de volta ao canvas. O botão Novo run desligado diz por quê.">
+  data-title="Tela de um bloco, menu recolhido · desktop 1440" data-desc="O mesmo endereço do passo com ?block=yolo: o bloco vem escolhido. Menu recolhido a 64 px; passar o mouse em Treinar abre um menu com as duas linhas de bloco (desenhado aqui, por cima do conteúdo, como aparece de verdade). Uma frase simples diz como o run vai antes dos números.">
 <main class="page" id="main">
-  <p class="mk-kicker"><span data-icon="chart" data-size="16"></span>Bloco do passo <a href="#">Treinar</a> · workflow v12 · <a href="#">Mostrar no workflow</a></p>
+  <p class="mk-kicker"><span data-icon="chart" data-size="16"></span>Bloco do passo <a href="#">Treinar</a> · /p/:pid/train?block=yolo · workflow v12 · <a href="#">Mostrar no workflow</a></p>
   <div class="step-head">
     <div class="step-title-row">
       <h1>YOLO11s · peças</h1>
       <span class="st-chip st-running">Executando</span>
-      <span class="step-summary">Detecção · 4 classes · treina com o split v3 · cria versões em Modelos</span>
+      <span class="step-summary">Detecção · 5 classes · treina com o split v3 · cria versões em Modelos</span>
       <div class="step-primary"><a class="btn danger" href="#"><span data-icon="stop" data-size="16"></span>Parar o run 5</a><button type="button" class="btn primary" disabled>Novo run</button></div>
     </div>
     <p class="mk-because" style="justify-content:flex-end"><span data-icon="info" data-size="16"></span>Novo run fica disponível quando o run 5 terminar ou for parado: a GPU roda um treino por vez.</p>
@@ -132,10 +132,11 @@
   <div class="s1-detail">
     <section class="card" aria-labelledby="run5-h">
       <div class="s1-tr-head"><h2 id="run5-h">Run 5</h2><span class="tr-badge running"><span class="tr-dot"></span>Época 31 de 50</span><span class="mk-small mk-sec">faltam ~18 min</span></div>
-      <p class="tr-repeat-note mk-small"><span data-icon="refresh" data-size="16"></span>Retomado da época 18 às 09:12, depois de uma interrupção. Nenhuma época foi perdida.</p>
+      <p class="mk-verdict"><span data-icon="info" data-size="18"></span><span>Este treino está um pouco abaixo do run 4 (0,598 contra 0,612) e ainda faltam 19 épocas. Ele pode passar o run 4 ou não; a versão m4 continua a padrão até você trocar.</span></p>
+      <p class="tr-repeat-note mk-small"><span data-icon="refresh" data-size="16"></span>Retomado do último checkpoint (época 18) às 09:12, depois de uma interrupção.</p>
       <dl class="tr-stats">
-        <div class="tr-stat"><dt>mAP50-95 (val)</dt><dd>0,598</dd><span class="tr-stat-ci">melhor até agora</span></div>
-        <div class="tr-stat"><dt>mAP50 (val)</dt><dd>0,861</dd><span class="tr-stat-ci">época 29</span></div>
+        <div class="tr-stat"><dt>mAP50-95 (val) <button type="button" class="mk-i" aria-label="O que é mAP50-95">i</button></dt><dd>0,598</dd><span class="tr-stat-ci">melhor até agora</span></div>
+        <div class="tr-stat"><dt>mAP50 (val) <button type="button" class="mk-i" aria-label="O que é mAP50">i</button></dt><dd>0,861</dd><span class="tr-stat-ci">época 29</span></div>
         <div class="tr-stat"><dt>Perda (treino)</dt><dd>1,12</dd><span class="tr-stat-ci">caindo</span></div>
         <div class="tr-stat"><dt>Run 4 (m4)</dt><dd>0,612</dd><span class="tr-stat-ci">final, para comparar</span></div>
       </dl>
@@ -150,7 +151,7 @@
           <polyline class="tr-line s1" fill="none" points="44,142 63,128 81,116 100,104 118,95 137,88 155,81 174,76 192,72 211,68 229,64 248,61 266,59 285,57 303,55 322,54 340,52 359,51 377,50 396,49 414,49 432,48 451,47 469,47 487,46 506,46 524,45 543,45 561,45 580,44 598,45"/>
           <circle class="tr-pt s1" cx="598" cy="45" r="4"/>
         </svg>
-        <ul class="tr-legend"><li><span class="tr-swatch s1"></span>run 5</li><li><span class="tr-swatch best"></span>run 4 (versão m4, atual)</li></ul>
+        <ul class="tr-legend"><li><span class="tr-swatch s1"></span>run 5</li><li><span class="tr-swatch best"></span>run 4 (versão m4, padrão)</li></ul>
       </figure></div>
     </section>
     <aside class="card" aria-labelledby="cfg-h">
@@ -158,16 +159,16 @@
       <dl class="s1-facts">
         <dt>Família</dt><dd>Tradicional (YOLO11s)</dd>
         <dt>Pesos iniciais</dt><dd>m4 deste bloco</dd>
-        <dt>Dados</dt><dd><a class="mk-link" href="#">split v3</a> · 5.940 / 1.298 / 1.248</dd>
-        <dt>Tamanho</dt><dd>640 px · lote 16</dd>
+        <dt>Dados</dt><dd><a class="mk-link" href="#">split v3</a> · 5.940 / 1.273 / 1.273 (70 / 15 / 15)</dd>
+        <dt>Tamanho</dt><dd>640 px · lote 16 (imagens por passo)</dd>
         <dt>Épocas</dt><dd>50 · para cedo após 10 sem melhora</dd>
         <dt>Ao terminar</dt><dd>cria m5 e exporta ONNX</dd>
       </dl>
-      <p class="hint">A versão nova só vira Atual quando você promove, em Modelos.</p>
+      <p class="hint">A versão nova só vira a padrão quando você escolhe, em Modelos (Tornar padrão).</p>
     </aside>
   </div>
 </main>
-<div class="mk-tip-static" id="tip" data-overlay><strong>Treinar · YOLO11s · peças</strong><span class="mk-tip-sub">Rodando, época 31 de 50 (62%)</span></div>
+<div class="mk-tip-static mk-flyout" id="tip" data-overlay role="menu" aria-label="Treinar"><strong>Treinar</strong><span class="mk-tip-sub">2 blocos · 1 rodando</span><a href="#" role="menuitem" class="mk-fly-row is-current"><span class="mk-fly-dot is-busy"></span>YOLO11s · peças<em>62%</em></a><a href="#" role="menuitem" class="mk-fly-row"><span class="mk-fly-dot is-done"></span>ConvNeXt-T · defeitos<em>m2</em></a></div>
 </template>
 
 <template class="mk-frame" id="evaluate-unused" data-w="1440" data-h="900" data-shell="project" data-current="evaluate" data-crumb="Avaliar"
@@ -185,20 +186,20 @@
       <h2 id="what-h" style="margin-top:0;font-size:var(--text-lg)">O que este passo faz</h2>
       <p class="mk-mb0">Roda uma versão de modelo no conjunto de teste e diz quanto ela acerta, com números que dá para conferir:</p>
       <ul>
-        <li>métrica principal com intervalo de confiança de 95% e o n de imagens;</li>
+        <li>métrica principal com intervalo de 95% e o n de imagens;</li>
         <li>matriz de confusão e os erros mais comuns, com as imagens;</li>
         <li>comparação pareada entre duas versões nas mesmas imagens;</li>
         <li>funciona também com um modelo ONNX importado, sem treinar aqui.</li>
       </ul>
       <div class="s1-io">
         <div><h3>Entra</h3><p>Uma versão de modelo (de Treinar ou importada) e um conjunto de teste (do split ou um conjunto de medida rotulado).</p></div>
-        <div><h3>Sai</h3><p>Um relatório de avaliação na versão do modelo, usado em Modelos para escolher a Atual.</p></div>
+        <div><h3>Sai</h3><p>Um relatório de avaliação na versão do modelo, usado em Modelos para escolher a versão padrão.</p></div>
       </div>
       <h3 class="mk-small" style="margin:var(--space-4) 0 0">Onde o bloco vai entrar</h3>
       <div class="s1-where" aria-label="Ligações do novo bloco">
         <span class="s1-pill"><span data-icon="chart" data-size="16"></span>Treinar · YOLO11s (m4)</span><span class="s1-arrow" data-icon="right" data-size="16"></span>
         <span class="s1-pill is-new"><span data-icon="target" data-size="16"></span>Avaliar (novo)</span><span class="s1-arrow" data-icon="left" data-size="16"></span>
-        <span class="s1-pill"><span data-icon="split" data-size="16"></span>split v3 · teste, 1.248 imagens</span>
+        <span class="s1-pill"><span data-icon="split" data-size="16"></span>split v3 · teste, 1.273 imagens</span>
       </div>
       <div class="s1-actions">
         <a class="btn primary big" href="#"><span data-icon="plus" data-size="18"></span>Adicionar o bloco Avaliar</a>
@@ -209,19 +210,22 @@
     <aside class="card" aria-labelledby="choose-h">
       <h2 id="choose-h" style="margin-top:0;font-size:var(--text-md)">Antes de adicionar, dá para trocar</h2>
       <dl class="s1-facts">
-        <dt>Modelo</dt><dd>YOLO11s m4 (Atual) · <a class="mk-link" href="#">trocar</a></dd>
-        <dt>Teste</dt><dd>split v3, 1.248 imagens · <a class="mk-link" href="#">trocar</a></dd>
+        <dt>Modelo</dt><dd>YOLO11s m4 (padrão) · <a class="mk-link" href="#">trocar</a></dd>
+        <dt>Teste</dt><dd>split v3, 1.273 imagens · <a class="mk-link" href="#">trocar</a></dd>
         <dt>Comparar com</dt><dd>m3, nas mesmas imagens</dd>
-        <dt>Tempo estimado</dt><dd>~4 min na GPU, depois do treino em andamento</dd>
+        <dt>Casamento de caixas</dt><dd>IoU 0,5 a 0,95 (COCO)</dd>
+        <dt>Limiar de confiança</dt><dd>0,001 para o mAP; o sugerido sai do relatório</dd>
+        <dt>NMS</dt><dd>IoU 0,6, por classe (o do card do modelo)</dd>
+        <dt>Tempo estimado</dt><dd>~4 min na GPU; espera na fila o treino em andamento terminar</dd>
       </dl>
-      <div class="callout" style="margin-top:var(--space-4)"><span data-icon="info" data-size="18"></span><p class="mk-mb0 mk-small">Os números de um relatório são indícios para revisão humana, não um resultado validado.</p></div>
+      <div class="callout" style="margin-top:var(--space-4)"><span data-icon="info" data-size="18"></span><p class="mk-mb0 mk-small">Estes ajustes mudam a métrica: o relatório os guarda, e uma comparação só vale entre avaliações com os mesmos. Os números são indícios para revisão humana, não um resultado validado.</p></div>
     </aside>
   </div>
 </main>
 </template>
 
 <template class="mk-frame" id="train-phone" data-w="375" data-h="812" data-shell="project" data-current="train" data-crumb="Treinar" data-bottom="more"
-  data-title="Passo Treinar · celular 375" data-desc="Sem sidebar: a barra de baixo tem Visão geral, Workflow, Atividades e Mais. Treinar fica no Mais, que aparece marcado.">
+  data-title="Passo Treinar · celular 375" data-desc="Sem sidebar: a barra de baixo tem Visão geral, Workflow, Atividades e Mais. Treinar fica no Mais, que aparece marcado; o losango em Mais avisa que um passo escondido pede atenção. A seta no canto volta para a lista de projetos; idioma e tema ficam em Mais › Configurações do app.">
 <main class="page" id="main">
   <div class="step-head">
     <div class="step-title-row"><h1>Treinar</h1></div>
@@ -237,22 +241,61 @@
     <div class="ov-card-h"><div class="ov-card-t"><h2 id="runs-hp">Runs recentes</h2></div></div>
     <ul class="mk-list">
       <li><span class="mk-li-ic is-run" data-icon="chart"></span><span class="mk-li-main"><a class="mk-li-title" href="#">YOLO11s · run 5</a><span class="mk-li-sub">Época 31 de 50 · faltam ~18 min</span></span><span class="mk-li-side">62%</span>
-        <span class="mk-li-progress"><span class="progress thin"><span class="progress-fill" style="width:62%;display:block"></span></span></span></li>
-      <li><span class="mk-li-ic is-ok" data-icon="check"></span><span class="mk-li-main"><a class="mk-li-title" href="#">YOLO11s · run 4 → m4</a><span class="mk-li-sub">mAP50-95 0,612 · Atual</span></span><span class="mk-li-side">ontem</span></li>
-      <li><span class="mk-li-ic is-ok" data-icon="check"></span><span class="mk-li-main"><a class="mk-li-title" href="#">ConvNeXt-T · run 4 → m2</a><span class="mk-li-sub">top-1 0,948 · Atual</span></span><span class="mk-li-side">ontem</span></li>
+        <span class="mk-li-progress"><span class="progress thin"><span class="progress-fill" style="width:62%;display:block"></span></span></span>
+        <span class="mk-li-err"><a class="btn small danger" href="#"><span data-icon="stop" data-size="14"></span>Parar</a><span class="mk-xs mk-sec">guarda o último checkpoint</span></span></li>
+      <li><span class="mk-li-ic is-ok" data-icon="check"></span><span class="mk-li-main"><a class="mk-li-title" href="#">YOLO11s · run 4 → m4</a><span class="mk-li-sub">mAP50-95 (val) 0,612 · padrão</span></span><span class="mk-li-side">ontem</span></li>
+      <li><span class="mk-li-ic is-ok" data-icon="check"></span><span class="mk-li-main"><a class="mk-li-title" href="#">ConvNeXt-T · run 4 → m2</a><span class="mk-li-sub">top-1 (val) 0,948 · padrão</span></span><span class="mk-li-side">ontem</span></li>
       <li><span class="mk-li-ic is-bad" data-icon="error"></span><span class="mk-li-main"><a class="mk-li-title" href="#">YOLO11s · run 2</a><span class="mk-li-sub">Falhou: arquivo de pesos corrompido</span></span><span class="mk-li-side">18 dez</span></li>
     </ul>
   </section>
-  <p class="hint">Treinos novos se configuram no computador; no celular dá para acompanhar e parar.</p>
+  <p class="hint">Treinos novos se configuram no computador; aqui dá para acompanhar e parar.</p>
 </main>
 </template>
 
 <template class="mk-frame" id="more-sheet-phone" data-w="375" data-h="812" data-shell="project" data-current="train" data-crumb="Treinar" data-sheet
-  data-title="Folha Mais · celular 375" data-desc="Mais abre a lista inteira do D1, com os blocos recuados, os números ao vivo e o + Adicionar do passo sem bloco; no fim, configurações do projeto e do app.">
+  data-title="Folha Mais · celular 375" data-desc="Mais abre primeiro as saídas (Todos os projetos, Configurações do app com idioma e tema) e depois a lista inteira do projeto, com os blocos recuados, os números ao vivo e o + Adicionar do passo sem bloco. A faixa no pé avisa que a lista continua.">
 <main class="page" id="main">
   <div class="step-head">
     <div class="step-title-row"><h1>Treinar</h1></div>
     <p class="mk-xs mk-sec mk-mb0" style="margin-top:4px">2 blocos · 1 rodando · 6 versões</p>
+  </div>
+</main>
+</template>
+
+<template class="mk-frame" id="r1-menu" data-w="1440" data-h="900" data-shell="project" data-phase="r1" data-current="models" data-crumb="Modelos"
+  data-title="01 — menu na entrega R1 · desktop 1440" data-desc="O mesmo projeto quando só o R1 está entregue. Decisão: passos de entregas futuras ficam escondidos (não há tipo de bloco para criar, e o resumo do projeto não traz os números deles); uma linha discreta no menu diz quais chegam depois, sem link. O conteúdo é a página Modelos do R1: modelos ONNX importados, conferidos e medidos no conjunto de medida.">
+<main class="page" id="main">
+  <div class="step-head">
+    <div class="step-title-row">
+      <h1>Modelos</h1>
+      <span class="step-summary">2 modelos importados · usados por 4 blocos · medidos no conjunto de medida de dezembro</span>
+      <div class="step-primary"><a class="btn primary" href="#"><span data-icon="upload" data-size="16"></span>Importar modelo ONNX</a></div>
+    </div>
+    <p class="hint mk-mt0">Modelos treinados fora do VWB, em ONNX. A versão padrão de cada tipo é a que os blocos novos usam; nada troca sozinho.</p>
+  </div>
+  <div class="s1-detail">
+    <div class="dt-wrap">
+      <table class="dt">
+        <caption class="sr-only">Modelos importados</caption>
+        <thead><tr><th scope="col">Modelo</th><th scope="col">Tipo</th><th scope="col">Entrada</th><th scope="col">Conferência</th><th scope="col">No conjunto de medida</th></tr></thead>
+        <tbody>
+          <tr class="is-current"><td><div class="mk-cell-name"><span class="mk-row"><a class="mk-link" href="#">YOLO11s · peças</a><span class="status-badge is-default"><span data-icon="star" data-size="12"></span>Padrão</span></span><span class="mk-xs mk-sec">importado · sha256 3c91e0</span></div></td><td><span class="badge task-badge task-detection"><span data-icon="detection" data-size="14"></span>Detecção</span></td><td>640 px · letterbox</td><td><span class="st-chip st-done"><span data-icon="check" data-size="13"></span>Conferido</span></td><td class="mk-num"><div class="mk-cell-name">mAP50-95 0,603 <span class="mk-xs mk-sec">0,589–0,618 · n 1.273</span></div></td></tr>
+          <tr><td><div class="mk-cell-name"><span class="mk-row"><a class="mk-link" href="#">ConvNeXt-T · defeitos</a><span class="status-badge is-default"><span data-icon="star" data-size="12"></span>Padrão</span></span><span class="mk-xs mk-sec">importado · sha256 a71f42</span></div></td><td><span class="badge task-badge task-classification"><span data-icon="classification" data-size="14"></span>Classificação</span></td><td>224 px · recorte central</td><td><span class="st-chip st-done"><span data-icon="check" data-size="13"></span>Conferido</span></td><td class="mk-num"><div class="mk-cell-name">top-1 0,93 <span class="mk-xs mk-sec">0,91–0,95 · n 412 recortes</span></div></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <aside class="card" aria-labelledby="r1-h">
+      <h2 id="r1-h" style="margin-top:0;font-size:var(--text-md)">YOLO11s · peças</h2>
+      <dl class="s1-facts">
+        <dt>Classes, por posição</dt><dd>0 parafuso · 1 porca · 2 arruela · 3 presilha · 4 rebite</dd>
+        <dt>Lido do arquivo</dt><dd>640 px, letterbox, média e desvio do ImageNet</dd>
+        <dt>Conferência</dt><dd>8 imagens rodadas no ONNX; caixas iguais ao esperado</dd>
+        <dt>Licença</dt><dd>AGPL-3.0, informada na importação</dd>
+        <dt>Usado por</dt><dd>Avaliar YOLO11s · Lote de dezembro · Detectar peças</dd>
+      </dl>
+      <div class="s1-actions"><a class="btn small" href="#">Avaliar de novo</a><a class="btn small" href="#">Mostrar no workflow</a></div>
+      <p class="hint">Treinar aqui chega numa próxima versão; até lá, os modelos vêm de fora, em ONNX.</p>
+    </aside>
   </div>
 </main>
 </template>

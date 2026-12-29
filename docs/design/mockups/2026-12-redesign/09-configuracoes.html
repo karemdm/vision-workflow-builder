@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>09 Configurações e lixeira · Mockups VWB</title>
+<!-- Styles adapted from karemdm/activelabel (Apache-2.0): css/activelabel/*.css; VWB layer: mockup.css -->
+<link rel="stylesheet" href="css/activelabel/tokens.css">
+<link rel="stylesheet" href="css/activelabel/shell.css">
+<link rel="stylesheet" href="css/activelabel/components.css">
+<link rel="stylesheet" href="css/activelabel/projects.css">
+<link rel="stylesheet" href="css/activelabel/project.css">
+<link rel="stylesheet" href="css/activelabel/gallery.css">
+<link rel="stylesheet" href="css/activelabel/curation.css">
+<link rel="stylesheet" href="css/activelabel/jobs.css">
+<link rel="stylesheet" href="css/activelabel/dialogs.css">
+<link rel="stylesheet" href="css/activelabel/tasks.css">
+<link rel="stylesheet" href="css/activelabel/training.css">
+<link rel="stylesheet" href="css/activelabel/activity.css">
+<link rel="stylesheet" href="mockup.css">
+<style>
+  .p9-subnav ul { list-style: none; padding: 0; }
+  .p9-card { padding: var(--space-4); }
+  .p9-seg { display: inline-flex; border: 1px solid var(--border-control); border-radius: var(--radius-md); overflow: hidden; }
+  .p9-seg button { border: 0; border-right: 1px solid var(--border-control); background: var(--bg-surface); padding: 6px 14px; font: inherit; font-size: var(--text-sm); color: var(--text-primary); }
+  .p9-seg button:last-child { border-right: 0; }
+  .p9-seg button[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent-text); font-weight: 600; }
+  .p9-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--space-4); }
+  .p9-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-4); font-size: var(--text-sm); }
+  .p9-usage { display: flex; align-items: center; gap: var(--space-2); margin-top: var(--space-2); font-size: var(--text-sm); }
+  .p9-usage .progress { flex: 1; max-width: 320px; }
+  .p9-plan { display: flex; gap: var(--space-2); align-items: flex-start; margin-top: var(--space-3); padding: var(--space-2) var(--space-3); border: 1px dashed var(--border-control); border-radius: var(--radius-md); font-size: var(--text-sm); }
+  .p9-plan .icon { color: var(--accent-text); flex: none; margin-top: 2px; }
+  .p9-dialog { position: fixed; z-index: var(--z-dialog); left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(460px, calc(100vw - 32px)); padding: var(--space-5); border-radius: var(--radius-lg); background: var(--bg-surface); border: 1px solid var(--border-default); box-shadow: var(--shadow-lg); }
+  .p9-dialog h2 { margin: 0 0 var(--space-2); font-size: var(--text-lg); }
+  .p9-dialog p { margin: 0 0 var(--space-2); font-size: var(--text-sm); }
+  .p9-dialog ul { margin: 0 0 var(--space-3); padding-left: 1.2rem; font-size: var(--text-sm); color: var(--text-secondary); }
+  .p9-dialog-actions { display: flex; justify-content: flex-end; gap: var(--space-2); margin-top: var(--space-4); }
+  @media (max-width: 767px) { .p9-grid { grid-template-columns: minmax(0, 1fr); } }
+</style>
+<script src="mockup.js"></script>
+</head>
+<body data-title="09 · Configurações do app e Lixeira" data-lead="As telas R1 que o mapa ainda não mostrava: Configurações do app (idioma, tema, GPU ou CPU, pasta de dados, modelos baixados com tamanho e licença) e a Lixeira (restaurar, Apagar de vez com confirmação). Página de configurações, subnavegação em abas e Lixeira adaptadas de karemdm/activelabel (Apache-2.0), css/activelabel/shell.css.">
+
+<template class="mk-frame" id="settings-app" data-w="1440" data-h="900" data-shell="global" data-current="settings" data-crumb="Configurações"
+  data-title="Configurações do app · desktop 1440" data-desc="A entrada Configurações do app (no pé da sidebar do projeto e na sidebar global) abre esta página: idioma e tema, onde os processos rodam (GPU ou CPU), a pasta de dados com o espaço usado e os modelos baixados, com tamanho e licença antes de baixar. A Lixeira é a última seção.">
+<main class="page" id="main">
+  <div class="page-head"><h1>Configurações</h1></div>
+  <nav class="subnav p9-subnav" aria-label="Seções"><ul><li><a class="subnav-link" href="#" aria-current="true">Idioma e tema</a></li><li><a class="subnav-link" href="#">Onde roda</a></li><li><a class="subnav-link" href="#">Pasta de dados</a></li><li><a class="subnav-link" href="#">Modelos baixados</a></li><li><a class="subnav-link" href="#">Lixeira</a></li></ul></nav>
+  <div class="settings-body" style="margin-top:var(--space-4)">
+    <div class="p9-grid">
+      <section class="settings-section" aria-labelledby="lang-h">
+        <h2 id="lang-h">Idioma e tema</h2>
+        <div class="card p9-card"><div class="p9-row"><span class="settings-label">Idioma</span><span class="p9-seg" role="group" aria-label="Idioma"><button type="button" aria-pressed="true">Português</button><button type="button" aria-pressed="false">English</button></span></div>
+          <div class="p9-row" style="margin-top:var(--space-3)"><span class="settings-label">Tema</span><span class="p9-seg" role="group" aria-label="Tema"><button type="button" aria-pressed="false">Claro</button><button type="button" aria-pressed="false">Escuro</button><button type="button" aria-pressed="true">Igual ao sistema</button></span></div></div>
+      </section>
+      <section class="settings-section" aria-labelledby="gpu-h">
+        <h2 id="gpu-h">Onde roda</h2>
+        <div class="card p9-card"><div class="p9-row"><label class="settings-label" for="dev">Processador</label><select id="dev"><option>GPU 0 · NVIDIA RTX 4060 · 8 GB</option><option>CPU (mais lento)</option></select></div>
+          <p class="hint mk-mb0">A GPU roda um treino por vez; inferências e avaliações esperam na fila atrás dele. Sem GPU, tudo roda na CPU, mais devagar.</p></div>
+      </section>
+    </div>
+    <section class="settings-section" aria-labelledby="dir-h">
+      <h2 id="dir-h">Pasta de dados</h2>
+      <div class="card p9-card"><div class="p9-row"><code>D:\vwb-dados\</code><button type="button" class="btn small">Mudar a pasta</button><a class="mk-link" href="#">Abrir no explorador</a></div>
+        <div class="p9-usage"><span class="progress"><span class="progress-fill" style="width:18%;display:block"></span></span><span class="settings-num">182 GB de 1 TB · imagens 161 GB, modelos 9 GB, Lixeira 2,4 GB</span></div></div>
+    </section>
+    <section class="settings-section" aria-labelledby="mod-h">
+      <h2 id="mod-h">Modelos baixados</h2>
+      <p class="muted">Pesos iniciais que os blocos Treinar usam. Nada é baixado sem você pedir; o tamanho e a licença aparecem antes.</p>
+      <div class="card p9-card"><table class="settings-table" style="margin-top:0"><caption class="sr-only">Modelos para baixar e baixados</caption>
+        <thead><tr><th scope="col">Família</th><th scope="col">Tipo</th><th scope="col">Tamanho</th><th scope="col">Licença</th><th scope="col">Estado</th><th scope="col"><span class="sr-only">Ação</span></th></tr></thead>
+        <tbody><tr><th scope="row">YOLO11s · pesos iniciais</th><td>Detecção</td><td class="settings-num">19 MB</td><td>AGPL-3.0</td><td><span class="status-badge">Baixado</span></td><td><button type="button" class="btn small">Remover</button></td></tr><tr><th scope="row">ConvNeXt-T · ImageNet</th><td>Classificação</td><td class="settings-num">110 MB</td><td>Apache-2.0</td><td><span class="status-badge">Baixado</span></td><td><button type="button" class="btn small">Remover</button></td></tr><tr><th scope="row">RT-DETR-L · COCO</th><td>Detecção</td><td class="settings-num">126 MB</td><td>Apache-2.0</td><td><span class="status-badge">Não baixado</span></td><td><button type="button" class="btn small">Baixar</button></td></tr><tr><th scope="row">SegFormer-B2 · ADE20K</th><td>Segmentação semântica</td><td class="settings-num">105 MB</td><td>NVIDIA (uso não comercial)</td><td><span class="status-badge">Não baixado</span></td><td><button type="button" class="btn small">Ver licença</button></td></tr><tr><th scope="row">Mask R-CNN R50 · COCO</th><td>Segmentação de instância</td><td class="settings-num">170 MB</td><td>Apache-2.0</td><td><span class="status-badge">Chega na R5</span></td><td></td></tr></tbody></table>
+        <div class="p9-plan"><span data-icon="info" data-size="16"></span><span>Prévia ao baixar RT-DETR-L: 126 MB de huggingface.co, licença Apache-2.0, cabe no disco (818 GB livres). Uso comercial permitido; confira a licença com quem cuida disso na sua organização.</span></div></div>
+    </section>
+  </div>
+</main>
+</template>
+
+<template class="mk-frame" id="settings-trash" data-w="1440" data-h="900" data-shell="global" data-current="settings" data-crumb="Configurações › Lixeira"
+  data-title="Lixeira com a confirmação de Apagar de vez · desktop 1440" data-desc="Tudo o que é removido (projetos, imagens, versões de modelo, workflows) vai para a Lixeira e pode ser restaurado. Apagar de vez pede confirmação, diz o que some e que não dá para desfazer. Depois de 30 dias, os itens saem sozinhos (aviso na barra).">
+<main class="page" id="main">
+  <div class="page-head"><h1>Configurações</h1></div>
+  <nav class="subnav p9-subnav" aria-label="Seções"><ul><li><a class="subnav-link" href="#">Idioma e tema</a></li><li><a class="subnav-link" href="#">Onde roda</a></li><li><a class="subnav-link" href="#">Pasta de dados</a></li><li><a class="subnav-link" href="#">Modelos baixados</a></li><li><a class="subnav-link" href="#" aria-current="true">Lixeira</a></li></ul></nav>
+  <section class="settings-section" id="trash" aria-labelledby="tr-h" style="margin-top:var(--space-4)">
+    <h2 id="tr-h">Lixeira</h2>
+    <p class="muted">Restaurar devolve o item ao lugar de onde saiu. Itens com mais de 30 dias na Lixeira são apagados de vez sozinhos.</p>
+    <div class="card p9-card">
+      <div class="trash-bar" style="margin-top:0"><p class="hint">4 itens · 2,4 GB</p><button type="button" class="btn small danger">Esvaziar a Lixeira</button></div>
+      <ul class="trash-list">
+        <li class="trash-row"><div><strong>Projeto Teste antigo</strong><p class="hint">4.210 imagens · 1,9 GB · removido em 12 dez · sai sozinho em 11 jan</p></div><div class="trash-actions"><button type="button" class="btn small">Restaurar</button><button type="button" class="btn small danger">Apagar de vez</button></div></li>
+        <li class="trash-row"><div><strong>312 imagens da task Linha 2 · Inspeção de peças</strong><p class="hint">380 MB · removidas ontem · com 1.104 caixas</p></div><div class="trash-actions"><button type="button" class="btn small">Restaurar</button><button type="button" class="btn small danger">Apagar de vez</button></div></li>
+        <li class="trash-row"><div><strong>Versão m1 · YOLO11s · peças</strong><p class="hint">19 MB · removida em 20 dez · nenhum bloco usa</p></div><div class="trash-actions"><button type="button" class="btn small">Restaurar</button><button type="button" class="btn small danger">Apagar de vez</button></div></li>
+        <li class="trash-row"><div><strong>Bloco Fatiar em 512 px · Inspeção de peças</strong><p class="hint">removido na v11 · configuração e resultados guardados</p></div><div class="trash-actions"><button type="button" class="btn small">Restaurar</button><button type="button" class="btn small danger">Apagar de vez</button></div></li>
+      </ul>
+    </div>
+  </section>
+</main>
+<div class="mk-scrim" data-overlay></div>
+<div class="p9-dialog" data-overlay role="alertdialog" aria-modal="true" aria-labelledby="dl-h" aria-describedby="dl-d">
+  <h2 id="dl-h">Apagar de vez o projeto Teste antigo?</h2>
+  <p id="dl-d">Some do disco e não dá para desfazer:</p>
+  <ul><li>4.210 imagens e as anotações delas (1,9 GB)</li><li>3 versões de modelo e 6 versões do workflow</li><li>o histórico de atividades do projeto</li></ul>
+  <p class="mk-sec">Para guardar uma cópia antes, use Exportar projeto (pacote .zip) depois de restaurar.</p>
+  <div class="p9-dialog-actions"><button type="button" class="btn">Cancelar</button><button type="button" class="btn danger">Apagar de vez</button></div>
+</div>
+</template>
+
+<template class="mk-frame" id="settings-phone" data-w="375" data-h="812" data-shell="global" data-current="settings" data-crumb="Configurações"
+  data-title="Configurações do app · celular 375" data-desc="No celular, Idioma e Tema ficam no topo (saíram da barra de cima). As outras seções seguem em lista; a Lixeira é a última.">
+<main class="page" id="main">
+  <div class="page-head"><h1>Configurações</h1></div>
+  <section class="settings-section" aria-labelledby="lang-hp">
+    <h2 id="lang-hp">Idioma e tema</h2>
+    <div class="card p9-card"><div class="p9-row"><span class="settings-label">Idioma</span><span class="p9-seg" role="group" aria-label="Idioma"><button type="button" aria-pressed="true">Português</button><button type="button" aria-pressed="false">English</button></span></div>
+      <div class="p9-row" style="margin-top:var(--space-3)"><span class="settings-label">Tema</span><span class="p9-seg" role="group" aria-label="Tema"><button type="button" aria-pressed="false">Claro</button><button type="button" aria-pressed="false">Escuro</button><button type="button" aria-pressed="true">Sistema</button></span></div></div>
+  </section>
+  <ul class="mk-list" style="margin-top:var(--space-4)">
+    <li><span class="mk-li-ic" data-icon="cpu"></span><span class="mk-li-main"><a class="mk-li-title" href="#">Onde roda</a><span class="mk-li-sub">GPU 0 · RTX 4060 · 8 GB</span></span></li>
+    <li><span class="mk-li-ic" data-icon="folder"></span><span class="mk-li-main"><a class="mk-li-title" href="#">Pasta de dados</a><span class="mk-li-sub">182 GB de 1 TB</span></span></li>
+    <li><span class="mk-li-ic" data-icon="download"></span><span class="mk-li-main"><a class="mk-li-title" href="#">Modelos baixados</a><span class="mk-li-sub">2 baixados · 129 MB</span></span></li>
+    <li><span class="mk-li-ic" data-icon="trash"></span><span class="mk-li-main"><a class="mk-li-title" href="#">Lixeira</a><span class="mk-li-sub">4 itens · 2,4 GB</span></span></li>
+  </ul>
+</main>
+</template>
+
+</body>
+</html>

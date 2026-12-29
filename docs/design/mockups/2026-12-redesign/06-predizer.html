@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>06 Predizer · Mockups VWB</title>
+<!-- Styles adapted from karemdm/activelabel (Apache-2.0): css/activelabel/*.css; VWB layer: mockup.css -->
+<link rel="stylesheet" href="css/activelabel/tokens.css">
+<link rel="stylesheet" href="css/activelabel/shell.css">
+<link rel="stylesheet" href="css/activelabel/components.css">
+<link rel="stylesheet" href="css/activelabel/projects.css">
+<link rel="stylesheet" href="css/activelabel/project.css">
+<link rel="stylesheet" href="css/activelabel/gallery.css">
+<link rel="stylesheet" href="css/activelabel/curation.css">
+<link rel="stylesheet" href="css/activelabel/jobs.css">
+<link rel="stylesheet" href="css/activelabel/dialogs.css">
+<link rel="stylesheet" href="css/activelabel/tasks.css">
+<link rel="stylesheet" href="css/activelabel/training.css">
+<link rel="stylesheet" href="css/activelabel/activity.css">
+<link rel="stylesheet" href="mockup.css">
+<style>
+  .p6-stages { display: flex; flex-wrap: wrap; align-items: stretch; gap: 6px; margin: 0 0 var(--space-3); padding: 0; list-style: none; }
+  .p6-stage { display: flex; flex-direction: column; gap: 2px; min-width: 0; padding: 6px 10px; border: 1px solid var(--border-default); border-radius: var(--radius-md); background: var(--bg-surface); font-size: var(--text-xs); }
+  .p6-stage strong { font-size: var(--text-sm); display: inline-flex; align-items: center; gap: 5px; }
+  .p6-stage strong .icon { color: var(--success-text, var(--success)); }
+  .p6-stage .mk-num { color: var(--text-secondary); }
+  .p6-arrow { align-self: center; color: var(--text-tertiary); }
+  .p6-grid { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: var(--space-4); align-items: start; }
+  .p6-viewer { padding: var(--space-3); }
+  .p6-vhead { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; margin-bottom: var(--space-2); font-size: var(--text-sm); }
+  .p6-vhead .mk-grow { flex: 1; }
+  .p6-img { display: block; width: 100%; height: auto; border-radius: var(--radius-sm); border: 1px solid var(--border-default); }
+  .p6-bg { fill: light-dark(#d9dde3, #2a2f37); }
+  .p6-plate { fill: light-dark(#eef0f3, #3a404a); stroke: light-dark(#b8bec7, #59616d); stroke-width: 8; }
+  .p6-part { fill: light-dark(#a4abb6, #7c8592); stroke: light-dark(#6f7782, #a7afba); stroke-width: 10; }
+  .p6-tile { stroke: light-dark(#7d8794, #8b95a3); stroke-width: 6; stroke-dasharray: 30 26; opacity: .55; }
+  .p6-box { fill: none; stroke: var(--c); stroke-width: 16; }
+  .p6-box.is-sel { stroke-width: 26; filter: drop-shadow(0 0 18px var(--c)); }
+  .p6-tag rect { fill: var(--c); }
+  .p6-tag text { fill: #fff; font: 700 64px/1 var(--font-sans); }
+  .p6-toggles { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-4); margin: var(--space-2) 0 0; font-size: var(--text-sm); }
+  .p6-toggles label { display: inline-flex; align-items: center; gap: 6px; }
+  .p6-legend { display: flex; flex-wrap: wrap; gap: 4px var(--space-4); margin: var(--space-2) 0 0; padding: 0; list-style: none; font-size: var(--text-sm); }
+  .p6-legend i, .p6-cls i { display: inline-block; width: 10px; height: 10px; margin-right: 6px; border-radius: 2px; vertical-align: -1px; }
+  .p6-cls { display: block; font-weight: var(--weight-medium); white-space: nowrap; }
+  .p6-sum { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-3); margin-top: var(--space-3); padding-top: var(--space-3); border-top: 1px solid var(--border-subtle); font-size: var(--text-sm); }
+  .p6-sum h3 { margin: 0 0 4px; font-size: var(--text-sm); }
+  .p6-sum ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 2px; }
+  .p6-sum li { display: flex; justify-content: space-between; gap: var(--space-2); }
+  .p6-sum li span:last-child { font-variant-numeric: tabular-nums; color: var(--text-secondary); }
+  .p6-side { display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; }
+  .p6-table-wrap { max-height: 486px; overflow: auto; }
+  .p6-table td { vertical-align: middle; padding-top: 4px; padding-bottom: 4px; }
+  .p6-thumb { display: block; width: 36px; height: 36px; border-radius: 4px; }
+  .p6-thumb .p6-box { stroke-width: 3; }
+  .p6-thumb .p6-part { stroke-width: 2; }
+  .p6-thumb .p6-plate { stroke: none; }
+  .p6-table td:last-child { white-space: normal; min-width: 11rem; }
+  .p6-warn { border-color: color-mix(in srgb, var(--warning) 60%, var(--border-default)); color: var(--warning-text); }
+  .p6-bad { border-color: color-mix(in srgb, var(--danger) 60%, var(--border-default)); color: var(--danger-text); }
+  .p6-export { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); padding: var(--space-3); }
+  .p6-export h2 { margin: 0; font-size: var(--text-sm); flex-basis: 100%; }
+  .p6-export select { min-width: 8rem; }
+  .p6-sub { margin: 2px 0 0; color: var(--text-secondary); font-size: var(--text-sm); }
+  @media (max-width: 767px) {
+    .p6-grid { grid-template-columns: minmax(0, 1fr); }
+    .p6-sum { grid-template-columns: 1fr; }
+    .p6-stages { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; -webkit-mask-image: linear-gradient(90deg, #000 82%, transparent); mask-image: linear-gradient(90deg, #000 82%, transparent); }
+    .p6-stage { flex: none; }
+  }
+</style>
+<script src="mockup.js"></script>
+</head>
+<body data-title="06 · Predizer (cascata e resultado por região)" data-lead="A página do passo Predizer com o grupo Cascata · painéis selecionado: o entregável principal da R1. A cascata fatia a imagem em tiles, detecta peças, une as caixas repetidas entre tiles e tira as cortadas (NMS), recorta cada caixa, classifica a condição do recorte e monta o relatório por região, que atribui os rótulos. O resultado aparece na imagem inteira, não por tile. Imagens e números são de exemplo.">
+
+<template class="mk-frame" id="predict-cascade" data-w="1440" data-h="900" data-shell="project" data-current="predict-cascade" data-crumb="Predizer"
+  data-title="Predizer, grupo Cascata · painéis, resultado por região · desktop 1440" data-desc="A linha Cascata · painéis da sidebar abre /p/:pid/predict?block=cascata. Em cima, os 6 blocos do grupo com o estado e o que cada um produziu nas 240 imagens. À esquerda, uma imagem inteira com as regiões finais desenhadas, cor por classe, e camadas que ligam e desligam (grade de tiles, caixas antes do NMS, regiões, condição). À direita, a tabela das regiões desta imagem: recorte, peça e score do primeiro estágio, condição e score do segundo, e o caminho pela cascata. Embaixo, o resumo da imagem, com quantas caixas cada filtro tirou. Exportar vale para esta imagem ou para todas.">
+<main class="page" id="main">
+  <div class="step-head mk-mb0">
+    <div class="step-title-row">
+      <h1>Predizer</h1>
+      <span class="step-summary">2 blocos · 1 com erro</span>
+      <div class="step-primary"><a class="btn primary" href="#"><span data-icon="refresh" data-size="16"></span>Continuar: tentar Lote de dezembro com lote 8</a></div>
+    </div>
+    <p class="p6-sub">Aplicar um modelo a imagens novas.</p>
+  </div>
+  <div class="mk-blockbar" role="group" aria-label="Blocos deste passo" style="margin-top:var(--space-3)">
+    <button type="button" class="chip-btn" aria-pressed="false">Todos os blocos <span class="count">2</span></button>
+    <button type="button" class="chip-btn" aria-pressed="false"><span class="mk-dot" style="background:var(--danger)"></span>Lote de dezembro <span class="count">falhou</span></button>
+    <button type="button" class="chip-btn active" aria-pressed="true"><span class="mk-dot is-done"></span>Cascata · painéis <span class="count">grupo de 6</span></button>
+    <a class="mk-link mk-showwf" href="#"><span data-icon="flow" data-size="16"></span> Mostrar no workflow</a>
+  </div>
+  <ol class="p6-stages mk-scroll" aria-label="Blocos do grupo, em ordem"><li class="p6-stage"><strong><span data-icon="check" data-size="13"></span>Fatiar em 640 px</strong><span class="mk-num">11.520 tiles</span></li><li class="p6-arrow" aria-hidden="true">›</li><li class="p6-stage"><strong><span data-icon="check" data-size="13"></span>Detectar peças</strong><span class="mk-num">2.874 caixas</span></li><li class="p6-arrow" aria-hidden="true">›</li><li class="p6-stage"><strong><span data-icon="check" data-size="13"></span>Unir e filtrar (NMS)</strong><span class="mk-num">1.912 regiões</span></li><li class="p6-arrow" aria-hidden="true">›</li><li class="p6-stage"><strong><span data-icon="check" data-size="13"></span>Recortar caixas</strong><span class="mk-num">1.912 recortes</span></li><li class="p6-arrow" aria-hidden="true">›</li><li class="p6-stage"><strong><span data-icon="check" data-size="13"></span>Classificar defeitos</strong><span class="mk-num">1.912 condições</span></li><li class="p6-arrow" aria-hidden="true">›</li><li class="p6-stage"><strong><span data-icon="check" data-size="13"></span>Relatório por região</strong><span class="mk-num">rótulos atribuídos</span></li></ol>
+  <div class="p6-grid">
+    <section class="card p6-viewer" aria-labelledby="img-h">
+      <div class="p6-vhead">
+        <h2 id="img-h" class="mk-strong" style="margin:0;font-size:var(--text-md)">painel_0412.jpg</h2>
+        <span class="mk-sec mk-xs">4.000 × 2.750 px · task Painéis · rodou hoje, 06:03</span>
+        <span class="mk-grow"></span>
+        <button type="button" class="icon-btn" aria-label="Imagem anterior"><span data-icon="left" data-size="16"></span></button>
+        <span class="mk-xs mk-num">37 de 240</span>
+        <button type="button" class="icon-btn" aria-label="Próxima imagem"><span data-icon="right" data-size="16"></span></button>
+      </div>
+      <svg class="p6-img" viewBox="0 0 4000 2750" role="img" aria-label="painel_0412.jpg com 12 regiões desenhadas, cores por classe"><rect width="4000" height="2750" class="p6-bg"/><rect x="160" y="160" width="3680" height="2430" rx="60" class="p6-plate"/><circle cx="495.0" cy="455.0" r="61.0" class="p6-part"/><circle cx="1255.0" cy="435.0" r="61.0" class="p6-part"/><circle cx="2065.0" cy="515.0" r="81.0" class="p6-part"/><circle cx="2870.0" cy="620.0" r="86.0" class="p6-part"/><circle cx="3495.0" cy="475.0" r="61.0" class="p6-part"/><circle cx="720.0" cy="1380.0" r="106.0" class="p6-part"/><circle cx="1575.0" cy="1375.0" r="61.0" class="p6-part"/><circle cx="2295.0" cy="1395.0" r="41.0" class="p6-part"/><circle cx="3220.0" cy="1360.0" r="106.0" class="p6-part"/><circle cx="975.0" cy="2175.0" r="61.0" class="p6-part"/><circle cx="2105.0" cy="2175.0" r="81.0" class="p6-part"/><circle cx="3375.0" cy="2195.0" r="61.0" class="p6-part"/><line x1="512" y1="0" x2="512" y2="2750" class="p6-tile"/><line x1="1024" y1="0" x2="1024" y2="2750" class="p6-tile"/><line x1="1536" y1="0" x2="1536" y2="2750" class="p6-tile"/><line x1="2048" y1="0" x2="2048" y2="2750" class="p6-tile"/><line x1="2560" y1="0" x2="2560" y2="2750" class="p6-tile"/><line x1="3072" y1="0" x2="3072" y2="2750" class="p6-tile"/><line x1="3584" y1="0" x2="3584" y2="2750" class="p6-tile"/><line x1="0" y1="512" x2="4000" y2="512" class="p6-tile"/><line x1="0" y1="1024" x2="4000" y2="1024" class="p6-tile"/><line x1="0" y1="1536" x2="4000" y2="1536" class="p6-tile"/><line x1="0" y1="2048" x2="4000" y2="2048" class="p6-tile"/><line x1="0" y1="2560" x2="4000" y2="2560" class="p6-tile"/><rect x="400" y="360" width="190" height="190" class="p6-box" style="--c:var(--cls-1)"/><g class="p6-tag" style="--c:var(--cls-1)"><rect x="400" y="270" width="120" height="90" rx="10"/><text x="422" y="335">1</text></g><rect x="1160" y="340" width="190" height="190" class="p6-box" style="--c:var(--cls-1)"/><g class="p6-tag" style="--c:var(--cls-1)"><rect x="1160" y="250" width="120" height="90" rx="10"/><text x="1182" y="315">2</text></g><rect x="1940" y="400" width="250" height="230" class="p6-box" style="--c:var(--cls-2)"/><g class="p6-tag" style="--c:var(--cls-2)"><rect x="1940" y="310" width="120" height="90" rx="10"/><text x="1962" y="375">3</text></g><rect x="2740" y="500" width="260" height="240" class="p6-box is-sel" style="--c:var(--cls-2)"/><g class="p6-tag" style="--c:var(--cls-2)"><rect x="2740" y="410" width="120" height="90" rx="10"/><text x="2762" y="475">4</text></g><rect x="3400" y="380" width="190" height="190" class="p6-box" style="--c:var(--cls-1)"/><g class="p6-tag" style="--c:var(--cls-1)"><rect x="3400" y="290" width="120" height="90" rx="10"/><text x="3422" y="355">5</text></g><rect x="580" y="1240" width="280" height="280" class="p6-box" style="--c:var(--cls-3)"/><g class="p6-tag" style="--c:var(--cls-3)"><rect x="580" y="1150" width="120" height="90" rx="10"/><text x="602" y="1215">6</text></g><rect x="1480" y="1280" width="190" height="190" class="p6-box" style="--c:var(--cls-1)"/><g class="p6-tag" style="--c:var(--cls-1)"><rect x="1480" y="1190" width="120" height="90" rx="10"/><text x="1502" y="1255">7</text></g><rect x="2220" y="1320" width="150" height="150" class="p6-box" style="--c:var(--cls-5)"/><g class="p6-tag" style="--c:var(--cls-5)"><rect x="2220" y="1230" width="120" height="90" rx="10"/><text x="2242" y="1295">8</text></g><rect x="3080" y="1220" width="280" height="280" class="p6-box" style="--c:var(--cls-3)"/><g class="p6-tag" style="--c:var(--cls-3)"><rect x="3080" y="1130" width="120" height="90" rx="10"/><text x="3102" y="1195">9</text></g><rect x="880" y="2080" width="190" height="190" class="p6-box" style="--c:var(--cls-1)"/><g class="p6-tag" style="--c:var(--cls-1)"><rect x="880" y="1990" width="160" height="90" rx="10"/><text x="902" y="2055">10</text></g><rect x="1980" y="2060" width="250" height="230" class="p6-box" style="--c:var(--cls-2)"/><g class="p6-tag" style="--c:var(--cls-2)"><rect x="1980" y="1970" width="160" height="90" rx="10"/><text x="2002" y="2035">11</text></g><rect x="3280" y="2100" width="190" height="190" class="p6-box" style="--c:var(--cls-1)"/><g class="p6-tag" style="--c:var(--cls-1)"><rect x="3280" y="2010" width="160" height="90" rx="10"/><text x="3302" y="2075">12</text></g></svg>
+      <div class="p6-toggles" role="group" aria-label="Camadas">
+        <label><input type="checkbox" checked> Grade de tiles (640 px, 20%)</label>
+        <label><input type="checkbox"> Caixas antes do NMS (24)</label>
+        <label><input type="checkbox" checked> Regiões finais (12)</label>
+        <label><input type="checkbox" checked> Número da região</label>
+      </div>
+      <ul class="p6-legend" aria-label="Classes nesta imagem"><li><i style="background:var(--cls-1)"></i>parafuso <span class="mk-sec mk-num">6</span></li><li><i style="background:var(--cls-2)"></i>porca <span class="mk-sec mk-num">3</span></li><li><i style="background:var(--cls-3)"></i>arruela <span class="mk-sec mk-num">2</span></li><li><i style="background:var(--cls-5)"></i>rebite <span class="mk-sec mk-num">1</span></li></ul>
+      <div class="p6-sum">
+        <div><h3>Nesta imagem</h3><ul><li><span>Regiões finais</span><span>12</span></li><li><span>sem defeito</span><span>9</span></li><li><span>risco</span><span>2</span></li><li><span>corrosão</span><span>1</span></li></ul></div>
+        <div><h3>O que os filtros tiraram</h3><ul><li><span>Score abaixo de 0,25</span><span>14</span></li><li><span>Duplicatas entre tiles (NMS)</span><span>9</span></li><li><span>Cortadas na borda do tile</span><span>3</span></li><li><span>Classe fora da lista</span><span>0</span></li></ul></div>
+      </div>
+    </section>
+    <div class="p6-side">
+      <section class="card" aria-labelledby="reg-h" style="padding:var(--space-3)">
+        <div class="mk-section-h" style="margin-bottom:var(--space-2)"><h2 id="reg-h">Regiões desta imagem</h2><span class="mk-xs mk-sec">ordem: posição · clique para destacar</span></div>
+        <div class="p6-table-wrap dt-wrap">
+          <table class="dt p6-table">
+            <caption class="sr-only">12 regiões de painel_0412.jpg</caption>
+            <thead><tr><th scope="col">#</th><th scope="col">Recorte</th><th scope="col">Peça · score</th><th scope="col">Condição · score</th><th scope="col">Caminho na cascata</th></tr></thead>
+            <tbody>
+<tr><td class="mk-num">1</td><td><svg class="p6-thumb" viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" class="p6-plate"/><circle cx="20" cy="20" r="13" class="p6-part"/><rect x="3" y="3" width="34" height="34" class="p6-box" style="--c:var(--cls-1)"/></svg></td><td><span class="p6-cls"><i style="background:var(--cls-1)"></i>parafuso</span><span class="mk-xs mk-sec mk-num">0,94</span></td><td><span class="status-badge">sem defeito</span> <span class="mk-xs mk-sec mk-num">0,97</span></td><td class="mk-xs mk-sec">tile 1,1 · recorte 150×150 px</td></tr>
+<tr><td class="mk-num">2</td><td><svg class="p6-thumb" viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" class="p6-plate"/><circle cx="20" cy="20" r="13" class="p6-part"/><rect x="3" y="3" width="34" height="34" class="p6-box" style="--c:var(--cls-1)"/></svg></td><td><span class="p6-cls"><i style="background:var(--cls-1)"></i>parafuso</span><span class="mk-xs mk-sec mk-num">0,92</span></td><td><span class="status-badge">sem defeito</span> <span class="mk-xs mk-sec mk-num">0,95</span></td><td class="mk-xs mk-sec">tiles 2,1 e 3,1 · NMS uniu 2 · recorte 150×150 px</td></tr>
+<tr><td class="mk-num">3</td><td><svg class="p6-thumb" viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" class="p6-plate"/><circle cx="20" cy="20" r="13" class="p6-part"/><rect x="3" y="3" width="34" height="34" class="p6-box" style="--c:var(--cls-2)"/></svg></td><td><span class="p6-cls"><i style="background:var(--cls-2)"></i>porca</span><span class="mk-xs mk-sec mk-num">0,89</span></td><td><span class="status-badge">sem defeito</span> <span class="mk-xs mk-sec mk-num">0,91</span></td><td class="mk-xs mk-sec">tile 4,1 · recorte 210×190 px</td></tr>
+<tr class="is-current"><td class="mk-num">4</td><td><svg class="p6-thumb" viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" class="p6-plate"/><circle cx="20" cy="20" r="13" class="p6-part"/><rect x="3" y="3" width="34" height="34" class="p6-box" style="--c:var(--cls-2)"/></svg></td><td><span class="p6-cls"><i style="background:var(--cls-2)"></i>porca</span><span class="mk-xs mk-sec mk-num">0,81</span></td><td><span class="status-badge p6-warn">risco</span> <span class="mk-xs mk-sec mk-num">0,77</span></td><td class="mk-xs mk-sec">tiles 5,1 e 6,1 · NMS uniu 2 · recorte 220×200 px</td></tr>
+<tr><td class="mk-num">5</td><td><svg class="p6-thumb" viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" class="p6-plate"/><circle cx="20" cy="20" r="13" class="p6-part"/><rect x="3" y="3" width="34" height="34" class="p6-box" style="--c:var(--cls-1)"/></svg></td><td><span class="p6-cls"><i style="background:var(--cls-1)"></i>parafuso</span><span class="mk-xs mk-sec mk-num">0,90</span></td><td><span class="status-badge">sem defeito</span> <span class="mk-xs mk-sec mk-num">0,96</span></td><td class="mk-xs mk-sec">tile 7,1 · recorte 150×150 px</td></tr>
+<tr><td class="mk-num">6</td><td><svg class="p6-thumb" viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" class="p6-plate"/><circle cx="20" cy="20" r="13" class="p6-part"/><rect x="3" y="3" width="34" height="34" class="p6-box" style="--c:var(--cls-3)"/></svg></td><td><span class="p6-cls"><i style="background:var(--cls-3)"></i>arruela</span><span class="mk-xs mk-sec mk-num">0,86</span></td><td><span class="status-badge">sem defeito</span> <span class="mk-xs mk-sec mk-num">0,93</span></td><td class="mk-xs mk-sec">tile 1,3 · recorte 240×240 px</td></tr>
+<tr><td class="mk-num">7</td><td><svg class="p6-thumb" viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" class="p6-plate"/><circle cx="20" cy="20" r="13" class="p6-part"/><rect x="3" y="3" width="34" height="34" class="p6-box" style="--c:var(--cls-1)"/></svg></td><td><span class="p6-cls"><i style="background:var(--cls-1)"></i>parafuso</span><span class="mk-xs mk-sec mk-num">0,88</span></td><td><span class="status-badge p6-bad">corrosão</span> <span class="mk-xs mk-sec mk-num">0,71</span></td><td class="mk-xs mk-sec">tiles 3,3 e 3,4 · NMS uniu 2 · recorte 150×150 px</td></tr>
+<tr><td class="mk-num">8</td><td><svg class="p6-thumb" viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" class="p6-plate"/><circle cx="20" cy="20" r="13" class="p6-part"/><rect x="3" y="3" width="34" height="34" class="p6-box" style="--c:var(--cls-5)"/></svg></td><td><span class="p6-cls"><i style="background:var(--cls-5)"></i>rebite</span><span class="mk-xs mk-sec mk-num">0,58</span></td><td><span class="status-badge">sem defeito</span> <span class="mk-xs mk-sec mk-num">0,88</span></td><td class="mk-xs mk-sec">tile 5,3 · recorte 110×110 px</td></tr>
+<tr><td class="mk-num">9</td><td><svg class="p6-thumb" viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" class="p6-plate"/><circle cx="20" cy="20" r="13" class="p6-part"/><rect x="3" y="3" width="34" height="34" class="p6-box" style="--c:var(--cls-3)"/></svg></td><td><span class="p6-cls"><i style="background:var(--cls-3)"></i>arruela</span><span class="mk-xs mk-sec mk-num">0,84</span></td><td><span class="status-badge">sem defeito</span> <span class="mk-xs mk-sec mk-num">0,90</span></td><td class="mk-xs mk-sec">tile 6,3 · recorte 240×240 px</td></tr>
+<tr><td class="mk-num">10</td><td><svg class="p6-thumb" viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" class="p6-plate"/><circle cx="20" cy="20" r="13" class="p6-part"/><rect x="3" y="3" width="34" height="34" class="p6-box" style="--c:var(--cls-1)"/></svg></td><td><span class="p6-cls"><i style="background:var(--cls-1)"></i>parafuso</span><span class="mk-xs mk-sec mk-num">0,91</span></td><td><span class="status-badge p6-warn">risco</span> <span class="mk-xs mk-sec mk-num">0,64</span></td><td class="mk-xs mk-sec">tile 2,5 · recorte 150×150 px</td></tr>
+<tr><td class="mk-num">11</td><td><svg class="p6-thumb" viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" class="p6-plate"/><circle cx="20" cy="20" r="13" class="p6-part"/><rect x="3" y="3" width="34" height="34" class="p6-box" style="--c:var(--cls-2)"/></svg></td><td><span class="p6-cls"><i style="background:var(--cls-2)"></i>porca</span><span class="mk-xs mk-sec mk-num">0,87</span></td><td><span class="status-badge">sem defeito</span> <span class="mk-xs mk-sec mk-num">0,94</span></td><td class="mk-xs mk-sec">tile 4,5 · recorte 210×190 px</td></tr>
+<tr><td class="mk-num">12</td><td><svg class="p6-thumb" viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" class="p6-plate"/><circle cx="20" cy="20" r="13" class="p6-part"/><rect x="3" y="3" width="34" height="34" class="p6-box" style="--c:var(--cls-1)"/></svg></td><td><span class="p6-cls"><i style="background:var(--cls-1)"></i>parafuso</span><span class="mk-xs mk-sec mk-num">0,93</span></td><td><span class="status-badge">sem defeito</span> <span class="mk-xs mk-sec mk-num">0,97</span></td><td class="mk-xs mk-sec">tile 7,5 · recorte 150×150 px</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+      <section class="card p6-export" aria-labelledby="exp-h">
+        <h2 id="exp-h">Exportar o relatório por região</h2>
+        <label class="sr-only" for="exp-fmt">Formato</label><select id="exp-fmt"><option>CSV</option><option>JSONL</option><option>COCO (JSON)</option></select>
+        <button type="button" class="btn small"><span data-icon="download" data-size="14"></span>Esta imagem</button>
+        <button type="button" class="btn small"><span data-icon="download" data-size="14"></span>Todas as 240 imagens</button>
+        <span class="mk-xs mk-sec">Cada linha: imagem, região, caixa, peça e score, condição e score, versões dos modelos.</span>
+      </section>
+    </div>
+  </div>
+</main>
+</template>
+
+<template class="mk-frame" id="predict-cascade-phone" data-w="375" data-h="812" data-shell="project" data-current="predict-cascade" data-crumb="Predizer"
+  data-title="Predizer, cascata · celular 375" data-desc="No celular: a imagem inteira com as regiões, o resumo e as regiões em lista. Os 6 blocos do grupo rolam de lado. Exportar fica no fim da página.">
+<main class="page" id="main">
+  <div class="step-head mk-mb0">
+    <div class="step-title-row"><h1>Cascata · painéis</h1></div>
+    <p class="p6-sub">Predizer · 6 blocos · 240 imagens · em dia</p>
+  </div>
+  <ol class="p6-stages mk-scroll" style="margin-top:var(--space-3)" aria-label="Blocos do grupo, em ordem"><li class="p6-stage"><strong><span data-icon="check" data-size="13"></span>Fatiar em 640 px</strong><span class="mk-num">11.520 tiles</span></li><li class="p6-arrow" aria-hidden="true">›</li><li class="p6-stage"><strong><span data-icon="check" data-size="13"></span>Detectar peças</strong><span class="mk-num">2.874 caixas</span></li><li class="p6-arrow" aria-hidden="true">›</li><li class="p6-stage"><strong><span data-icon="check" data-size="13"></span>Unir e filtrar (NMS)</strong><span class="mk-num">1.912 regiões</span></li><li class="p6-arrow" aria-hidden="true">›</li><li class="p6-stage"><strong><span data-icon="check" data-size="13"></span>Recortar caixas</strong><span class="mk-num">1.912 recortes</span></li><li class="p6-arrow" aria-hidden="true">›</li><li class="p6-stage"><strong><span data-icon="check" data-size="13"></span>Classificar defeitos</strong><span class="mk-num">1.912 condições</span></li><li class="p6-arrow" aria-hidden="true">›</li><li class="p6-stage"><strong><span data-icon="check" data-size="13"></span>Relatório por região</strong><span class="mk-num">rótulos atribuídos</span></li></ol>
+  <section class="card p6-viewer" aria-labelledby="img-hp">
+    <div class="p6-vhead"><h2 id="img-hp" class="mk-strong" style="margin:0;font-size:var(--text-sm)">painel_0412.jpg</h2><span class="mk-grow"></span><button type="button" class="icon-btn" aria-label="Imagem anterior"><span data-icon="left" data-size="16"></span></button><span class="mk-xs mk-num">37 de 240</span><button type="button" class="icon-btn" aria-label="Próxima imagem"><span data-icon="right" data-size="16"></span></button></div>
+    <svg class="p6-img" viewBox="0 0 4000 2750" role="img" aria-label="painel_0412.jpg com 12 regiões desenhadas, cores por classe"><rect width="4000" height="2750" class="p6-bg"/><rect x="160" y="160" width="3680" height="2430" rx="60" class="p6-plate"/><circle cx="495.0" cy="455.0" r="61.0" class="p6-part"/><circle cx="1255.0" cy="435.0" r="61.0" class="p6-part"/><circle cx="2065.0" cy="515.0" r="81.0" class="p6-part"/><circle cx="2870.0" cy="620.0" r="86.0" class="p6-part"/><circle cx="3495.0" cy="475.0" r="61.0" class="p6-part"/><circle cx="720.0" cy="1380.0" r="106.0" class="p6-part"/><circle cx="1575.0" cy="1375.0" r="61.0" class="p6-part"/><circle cx="2295.0" cy="1395.0" r="41.0" class="p6-part"/><circle cx="3220.0" cy="1360.0" r="106.0" class="p6-part"/><circle cx="975.0" cy="2175.0" r="61.0" class="p6-part"/><circle cx="2105.0" cy="2175.0" r="81.0" class="p6-part"/><circle cx="3375.0" cy="2195.0" r="61.0" class="p6-part"/><rect x="400" y="360" width="190" height="190" class="p6-box" style="--c:var(--cls-1)"/><g class="p6-tag" style="--c:var(--cls-1)"><rect x="400" y="270" width="120" height="90" rx="10"/><text x="422" y="335">1</text></g><rect x="1160" y="340" width="190" height="190" class="p6-box" style="--c:var(--cls-1)"/><g class="p6-tag" style="--c:var(--cls-1)"><rect x="1160" y="250" width="120" height="90" rx="10"/><text x="1182" y="315">2</text></g><rect x="1940" y="400" width="250" height="230" class="p6-box" style="--c:var(--cls-2)"/><g class="p6-tag" style="--c:var(--cls-2)"><rect x="1940" y="310" width="120" height="90" rx="10"/><text x="1962" y="375">3</text></g><rect x="2740" y="500" width="260" height="240" class="p6-box is-sel" style="--c:var(--cls-2)"/><g class="p6-tag" style="--c:var(--cls-2)"><rect x="2740" y="410" width="120" height="90" rx="10"/><text x="2762" y="475">4</text></g><rect x="3400" y="380" width="190" height="190" class="p6-box" style="--c:var(--cls-1)"/><g class="p6-tag" style="--c:var(--cls-1)"><rect x="3400" y="290" width="120" height="90" rx="10"/><text x="3422" y="355">5</text></g><rect x="580" y="1240" width="280" height="280" class="p6-box" style="--c:var(--cls-3)"/><g class="p6-tag" style="--c:var(--cls-3)"><rect x="580" y="1150" width="120" height="90" rx="10"/><text x="602" y="1215">6</text></g><rect x="1480" y="1280" width="190" height="190" class="p6-box" style="--c:var(--cls-1)"/><g class="p6-tag" style="--c:var(--cls-1)"><rect x="1480" y="1190" width="120" height="90" rx="10"/><text x="1502" y="1255">7</text></g><rect x="2220" y="1320" width="150" height="150" class="p6-box" style="--c:var(--cls-5)"/><g class="p6-tag" style="--c:var(--cls-5)"><rect x="2220" y="1230" width="120" height="90" rx="10"/><text x="2242" y="1295">8</text></g><rect x="3080" y="1220" width="280" height="280" class="p6-box" style="--c:var(--cls-3)"/><g class="p6-tag" style="--c:var(--cls-3)"><rect x="3080" y="1130" width="120" height="90" rx="10"/><text x="3102" y="1195">9</text></g><rect x="880" y="2080" width="190" height="190" class="p6-box" style="--c:var(--cls-1)"/><g class="p6-tag" style="--c:var(--cls-1)"><rect x="880" y="1990" width="160" height="90" rx="10"/><text x="902" y="2055">10</text></g><rect x="1980" y="2060" width="250" height="230" class="p6-box" style="--c:var(--cls-2)"/><g class="p6-tag" style="--c:var(--cls-2)"><rect x="1980" y="1970" width="160" height="90" rx="10"/><text x="2002" y="2035">11</text></g><rect x="3280" y="2100" width="190" height="190" class="p6-box" style="--c:var(--cls-1)"/><g class="p6-tag" style="--c:var(--cls-1)"><rect x="3280" y="2010" width="160" height="90" rx="10"/><text x="3302" y="2075">12</text></g></svg>
+    <ul class="p6-legend" aria-label="Classes nesta imagem"><li><i style="background:var(--cls-1)"></i>parafuso <span class="mk-sec mk-num">6</span></li><li><i style="background:var(--cls-2)"></i>porca <span class="mk-sec mk-num">3</span></li><li><i style="background:var(--cls-3)"></i>arruela <span class="mk-sec mk-num">2</span></li><li><i style="background:var(--cls-5)"></i>rebite <span class="mk-sec mk-num">1</span></li></ul>
+    <div class="p6-sum">
+      <div><h3>O que os filtros tiraram</h3><ul><li><span>Score abaixo de 0,25</span><span>14</span></li><li><span>Duplicatas entre tiles (NMS)</span><span>9</span></li><li><span>Cortadas na borda do tile</span><span>3</span></li></ul></div>
+    </div>
+  </section>
+  <ul class="mk-list" style="margin-top:var(--space-3)">
+    <li><span class="mk-li-ic"><svg class="p6-thumb" viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" class="p6-plate"/><circle cx="20" cy="20" r="13" class="p6-part"/><rect x="3" y="3" width="34" height="34" class="p6-box" style="--c:var(--cls-2)"/></svg></span><span class="mk-li-main"><span class="mk-li-title">4 · porca 0,81</span><span class="mk-li-sub">risco 0,77 · NMS uniu 2 tiles</span></span></li>
+    <li><span class="mk-li-ic"><svg class="p6-thumb" viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" class="p6-plate"/><circle cx="20" cy="20" r="13" class="p6-part"/><rect x="3" y="3" width="34" height="34" class="p6-box" style="--c:var(--cls-1)"/></svg></span><span class="mk-li-main"><span class="mk-li-title">7 · parafuso 0,88</span><span class="mk-li-sub">corrosão 0,71 · NMS uniu 2 tiles</span></span></li>
+    <li><span class="mk-li-ic"><svg class="p6-thumb" viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" class="p6-plate"/><circle cx="20" cy="20" r="13" class="p6-part"/><rect x="3" y="3" width="34" height="34" class="p6-box" style="--c:var(--cls-1)"/></svg></span><span class="mk-li-main"><span class="mk-li-title">10 · parafuso 0,91</span><span class="mk-li-sub">risco 0,64 · tile 2,5</span></span></li>
+  </ul>
+  <p class="hint">Primeiro as regiões com defeito; mais 9 sem defeito.</p>
+</main>
+</template>
+
+</body>
+</html>

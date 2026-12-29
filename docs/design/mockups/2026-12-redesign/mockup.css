@@ -72,7 +72,6 @@ body:not(.mk-only) { background: var(--bg-canvas); }
 .mk-sub-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mk-sub-metric { flex: none; font-size: var(--text-2xs); font-variant-numeric: tabular-nums; color: var(--shell-text-muted); }
 .mk-subline.is-failed .mk-sub-metric { color: var(--shell-danger); font-weight: var(--weight-semibold); }
-.mk-subline.is-busy .mk-sub-metric { color: var(--shell-busy); }
 .mk-subline.current .mk-sub-metric { color: var(--shell-text); }
 @media (min-width: 961px) {
   .side-collapsed .mk-sublines, .side-collapsed .mk-add { display: none; }
@@ -353,3 +352,98 @@ a.mk-li-title:hover { text-decoration: underline; }
   .mk-act-tools input[type="search"] { width: 100%; }
   .mk-blockbar .mk-showwf { margin-left: 0; }
 }
+
+/* ============ v2 additions (round-2 critique) ============ */
+/* project shell: one way back to the list instead of the global trio (A1); app settings at the foot */
+.mk-back-nav { padding-bottom: var(--space-2); border-bottom: 1px solid var(--shell-border); }
+.side-foot { display: flex; flex-direction: column; gap: 2px; }
+/* release gating (A4): the steps a release does not ship are hidden and named in one quiet line */
+.mk-later { margin: calc(var(--space-1) * -1) 0 0; padding: 0 var(--space-2); color: var(--shell-text-muted); font-size: var(--text-2xs); line-height: 1.4; }
+@media (min-width: 961px) { .side-collapsed .mk-later { display: none; } }
+/* sidebar states (D3): the ring or dot carries the state, with a shape each; numbers stay neutral */
+.is-attention > .mk-sub-dot { border-radius: 2px; }
+.step.mk-unused:not(:has(.mk-add)) .step-title { color: var(--shell-text-muted); }
+/* phone: back to the list, no language or theme in the bar (they live in Mais > Configurações do app) */
+.mk-phone-back { display: none; }
+@media (max-width: 767px) {
+  .topbar .lang-switch, .topbar .mk-theme-btn { display: none; }
+  .topbar-inner:has(.crumb-switch) .mk-phone-back { display: inline-flex; flex: none; }
+  .topbar-inner:has(.crumb-switch) .topbar-brand { display: none; }
+  .topbar-inner:has(.crumb-switch) .mk-crumb-projects { display: none; }
+  .mk-bb-dot { position: absolute; top: 8px; left: calc(50% + 8px); width: 9px; height: 9px; border-radius: 2px; background: var(--warning); box-shadow: 0 0 0 2px var(--bg-surface); transform: rotate(45deg); }
+}
+.mk-sheet { padding-bottom: 0; }
+.mk-sheet-out { color: var(--text-primary); }
+.mk-sheet-out > .icon { color: var(--accent-text); }
+.mk-sheet-proj { margin: var(--space-2) 0 0; padding: var(--space-3) var(--space-1) 0; border-top: 1px solid var(--border-subtle); font-size: var(--text-md); font-weight: var(--weight-semibold); }
+.mk-sheet-subt { display: block; color: var(--text-secondary); font-size: var(--text-xs); font-weight: var(--weight-regular); white-space: normal; }
+.mk-sheet-row.is-attention > .icon, .mk-sheet-row.is-failed > .icon { color: var(--warning-text); }
+.mk-sheet-fade { position: sticky; bottom: 0; display: flex; align-items: flex-end; justify-content: center; height: 48px; margin: -48px calc(var(--space-4) * -1) 0; padding-bottom: 6px; background: linear-gradient(to bottom, color-mix(in srgb, var(--bg-surface) 0%, transparent), var(--bg-surface) 70%); pointer-events: none; }
+.mk-sheet-fade span { display: inline-flex; align-items: center; gap: 4px; padding: 2px 10px; border-radius: var(--radius-full); background: var(--bg-sunken); color: var(--text-secondary); font-size: var(--text-xs); font-weight: var(--weight-medium); }
+.mk-sheet-list { padding-bottom: var(--space-8); }
+
+/* three chip classes (D2): type = .task-badge (tinted, icon); state = .st-chip (filled, icon + word); attribute = .status-badge (neutral outline) */
+.status-badge, .status-badge.tone-ok { color: var(--text-secondary); background: transparent; border: 1px solid var(--border-control); font-weight: var(--weight-medium); gap: 4px; }
+.status-badge .icon svg { width: 12px; height: 12px; }
+/* the default model version: an attribute, named "Padrão" with a star so it never reads as the block state "Atualizado" (N8) */
+.status-badge.is-default { color: var(--accent-text); border-color: color-mix(in srgb, var(--accent) 55%, var(--border-control)); }
+
+/* metric help: an "i" after the name opens a short explanation (N4) */
+.mk-i { display: inline-grid; place-items: center; width: 16px; height: 16px; margin-left: 3px; padding: 0; border: 1px solid var(--border-control); border-radius: 50%; background: var(--bg-surface); color: var(--text-secondary); font: 700 10px/1 var(--font-sans); vertical-align: 1px; cursor: help; }
+.mk-i.is-open { border-color: var(--accent); color: var(--accent-text); box-shadow: 0 0 0 3px var(--accent-ring); }
+.mk-pop { position: absolute; z-index: var(--z-toast); width: 300px; padding: var(--space-3); border: 1px solid var(--border-default); border-radius: var(--radius-md); background: var(--bg-surface); box-shadow: var(--shadow-lg); font-size: var(--text-sm); color: var(--text-primary); }
+.mk-pop h4 { margin: 0 0 4px; font-size: var(--text-sm); }
+.mk-pop p { margin: 0; color: var(--text-secondary); }
+.mk-pop::before { content: ""; position: absolute; top: -6px; left: 18px; width: 10px; height: 10px; background: var(--bg-surface); border-left: 1px solid var(--border-default); border-top: 1px solid var(--border-default); transform: rotate(45deg); }
+/* a one-line verdict in plain words above the numbers (N4) */
+.mk-verdict { display: flex; align-items: flex-start; gap: var(--space-2); margin: 0 0 var(--space-3); padding: var(--space-2) var(--space-3); border-radius: var(--radius-md); background: var(--bg-surface-2); border: 1px solid var(--border-subtle); font-size: var(--text-sm); }
+.mk-verdict .icon { flex: none; margin-top: 1px; color: var(--accent-text); }
+.mk-verdict.is-good .icon { color: var(--success-text); }
+.mk-verdict.is-even .icon { color: var(--text-secondary); }
+/* a button with its help line under it ("lote 8") */
+.mk-btn-help { display: block; margin-top: 2px; color: var(--text-secondary); font-size: var(--text-xs); }
+/* indications for human review: one shared line */
+.mk-review { display: flex; align-items: flex-start; gap: var(--space-2); color: var(--text-secondary); font-size: var(--text-xs); }
+.mk-review .icon { flex: none; color: var(--text-tertiary); }
+
+/* overview: the next-step card explains only; the primary lives in the title row (D1 of the critique) */
+.mk-next.is-explain { grid-template-columns: minmax(0, 1fr); }
+.mk-next-links { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-4); font-size: var(--text-sm); }
+.mk-rung.is-todo { border-top-color: var(--accent); border-top-style: solid; }
+.mk-rung.is-todo .mk-rung-state { color: var(--accent-text); font-weight: var(--weight-medium); }
+.mk-bars-note { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-1) var(--space-3); margin-top: var(--space-2); color: var(--text-secondary); font-size: var(--text-xs); }
+.bars li.is-rarest .bar-label { font-weight: var(--weight-semibold); }
+.bars li.is-rarest .bar-fill { min-width: 3px; }
+.mk-rare { display: inline-flex; align-items: center; margin-left: 6px; padding: 0 6px; border-radius: var(--radius-full); border: 1px solid var(--border-control); color: var(--text-secondary); font-size: var(--text-2xs); font-weight: var(--weight-semibold); white-space: nowrap; }
+
+/* workflow: first-visit banner (N5), port names on edges (C4) */
+.wf-intro { position: absolute; left: var(--space-4); right: var(--space-4); top: var(--space-3); z-index: 2; display: flex; align-items: center; gap: var(--space-3); padding: var(--space-2) var(--space-3); border: 1px solid color-mix(in srgb, var(--accent) 30%, var(--border-default)); border-radius: var(--radius-md); background: var(--bg-surface); box-shadow: var(--shadow-sm); font-size: var(--text-sm); }
+.wf-intro .icon { color: var(--accent-text); flex: none; }
+.wf-intro p { flex: 1; margin: 0; }
+.wf-port { position: absolute; transform: translate(-50%, -100%); padding: 0 3px; border-radius: 3px; background: var(--bg-canvas); color: var(--text-secondary); font-size: 10px; line-height: 13px; white-space: nowrap; pointer-events: none; }
+.wf-port.is-model { color: var(--accent-text); }
+.wf-legend .wf-legend-ports { color: var(--text-secondary); }
+.wf-node.is-new-v2 { border-style: dashed; border-color: var(--accent); }
+.mk-tbtn .icon { margin-right: 2px; }
+.wf-field { display: grid; gap: 4px; margin: 0 0 var(--space-3); font-size: var(--text-sm); }
+.wf-field label, .wf-field .wf-field-l { color: var(--text-secondary); font-size: var(--text-xs); font-weight: var(--weight-semibold); }
+.wf-field input[type="number"], .wf-field select { width: 100%; }
+.wf-field .wf-from { display: flex; align-items: center; gap: 6px; padding: 6px 8px; border: 1px dashed var(--border-control); border-radius: var(--radius-sm); background: var(--bg-surface-2); font-size: var(--text-sm); }
+.wf-field .wf-from .icon { color: var(--accent-text); }
+.wf-check { display: flex; align-items: center; gap: var(--space-2); font-size: var(--text-sm); margin: 0 0 var(--space-2); }
+
+/* activity: the project filter chip (A1) */
+.mk-filter-chip { display: inline-flex; align-items: center; gap: 6px; min-height: 28px; padding: 0 4px 0 10px; border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--border-control)); border-radius: var(--radius-full); background: var(--accent-soft); color: var(--accent-text); font-size: var(--text-sm); font-weight: var(--weight-medium); }
+.mk-filter-chip .icon-btn { width: 22px; height: 22px; min-height: 22px; border: 0; background: none; color: inherit; }
+.act-chips.mk-scroll { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 2px; scrollbar-width: none; }
+.act-chips.mk-scroll .act-chip { flex: none; }
+/* the collapsed sidebar: hovering a step with block lines opens them as a small menu (D7) */
+.mk-flyout { min-width: 230px; pointer-events: auto; }
+.mk-fly-row { display: flex; align-items: center; gap: 8px; margin: 0 -6px; padding: 5px 6px; border-radius: var(--radius-sm); color: var(--gray-0); text-decoration: none; }
+.mk-fly-row:first-of-type { margin-top: 4px; }
+.mk-fly-row.is-current { background: color-mix(in srgb, var(--gray-0) 10%, transparent); }
+.mk-fly-row em { margin-left: auto; font-style: normal; color: var(--gray-300); font-variant-numeric: tabular-nums; }
+.mk-fly-dot { flex: none; width: 7px; height: 7px; border-radius: 50%; border: 1.5px solid var(--gray-300); }
+.mk-fly-dot.is-busy { background: var(--shell-busy); border-color: var(--shell-busy); }
+.mk-fly-dot.is-done { background: var(--shell-accent); border-color: var(--shell-accent); }
+.mk-cell-name { display: flex; flex-direction: column; gap: 1px; }
