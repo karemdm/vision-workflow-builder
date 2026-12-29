@@ -22,6 +22,12 @@ describe("workflow editor styles (design reviews of #93 and #98)", () => {
     expect(width("dialog-w-wide")).toBeGreaterThanOrEqual(width("dialog-w") + 160);
   });
 
+  it("pins the head of a full-screen sheet and gives its footer buttons the whole width (#350)", () => {
+    const dialog = readText(SRC_ROOT, "styles/dialog.css");
+    expect(dialog).toMatch(/\.dialog--fullscreen \.dialog__head \{\s*position: sticky;\s*top: 0;/);
+    expect(dialog).toMatch(/\.dialog--fullscreen \.dialog__footer > \* \{\s*flex: 1 1 100%;/);
+  });
+
   it("drops the native button look of a button styled as a link (the Show the others toggle)", () => {
     expect(readText(SRC_ROOT, "styles/base.css")).toMatch(/\.link \{[^}]*padding: 0;\s*background: none;\s*border: 0;\s*font: inherit;/);
   });

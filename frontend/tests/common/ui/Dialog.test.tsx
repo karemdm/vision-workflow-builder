@@ -136,6 +136,13 @@ describe("Dialog", () => {
   });
 });
 
+describe("Dialog heading focus", () => {
+  it("focuses its heading when asked, as a full-screen sheet does", () => {
+    renderWithProviders(<Dialog open onClose={vi.fn()} title="Last run" variant="fullscreen" focusTitle footer={<button type="button">Back</button>} />);
+    expect(screen.getByRole("heading", { name: "Last run" })).toHaveFocus();
+  });
+});
+
 describe("Dialog focus return", () => {
   it("leaves the focus where the closing action put it", async () => {
     renderWithProviders(<MovesFocus />);

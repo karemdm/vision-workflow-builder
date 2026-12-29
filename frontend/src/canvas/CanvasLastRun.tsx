@@ -174,7 +174,8 @@ export interface CanvasLastRunSheetProps extends CanvasLastRunProps {
 /**
  * The Last run of a block in a sheet, where there is no side panel (screen spec project-canvas §4.4 and §8.3): a bottom
  * sheet on larger screens, the whole screen on a phone with **Back to the blocks** under it besides the header's ×.
- * The dialog returns the focus to what opened it.
+ * On a phone the header stays pinned while the content scrolls, Back takes the whole width and the heading takes the
+ * focus on open. The dialog returns the focus to what opened it.
  * @param props - Open, Close, whether it is a phone, the project, the block and how blocks are named.
  * @returns The sheet, or nothing while closed.
  */
@@ -186,7 +187,7 @@ export function CanvasLastRunSheet({ open, onClose, phone, ...block }: CanvasLas
     </Button>
   ) : undefined;
   return (
-    <Dialog open={open} onClose={onClose} title={t("canvas.lastRun.title")} description={block.title} variant={phone ? "fullscreen" : "sheet"} footer={back}>
+    <Dialog open={open} onClose={onClose} title={t("canvas.lastRun.title")} description={block.title} variant={phone ? "fullscreen" : "sheet"} footer={back} focusTitle={phone}>
       {open && <CanvasLastRun {...block} />}
     </Dialog>
   );
