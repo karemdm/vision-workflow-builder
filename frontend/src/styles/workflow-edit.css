@@ -126,13 +126,14 @@
   position: relative;
 }
 
+/* Drawn in a portal above the page and placed by script next to its button (fixed); the margins give the gap. */
 .wf-more__menu {
-  position: absolute;
-  inset-inline-end: 0;
-  top: 100%;
+  position: fixed;
   z-index: var(--z-popover);
   min-width: 200px;
-  margin: var(--space-1) 0 0;
+  max-height: calc(100dvh - 2 * var(--space-1));
+  overflow-y: auto;
+  margin: var(--space-1) 0;
   padding: var(--space-1);
   list-style: none;
   background: var(--bg-surface);

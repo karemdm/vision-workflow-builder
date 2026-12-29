@@ -1,1 +1,1 @@
-The block stop in the canvas list and the phone menu now says "Stop block…", Remove is the last block action, and the Portuguese list rows read "{port} para {block}" and "{port} de {block}".
+The block stop in the canvas list and the phone menu now says "Stop block…", Remove is the last block action, and the Portuguese list rows read "{port} para {block}" and "{port} de {block}". On a phone the block ⋯ menu shows all its actions under its button (flipping up near the bottom of the screen) instead of being cut off by the list.
