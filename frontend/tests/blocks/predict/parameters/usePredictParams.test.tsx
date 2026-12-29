@@ -1,5 +1,6 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
+import { readSwitch, writeSwitch } from "../../../../src/blocks/predict/parameters/editAsGraph";
 import { usePredictParams } from "../../../../src/blocks/predict/parameters/usePredictParams";
 import { pipelineVersion } from "../../../helpers/pipeline";
 import { versionSummary, WITH_OUTPUT, WITHOUT_OUTPUT } from "../../../helpers/predict";
@@ -49,5 +50,16 @@ describe("usePredictParams", () => {
     act(() => result.current.setModel("m2"));
     expect(result.current.draft.params).toEqual({ scope: "all", model_id: "m2" });
     expect(result.current.model?.task).toBe("classification");
+  });
+
+  it.each([
+    ["switches to the latest item graph once a version is saved after Edit as graph", [versionSummary(1)], { mode: "version", number: null }],
+    ["drops the mark of a copy discarded unsaved", [], { mode: "implicit" }],
+  ])("%s", async (_name, graphs, graph) => {
+    writeSwitch(localStorage, "demo", { blockId: "predict_1", after: null });
+    installParamsApi({ graphs, documents: { 1: WITH_OUTPUT } });
+    const { result } = renderParams({ model_id: "m1" });
+    await waitFor(() => expect(readSwitch(localStorage, "demo")).toBeNull());
+    expect(result.current.values.graph).toEqual(graph);
   });
 });

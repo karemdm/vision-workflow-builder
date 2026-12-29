@@ -26,7 +26,7 @@ import type { SaveVersion } from "../../../graph/state/useSaveVersion";
 import { useSaveVersion } from "../../../inference-graph/useSaveVersion";
 import { PHONE_QUERY, TABLET_QUERY, useMediaQuery } from "../../../inference-graph/useMediaQuery";
 import { PARAMS, revealRect } from "../../../graph/viewport";
-import type { BlockType, WorkflowVersion, WorkflowVersionSummary } from "../../../inference-graph/workflowApi";
+import type { BlockType, WorkflowDocument, WorkflowVersion, WorkflowVersionSummary } from "../../../inference-graph/workflowApi";
 import { WorkflowCanvas, WorkflowListView, workflowPortActions } from "../../../inference-graph/WorkflowCanvas";
 import { WorkflowConnectDialog } from "../../../inference-graph/WorkflowConnect";
 import { baseOf } from "../../../inference-graph/workflowVersions";
@@ -42,6 +42,10 @@ export interface WorkflowEditorProps {
   blocks: readonly BlockType[];
   /** Whether the version list has loaded; until then the version is read-only (it may be an older one). */
   versionsReady?: boolean;
+  /** A document opened on top of the version as unsaved changes ("Edit as graph"). */
+  seed?: WorkflowDocument;
+  /** Runs once the seed is on the canvas. */
+  onSeeded?: () => void;
 }
 
 /**
@@ -253,7 +257,7 @@ function EditorOverlays(props: EditorOverlaysProps): ReactNode {
  * @param props - The open version, the version list and the block catalog.
  * @returns The editor.
  */
-function EditorBody({ version, versions, blocks, versionsReady = true }: WorkflowEditorProps): ReactNode {
+function EditorBody({ version, versions, blocks, versionsReady = true, seed, onSeeded }: WorkflowEditorProps): ReactNode {
   const { t, i18n } = useTranslation();
   const projectId = useProjectId() ?? "";
   const { archived, onArchived } = useArchived(projectId);
@@ -267,7 +271,7 @@ function EditorBody({ version, versions, blocks, versionsReady = true }: Workflo
   const [connectFrom, setConnectFrom] = useState<ConnectTarget | null>(null);
   const newest = Math.max(version.number, versions[0]?.number ?? 0);
   const readOnly = phone || archived || !versionsReady || version.number < newest;
-  const { editor, draft } = useDraftedEditor({ initial: version.document, blocks, readOnly, projectId, base: baseOf(version.number) });
+  const { editor, draft } = useDraftedEditor({ initial: version.document, blocks, readOnly, projectId, base: baseOf(version.number), seed, onSeeded });
   const save = useSaveVersion({ projectId, editor, draft, onArchived, root, number: version.number });
   const { listView, toggleList, openVersion } = useViewParams(phone, newest);
   const closeDialogs = (): void => {

@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useIsMutating } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { Button } from "../common/ui/Button";
@@ -93,18 +93,25 @@ export interface DraftedEditorOptions {
   projectId: string;
   /** The open version, or null when the project has no version yet. */
   base: number | null;
+  /**
+   * A document put on top of the open version once it can be edited, as one step that can be undone, so it opens as
+   * unsaved changes (the implicit graph of "Edit as graph").
+   */
+  seed?: WorkflowDocument;
+  /** Runs once the seed is on the canvas. */
+  onSeeded?: () => void;
 }
 
 /**
  * The graph editor with its local draft (screen spec §3.5). While a draft of an earlier visit waits for Restore or
  * Discard the editor is locked: every edit is refused and "Restore or discard your unsaved changes before editing." is
  * announced once (screen spec §6.1.8), so no edit is made that the draft would not keep. While a save is in flight a reload gets the browser's
- * own question (screen spec §3.5).
- * @param options - The opened document, the catalog, the read-only state, the project and the open version.
+ * own question (screen spec §3.5). A seed is put on the canvas once the editor can be edited.
+ * @param options - The opened document, the catalog, the read-only state, the project, the open version and the seed.
  * @returns The editor and the draft controls.
  */
 export function useDraftedEditor(options: DraftedEditorOptions): { editor: GraphEditor; draft: DraftControls } {
-  const { initial, blocks, readOnly, projectId, base } = options;
+  const { initial, blocks, readOnly, projectId, base, seed, onSeeded } = options;
   const saving = useIsMutating({ mutationKey: workflowVersions.saveKey(projectId) }) > 0;
   const { t } = useTranslation();
   const [opened] = useState(() => openedDocument(initial, blocks));
@@ -112,6 +119,16 @@ export function useDraftedEditor(options: DraftedEditorOptions): { editor: Graph
   const editor = useGraphEditor(opened, blocks, readOnly, offer.draft === null ? undefined : t(`${K}.inspector.locked`));
   const local = useVersionedDraft({ adapter: workflowVersions, projectId, base, opened, document: editor.document, editable: !readOnly, offer, onRestore: editor.restore });
   const guard = useEditorLeaveGuard(local.dirty, local.atRisk || saving);
+  const seeded = useRef(false);
+  useEffect(() => {
+    if (seed !== undefined && !readOnly && !seeded.current) {
+      seeded.current = true;
+      editor.restore(openedDocument(seed, blocks), t(`${K}.draft.copied`));
+      onSeeded?.();
+    }
+    // Only becoming editable matters: the seed and the catalog are fixed for the editor's life.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [readOnly]);
   const draft = { offer: offer.draft, restore: local.restore, discard: local.discard, clear: local.clear, startedFrom: local.startedFrom, dirty: local.dirty, guard };
   return { editor, draft };
 }

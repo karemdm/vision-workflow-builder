@@ -1122,7 +1122,8 @@
       "newerSaved": "A versão {latest} foi salva depois disso.",
       "restore": "Restaurar",
       "discard": "Descartar",
-      "restored": "Alterações não salvas restauradas."
+      "restored": "Alterações não salvas restauradas.",
+      "copied": "Passos do modelo escolhido copiados. Salve uma versão para mantê-los."
     },
     "leave": {
       "title": "Sair do editor?",
@@ -2117,6 +2118,10 @@
           "modelNone": "Só o modelo escolhido",
           "implicitLabel": "Passos do modelo escolhido na ordem de execução",
           "editAsGraph": "Editar como grafo",
+          "editAsGraphFailed": "Não foi possível carregar os passos deste modelo.",
+          "replaceTitle": "Substituir os passos da predição não salvos?",
+          "replaceBody": "Os passos da predição têm alterações não salvas neste dispositivo. Editar este modelo como grafo as substitui por uma cópia dos passos dele.",
+          "replace": "Substituir",
           "needsGraph": "Este modelo precisa de textos de busca, então só executa pelos passos da predição.",
           "graph": "Passos da predição (grafo por imagem)",
           "versionLabel": "Versão",

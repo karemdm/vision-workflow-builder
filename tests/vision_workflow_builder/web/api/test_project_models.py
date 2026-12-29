@@ -104,3 +104,25 @@ def test_import_with_a_project_links_the_model(app: FastAPI, client: TestClient,
     refused = client.post(MODELS + "/import", json={"path": str(path)}, params={"project_id": "gone"})
     assert (refused.status_code, refused.json()["code"]) == (404, "project_not_found")
     assert client.get(MODELS).json()["total"] == 1
+
+
+def test_implicit_graph_maps_the_model_classes_or_is_refused(
+    app: FastAPI, client: TestClient, tmp_path: Path
+) -> None:
+    """GET implicit-graph gives the canonical Input → Detect → Output document, or a refusal code."""
+    project_id = seed_project(app, "A")
+    model = import_model(client, tmp_path, "a.onnx", 0.5, project_id=project_id)
+    url = project_url(project_id, model["id"], "implicit-graph")
+    assert client.get(url).json()["code"] == "predict_no_class_match"
+    catalog = {"classes": [{"name": "Person"}]}
+    classes = client.put(f"/api/v1/projects/{project_id}/classes", json=catalog).json()
+    body = client.get(url).json()
+    nodes = {node["id"]: node for node in body["document"]["nodes"]}
+    assert [node["block"] for node in nodes.values()] == ["input@1", "detect@1", "output@1"]
+    assert nodes["detect"]["params"]["model_id"] == model["id"]
+    assert nodes["detect"]["class_set"] == [classes[0]["id"], None]
+    assert body["dropped_classes"] == ["car"]
+    assert len(body["content_hash"]) == 64
+    unlinked = import_model(client, tmp_path, "b.onnx", 0.6)
+    refused = client.get(project_url(project_id, unlinked["id"], "implicit-graph"))
+    assert (refused.status_code, refused.json()["code"]) == (422, "predict_no_model")

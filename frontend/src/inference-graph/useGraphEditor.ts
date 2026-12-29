@@ -76,9 +76,9 @@ export interface GraphEditor {
   duplicateSelection: () => string[];
   /**
    * Replaces the document with a restored local draft, as one step that can be undone, even while locked, and fits
-   * the view (screen spec §3.5).
+   * the view (screen spec §3.5); the announcement says the draft was restored unless another one is given.
    */
-  restore: (document: WorkflowDocument) => void;
+  restore: (document: WorkflowDocument, announcement?: string) => void;
   /**
    * Makes an edit of the inspector as one undo step (or as part of the last one, with the same merge key); returns
    * false when it was refused (read-only or locked), which announces why.
@@ -257,8 +257,8 @@ export function useGraphEditor(initial: WorkflowDocument, blocks: readonly Block
     announce,
     ...elementEdits(context),
     ...selectionEdits(context),
-    restore: (restored) => {
-      if (edit(() => restored, { kind: "restore", values: {} }, t(`${K}.draft.restored`), true)) {
+    restore: (restored, announcement) => {
+      if (edit(() => restored, { kind: "restore", values: {} }, announcement ?? t(`${K}.draft.restored`), true)) {
         setSelection(NO_SELECTION);
         context.countTidy();
       }

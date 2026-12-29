@@ -1122,7 +1122,8 @@
       "newerSaved": "Version {latest} was saved since.",
       "restore": "Restore",
       "discard": "Discard",
-      "restored": "Restored the unsaved changes."
+      "restored": "Restored the unsaved changes.",
+      "copied": "Copied the steps of the picked model. Save a version to keep them."
     },
     "leave": {
       "title": "Leave the editor?",
@@ -2117,6 +2118,10 @@
           "modelNone": "Only the picked model",
           "implicitLabel": "Steps of the picked model in run order",
           "editAsGraph": "Edit as graph",
+          "editAsGraphFailed": "The steps of this model could not be loaded.",
+          "replaceTitle": "Replace the unsaved prediction steps?",
+          "replaceBody": "The prediction steps have unsaved changes on this device. Editing this model as a graph replaces them with a copy of its steps.",
+          "replace": "Replace",
           "needsGraph": "This model needs search texts, so it runs only through the prediction steps.",
           "graph": "Item graph (prediction steps)",
           "versionLabel": "Version",

@@ -1,3 +1,4 @@
+import type { ImplicitGraph } from "../../src/blocks/predict/parameters/editAsGraph";
 import type { ModelSummary } from "../../src/inference-graph/inspector/inspectorApi";
 import type { WorkflowDocument, WorkflowVersionSummary } from "../../src/inference-graph/workflowApi";
 import type { PipelineDocument } from "../../src/pipeline/pipelineApi";
@@ -15,6 +16,25 @@ import { projectModel } from "./settings";
 export function predictCanvas(params: Record<string, unknown>): PipelineDocument {
   return { ...IMPORT_PREDICT, nodes: IMPORT_PREDICT.nodes.map((node) => (node.id === "predict_1" ? { ...node, params } : node)) };
 }
+
+/** The implicit graph of detector m1 the server gives "Edit as graph": Input → Detect (car kept, truck dropped) → Output. */
+export const IMPLICIT_GRAPH: ImplicitGraph = {
+  document: {
+    schema_version: 1,
+    nodes: [
+      { id: "input", block: "input@1", params: {}, class_set: null, ui: {} },
+      { id: "detect", block: "detect@1", params: { model_id: "m1" }, class_set: ["c1", null], ui: {} },
+      { id: "output", block: "output@1", params: {}, class_set: null, ui: {} },
+    ],
+    edges: [
+      { id: "e1", source: { node: "input", port: "image" }, target: { node: "detect", port: "image" } },
+      { id: "e2", source: { node: "detect", port: "detections" }, target: { node: "output", port: "detections" } },
+      { id: "e3", source: { node: "input", port: "image" }, target: { node: "output", port: "image" } },
+    ],
+  },
+  content_hash: "h".repeat(64),
+  dropped_classes: ["truck"],
+};
 
 /** What the fake server of the Predict Parameters tab answers; override what the test is about. */
 export interface ParamsAnswers extends PipelineAnswers {
@@ -34,6 +54,8 @@ export interface ParamsAnswers extends PipelineAnswers {
   link?: (request: FakeRequest) => unknown;
   /** The answer of `POST /models/import` (a detector "Imported", id m9, by default). */
   imported?: unknown;
+  /** The implicit graph of a model ({@link IMPLICIT_GRAPH} by default); a Response stands for a refusal. */
+  implicit?: ImplicitGraph | Response;
 }
 
 /**
@@ -63,6 +85,10 @@ export function installParamsApi(answers: ParamsAnswers = {}): void {
     if (path === "/projects/demo/models") {
       const models = answers.models ?? [projectModel()];
       return models instanceof Response ? models.clone() : models;
+    }
+    if (path.endsWith("/implicit-graph")) {
+      const implicit = answers.implicit ?? IMPLICIT_GRAPH;
+      return implicit instanceof Response ? implicit.clone() : implicit;
     }
     if (path.startsWith("/projects/demo/models/") && request.method === "PUT") {
       return (answers.link ?? ((sent: FakeRequest) => linked(workspace, sent)))(request);

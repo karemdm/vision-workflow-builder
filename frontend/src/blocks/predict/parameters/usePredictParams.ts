@@ -1,7 +1,8 @@
 /**
  * The state of the Predict Parameters tab: the block's parameters in the canvas draft (`pipeline/blockDraft.ts`, the
  * same draft the Import tab and the canvas use), the project's models and classes, the saved item graph versions with
- * the steps of the chosen one, and the first reason a run would be refused.
+ * the steps of the chosen one, and the first reason a run would be refused. A version saved after "Edit as graph" on this
+ * block switches What runs to the item graph (`editAsGraph.ts`).
  */
 import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
@@ -15,6 +16,8 @@ import { useChosenVersion } from "../../../predict/usePredict";
 import type { ProjectClass } from "../../../projects/projectsApi";
 import type { ProjectModel } from "../../../projects/settings/settingsApi";
 import { useProjectModels } from "../../../projects/settings/useSettings";
+import { browserStorage } from "../../../storage/browserStorage";
+import { hasItemGraphDraft, readSwitch, switchDecision, writeSwitch } from "./editAsGraph";
 import {
   modelToPreselect,
   paramsHint,
@@ -52,7 +55,8 @@ export interface PredictParamsState {
 
 /**
  * Keeps the Predict block's parameters in the canvas draft and loads what the tab shows about them. When the block
- * runs the implicit graph without a model and the project has a single model, that model is picked.
+ * runs the implicit graph without a model and the project has a single model, that model is picked. When an item graph
+ * version was saved after "Edit as graph" on this block, the block switches to the latest item graph version.
  * @param projectId - The project.
  * @param version - The latest saved canvas.
  * @param blockId - The Predict block.
@@ -80,6 +84,23 @@ export function usePredictParams(projectId: string, version: PipelineVersion, bl
     // Only a new model to preselect writes the draft; the setter changes on every render.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [preselect]);
+  const newest = versionsQuery.data === undefined ? null : (versions[0]?.number ?? 0);
+  useEffect(() => {
+    const storage = browserStorage();
+    const pending = editable && newest !== null ? readSwitch(storage, projectId) : null;
+    if (pending === null || pending.blockId !== blockId) {
+      return;
+    }
+    const decision = switchDecision(pending, newest ?? undefined, hasItemGraphDraft(storage, projectId));
+    if (decision !== "wait") {
+      writeSwitch(storage, projectId, null);
+    }
+    if (decision === "switch") {
+      draft.setParams(withGraph(draft.params, { mode: "version", number: null }));
+    }
+    // Only a newly loaded newest version is checked; the draft changes on every render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [newest]);
   const hint = paramsHint({
     values,
     models,

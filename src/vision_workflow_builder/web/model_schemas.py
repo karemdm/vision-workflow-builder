@@ -1,7 +1,7 @@
 """Request and response schemas of the model registry endpoints."""
 
 from datetime import datetime
-from typing import Annotated
+from typing import Annotated, Any
 
 from pydantic import Field
 
@@ -72,3 +72,18 @@ class ModelResponse(StrictModel):
     head: str
     size_bytes: int
     created_at: datetime
+
+
+class ImplicitGraphResponse(StrictModel):
+    """The implicit item graph of a project model, as a canonical workflow document.
+
+    Attributes:
+        document: Input, the model step of the model's task (its class set mapped to the project's classes)
+            and Output; the item graph editor opens it as an unsaved draft ("Edit as graph").
+        content_hash: Its ``workflow_hash``, the same a run of the implicit graph pins.
+        dropped_classes: Model class names no project class matches, in model index order.
+    """
+
+    document: dict[str, Any]
+    content_hash: str
+    dropped_classes: list[str]
